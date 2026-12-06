@@ -11,6 +11,8 @@ var DG: GDScript
 
 
 func _near_walkable(zone: String, c: Vector2i) -> Vector2i:
+	if AT.walkable(zone, c):
+		return c
 	for r: int in range(1, 6):
 		for d: Vector2i in [Vector2i(r, r), Vector2i(r, 0), Vector2i(0, r), Vector2i(r, -1), Vector2i(-1, r), Vector2i(-r, 0), Vector2i(0, -r)]:
 			if AT.walkable(zone, c + d):
@@ -41,8 +43,24 @@ func _boot() -> void:
 	for k: String in pois.keys():
 		if DG.is_dungeon(pois[k]) and not spots.has("donjon"):
 			spots["donjon"] = AT.parse(k) + Vector2i(2, 1)
+	var br: Array = t.get("bridges", [])
+	if not br.is_empty():
+		spots["pont"] = (br[br.size() - 1]["cells"] as Array)[0]
+	var wt: Dictionary = t.get("water", {})
+	var best_n: int = -1
+	for wc: Vector2i in wt.keys():
+		var n: int = 0
+		for dy: int in range(-2, 3):
+			for dx: int in range(-2, 3):
+				n += 1 if wt.has(wc + Vector2i(dx, dy)) else 0
+		if n > best_n:
+			best_n = n
+			spots["lac"] = wc + Vector2i(3, 3)
 	print("lieux : ", spots)
+	var only: String = args[2] if args.size() > 2 else ""
 	for name: String in spots.keys():
+		if only != "" and not only.split(",").has(name):
+			continue
 		var data: Dictionary = pm.new_game(4, "CaptureLieux")
 		pm.rebuild_team(data, ["Sylvain", "Chasseur", "Tank"])
 		data["campaign_mode"] = "adventure"

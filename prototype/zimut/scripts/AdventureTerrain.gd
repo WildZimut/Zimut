@@ -30,6 +30,9 @@ const GROUND_DECOR := {
 }
 
 static var _cache: Dictionary = {}
+static var _water_cache: Dictionary = {}
+## Biomes sans rivière (le Plateau des Vents flotte dans le ciel).
+const NO_RIVER := ["Vents"]
 
 
 ## Obstacles bloquants d'un biome (les nations utilisent leurs propres décors).
@@ -181,17 +184,52 @@ static func voids_of(zone_id: String) -> Dictionary:
 	cuts.erase(Vector2i(rx, ry + 1))
 	cuts.erase(Vector2i(rx + 1, ry + 1))
 	# Petit étang au sud-ouest.
-	cuts.append_array([Vector2i(2, h - 4), Vector2i(3, h - 4), Vector2i(2, h - 3), Vector2i(3, h - 3)])
+	var pond: Array[Vector2i] = [Vector2i(2, h - 4), Vector2i(3, h - 4), Vector2i(2, h - 3), Vector2i(3, h - 3)]
+	cuts.append_array(pond)
+	# Eau (vue Iso) : la faille et l'étang sont de l'eau ; plus une rivière qui se jette dans un lac.
+	var biome: String = String(meta.get("biome", "Forêt"))
+	var wet: Dictionary = {}
+	var bridges: Array = []
+	if not NO_RIVER.has(biome):
+		for dy2: int in range(-3, 4):
+			for dx2: int in [0, 1]:
+				if dy2 != 0 and dy2 != 1:
+					wet[Vector2i(rx + dx2, ry + dy2)] = true
+		for pc: Vector2i in pond:
+			wet[pc] = true
+		bridges.append({"cells": [Vector2i(rx, ry), Vector2i(rx + 1, ry)], "dir": "x"})
+		bridges.append({"cells": [Vector2i(rx, ry + 1), Vector2i(rx + 1, ry + 1)], "dir": "x"})
+		# plusieurs tracés essayés : on garde celui qui frôle le moins de lieux (sinon rivière trouée)
+		var river: Dictionary = {}
+		var best_hits: int = 1 << 20
+		for attempt: int in range(16):
+			var cand: Dictionary = _river(w, h, absi(zone_id.hash()) + 5150 + attempt * 7919)
+			var hits: int = 0
+			for rc0: Vector2i in (cand["water"] as Dictionary).keys():
+				for kp0: Vector2i in keep:
+					if absi(kp0.x - rc0.x) + absi(kp0.y - rc0.y) <= 1:
+						hits += 1
+						break
+			if hits < best_hits:
+				best_hits = hits
+				river = cand
+			if hits == 0:
+				break
+		for rc: Vector2i in (river["water"] as Dictionary).keys():
+			wet[rc] = true
+			cuts.append(rc)
+		bridges.append_array(river["bridges"])
 	for c: Vector2i in cuts:
 		if c.x < 0 or c.y < 0 or c.x >= w - 1 or c.y >= h - 1:
 			continue
 		var protected_cell: bool = false
+		var guard_r: int = 1 if wet.has(c) else 2
 		for kp: Vector2i in keep:
-			if absi(kp.x - c.x) + absi(kp.y - c.y) <= 2:
+			if absi(kp.x - c.x) + absi(kp.y - c.y) <= guard_r:
 				protected_cell = true
 				break
 		if not protected_cell:
-			out[c] = true
+			out[c] = "eau" if wet.has(c) else true
 	# Sécurité : seules les cases reliées au départ restent jouables ; une poche isolée par les
 	# coupes devient « hors île ». Si un lieu ou une porte était isolé, on renonce au contour.
 	var reach: Dictionary = _reachable(Vector2i(w, h), out, keep[0])
@@ -202,8 +240,77 @@ static func voids_of(zone_id: String) -> Dictionary:
 				out[c2] = true
 	for kp2: Vector2i in keep:
 		if out.has(kp2):
+			_water_cache[zone_id] = []
 			return {}
+	# ponts : seulement ceux dont les cases sont restées jouables, avec de l'eau des deux côtés
+	var kept: Array = []
+	for b: Dictionary in bridges:
+		var ok: bool = true
+		for bc: Vector2i in b["cells"]:
+			ok = ok and not out.has(bc) and reach.has(bc)
+		var side := Vector2i(0, 1) if String(b["dir"]) == "x" else Vector2i(1, 0)
+		var c0: Vector2i = b["cells"][0]
+		ok = ok and (str(out.get(c0 + side, "")) == "eau" or str(out.get(c0 - side, "")) == "eau")
+		if ok:
+			kept.append(b)
+	_water_cache[zone_id] = kept
 	return out
+
+
+## Ponts d'une zone (vue Iso) : [{cells: [Vector2i, …], dir: "x" | "y"}] — dir = sens de la traversée.
+static func bridges_of(zone_id: String) -> Array:
+	if not _water_cache.has(zone_id):
+		voids_of(zone_id)
+	return _water_cache.get(zone_id, [])
+
+
+## Rivière de 2 cases de large partie d'un bord du fond (nord ou ouest), qui serpente vers l'intérieur et se
+## jette dans un lac ; 3 ponts sur ses tronçons droits. Coordonnées « le long / en travers » puis transposées.
+static func _river(w: int, h: int, seed: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var vertical: bool = rng.randf() < 0.5          # nord -> sud (sinon ouest -> est)
+	var span: int = h if vertical else w            # longueur disponible
+	var cross: int = w if vertical else h
+	var at := func(a: int, b: int) -> Vector2i: return Vector2i(b, a) if vertical else Vector2i(a, b)
+	var water: Dictionary = {}
+	var b0: int = rng.randi_range(int(cross * 0.28), int(cross * 0.55))
+	var length: int = rng.randi_range(int(span * 0.50), int(span * 0.68))
+	var cols: Array[int] = []
+	var b: int = b0
+	for a: int in range(length):
+		var prev: int = b
+		if a > 2 and rng.randf() < 0.30:
+			b = clampi(b + (1 if rng.randf() < 0.5 else -1), 4, cross - 7)
+		for k: int in [mini(prev, b), maxi(prev, b), maxi(prev, b) + 1]:
+			water[at.call(a, k)] = true
+		cols.append(b)
+	# lac au bout
+	var la: float = float(length) + 1.0
+	var lb: float = float(b) + 0.5
+	for a2: int in range(length - 2, length + 5):
+		for b2: int in range(b - 4, b + 6):
+			var d: float = Vector2(float(a2) - la, (float(b2) - lb) * 0.8).length()
+			if d < 2.9 + sin(float(a2 * 3 + b2)) * 0.35:
+				water[at.call(a2, b2)] = true
+	# ponts : tronçons droits (même colonne avant et après), espacés
+	var bridges: Array = []
+	var last: int = -99
+	for f: float in [0.22, 0.50, 0.78]:
+		var target: int = int(float(length) * f)
+		for off: int in [0, 1, -1, 2, -2, 3, -3]:
+			var a3: int = target + off
+			if a3 < 2 or a3 > length - 3 or a3 - last < 6:
+				continue
+			if cols[a3 - 1] == cols[a3] and cols[a3 + 1] == cols[a3]:
+				var c1: Vector2i = at.call(a3, cols[a3])
+				var c2: Vector2i = at.call(a3, cols[a3] + 1)
+				water.erase(c1)
+				water.erase(c2)
+				bridges.append({"cells": [c1, c2], "dir": "x" if vertical else "y"})
+				last = a3
+				break
+	return {"water": water, "bridges": bridges}
 
 
 ## Cases atteignables depuis `from` sans traverser `voids` : { Vector2i: true }.
@@ -314,6 +421,19 @@ static func zone_terrain(zone_id: String) -> Dictionary:
 				if t + rng.randf_range(-0.16, 0.16) > 0.58:
 					cell_biome[Vector2i(x, y)] = other
 
+	# Eau et ponts (V-iso) : pas d'obstacle sur un pont ni sur ses deux têtes.
+	var bridges: Array = bridges_of(zone_id)
+	var water: Dictionary = {}
+	for vc: Vector2i in voids.keys():
+		if str(voids[vc]) == "eau":
+			water[vc] = true
+	var bridge_clear: Dictionary = {}
+	for br: Dictionary in bridges:
+		var along := Vector2i(1, 0) if String(br["dir"]) == "x" else Vector2i(0, 1)
+		for bc: Vector2i in br["cells"]:
+			for k: int in range(-2, 3):
+				bridge_clear[bc + along * k] = true
+
 	# 1) Sentiers : réseau en arbre qui serpente de lieu en lieu (V142, voir _trail_network).
 	var paths: Dictionary = _trail_network(size, voids, start, pois, gates, absi(zone_id.hash()) + 14200)
 
@@ -328,14 +448,14 @@ static func zone_terrain(zone_id: String) -> Dictionary:
 	while obstacles.size() < wanted and guard < 400:
 		guard += 1
 		var c := Vector2i(rng.randi_range(0, size.x - 1), rng.randi_range(0, size.y - 1))
-		if voids.has(c) or paths.has(c) or gate_mouth.has(c) or pois.has(c) or gates.has(c) or obstacles.has(c) or c.distance_to(Vector2(start)) < 1.5:
+		if voids.has(c) or paths.has(c) or gate_mouth.has(c) or pois.has(c) or gates.has(c) or obstacles.has(c) or bridge_clear.has(c) or c.distance_to(Vector2(start)) < 1.5:
 			continue
 		var kinds: Array = _obstacles_for(String(cell_biome.get(c, biome)))
 		obstacles[c] = String(kinds[rng.randi_range(0, kinds.size() - 1)])
 		# Bosquet : une case voisine de temps en temps
 		if rng.randf() < 0.45:
 			var n: Vector2i = c + [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)][rng.randi_range(0, 3)]
-			if _inside(size, n) and not voids.has(n) and not paths.has(n) and not gate_mouth.has(n) and not pois.has(n) and not gates.has(n) and not obstacles.has(n) and n != start:
+			if _inside(size, n) and not voids.has(n) and not paths.has(n) and not gate_mouth.has(n) and not pois.has(n) and not gates.has(n) and not obstacles.has(n) and not bridge_clear.has(n) and n != start:
 				var nk: Array = _obstacles_for(String(cell_biome.get(n, biome)))
 				obstacles[n] = String(nk[rng.randi_range(0, nk.size() - 1)])
 
@@ -365,7 +485,8 @@ static func zone_terrain(zone_id: String) -> Dictionary:
 			if rng.randf() < 0.28:   # V81 : un peu plus de fleurs/herbes sur les grandes zones
 				decor[c2] = String(gkinds[rng.randi_range(0, gkinds.size() - 1)])
 	var out: Dictionary = {"size": size, "start": start, "biome": biome, "obstacles": obstacles,
-		"paths": paths, "decor": decor, "pois": pois, "gates": gates, "cell_biome": cell_biome, "voids": voids}
+		"paths": paths, "decor": decor, "pois": pois, "gates": gates, "cell_biome": cell_biome, "voids": voids,
+		"water": water, "bridges": bridges}
 	_cache[zone_id] = out
 	return out
 
