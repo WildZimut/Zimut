@@ -307,3 +307,14 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
     héros le plus serré ; elle frappe au début de son prochain tour (×1,35 sa force) — il faut en sortir ;
   - monstres plus mobiles (+1 PM), l'IA évite les zones adverses, cherche le dos de sa cible (dégâts de dos
     existants) et évite de s'agglutiner.
+
+## Combat sur la carte (suite) : placement, monstres variés, difficulté
+
+- **Placement** : chaque combattant, héros comme monstres, est tiré au hasard n'importe où sur le plateau (jamais
+  collé à un autre), tourné vers l'adversaire le plus proche.
+- **Phase de placement** (avant le premier tour, sauf mode auto et tests sans écran) : cases de départ bleues
+  tirées au hasard (`ALT_STARTS` par héros) ; toucher un héros puis une case bleue l'y déplace ; « 🎲 Relancer »
+  retire tout au hasard, « ⚔ Prêt ! » lance le combat (`IsoCombat.placement_ready`).
+- **Monstres variés** (`Combat.enemy_spells`, tous modes) : Gobelin = lasso (attire), potion (soigne un allié) ;
+  Squelette = coup d'épaule (repousse) puis tir ; Troll = onde de choc en zone (étourdit) ; Loup = +2 PM sur la carte.
+- **Difficulté sur la carte** : un monstre de plus dans les groupes de moins de 4, monstres +20 % PV.
