@@ -23,7 +23,9 @@ const ISO_N := 16                    # cadre du plateau (cases) ; la forme jouab
 const SHAPE_R := 6.6                 # rayon moyen de la tache jouable (cases)
 const MAX_FREE := 150                # au-delà, la tache rétrécit (combats trop étirés)
 const START_GAP := 5.0               # demi-écart (m) entre les deux camps au départ
-const SCATTER_FRONT := 1.5           # placement : à au moins 1,5 case du milieu, côté de son camp
+const ENEMY_HP_ISO := 1.2            # monstres plus résistants sur la carte
+const EXTRA_UNTIL := 4               # un monstre de plus si le groupe en compte moins
+const ALT_STARTS := 2                # placement : cases de départ en plus par héros
 const CAM_SIZE := 20.0               # hauteur visible (m) : toute la tache jouable tient à l'écran
 
 var gm: Node = null
@@ -240,19 +242,36 @@ func _start_on_map() -> void:
 	gm.init_grid()
 	gm.obstacles = arena_obstacles()
 	gm.board_shape = "square"
+	# Difficulté du combat sur la carte : un monstre de plus dans les petits groupes, monstres plus résistants.
+	var adv: Dictionary = gm.active_save.get("adventure", {}) if not gm.active_save.is_empty() else {}
+	var cnt0: int = int(adv.get("pending_count", 0))
+	if cnt0 >= 1 and cnt0 < EXTRA_UNTIL:
+		adv["pending_count"] = cnt0 + 1
 	gm.init_entities()
+	if cnt0 >= 1 and cnt0 < EXTRA_UNTIL:
+		adv["pending_count"] = cnt0
+	for en: Dictionary in gm.enemies:
+		en["max_pv"] = int(round(float(en["max_pv"]) * ENEMY_HP_ISO))
+		en["current_pv"] = int(en["max_pv"])
 	gm.dynamic_rules = true
 	gm.dangers = []
 	_place_teams()
 	gm._refresh_grid()
-	gm.start_battle()
-	if not _rules_shown:
+	if _placement_wanted():
+		_begin_placement()
+	else:
+		gm.start_battle()
+		_after_start()
+
+
+func _after_start() -> void:
+	if not _rules_shown and gm.game_over == false:
 		_rules_shown = true
 		gm.message_requested.emit("Combat sur la carte : quitter le contact d'un ennemi coûte des PM (tacle), frapper de dos fait plus mal, et les zones rouges préparées par les monstres frappent à leur prochain tour.")
 
 
 func _connect_signals() -> void:
-	grid_view.cell_clicked.connect(gm.handle_cell_selected)
+	grid_view.cell_clicked.connect(_on_cell)
 	ui.end_turn_requested.connect(gm.next_player)
 	ui.restart_requested.connect(func() -> void: get_tree().reload_current_scene())
 	ui.spell_selected.connect(gm.handle_spell_selected)
@@ -284,79 +303,202 @@ func arena_obstacles() -> Dictionary:
 	return (_layout["obs"] as Dictionary).duplicate()
 
 
-## Héros près de la position du joueur sur la carte, monstres près du groupe rencontré.
+## Placement : chaque combattant (héros comme monstres) tiré au hasard n'importe où sur le plateau, jamais collé à
+## un autre (au moins une case d'écart), tourné vers l'adversaire le plus proche.
 func _place_teams() -> void:
-	var n: int = int(gm.grid_size)
-	# chaque camp du côté où il était sur la carte, mais pas à plus de START_GAP mètres du centre du plateau
-	var mid: Vector3 = arena_centroid()
-	var pw: Vector3 = _info.get("player", mid)
-	var mw: Vector3 = _info.get("mob", mid)
-	var axis: Vector3 = (mw - pw)
-	axis.y = 0.0
-	axis = axis.normalized() if axis.length() > 0.1 else Vector3(1, 0, 0)
-	var p_side: Vector2i = _nearest_cell(mid - axis * START_GAP)
-	var m_side: Vector2i = _nearest_cell(mid + axis * START_GAP)
-	if p_side == m_side:
-		m_side = Vector2i(n - 1 - p_side.x, n - 1 - p_side.y)
-	var taken: Dictionary = {}
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var allies: Array = gm.players.duplicate()
+	var units: Array = gm.players.duplicate()
 	for s: Dictionary in gm.summons:
-		if String(s.get("team", "")) == "player":
-			allies.append(s)
-	_scatter_group(allies, mid, -axis, taken, rng)
-	var foes: Array = gm.enemies.duplicate()
-	for s2: Dictionary in gm.summons:
-		if String(s2.get("team", "")) == "enemy":
-			foes.append(s2)
-	_scatter_group(foes, mid, axis, taken, rng)
-
-
-## Répartit un camp au hasard dans sa moitié du plateau (côté [side] du centre) : pas deux voisins collés, et
-## au moins SCATTER_FRONT cases d'écart avec le milieu (l'autre camp est de l'autre côté).
-func _scatter_group(list: Array, mid: Vector3, side: Vector3, taken: Dictionary, rng: RandomNumberGenerator) -> void:
-	var n: int = int(gm.grid_size)
-	var cand: Array[Vector2i] = []
-	for y: int in range(n):
-		for x: int in range(n):
-			var c := Vector2i(x, y)
-			if gm.obstacles.has(c):
-				continue
-			var off: Vector3 = grid_view.cell_world(c) - mid
-			var along: float = off.x * side.x + off.z * side.z
-			if along >= SCATTER_FRONT * IsoGridView.STEP and off.length() <= START_GAP * 2.2:
-				cand.append(c)
-	if cand.size() < list.size() * 2:
-		# plateau étroit : placement groupé d'origine
-		_place_group(list, _nearest_cell(mid + side * START_GAP), taken)
-		return
-	for e: Dictionary in list:
+		units.append(s)
+	units.append_array(gm.enemies)
+	for e: Dictionary in units:
 		var p: Vector2i = gm.pos_of(e)
 		if gm._in_bounds(p) and gm.grid[p.y][p.x] == e:
 			gm.grid[p.y][p.x] = null
-	for e2: Dictionary in list:
-		var placed: bool = false
-		for attempt: int in range(60):
-			var c2: Vector2i = cand[rng.randi_range(0, cand.size() - 1)]
-			if taken.has(c2) or gm.grid[c2.y][c2.x] != null:
-				continue
-			var lonely: bool = true
-			for q: Vector2i in taken.keys():
-				lonely = lonely and maxi(absi(q.x - c2.x), absi(q.y - c2.y)) >= 2
-			if not lonely and attempt < 45:
-				continue
-			taken[c2] = true
-			gm.grid[c2.y][c2.x] = e2
-			e2["x"] = c2.x
-			e2["y"] = c2.y
-			# face à l'autre camp
-			var to_mid: Vector3 = mid - grid_view.cell_world(c2)
-			e2["facing"] = Vector2i(signi(roundi(to_mid.x)), 0) if absf(to_mid.x) >= absf(to_mid.z) else Vector2i(0, signi(roundi(to_mid.z)))
-			placed = true
+	var free: Array[Vector2i] = _free_cells()
+	var taken: Dictionary = {}
+	for e2: Dictionary in units:
+		var c: Vector2i = _random_spot(free, taken, rng)
+		if c.x < 0:
+			continue
+		_put(e2, c)
+		taken[c] = true
+	for e3: Dictionary in units:
+		_face_nearest_foe(e3)
+
+
+func _free_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var n: int = int(gm.grid_size)
+	for y: int in range(n):
+		for x: int in range(n):
+			if not gm.obstacles.has(Vector2i(x, y)):
+				out.append(Vector2i(x, y))
+	return out
+
+
+## Case libre au hasard, à au moins une case d'écart des cases [taken] (assoupli si le plateau est trop petit).
+func _random_spot(free: Array[Vector2i], taken: Dictionary, rng: RandomNumberGenerator) -> Vector2i:
+	for attempt: int in range(200):
+		var c: Vector2i = free[rng.randi_range(0, free.size() - 1)]
+		if taken.has(c) or gm.grid[c.y][c.x] != null:
+			continue
+		var lonely: bool = true
+		for q: Vector2i in taken.keys():
+			lonely = lonely and maxi(absi(q.x - c.x), absi(q.y - c.y)) >= 2
+		if lonely or attempt > 150:
+			return c
+	return Vector2i(-1, -1)
+
+
+func _put(e: Dictionary, c: Vector2i) -> void:
+	var p: Vector2i = gm.pos_of(e)
+	if gm._in_bounds(p) and gm.grid[p.y][p.x] == e:
+		gm.grid[p.y][p.x] = null
+	gm.grid[c.y][c.x] = e
+	e["x"] = c.x
+	e["y"] = c.y
+
+
+func _face_nearest_foe(e: Dictionary) -> void:
+	var best: Vector2i = gm.pos_of(e)
+	var bd: int = 1 << 20
+	for f: Dictionary in gm.enemies_of(e):
+		var d: int = Combat.manhattan(gm.pos_of(f), gm.pos_of(e))
+		if d < bd:
+			bd = d
+			best = gm.pos_of(f)
+	var dv: Vector2i = best - gm.pos_of(e)
+	if dv != Vector2i.ZERO:
+		e["facing"] = Vector2i(signi(dv.x), 0) if absi(dv.x) >= absi(dv.y) else Vector2i(0, signi(dv.y))
+
+
+# ─── Phase de placement (façon Wakfu) ────────────────────────────────────────────────────────────
+# Les positions sont tirées au hasard ; avant le premier tour, le joueur peut déplacer chaque héros sur une des
+# cases de départ proposées (bleues, tirées au hasard elles aussi), ou tout relancer, puis « Prêt ».
+var _placing: bool = false
+var _starts: Dictionary = {}          # case -> true
+var _sel: Dictionary = {}             # héros sélectionné
+var _place_ui: CanvasLayer = null
+static var skip_placement: bool = false
+
+
+func _placement_wanted() -> bool:
+	return not skip_placement and not gm.auto_mode and DisplayServer.get_name() != "headless" and not gm.players.is_empty()
+
+
+func _begin_placement() -> void:
+	_placing = true
+	_roll_starts()
+	_sel = gm.players[0]
+	_build_place_ui()
+	_refresh_placement()
+
+
+func _roll_starts() -> void:
+	_starts.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var free: Array[Vector2i] = _free_cells()
+	var taken: Dictionary = {}
+	for e: Dictionary in gm.all_entities():
+		taken[gm.pos_of(e)] = true
+	for i: int in range(gm.players.size() * ALT_STARTS):
+		var c: Vector2i = _random_spot(free, taken, rng)
+		if c.x < 0:
 			break
-		if not placed:
-			_place_group([e2], _nearest_cell(mid + side * START_GAP), taken)
+		_starts[c] = true
+		taken[c] = true
+
+
+func _on_cell(x: int, y: int) -> void:
+	if not _placing:
+		gm.handle_cell_selected(x, y)
+		return
+	var c := Vector2i(x, y)
+	var who: Dictionary = gm.entity_at(c)
+	if not who.is_empty() and gm.players.has(who):
+		_sel = who
+	elif _starts.has(c) and not _sel.is_empty():
+		var old: Vector2i = gm.pos_of(_sel)
+		_put(_sel, c)
+		_starts.erase(c)
+		_starts[old] = true
+		for e: Dictionary in gm.all_entities():
+			_face_nearest_foe(e)
+		# héros suivant
+		var k: int = (gm.players.find(_sel) + 1) % gm.players.size()
+		_sel = gm.players[k]
+	_refresh_placement()
+
+
+func _refresh_placement() -> void:
+	var marks: Dictionary = {}
+	for c: Vector2i in _starts.keys():
+		marks[c] = "start"
+	for p: Dictionary in gm.players:
+		marks[gm.pos_of(p)] = "hero_sel" if p == _sel else "hero"
+	grid_view.placement = marks
+	grid_view.update_entity_display()
+	grid_view.refresh_highlights()
+
+
+func _reroll() -> void:
+	_place_teams()
+	_roll_starts()
+	_refresh_placement()
+
+
+func placement_ready() -> void:
+	if not _placing:
+		return
+	_placing = false
+	grid_view.placement = {}
+	if _place_ui != null:
+		_place_ui.queue_free()
+		_place_ui = null
+	gm._refresh_grid()
+	gm.start_battle()
+	_after_start()
+
+
+func _build_place_ui() -> void:
+	_place_ui = CanvasLayer.new()
+	_place_ui.layer = 30
+	add_child(_place_ui)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	box.offset_top = -230.0
+	box.offset_bottom = -30.0
+	box.offset_left = -330.0
+	box.offset_right = 330.0
+	box.add_theme_constant_override("separation", 10)
+	_place_ui.add_child(box)
+	var lbl := Label.new()
+	lbl.text = "Placement : touchez un héros, puis une case bleue pour l'y déplacer."
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", 26)
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	lbl.add_theme_constant_override("outline_size", 8)
+	box.add_child(lbl)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	box.add_child(row)
+	var again := Button.new()
+	again.text = "🎲 Relancer"
+	again.custom_minimum_size = Vector2(240, 84)
+	again.add_theme_font_size_override("font_size", 28)
+	again.pressed.connect(_reroll)
+	row.add_child(again)
+	var go := Button.new()
+	go.text = "⚔ Prêt !"
+	go.custom_minimum_size = Vector2(260, 84)
+	go.add_theme_font_size_override("font_size", 30)
+	go.pressed.connect(placement_ready)
+	row.add_child(go)
 
 
 func _place_group(list: Array, around: Vector2i, taken: Dictionary) -> void:

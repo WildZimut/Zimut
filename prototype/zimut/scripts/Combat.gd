@@ -10,6 +10,7 @@ const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), 
 
 ## Sorts qui repoussent la cible (nombre de cases) — signature Dofus
 const PUSH := {
+	"Coup d'épaule": 2,
 	"Coup de bouclier": 1,
 	"Coup écrasant": 2,
 	"Tremblement de terre": 1,
@@ -25,6 +26,7 @@ const PUSH := {
 
 ## V108 : sorts qui attirent la cible vers le lanceur (nombre de cases ; s'arrête au contact d'un obstacle ou d'une entité).
 const PULL := {
+	"Lasso": 2,
 	"Flèche-grappin": 2,
 	"Grappin mécanique": 3,
 }
@@ -907,16 +909,23 @@ static func enemy_spells(etype: String, force: int) -> Array:
 	var s: Array = []
 	match etype:
 		"Gobelin":
+			# chapardeur : attire les héros isolés au lasso, se soigne entre gobelins
 			s.append(_mk("Coup de massue", 2, 1, "%d dégâts + étourdit 1 tour (15%%)" % int(force * 1.2)))
 			s.append(_mk("Jet de dague", 2, 3, "%d dégâts" % int(force * 0.8)))
+			s.append(_mk("Lasso", 2, 4, "%d dégâts" % int(force * 0.5)))
+			s.append(_mk("Potion de gobelin", 3, 3, "Restaure %d PV" % int(force * 1.6), "Soin"))
 		"Squelette":
+			# tireur : repousse ceux qui l'approchent puis tire de loin
 			s.append(_mk("Tir d'os", 2, 4, "%d dégâts" % int(force * 1.0)))
 			s.append(_mk("Coup d'os", 2, 1, "%d dégâts" % int(force * 1.15)))
+			s.append(_mk("Coup d'épaule", 2, 1, "%d dégâts" % int(force * 0.6)))
 		"Loup":
 			s.append(_mk("Morsure", 2, 1, "%d dégâts + saignement (%d dégâts/tour; 2 tours)" % [int(force * 1.0), int(force * 0.3)]))
 			s.append(_mk("Hurlement", 2, 4, "%d dégâts magiques + ralentit 1 pm (2 tours)" % int(force * 0.5)))
 		"Troll":
+			# brute : repousse et frappe autour de lui
 			s.append(_mk("Poing de pierre", 3, 1, "%d dégâts" % int(force * 1.5)))
+			s.append(_mk("Onde de choc", 3, 2, "%d dégâts en zone (3x3) + étourdit 1 tour (25%%)" % int(force * 0.8)))
 		"Dragonnet":
 			s.append(_mk("Souffle de feu", 3, 3, "%d dégâts en zone (3x3) + brûle (%d dégâts/tour; 2 tours)" % [int(force * 0.9), int(force * 0.25)]))
 			s.append(_mk("Morsure", 2, 1, "%d dégâts" % int(force * 1.1)))

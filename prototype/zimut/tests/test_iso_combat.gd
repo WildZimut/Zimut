@@ -135,6 +135,7 @@ func _run() -> void:
 			var b: Vector2i = gm.pos_of(gm.players[j])
 			spread = spread and maxi(absi(a.x - b.x), absi(a.y - b.y)) >= 2
 	ck(spread, "héros répartis sur le plateau (jamais collés)")
+	ck(gm.enemies.size() >= 2, "monstres : au moins 2 (un de plus dans les petits groupes) — %d" % gm.enemies.size())
 	var hero: Dictionary = gm.players[0]
 	var foe: Dictionary = gm.enemies[0]
 	gm.prepare_danger(foe, gm.pos_of(hero))

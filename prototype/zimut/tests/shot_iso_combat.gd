@@ -46,6 +46,15 @@ func _boot() -> void:
 	var cs: Node = current_scene
 	print("scène : ", cs.name, " ", cs.scene_file_path)
 	_shot(out + "/combat_2_debut.png")
+	if cs.has_method("placement_ready"):
+		# phase de placement : on déplace le premier héros sur une case proposée, capture, puis « Prêt »
+		if not (cs._starts as Dictionary).is_empty():
+			var sc0: Vector2i = (cs._starts as Dictionary).keys()[0]
+			cs._on_cell(sc0.x, sc0.y)
+			await create_timer(0.6).timeout
+			_shot(out + "/combat_2a_placement.png")
+		cs.placement_ready()
+		await create_timer(1.0).timeout
 	# zone préparée par un monstre (règles dynamiques) sur un héros
 	if not gm.enemies.is_empty() and not gm.players.is_empty():
 		gm.prepare_danger(gm.enemies[0], gm.pos_of(gm.players[0]))

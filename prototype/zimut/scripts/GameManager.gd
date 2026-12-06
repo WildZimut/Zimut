@@ -1223,7 +1223,7 @@ func _begin_turn(e: Dictionary) -> void:
 			message_requested.emit("🌊 " + rb)
 	# règles dynamiques : les monstres sont plus mobiles (ils poursuivent, contournent, prennent à revers)
 	if dynamic_rules and String(e["team"]) == "enemy" and not bool(e.get("terrain", false)):
-		pm += 1
+		pm += 2 if String(e.get("classe", "")) == "Loup" else 1   # les loups rôdent et contournent
 	if Combat.has_status(e, "root"):
 		pm = 0
 	e["current_pa"] = maxi(0, pa)

@@ -183,10 +183,22 @@ func _clear_cells() -> Dictionary:
 	return st
 
 
+## Phase de placement (IsoCombat) : case -> "start" | "hero" | "hero_sel" ; vide hors placement.
+var placement: Dictionary = {}
+
+
 func refresh_highlights() -> void:
 	if game_manager == null or _cells.is_empty():
 		return
 	var state: Dictionary = _clear_cells()
+	if not placement.is_empty():
+		for v0: Node3D in views.values():
+			_set_preview(v0, "")
+		for pc: Vector2i in placement.keys():
+			state[pc] = String(placement[pc])
+		for c0: Vector2i in _cells.keys():
+			_paint(c0, String(state[c0]))
+		return
 	for v: Node3D in views.values():
 		_set_preview(v, "")
 	if not is_busy() and game_manager.can_player_act():
@@ -276,6 +288,9 @@ func _paint(c: Vector2i, st: String) -> void:
 		"aoe": col = Color(1.0, 0.55, 0.25, 0.95)
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)
 		"danger": col = Color(1.0, 0.16, 0.10, 0.80)
+		"start": col = Color(0.30, 0.62, 1.0, 0.85)
+		"hero": col = Color(0.30, 0.62, 1.0, 0.40)
+		"hero_sel": col = Color(1.0, 0.85, 0.25, 0.95)
 		"move_danger", "path_danger": col = Color(1.0, 0.28, 0.14, 0.90)
 		"range_danger", "target_danger", "ally_danger", "aoe_danger": col = Color(1.0, 0.35, 0.45, 0.90)
 		_: col = Color(0.12, 0.18, 0.06, 0.28) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.22)
@@ -364,7 +379,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var c: Vector2i = screen_cell(mb.position)
 		if not _valid(c):
 			return
-		if _confirm_tap and c != hover_cell:
+		if _confirm_tap and c != hover_cell and placement.is_empty():
 			_set_hover(c)      # 1er toucher : aperçu (chemin, zone du sort), 2e : confirmation
 			return
 		_set_hover(c)
