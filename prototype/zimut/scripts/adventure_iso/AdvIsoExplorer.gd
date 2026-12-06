@@ -18,6 +18,8 @@ const ZOOM_MIN := 9.0
 const ZOOM_MAX := 26.0
 const HERO_HEIGHT := 1.85             # ≈ ½ maison, ≈ ⅖ arbre (proportions façon Wakfu)
 const ARRIVE_DIST := 0.35
+const FINAL_DIST := 0.12               # dernier point : on s'arrête sur la tuile touchée, pas avant
+const TILE := 1.5                      # tuile de sol = case de combat (IsoGridView.STEP)
 ## Correction d'orientation des modèles (le maillage regarde vers +z une fois tourné de cet angle).
 const MODEL_YAW := 0.0
 
@@ -72,6 +74,10 @@ func go_to(p: Vector3) -> bool:
 	var to: Vector2i = Adv3DWorld.world_to_cell(p)
 	_path.clear()
 	if from == to:
+		var t0: Vector3 = tile_center(p)
+		if Adv3DWorld.point_walkable(terrain, t0):
+			_path.append(t0)
+			return true
 		if Adv3DWorld.point_walkable(terrain, p):
 			_path.append(Vector3(p.x, 0.0, p.z))
 			return true
@@ -82,10 +88,19 @@ func go_to(p: Vector3) -> bool:
 	cells = AdventureTerrain.straighten_path(zone_id, from, cells)
 	for c: Vector2i in cells:
 		_path.append(Adv3DWorld.cell_center(c))
-	# Dernier point : l'endroit touché lui-même s'il est praticable (pas forcément le centre de la case).
-	if Adv3DWorld.point_walkable(terrain, p):
+	# Dernier point : le centre de la tuile de sol touchée (1,5 m, celle que le joueur voit), sinon l'endroit touché.
+	var tile: Vector3 = tile_center(p)
+	if Adv3DWorld.point_walkable(terrain, tile):
+		_path[_path.size() - 1] = tile
+	elif Adv3DWorld.point_walkable(terrain, p):
 		_path[_path.size() - 1] = Vector3(p.x, 0.0, p.z)
 	return true
+
+
+## Centre de la tuile de sol (= case de combat de 1,5 m) qui contient [p].
+static func tile_center(p: Vector3) -> Vector3:
+	var s: float = TILE
+	return Vector3((floorf(p.x / s) + 0.5) * s, 0.0, (floorf(p.z / s) + 0.5) * s)
 
 
 func stop() -> void:
@@ -107,9 +122,14 @@ func _physics_process(delta: float) -> void:
 		else:
 			var tgt: Vector3 = _path[0]
 			var d := Vector3(tgt.x - position.x, 0.0, tgt.z - position.z)
-			if d.length() < ARRIVE_DIST:
+			var last: bool = _path.size() == 1
+			if d.length() < (FINAL_DIST if last else ARRIVE_DIST):
 				_path.remove_at(0)
 				if _path.is_empty():
+					# pile sur la tuile visée (le dernier pas, ralenti, finirait sinon un peu avant)
+					if Adv3DWorld.point_walkable(terrain, tgt):
+						position.x = tgt.x
+						position.z = tgt.z
 					stick_input = Vector2.ZERO
 					arrived.emit()
 			if not _path.is_empty():
@@ -117,7 +137,7 @@ func _physics_process(delta: float) -> void:
 				var d2 := Vector3(tgt2.x - position.x, 0.0, tgt2.z - position.z)
 				var local: Vector3 = Basis(Vector3.UP, -yaw) * d2.normalized()
 				# ralentir sur le dernier mètre pour ne pas dépasser le point visé
-				var amt: float = 1.0 if _path.size() > 1 else clampf(d2.length() / 1.2, 0.35, 1.0)
+				var amt: float = 1.0 if _path.size() > 1 else clampf(d2.length() / 0.8, 0.55, 1.0)
 				stick_input = Vector2(local.x, local.z) * amt
 	var before: Vector3 = position
 	super._physics_process(delta)

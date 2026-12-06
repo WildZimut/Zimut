@@ -46,6 +46,13 @@ func _boot() -> void:
 	var cs: Node = current_scene
 	print("scène : ", cs.name, " ", cs.scene_file_path)
 	_shot(out + "/combat_2_debut.png")
+	# zone préparée par un monstre (règles dynamiques) sur un héros
+	if not gm.enemies.is_empty() and not gm.players.is_empty():
+		gm.prepare_danger(gm.enemies[0], gm.pos_of(gm.players[0]))
+		await create_timer(0.8).timeout
+		_shot(out + "/combat_2b_zone.png")
+		gm.dangers = []
+		gm.state_changed.emit()
 	# Tour du joueur : sort visé sur l'ennemi le plus proche.
 	var t0: int = Time.get_ticks_msec()
 	while not gm.can_player_act() and Time.get_ticks_msec() - t0 < 20000:

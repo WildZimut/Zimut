@@ -222,8 +222,43 @@ func refresh_highlights() -> void:
 		for c4: Vector2i in _threat_cells(_threat_of):
 			if String(state.get(c4, "")) == "":
 				state[c4] = "threat"
+	# zones préparées par les monstres (règles dynamiques) : toujours visibles
+	var dz_cells: Dictionary = {}
+	for dz: Dictionary in game_manager.get("dangers") if game_manager.get("dangers") != null else []:
+		for c6: Vector2i in dz["cells"]:
+			dz_cells[c6] = true
+			var cur: String = String(state.get(c6, ""))
+			state[c6] = "danger" if cur in ["", "threat"] else cur + "_danger"
+	_update_danger_marks(dz_cells)
 	for c5: Vector2i in _cells.keys():
 		_paint(c5, String(state[c5]))
+
+
+## Petits « ! » rouges qui pulsent au-dessus des zones préparées.
+var _danger_marks: Dictionary = {}
+func _update_danger_marks(cells: Dictionary) -> void:
+	for c: Vector2i in _danger_marks.keys():
+		if not cells.has(c):
+			(_danger_marks[c] as Node).queue_free()
+			_danger_marks.erase(c)
+	for c2: Vector2i in cells.keys():
+		if _danger_marks.has(c2):
+			continue
+		var l := Label3D.new()
+		l.text = "!"
+		l.font_size = 64
+		l.outline_size = 14
+		l.modulate = Color(1.0, 0.32, 0.22)
+		l.outline_modulate = Color(0.2, 0.02, 0.0)
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.pixel_size = 0.011
+		l.position = cell_world(c2) + Vector3(0.0, 0.25, 0.0)
+		add_child(l)
+		var tw := l.create_tween().set_loops()
+		tw.tween_property(l, "position:y", 0.55, 0.45)
+		tw.tween_property(l, "position:y", 0.25, 0.45)
+		_danger_marks[c2] = l
 
 
 func _paint(c: Vector2i, st: String) -> void:
@@ -240,6 +275,9 @@ func _paint(c: Vector2i, st: String) -> void:
 		"ally": col = Color(0.35, 0.95, 0.85, 0.80)
 		"aoe": col = Color(1.0, 0.55, 0.25, 0.95)
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)
+		"danger": col = Color(1.0, 0.16, 0.10, 0.80)
+		"move_danger", "path_danger": col = Color(1.0, 0.28, 0.14, 0.90)
+		"range_danger", "target_danger", "ally_danger", "aoe_danger": col = Color(1.0, 0.35, 0.45, 0.90)
 		_: col = Color(0.12, 0.18, 0.06, 0.28) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.22)
 	if c == hover_cell and st != "":
 		col = col.lightened(0.25)

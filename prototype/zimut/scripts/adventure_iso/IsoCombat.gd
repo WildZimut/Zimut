@@ -23,6 +23,7 @@ const ISO_N := 16                    # cadre du plateau (cases) ; la forme jouab
 const SHAPE_R := 6.6                 # rayon moyen de la tache jouable (cases)
 const MAX_FREE := 150                # au-delà, la tache rétrécit (combats trop étirés)
 const START_GAP := 5.0               # demi-écart (m) entre les deux camps au départ
+const SCATTER_FRONT := 1.5           # placement : à au moins 1,5 case du milieu, côté de son camp
 const CAM_SIZE := 20.0               # hauteur visible (m) : toute la tache jouable tient à l'écran
 
 var gm: Node = null
@@ -35,6 +36,7 @@ var terrain: Dictionary = {}
 var world_root: Node3D = null
 var _info: Dictionary = {}
 var _layout: Dictionary = {}
+static var _rules_shown: bool = false
 
 
 func _exit_tree() -> void:
@@ -42,6 +44,8 @@ func _exit_tree() -> void:
 	AdvIsoWorld.set_arena_strength(0.0)
 	if gm != null:
 		gm.grid_size = gm.GRID_SIZE
+		gm.dynamic_rules = false
+		gm.dangers = []
 
 
 func _ready() -> void:
@@ -237,9 +241,14 @@ func _start_on_map() -> void:
 	gm.obstacles = arena_obstacles()
 	gm.board_shape = "square"
 	gm.init_entities()
+	gm.dynamic_rules = true
+	gm.dangers = []
 	_place_teams()
 	gm._refresh_grid()
 	gm.start_battle()
+	if not _rules_shown:
+		_rules_shown = true
+		gm.message_requested.emit("Combat sur la carte : quitter le contact d'un ennemi coûte des PM (tacle), frapper de dos fait plus mal, et les zones rouges préparées par les monstres frappent à leur prochain tour.")
 
 
 func _connect_signals() -> void:
@@ -290,16 +299,64 @@ func _place_teams() -> void:
 	if p_side == m_side:
 		m_side = Vector2i(n - 1 - p_side.x, n - 1 - p_side.y)
 	var taken: Dictionary = {}
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
 	var allies: Array = gm.players.duplicate()
 	for s: Dictionary in gm.summons:
 		if String(s.get("team", "")) == "player":
 			allies.append(s)
-	_place_group(allies, p_side, taken)
+	_scatter_group(allies, mid, -axis, taken, rng)
 	var foes: Array = gm.enemies.duplicate()
 	for s2: Dictionary in gm.summons:
 		if String(s2.get("team", "")) == "enemy":
 			foes.append(s2)
-	_place_group(foes, m_side, taken)
+	_scatter_group(foes, mid, axis, taken, rng)
+
+
+## Répartit un camp au hasard dans sa moitié du plateau (côté [side] du centre) : pas deux voisins collés, et
+## au moins SCATTER_FRONT cases d'écart avec le milieu (l'autre camp est de l'autre côté).
+func _scatter_group(list: Array, mid: Vector3, side: Vector3, taken: Dictionary, rng: RandomNumberGenerator) -> void:
+	var n: int = int(gm.grid_size)
+	var cand: Array[Vector2i] = []
+	for y: int in range(n):
+		for x: int in range(n):
+			var c := Vector2i(x, y)
+			if gm.obstacles.has(c):
+				continue
+			var off: Vector3 = grid_view.cell_world(c) - mid
+			var along: float = off.x * side.x + off.z * side.z
+			if along >= SCATTER_FRONT * IsoGridView.STEP and off.length() <= START_GAP * 2.2:
+				cand.append(c)
+	if cand.size() < list.size() * 2:
+		# plateau étroit : placement groupé d'origine
+		_place_group(list, _nearest_cell(mid + side * START_GAP), taken)
+		return
+	for e: Dictionary in list:
+		var p: Vector2i = gm.pos_of(e)
+		if gm._in_bounds(p) and gm.grid[p.y][p.x] == e:
+			gm.grid[p.y][p.x] = null
+	for e2: Dictionary in list:
+		var placed: bool = false
+		for attempt: int in range(60):
+			var c2: Vector2i = cand[rng.randi_range(0, cand.size() - 1)]
+			if taken.has(c2) or gm.grid[c2.y][c2.x] != null:
+				continue
+			var lonely: bool = true
+			for q: Vector2i in taken.keys():
+				lonely = lonely and maxi(absi(q.x - c2.x), absi(q.y - c2.y)) >= 2
+			if not lonely and attempt < 45:
+				continue
+			taken[c2] = true
+			gm.grid[c2.y][c2.x] = e2
+			e2["x"] = c2.x
+			e2["y"] = c2.y
+			# face à l'autre camp
+			var to_mid: Vector3 = mid - grid_view.cell_world(c2)
+			e2["facing"] = Vector2i(signi(roundi(to_mid.x)), 0) if absf(to_mid.x) >= absf(to_mid.z) else Vector2i(0, signi(roundi(to_mid.z)))
+			placed = true
+			break
+		if not placed:
+			_place_group([e2], _nearest_cell(mid + side * START_GAP), taken)
 
 
 func _place_group(list: Array, around: Vector2i, taken: Dictionary) -> void:

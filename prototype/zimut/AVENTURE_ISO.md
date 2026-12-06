@@ -292,3 +292,18 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
   villages (`t["villages"]`) — jusqu'à 12 maisons espacées et 3 blocs 2 × 2 autour d'une place libre, rues
   laissées libres ; la vue Iso y met jusqu'à 14 bâtisses, 3 grands bâtiments et une place plus garnie. Les autres
   lieux gardent un petit hameau.
+
+## Déplacement au toucher et combats dynamiques
+
+- **Toucher l'écran** : le héros va jusqu'au centre de la tuile touchée (tuile de sol de 1,5 m = case de combat)
+  et s'y arrête pile (`AdvIsoExplorer.tile_center`, `FINAL_DIST`) ; avant, le dernier pas ralenti finissait
+  ~0,35 m avant. Test : `tests/test_iso_tap.gd`.
+- **Combat sur la carte : règles dynamiques** (`GameManager.dynamic_rules`, activées par IsoCombat seulement ;
+  le combat Tactique ne change pas) :
+  - placement : chaque camp réparti au hasard dans sa moitié du plateau, jamais deux héros collés, face à l'adversaire ;
+  - **tacle** : quitter une case au contact d'ennemis coûte +1 PM par ennemi (2 au plus) ; l'aperçu de
+    déplacement et l'IA en tiennent compte ;
+  - **zones préparées** : régulièrement, un monstre marque une zone 3 × 3 (5 × 5 pour un boss) sur le groupe de
+    héros le plus serré ; elle frappe au début de son prochain tour (×1,35 sa force) — il faut en sortir ;
+  - monstres plus mobiles (+1 PM), l'IA évite les zones adverses, cherche le dos de sa cible (dégâts de dos
+    existants) et évite de s'agglutiner.

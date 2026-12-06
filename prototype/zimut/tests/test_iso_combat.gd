@@ -17,7 +17,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	create_timer(200.0).timeout.connect(func() -> void:
+	create_timer(420.0).timeout.connect(func() -> void:
 		print("délai dépassé")
 		quit(2))
 	var AW: GDScript = load("res://scripts/adventure3d/Adv3DWorld.gd")
@@ -126,10 +126,28 @@ func _run() -> void:
 	ck(zimut == 0, "monstres : leur vrai visuel, jamais Zimut (%d Zimut)" % zimut)
 	ck(root.get_node_or_null("Main/UIManager") != null and root.get_node_or_null("Main/TurnManager") != null, "HUD et IA du combat Tactique repris")
 
+	# Règles dynamiques : placement réparti, tacle, zones préparées.
+	ck(bool(gm.dynamic_rules), "règles dynamiques actives sur la carte")
+	var spread: bool = true
+	for i: int in range(gm.players.size()):
+		for j: int in range(i + 1, gm.players.size()):
+			var a: Vector2i = gm.pos_of(gm.players[i])
+			var b: Vector2i = gm.pos_of(gm.players[j])
+			spread = spread and maxi(absi(a.x - b.x), absi(a.y - b.y)) >= 2
+	ck(spread, "héros répartis sur le plateau (jamais collés)")
+	var hero: Dictionary = gm.players[0]
+	var foe: Dictionary = gm.enemies[0]
+	gm.prepare_danger(foe, gm.pos_of(hero))
+	ck(gm.danger_at(gm.pos_of(hero), "player") and not gm.danger_at(gm.pos_of(hero), "enemy"), "zone préparée : dangereuse pour les héros seulement")
+	var pv0: int = int(hero["current_pv"])
+	gm._resolve_dangers(foe)
+	ck(int(hero["current_pv"]) < pv0 and gm.dangers.is_empty(), "la zone frappe au tour du monstre puis disparaît (%d → %d PV)" % [pv0, int(hero["current_pv"])])
+	hero["current_pv"] = pv0
+
 	# Combat complet en mode auto.
 	gm.set_auto(true)
 	var t0: int = Time.get_ticks_msec()
-	while not gm.game_over and Time.get_ticks_msec() - t0 < 150000:
+	while not gm.game_over and Time.get_ticks_msec() - t0 < 330000:
 		await create_timer(0.25).timeout
 	ck(gm.game_over, "combat terminé (%s, %d tours)" % ["victoire" if gm.victory else "défaite", int(gm.turn_count)])
 	var after: Dictionary = pm.load_save(4)
