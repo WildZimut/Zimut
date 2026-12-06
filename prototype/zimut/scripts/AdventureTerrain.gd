@@ -33,6 +33,13 @@ static var _cache: Dictionary = {}
 static var _water_cache: Dictionary = {}
 ## Biomes sans rivière (le Plateau des Vents flotte dans le ciel).
 const NO_RIVER := ["Vents"]
+## Villages : cartes assez grandes seulement ; nombre, rayon, maisons et grands bâtiments par village.
+const VILLAGE_MIN_W := 30
+const VILLAGE_COUNT := 3
+const VILLAGE_R := 5
+const VILLAGE_HOUSES := 12
+const VILLAGE_GRANDS := 3
+const VILLAGE_GAP := 13.0
 
 
 ## Obstacles bloquants d'un biome (les nations utilisent leurs propres décors).
@@ -257,6 +264,43 @@ static func voids_of(zone_id: String) -> Dictionary:
 	return out
 
 
+## Centres des villages : des lieux bien répartis (le plus central d'abord, puis le plus éloigné des déjà pris),
+## loin du départ et des bords.
+static func _village_centers(size: Vector2i, pois: Array[Vector2i], start: Vector2i, voids: Dictionary) -> Array:
+	var cand: Array[Vector2i] = []
+	for p: Vector2i in pois:
+		if p.x >= 4 and p.y >= 4 and p.x <= size.x - 5 and p.y <= size.y - 5 and p.distance_to(Vector2(start)) > 6.0:
+			var wet: int = 0
+			for dy: int in range(-3, 4):
+				for dx: int in range(-3, 4):
+					wet += 1 if voids.has(p + Vector2i(dx, dy)) else 0
+			if wet < 6:
+				cand.append(p)
+	var out: Array = []
+	if cand.is_empty():
+		return out
+	var mid := Vector2(size) * 0.5
+	var first: Vector2i = cand[0]
+	for c: Vector2i in cand:
+		if Vector2(c).distance_to(mid) < Vector2(first).distance_to(mid):
+			first = c
+	out.append(first)
+	while out.size() < VILLAGE_COUNT:
+		var best := Vector2i(-1, -1)
+		var bd: float = VILLAGE_GAP
+		for c2: Vector2i in cand:
+			var d: float = INF
+			for o: Vector2i in out:
+				d = minf(d, Vector2(c2).distance_to(Vector2(o)))
+			if d > bd:
+				bd = d
+				best = c2
+		if best.x < 0:
+			break
+		out.append(best)
+	return out
+
+
 ## Ponts d'une zone (vue Iso) : [{cells: [Vector2i, …], dir: "x" | "y"}] — dir = sens de la traversée.
 static func bridges_of(zone_id: String) -> Array:
 	if not _water_cache.has(zone_id):
@@ -459,6 +503,59 @@ static func zone_terrain(zone_id: String) -> Dictionary:
 				var nk: Array = _obstacles_for(String(cell_biome.get(n, biome)))
 				obstacles[n] = String(nk[rng.randi_range(0, nk.size() - 1)])
 
+	# 2 bis) Villages : sur les grandes cartes, quelques lieux deviennent des villages — maisons (obstacles) en
+	#        couronne autour de la place, rues laissées libres, quelques blocs 2 × 2 pour les grands bâtiments.
+	var villages: Array = []
+	if size.x >= VILLAGE_MIN_W:
+		villages = _village_centers(size, pois, start, voids)
+		var vrng := RandomNumberGenerator.new()
+		vrng.seed = absi(zone_id.hash()) + 7717
+		var blocked := func(c: Vector2i) -> bool:
+			return not _inside(size, c) or voids.has(c) or paths.has(c) or gate_mouth.has(c) or pois.has(c) \
+				or gates.has(c) or bridge_clear.has(c) or c.distance_to(Vector2(start)) < 2.5
+		for v: Vector2i in villages:
+			var houses: Dictionary = {}
+			# grands bâtiments : blocs 2 × 2 à la périphérie de la place
+			var n_grand: int = 0
+			for o: Vector2i in [Vector2i(-4, -4), Vector2i(2, -5), Vector2i(-5, 1), Vector2i(3, 2), Vector2i(-2, 3), Vector2i(-1, -6)]:
+				if n_grand >= VILLAGE_GRANDS:
+					break
+				var a: Vector2i = v + o
+				var ok: bool = true
+				for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+					ok = ok and not blocked.call(a + k)
+				if ok:
+					for k2: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+						obstacles[a + k2] = String(_obstacles_for(biome)[0])
+						houses[a + k2] = true
+					n_grand += 1
+			# maisons : une case sur deux environ, jamais collées entre elles, la place (rayon 1) reste libre
+			var ring: Array = []
+			for dy: int in range(-VILLAGE_R, VILLAGE_R + 1):
+				for dx: int in range(-VILLAGE_R, VILLAGE_R + 1):
+					if maxi(absi(dx), absi(dy)) >= 2:
+						ring.append(v + Vector2i(dx, dy))
+			ring.sort_custom(func(a1: Vector2i, b1: Vector2i) -> bool: return a1.distance_squared_to(v) < b1.distance_squared_to(v))
+			var n_house: int = 0
+			for c: Vector2i in ring:
+				if n_house >= VILLAGE_HOUSES:
+					break
+				if blocked.call(c) or houses.has(c):
+					continue
+				var alone: bool = true
+				for dy2: int in range(-1, 2):
+					for dx2: int in range(-1, 2):
+						alone = alone and not houses.has(c + Vector2i(dx2, dy2))
+				if alone and vrng.randf() < 0.75:
+					var kinds: Array = _obstacles_for(String(cell_biome.get(c, biome)))
+					obstacles[c] = String(kinds[vrng.randi_range(0, kinds.size() - 1)])
+					houses[c] = true
+					n_house += 1
+			# la place : pas d'obstacle autour du lieu
+			for dy3: int in range(-1, 2):
+				for dx3: int in range(-1, 2):
+					obstacles.erase(v + Vector2i(dx3, dy3))
+
 	# 3) Sécurité : chaque lieu et chaque porte reste accessible (sans traverser une
 	#    autre porte, que le héros franchirait) ; sinon on retire les obstacles fautifs.
 	for p: Vector2i in pois + gates:
@@ -486,7 +583,7 @@ static func zone_terrain(zone_id: String) -> Dictionary:
 				decor[c2] = String(gkinds[rng.randi_range(0, gkinds.size() - 1)])
 	var out: Dictionary = {"size": size, "start": start, "biome": biome, "obstacles": obstacles,
 		"paths": paths, "decor": decor, "pois": pois, "gates": gates, "cell_biome": cell_biome, "voids": voids,
-		"water": water, "bridges": bridges}
+		"water": water, "bridges": bridges, "villages": villages}
 	_cache[zone_id] = out
 	return out
 

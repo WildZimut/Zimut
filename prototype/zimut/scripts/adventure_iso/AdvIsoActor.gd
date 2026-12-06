@@ -24,6 +24,8 @@ static var _packed: Dictionary = {}
 var model_key: String = ""
 var is_static: bool = false          # modèle sans squelette (monstres)
 var height: float = 1.9
+## Taille des personnages dans la vue Iso, rapportée aux bâtiments (portes plus hautes que le héros).
+const ISO_ACTOR_SCALE := 0.85
 var _inst: Node3D = null
 var _ap: AnimationPlayer = null
 var _idle: String = ""
@@ -78,7 +80,7 @@ static func from_sprite(tex: Texture2D, h: float = 1.5) -> AdvIsoActor:
 	var holder := Node3D.new()
 	var spr := Sprite3D.new()
 	spr.texture = tex
-	spr.pixel_size = h / float(maxi(1, tex.get_height()))
+	spr.pixel_size = h * ISO_ACTOR_SCALE / float(maxi(1, tex.get_height()))
 	spr.centered = true
 	spr.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
 	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -198,7 +200,7 @@ func _normalize() -> void:
 		hi = hi.max(box.position + box.size)
 	if hi.y <= lo.y:
 		return
-	var s: float = height / (hi.y - lo.y)
+	var s: float = height * ISO_ACTOR_SCALE / (hi.y - lo.y)
 	_inst.scale = Vector3.ONE * s
 	_inst.position = Vector3(-(lo.x + hi.x) * 0.5 * s, -lo.y * s, -(lo.z + hi.z) * 0.5 * s)
 	_base_y = _inst.position.y

@@ -61,6 +61,9 @@ func _boot() -> void:
 		if String(hc[k]).begins_with("fete#"):
 			spots["fete"] = k + Vector2i(2, 2)
 			break
+	var vil: Array = t.get("villages", [])
+	for vi: int in range(vil.size()):
+		spots["village%d" % (vi + 1)] = (vil[vi] as Vector2i) + Vector2i(2, 2)
 	if not (t["gates"] as Array).is_empty():
 		spots["porte"] = (t["gates"] as Array)[0]
 	print("lieux : ", spots)
