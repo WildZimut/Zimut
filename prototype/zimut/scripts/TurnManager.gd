@@ -21,6 +21,10 @@ var _focus: Dictionary = {}
 var _cur_smart: bool = false
 
 
+## Portée (cases) à laquelle un monstre prépare une attaque de zone.
+const DANGER_RANGE := 7
+
+
 func init(manager: Node) -> void:
 	game_manager = manager
 	game_manager.ai_turn_requested.connect(_on_ai_turn)
@@ -84,9 +88,52 @@ func _run(e: Dictionary) -> void:
 		await _idle()
 		await _sleep(0.12)
 	if _still_active(e):
+		_maybe_prepare(e)
 		await _idle()
 		if _still_active(e):
 			game_manager.end_current_turn()
+
+
+## Règles dynamiques : un monstre prépare de temps en temps une attaque de zone (3 × 3) sur le groupe de héros
+## le plus serré à portée ; elle frappe à son prochain tour (voir GameManager.prepare_danger). Les boss
+## préparent plus souvent et plus large.
+func _maybe_prepare(e: Dictionary) -> void:
+	var gm: Node = game_manager
+	if not gm.dynamic_rules or String(e["team"]) != "enemy" or e.get("entity_type", "") == "Summon" \
+			or bool(e.get("terrain", false)):
+		return
+	var boss: bool = bool(e.get("boss", false))
+	var cd: int = int(e.get("danger_cd", int(e["uid"]) % 3))
+	if cd > 0:
+		e["danger_cd"] = cd - 1
+		return
+	for dz: Dictionary in gm.dangers:
+		if int(dz["owner"]) == int(e["uid"]):
+			return
+	var epos: Vector2i = gm.pos_of(e)
+	var best := Vector2i(-1, -1)
+	var best_sc: float = 0.0
+	for f: Dictionary in gm.enemies_of(e):
+		if not gm.is_alive(f) or bool(f.get("terrain", false)):
+			continue
+		var fp: Vector2i = gm.pos_of(f)
+		if Combat.manhattan(fp, epos) > DANGER_RANGE:
+			continue
+		for dy: int in range(-1, 2):
+			for dx: int in range(-1, 2):
+				var c: Vector2i = fp + Vector2i(dx, dy)
+				var n: int = 0
+				for f2: Dictionary in gm.enemies_of(e):
+					if gm.is_alive(f2) and maxi(absi(gm.pos_of(f2).x - c.x), absi(gm.pos_of(f2).y - c.y)) <= 1:
+						n += 1
+				var sc: float = float(n) * 10.0 - float(Combat.manhattan(c, epos)) * 0.3 + (2.0 if c == fp else 0.0)
+				if sc > best_sc:
+					best_sc = sc
+					best = c
+	if best.x < 0:
+		return
+	gm.prepare_danger(e, best, 2 if boss else 1)
+	e["danger_cd"] = 1 if boss else 2
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -97,6 +144,12 @@ func _run(e: Dictionary) -> void:
 ## (l'IA tactique en profite pour se replier avec ses PM restants).
 func plan(e: Dictionary, acted: bool = false) -> Dictionary:
 	_cur_smart = _smart(e)
+	# règles dynamiques : sortir d'abord d'une zone préparée par l'adversaire
+	if game_manager.dynamic_rules and int(e["current_pm"]) > 0 \
+			and game_manager.danger_at(game_manager.pos_of(e), String(e["team"])):
+		var away: Dictionary = _plan_move(e)
+		if not away.is_empty():
+			return away
 	var now: Dictionary = _best_cast_here(e)
 	if not _cur_smart:
 		return now.get("act", _plan_move(e))
@@ -729,6 +782,16 @@ func _cell_score(e: Dictionary, c: Vector2i, tpos: Vector2i, dmap: Dictionary, d
 	var d: int = int(dmap.get(c, 99))
 	var man: int = Combat.manhattan(c, tpos)
 	var sc: float = -absf(float(d - desired)) * 10.0 - float(cost) * 0.4
+	if gm.dynamic_rules:
+		if gm.danger_at(c, String(e["team"])):
+			sc -= 45.0
+		# prendre la cible à revers (dégâts de dos), et ne pas s'agglutiner (zones préparées)
+		var tgt: Dictionary = gm.entity_at(tpos)
+		if man == 1 and not tgt.is_empty() and Combat.is_behind(c, tpos, tgt.get("facing", Vector2i.ZERO)):
+			sc += 9.0
+		for fr: Dictionary in gm.entities_of_team(String(e["team"])):
+			if fr != e and gm.is_alive(fr) and maxi(absi(gm.pos_of(fr).x - c.x), absi(gm.pos_of(fr).y - c.y)) <= 1:
+				sc -= 2.5
 	if man <= rng and man >= 1 and (man == 1 or Combat.has_los(c, tpos, gm.los_blockers())):
 		sc += 28.0
 	if desired > 1:

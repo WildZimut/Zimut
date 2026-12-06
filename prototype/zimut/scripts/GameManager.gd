@@ -96,6 +96,11 @@ var show_spells: bool            = false
 var game_over: bool              = false
 var victory: bool                = false
 var auto_mode: bool              = false
+## Règles « dynamiques » (combat sur la carte, mode Iso) : tacle, zones d'attaque préparées par les monstres.
+var dynamic_rules: bool          = false
+var dangers: Array               = []   # {owner, team, cells: Array[Vector2i], base, name}
+const TACKLE_MAX := 2                   # PM de tacle au plus pour quitter le contact
+const DANGER_MULT := 1.35               # puissance d'une zone préparée (× force du monstre)
 var custom_team: Array           = []
 var active_save: Dictionary      = {}   # sauvegarde ProgressionManager en cours
 var active_slot: int             = -1
@@ -386,6 +391,7 @@ func init_entities() -> void:
 	graveyard = []
 	traps = []
 	glyphs = []
+	dangers = []
 
 	var player_classes: Array = []
 	if custom_team.size() >= 1 and custom_team.size() <= 3:   # V453 : équipe de 1 à 3 héros
@@ -1215,6 +1221,9 @@ func _begin_turn(e: Dictionary) -> void:
 		var rb: String = BiomeEffects.round_banner(fight_biome, turn_count)
 		if rb != "":
 			message_requested.emit("🌊 " + rb)
+	# règles dynamiques : les monstres sont plus mobiles (ils poursuivent, contournent, prennent à revers)
+	if dynamic_rules and String(e["team"]) == "enemy" and not bool(e.get("terrain", false)):
+		pm += 1
 	if Combat.has_status(e, "root"):
 		pm = 0
 	e["current_pa"] = maxi(0, pa)
@@ -1231,6 +1240,7 @@ func _begin_turn(e: Dictionary) -> void:
 				_do_heal({}, e, int(s["value"]))
 	_glyph_tick(e)
 	_barrier_shock_at_turn_start(e)
+	_resolve_dangers(e)
 	_check_deaths()
 	if not is_alive(e) or game_over:
 		active_entity = {}
@@ -1437,20 +1447,101 @@ func compute_reach(e: Dictionary, max_cost: int = -1) -> Dictionary:
 	var prev: Dictionary = {}
 	var queue: Array[Vector2i] = [start]
 	var flies: bool = bool(e.get("fly", false))
+	var tackle: bool = dynamic_rules and not flies
+	var foes: Array[Vector2i] = []
+	if tackle:
+		for f: Dictionary in enemies_of(e):
+			if is_alive(f) and not bool(f.get("terrain", false)) and not bool(f.get("beacon", false)):
+				foes.append(pos_of(f))
 	while not queue.is_empty():
-		var cur: Vector2i = queue.pop_front()
+		# coûts variables (tacle) : on développe toujours la case la moins chère
+		var bi: int = 0
+		if tackle:
+			for qi: int in range(1, queue.size()):
+				if int(cost[queue[qi]]) < int(cost[queue[bi]]):
+					bi = qi
+		var cur: Vector2i = queue[bi]
+		queue.remove_at(bi)
 		if int(cost[cur]) >= limit:
 			continue
+		var step: int = 1
+		if tackle:
+			var adj: int = 0
+			for fp: Vector2i in foes:
+				if absi(fp.x - cur.x) + absi(fp.y - cur.y) == 1:
+					adj += 1
+			step += mini(adj, TACKLE_MAX)
 		for d: Vector2i in Combat.DIRS:
 			var n: Vector2i = cur + d
-			if cost.has(n) or not _in_bounds(n) or grid[n.y][n.x] != null:
+			if not _in_bounds(n) or grid[n.y][n.x] != null:
 				continue
 			if obstacles.has(n) and (not flies or String(obstacles[n]) == "void"):
 				continue
-			cost[n] = int(cost[cur]) + 1
+			var nc: int = int(cost[cur]) + step
+			if nc > limit or (cost.has(n) and int(cost[n]) <= nc):
+				continue
+			cost[n] = nc
 			prev[n] = cur
 			queue.append(n)
 	return {"cost": cost, "prev": prev}
+
+
+## PM de tacle pour quitter la case [c] (ennemis au contact), règles dynamiques seulement.
+func tackle_at(e: Dictionary, c: Vector2i) -> int:
+	if not dynamic_rules or bool(e.get("fly", false)):
+		return 0
+	var adj: int = 0
+	for f: Dictionary in enemies_of(e):
+		if is_alive(f) and not bool(f.get("terrain", false)) and not bool(f.get("beacon", false)) \
+				and Combat.manhattan(pos_of(f), c) == 1:
+			adj += 1
+	return mini(adj, TACKLE_MAX)
+
+
+## Zones préparées par l'autre camp qui couvrent [c] (danger pour une créature de [team]).
+func danger_at(c: Vector2i, team: String) -> bool:
+	for dz: Dictionary in dangers:
+		if String(dz["team"]) != team and (dz["cells"] as Array).has(c):
+			return true
+	return false
+
+
+## Un monstre prépare une attaque de zone (3 × 3 autour de [center]) : elle frappe au début de son prochain
+## tour tout adversaire resté dedans. Les joueurs voient la zone et ont un tour pour en sortir.
+func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1) -> void:
+	var cells: Array[Vector2i] = []
+	for dy: int in range(-radius, radius + 1):
+		for dx: int in range(-radius, radius + 1):
+			var c: Vector2i = center + Vector2i(dx, dy)
+			if _in_bounds(c) and String(obstacles.get(c, "")) == "":
+				cells.append(c)
+	var base: float = float(owner.get("force", owner.get("atk", 10))) * DANGER_MULT
+	dangers.append({"owner": int(owner["uid"]), "team": String(owner["team"]), "cells": cells, "base": base, "name": String(owner["name"])})
+	message_requested.emit("⚠ %s prépare une attaque : sortez de la zone rouge !" % owner["name"])
+	fx.emit("status", {"target": owner, "text": "Prépare…", "color": Color(1.0, 0.35, 0.25)})
+	state_changed.emit()
+
+
+## Début de tour du lanceur : ses zones préparées frappent.
+func _resolve_dangers(e: Dictionary) -> void:
+	if dangers.is_empty():
+		return
+	var kept: Array = []
+	for dz: Dictionary in dangers:
+		if int(dz["owner"]) != int(e["uid"]):
+			kept.append(dz)
+			continue
+		var hit: int = 0
+		for c: Vector2i in dz["cells"]:
+			var t: Dictionary = entity_at(c)
+			if t.is_empty() or String(t["team"]) == String(dz["team"]) or not is_alive(t):
+				continue
+			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), "phys", 0.0, false, false)
+			_apply_damage(e, t, int(r["dmg"]), "phys", bool(r["crit"]), false, true)
+			hit += 1
+		fx.emit("status", {"target": e, "text": "💥 Déchaîne !" if hit > 0 else "Raté !", "color": Color(1.0, 0.45, 0.2)})
+	dangers = kept
+	state_changed.emit()
 
 
 func reach_path(reach: Dictionary, start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
@@ -1486,7 +1577,10 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 		if Combat.has_status(e, "root"):
 			message_requested.emit("%s est immobilisé !" % e["name"])
 		return false
-	e["current_pm"] = int(e["current_pm"]) - path.size()
+	var tk: int = tackle_at(e, start)
+	if tk > 0:
+		fx.emit("status", {"target": e, "text": "Tacle −%d PM" % tk, "color": Color(1.0, 0.75, 0.3)})
+	e["current_pm"] = int(e["current_pm"]) - int(reach["cost"][cell])
 	grid[start.y][start.x] = null
 	grid[cell.y][cell.x] = e
 	e["x"] = cell.x
@@ -2877,6 +2971,13 @@ func _push(caster: Dictionary, tgt: Dictionary, n: int, pull: bool = false) -> v
 
 func _check_deaths() -> void:
 	_explode_destroyed_bombs()
+	if not dangers.is_empty():
+		var alive_d: Array = []
+		for dz: Dictionary in dangers:
+			var o: Dictionary = _entity_by_uid(int(dz["owner"]))
+			if not o.is_empty() and int(o.get("current_pv", 0)) > 0:
+				alive_d.append(dz)
+		dangers = alive_d
 	var dead: Array = []
 	for arr: Array in [players, enemies, summons]:
 		for x: Dictionary in arr:
