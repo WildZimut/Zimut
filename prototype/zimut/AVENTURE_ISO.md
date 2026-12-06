@@ -257,3 +257,16 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
   (`prop`), **deux** grands bâtiments par lieu (`GRAND_PER_POI`) dont taverne, fontaine de place, moulin à eau,
   maison bourgeoise… ; un petit objet de village (`acc`) au pied de la plupart des bâtisses.
 - Les éléments « eau » (ponts, pontons, bateaux) sont découpés mais pas encore posés (pas d'eau dans les zones).
+
+## Rivières, lacs et ponts
+
+- `AdventureTerrain.voids_of` : la faille et l'étang des îles deviennent de l'eau, et une rivière de 2 cases
+  part d'un bord du fond (nord ou ouest), serpente puis se jette dans un lac (`_river`, 16 tracés essayés, on
+  garde celui qui frôle le moins de lieux). Les cases d'eau sont des « vides » de valeur `"eau"` (infranchissables) ;
+  les ponts (`bridges_of`, `t["bridges"]`) sont des trouées franchissables sur les tronçons droits, sans
+  obstacle sur le pont ni à ses têtes. Pas de rivière sur le Plateau des Vents (`NO_RIVER`).
+- Vue Iso : nappe d'eau (`_build_water`, `WATER_SHADER`) avec berge, écume et reflets, couleurs par Nation
+  (`WATER_COLORS` : lave en Brasier, eau spectrale aux Ombres, glacée en Montagne…), l'eau passe sous les ponts ;
+  ponts des planches « eau » orientés selon la traversée, roseaux et rochers sur les rives, une barque sur le lac.
+- Vue 3D classique : la rivière apparaît comme les autres cases hors île (ravin).
+- `tests/shot_iso_lieux.gd -- <dossier> <zone> pont,lac` : captures d'un pont et du lac.

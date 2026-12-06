@@ -235,6 +235,29 @@ func _run() -> void:
 		ck(String(adv.get("pending_challenge", "")).begins_with("mob:"), "combat lancé : pending_challenge « mob:… »")
 		ck(String(sv.get("adventure_view", "")) == "iso", "vue iso persistée pour le retour de combat")
 		ck(adv.has("pos3d"), "position sauvegardée (retour au même endroit)")
+	# Eau : rivière + lac + ponts franchissables ; aucun lieu coupé ; pas d'eau sur le Plateau des Vents.
+	for zw: String in ["foret_sylve", "brasier_cendres", "marees_cotes", "desert_dunes"]:
+		var tw: Dictionary = AT.zone_terrain(zw)
+		var wat: Dictionary = tw.get("water", {})
+		ck(wat.size() > 30, "%s : rivière et lac (%d cases d'eau)" % [zw, wat.size()])
+		var okb: bool = not (tw.get("bridges", []) as Array).is_empty()
+		for b: Dictionary in (tw.get("bridges", []) as Array):
+			for bc: Vector2i in b["cells"]:
+				okb = okb and AT.walkable(zw, bc) and not wat.has(bc)
+		ck(okb, "%s : ponts franchissables" % zw)
+		var cut: int = 0
+		for pw: Vector2i in (tw["pois"] as Array):
+			if pw != tw["start"] and AT.find_path(zw, tw["start"], pw).is_empty():
+				cut += 1
+		ck(cut == 0, "%s : tous les lieux restent accessibles" % zw)
+		var dry: bool = true
+		for wc: Vector2i in wat.keys():
+			dry = dry and not AT.walkable(zw, wc)
+		ck(dry, "%s : l'eau bloque le passage" % zw)
+	ck((AT.zone_terrain("vents_plateau").get("water", {}) as Dictionary).is_empty(), "Plateau des Vents : pas de rivière")
+	var nw: Node = IW.build("foret_sylve")
+	ck(nw.get_node_or_null("Water") != null, "vue Iso : nappe d'eau construite")
+	nw.free()
 	await process_frame
 	pm.delete_save(4)
 	print("RÉSULTAT : %s (%d échec(s))" % ["OK" if fails == 0 else "ÉCHEC", fails])

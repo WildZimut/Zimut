@@ -129,6 +129,8 @@ const ROLE_WIDTH := {
 	"acc_bois": 1.8, "acc_abreuvoir": 1.8, "acc_cloture": 1.8, "acc_brouette": 1.8, "acc_panier": 1.3, "acc_outils": 1.5,
 	"acc_ardoise": 1.3, "acc_embleme": 1.6, "acc_potelets": 1.8, "acc_feu": 1.4, "acc_linge": 2.4, "acc_planches": 1.8,
 	"acc_caisse_ouverte": 1.5, "acc_chariot": 2.0,
+	"eau_pont_pierre": 7.4, "eau_pont_bois": 7.4, "eau_passerelle": 7.4, "eau_barque": 3.2, "eau_bateau": 4.4,
+	"eau_roseaux": 1.7, "eau_rochers": 2.0,
 }
 ## Familles de décor -> rôles de la nation (un rôle répété pèse davantage ; ceux qui manquent sont ignorés).
 const NATION_FAMILY := {
@@ -153,6 +155,9 @@ const NATION_FAMILY := {
 		"pl_tour_guet", "atelier_alchimiste", "souche", "grotte"],
 	"prop": ["pl_puits", "lanterne", "pl_statue", "banniere", "pl_quetes", "chariot", "pl_fontaine_murale", "statue",
 		"pl_lampadaire", "statue_2", "pl_colonne", "borne", "pl_estrade", "caisses", "acc_charrette", "acc_fanions"],
+	"bridge": ["eau_pont_pierre", "eau_pont_bois", "eau_passerelle"],
+	"boat": ["eau_barque", "eau_bateau"],
+	"bank": ["eau_roseaux", "eau_roseaux", "eau_rochers"],
 	# petits objets au pied des bâtisses (non bloquants, sur la même case que la bâtisse)
 	"acc": ["acc_caisses", "acc_tonneaux", "acc_sacs", "acc_banc", "acc_table", "acc_tonneau_enseigne", "acc_enseigne",
 		"acc_lanterne", "acc_jardiniere", "acc_bois", "acc_abreuvoir", "acc_brouette", "acc_panier", "acc_outils",
@@ -171,6 +176,10 @@ const SITE_MAX := 5
 const SITE1_MAX := 5
 const SITE_GAP := 10
 const SITE_POI_GAP := 3
+## Pont : recul du pied de la carte vers la caméra (m), pour que le tablier tombe sur ses deux cases.
+const BRIDGE_FOOT := 0.0
+## Miroir de la carte d'un pont dont la traversée suit x (-1 : miroir).
+const BRIDGE_FLIP_X := -1.0
 ## Largeur d'un élément posé sur 2 × 2 cases : diagonale du bloc vue de face (2 · 3 m · √2), un peu rentrée.
 const BLOCK2_W := 7.9
 ## Demi-largeur (en cases) de la trouée sans arbres autour d'une porte vers une autre Nation.
@@ -284,6 +293,8 @@ static func build(zone_id: String) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(zone_id.hash()) + 77031
 	root.add_child(_build_ground(t, rng))
+	if not (t.get("water", {}) as Dictionary).is_empty():
+		root.add_child(_build_water(t))
 	root.add_child(build_decals(t, rng))
 	root.add_child(_build_decor(t, rng))
 	return root
@@ -721,6 +732,123 @@ static func _build_ground(t: Dictionary, _rng: RandomNumberGenerator) -> MeshIns
 	return mi
 
 
+## Eau (rivière, lac, faille) : un quad au ras du sol ; le shader dessine l'eau là où le masque le dit, avec une
+## berge sombre, un liseré d'écume et des reflets qui ondulent ; lave en Brasier.
+const WATER_COLORS := {
+	# biome : [peu profond, profond, berge, écume, lueur]
+	"Forêt": [Color(0.46, 0.82, 0.80), Color(0.15, 0.52, 0.66), Color(0.40, 0.30, 0.18), Color(0.92, 0.98, 0.95), 0.0],
+	"Brasier": [Color(1.0, 0.78, 0.26), Color(0.88, 0.24, 0.04), Color(0.16, 0.10, 0.08), Color(1.0, 0.93, 0.55), 1.0],
+	"Brumes": [Color(0.44, 0.64, 0.52), Color(0.17, 0.36, 0.32), Color(0.28, 0.24, 0.16), Color(0.82, 0.90, 0.80), 0.0],
+	"Montagne": [Color(0.72, 0.92, 0.97), Color(0.33, 0.62, 0.82), Color(0.50, 0.52, 0.56), Color(1.0, 1.0, 1.0), 0.0],
+	"Ombres": [Color(0.36, 0.66, 0.62), Color(0.08, 0.26, 0.36), Color(0.16, 0.12, 0.22), Color(0.72, 1.0, 0.76), 0.25],
+	"Désert": [Color(0.42, 0.88, 0.82), Color(0.08, 0.55, 0.64), Color(0.72, 0.56, 0.32), Color(0.98, 0.98, 0.90), 0.0],
+	"Marées": [Color(0.42, 0.88, 0.88), Color(0.07, 0.50, 0.72), Color(0.70, 0.60, 0.40), Color(1.0, 1.0, 1.0), 0.0],
+	"Cristaux": [Color(0.58, 0.92, 0.97), Color(0.20, 0.42, 0.82), Color(0.30, 0.34, 0.50), Color(0.95, 0.85, 1.0), 0.35],
+	"Rouages": [Color(0.46, 0.72, 0.72), Color(0.18, 0.40, 0.48), Color(0.42, 0.28, 0.20), Color(0.92, 0.95, 0.92), 0.0],
+}
+const WATER_SHADER := """
+shader_type spatial;
+render_mode unshaded;
+uniform sampler2D wmask : filter_linear, repeat_disable;
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+uniform vec2 mask_origin;
+uniform vec2 mask_size;
+uniform vec3 shallow;
+uniform vec3 deep;
+uniform vec3 bank;
+uniform vec3 foam;
+uniform float glow = 0.0;
+uniform float speed = 1.0;
+varying vec3 wpos;
+global uniform vec4 iso_arena;
+global uniform float iso_arena_on;
+global uniform sampler2D iso_arena_mask;
+float arena_out(vec2 p) {
+	vec2 uv = (p - iso_arena.xy) / max(iso_arena.zw - iso_arena.xy, vec2(0.001));
+	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return 1.0; }
+	return 1.0 - smoothstep(0.2, 0.75, texture(iso_arena_mask, uv).r);
+}
+vec3 arena_dim(vec3 col, vec2 p) {
+	if (iso_arena_on <= 0.001) { return col; }
+	float ao = arena_out(p) * iso_arena_on;
+	float l = dot(col, vec3(0.299, 0.587, 0.114));
+	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
+	return mix(col * (1.0 + 0.05 * iso_arena_on), dim, ao);
+}
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 uv = (wpos.xz - mask_origin) / mask_size;
+	float wob = texture(noise, wpos.xz * 0.11).r - 0.5;
+	float m = texture(wmask, uv).r + wob * 0.10;
+	if (m < 0.5) { discard; }
+	float t = TIME * speed;
+	float depth = smoothstep(0.55, 0.95, m);
+	vec3 col = mix(shallow, deep, depth);
+	// reflets : deux bruits qui glissent en sens contraire, seuillés en petites vaguelettes claires
+	float r1 = texture(noise, wpos.xz * 0.20 + vec2(t * 0.020, t * 0.012)).r;
+	float r2 = texture(noise, wpos.xz * 0.27 - vec2(t * 0.015, -t * 0.018)).r;
+	float rip = smoothstep(0.60, 0.66, (r1 + r2) * 0.5);
+	col = mix(col, foam, rip * (0.22 + 0.25 * glow));
+	if (glow > 0.5) {
+		// lave : croûte sombre mouvante et coeur qui pulse
+		float crust = smoothstep(0.52, 0.62, texture(noise, wpos.xz * 0.16 + vec2(t * 0.006)).r);
+		col = mix(col, bank * 1.6, crust * 0.55 * depth);
+		col *= 1.0 + 0.10 * sin(t * 1.7 + wpos.x * 0.3);
+	}
+	// berge : bande sombre au bord, puis liseré d'écume
+	float edge = 1.0 - smoothstep(0.50, 0.555, m);
+	float lip = smoothstep(0.545, 0.565, m) * (1.0 - smoothstep(0.575, 0.61, m));
+	col = mix(col, foam, lip * 0.75);
+	col = mix(col, bank, edge);
+	ALBEDO = arena_dim(clamp(col, 0.0, 1.0), wpos.xz);
+}
+"""
+
+
+static func _build_water(t: Dictionary) -> MeshInstance3D:
+	var size: Vector2i = t["size"]
+	var water: Dictionary = t["water"]
+	var cs: float = Adv3DWorld.CELL
+	var ext := Vector2i(size.x + RING * 2, size.y + RING * 2)
+	var origin := Vector2(-float(RING) * cs, -float(RING) * cs)
+	var world_size := Vector2(float(ext.x) * cs, float(ext.y) * cs)
+	var img := Image.create(ext.x, ext.y, false, Image.FORMAT_L8)
+	for c: Vector2i in water.keys():
+		img.set_pixel(c.x + RING, c.y + RING, Color(1, 1, 1))
+	# l'eau passe sous les ponts
+	for b: Dictionary in (t.get("bridges", []) as Array):
+		for bc: Vector2i in b["cells"]:
+			img.set_pixel(bc.x + RING, bc.y + RING, Color(1, 1, 1))
+	# bords arrondis : agrandissement bicubique, lissage, agrandissement
+	img.resize(ext.x * 2, ext.y * 2, Image.INTERPOLATE_BILINEAR)
+	img.resize(ext.x * 8, ext.y * 8, Image.INTERPOLATE_CUBIC)
+	var sh := Shader.new()
+	sh.code = WATER_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	var pal: Array = WATER_COLORS.get(String(t["biome"]), WATER_COLORS["Forêt"])
+	mat.set_shader_parameter("wmask", ImageTexture.create_from_image(img))
+	mat.set_shader_parameter("noise", noise_texture())
+	mat.set_shader_parameter("mask_origin", origin)
+	mat.set_shader_parameter("mask_size", world_size)
+	for i: int in range(4):
+		var col: Color = pal[i]
+		mat.set_shader_parameter(["shallow", "deep", "bank", "foam"][i], Vector3(col.r, col.g, col.b))
+	mat.set_shader_parameter("glow", float(pal[4]))
+	mat.set_shader_parameter("speed", 0.0 if GfxQuality.low() else 1.0)
+	var pm := PlaneMesh.new()
+	pm.size = world_size
+	var mi := MeshInstance3D.new()
+	mi.name = "Water"
+	mi.mesh = pm
+	mi.material_override = mat
+	mi.position = Vector3(origin.x + world_size.x * 0.5, 0.03, origin.y + world_size.y * 0.5)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
 ## Masque du sol (MASK_RES px par case, flouté) : R = sentier, G = ombre de contact (obstacles, hors zone, vides).
 static func ground_mask(t: Dictionary) -> ImageTexture:
 	var size: Vector2i = t["size"]
@@ -957,11 +1085,15 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 				gate_gap[g2 + Vector2i(dx, dy)] = true
 	var hamlet: Dictionary = hamlet_cells(t)
 	var acc: bool = nation_has(String(t["biome"]), "acc")
+	var water: Dictionary = t.get("water", {})
 	var cs: float = Adv3DWorld.CELL
+	_water_decor(t, rng, out, keep_clear)
 	for cy: int in range(-RING, size.y + RING):
 		for cx: int in range(-RING, size.x + RING):
 			var c := Vector2i(cx, cy)
 			var ctr := Vector2((float(cx) + 0.5) * cs, (float(cy) + 0.5) * cs)
+			if water.has(c):
+				continue
 			if not in_zone(t, c):
 				var hv: String = String(hamlet.get(c, ""))
 				if hv == "skip":
@@ -1014,6 +1146,49 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 					out.append([["grass", "grass", "flowers", "grass", "mushrooms"][rng.randi_range(0, 4)],
 						ctr.x + rng.randf_range(-1.3, 1.3), ctr.y + rng.randf_range(-1.3, 1.3), rng.randf_range(0.6, 0.85)])
 	return out
+
+
+## Rives et ouvrages d'eau : ponts (carte orientée selon la traversée), roseaux et rochers au bord, une
+## barque sur le lac. Valeurs « bridge:<sens> », « boat », « bank » (familles résolues dans _build_decor).
+static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, keep_clear: Dictionary) -> void:
+	var water: Dictionary = t.get("water", {})
+	if water.is_empty():
+		return
+	var cs: float = Adv3DWorld.CELL
+	var obstacles: Dictionary = t["obstacles"]
+	var paths: Dictionary = t["paths"]
+	for b: Dictionary in (t.get("bridges", []) as Array):
+		var ctr := Vector2.ZERO
+		for bc: Vector2i in b["cells"]:
+			ctr += (Vector2(bc) + Vector2(0.5, 0.5)) * cs
+		ctr /= float((b["cells"] as Array).size())
+		# pied de la carte : décalé vers la caméra (+x +z) de la demi-longueur du pont projetée
+		out.append(["bridge:" + String(b["dir"]), ctr.x + BRIDGE_FOOT, ctr.y + BRIDGE_FOOT, 1.0])
+	var bridge_cells: Dictionary = {}
+	for b2: Dictionary in (t.get("bridges", []) as Array):
+		for bc2: Vector2i in b2["cells"]:
+			bridge_cells[bc2] = true
+	var boat_done: bool = false
+	for c: Vector2i in water.keys():
+		var full: bool = true
+		for dy: int in range(-1, 2):
+			for dx: int in range(-1, 2):
+				full = full and water.has(c + Vector2i(dx, dy))
+		if full and not boat_done and rng.randf() < 0.25:
+			out.append(["boat", (float(c.x) + 0.5) * cs, (float(c.y) + 0.8) * cs, 1.0])
+			boat_done = true
+	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var size: Vector2i = t["size"]
+	for y: int in range(size.y):
+		for x: int in range(size.x):
+			var c2 := Vector2i(x, y)
+			if not in_zone(t, c2) or obstacles.has(c2) or paths.has(c2) or keep_clear.has(c2) or bridge_cells.has(c2):
+				continue
+			for d: Vector2i in dirs:
+				if water.has(c2 + d) and rng.randf() < 0.33:
+					var ctr2 := (Vector2(c2) + Vector2(0.5, 0.5) + Vector2(d) * 0.42) * cs
+					out.append(["bank", ctr2.x + rng.randf_range(-0.6, 0.6), ctr2.y + rng.randf_range(-0.6, 0.6), rng.randf_range(0.7, 0.95)])
+					break
 
 
 ## Hameaux : autour de chaque lieu, quelques obstacles proches deviennent des bâtisses (les plus proches
@@ -1112,7 +1287,7 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 			var taken: bool = false
 			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 				var c := a + k
-				taken = taken or out.has(c) or (t["gates"] as Array).has(c)
+				taken = taken or out.has(c) or (t["gates"] as Array).has(c) or (t.get("water", {}) as Dictionary).has(c)
 				if not in_zone(t, c):
 					outside += 1
 				elif obstacles.has(c):
@@ -1171,6 +1346,12 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if fam.contains("#"):
 			rank = int(fam.get_slice("#", 1))
 			fam = fam.get_slice("#", 0)
+		var bridge_dir: String = ""
+		if fam.begins_with("bridge:"):
+			bridge_dir = fam.get_slice(":", 1)
+			fam = "bridge"
+		if fam in ["bridge", "boat", "bank"] and not nation_has(String(t["biome"]), fam):
+			continue
 		var choices: Array = decor_choices(String(t["biome"]), fam)
 		var pick: Array = choices[rank % choices.size() if rank >= 0 else rng.randi_range(0, choices.size() - 1)]
 		var tex: Texture2D = decor_texture(String(pick[0]))
@@ -1178,13 +1359,16 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			continue
 		var w: float = float(pick[1]) * float(e[3])
 		var h: float = w * float(tex.get_height()) / float(tex.get_width())
-		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1"] else 1.0
+		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "bridge"] else 1.0
+		if fam == "bridge":
+			# les ponts des planches montent vers la droite (« / ») : traversée le long de x -> « \ », miroir
+			flip = BRIDGE_FLIP_X if bridge_dir == "x" else -BRIDGE_FLIP_X
 		var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(w * flip, h, 1.0))
 		var key: String = String(pick[0])
 		if not groups.has(key):
 			groups[key] = []
 		(groups[key] as Array).append(Transform3D(basis, Vector3(float(e[1]), 0.0, float(e[2]))))
-		if not fam in ["grass", "flowers", "grand", "site", "site1"]:
+		if not fam in ["grass", "flowers", "grand", "site", "site1", "bridge", "boat", "bank"]:
 			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
 	for key2: String in groups.keys():
 		var list: Array = groups[key2]
