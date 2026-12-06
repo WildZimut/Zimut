@@ -35,11 +35,30 @@ KINDS = {kind: (g, [f[0] for f in forms]) for kind, _, g, forms in gen.KINDS}
 OPEN = {"eau_pont_pierre", "eau_pont_bois", "eau_passerelle", "eau_ponton", "acc_fanions", "acc_linge",
         "acc_potelets", "acc_cloture", "eau_sechoir", "pl_lampadaire", "fete_guirlande"}
 # Planches dont les objets reposent sur une plaque de sol pleine (beige) à retirer.
-PAD = {("brasier", "artisans")}
+PAD = {("brasier", "artisans"): (18, 60, 0.40, 0.70), ("vents", "habitations"): (228, 300, 0.45, 0.55)}
 # Planches avec un losange de sol au trait fin ou des étiquettes : traits fins retirés.
 THIN = {"artisans", "places", "eau"}
 # Planches régulières mal lues par l'ordre de lecture (objet très haut + étiquettes) : grille directe.
 GRID = {("brasier", "eau")}
+# Objets en double sur la planche (rangs dans l'ordre de lecture, à ignorer) : le nombre lu en tient compte.
+EXTRA = {("brasier", "places"): [15, 16]}
+# Planches dessinées dans un autre ordre que la commande : noms dans l'ordre des cases.
+ORDER = {("cristaux", "habitations"): ["hab_etage", "hab_chaumiere", "hab_cour", "hab_tour", "hab_pilotis",
+    "hab_mitoyennes", "hab_terrasse", "hab_pignon", "hab_ronde", "hab_cabane", "hab_appentis", "hab_jardin",
+    "hab_rocher", "hab_arbre", "hab_abandonnee", "hab_bourgeoise"]}
+_ACC = [f[0] for f in gen.ACCESSOIRES]
+ORDER[("brumes", "accessoires")] = [n for n in _ACC if n != "acc_embleme"]
+ORDER[("cristaux", "accessoires")] = [n for n in _ACC if n != "acc_table"]
+# (« _ » : objet de la planche ignoré)
+ORDER[("marees", "accessoires")] = _ACC[:17] + ["_outils_2", "acc_ardoise", "acc_embleme", "acc_potelets", "acc_feu",
+    "acc_linge", "acc_planches", "acc_caisse_ouverte"]
+ORDER[("ombres", "accessoires")] = ["acc_caisses", "acc_tonneaux", "acc_sacs", "acc_charrette", "acc_banc", "acc_table",
+    "acc_tonneau_enseigne", "acc_enseigne", "acc_fanions", "acc_cloture", "acc_lanterne", "acc_jardiniere", "acc_bois",
+    "acc_abreuvoir", "_abreuvoir_2", "acc_brouette", "acc_panier", "acc_outils", "acc_ardoise", "acc_embleme",
+    "acc_potelets", "acc_feu", "acc_linge", "acc_planches", "acc_chariot"]
+# Planches ou éléments refusés (à refaire) : non découpés.
+REJECT = {("rouages", "places")}
+DROP = {"ombres": ["acc_tonneaux", "acc_sacs"]}
 
 
 def drop_shadows(rgba: np.ndarray) -> np.ndarray:
@@ -64,12 +83,12 @@ def drop_shadows(rgba: np.ndarray) -> np.ndarray:
     return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
-def remove_plate(rgba: np.ndarray) -> np.ndarray:
+def remove_plate(rgba: np.ndarray, hue0: float = 18, hue1: float = 60, smax: float = 0.40, vmin: float = 0.70) -> np.ndarray:
     """Plaque de sol en losange sous un bâtiment : pixels beige clair de la moitié basse reliés au bord."""
     h = rgba.shape[0]
     hsv = cv2.cvtColor(np.ascontiguousarray(rgba[..., :3]), cv2.COLOR_RGB2HSV).astype(np.float32)
     hue, sat, val = hsv[..., 0] * 2.0, hsv[..., 1] / 255.0, hsv[..., 2] / 255.0
-    cand = (hue > 18) & (hue < 60) & (sat < 0.40) & (val > 0.70) & (rgba[..., 3] > 0)
+    cand = (hue > hue0) & (hue < hue1) & (sat < smax) & (val > vmin) & (rgba[..., 3] > 0)
     cand[: int(h * 0.45)] = False
     # garder seulement les zones de plaque reliées au contour transparent (pas les murs crème au milieu)
     n, lab = cv2.connectedComponents(cand.astype(np.uint8), connectivity=8)
@@ -86,23 +105,40 @@ def remove_plate(rgba: np.ndarray) -> np.ndarray:
 
 
 def cut(nation: str, kind: str, grid: int, names: list[str], out: str) -> None:
+    if (nation, kind) in REJECT:
+        print(f"  {nation} {kind} : planche refusée (à refaire)")
+        return
+    names = ORDER.get((nation, kind), names)
     path = next((p for p in (os.path.join(SRC, f"{nation}_{kind}{e}") for e in (".png", ".jpg", ".webp"))
                  if os.path.exists(p) and cv2.imread(p) is not None), "")
     if not path:
         print(f"  {nation} {kind} : planche absente")
         return
     img = dp.strip_lines(cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB))
-    cells = dp.grid_cells(img, grid) if (nation, kind) in GRID else dp.find_objects(img, grid, len(names))
-    missing = [names[k] for k in range(len(names)) if k not in cells]
+    extra = EXTRA.get((nation, kind), [])
+    cells = {}
+    if not extra:
+        # planches régulières (cas courant) : grille ; sinon ordre de lecture des objets
+        cells = dp.grid_cells(img, grid)
+    if not extra and (nation, kind) not in GRID and len(cells) != len(names):
+        cells = dp.find_objects(img, grid, len(names))
+    elif extra:
+        cells = dp.find_objects(img, grid, len(names) + len(extra))
+    if extra:
+        order = [cells[k] for k in sorted(cells) if k not in extra]
+        cells = {i: b for i, b in enumerate(order)}
+    missing = [names[k] for k in range(len(names)) if k not in cells and not names[k].startswith("_")]
     for k, b in sorted(cells.items()):
         if k >= len(names):
             continue
         name = names[k]
+        if name.startswith("_") or name in DROP.get(nation, []):
+            continue
         sp = dp.cut_sprite(img, b, name in OPEN)
         if kind in THIN:
             sp = wk.remove_thin(sp)
         if (nation, kind) in PAD:
-            sp = remove_plate(sp)
+            sp = remove_plate(sp, *PAD[(nation, kind)])
         sp = drop_shadows(sp)
         dp.save_png(os.path.join(out, name + ".webp"), wk.enlarge(sp))
     print(f"  {nation} {kind} : {len(cells)} éléments -> {os.path.relpath(out, ROOT)}"
