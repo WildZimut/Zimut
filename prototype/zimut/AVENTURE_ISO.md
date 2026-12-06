@@ -247,3 +247,13 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
 - **Terres de Cendre** : carte dessinée façon Wakfu par défaut, comme les autres Nations ; le bouton « 🎨 Île
   peinte » de la vue Iso rebascule sur l'île peinte (clé de sauvegarde `iso_peint`), « 🗺 Carte dessinée » revient.
 - Absents des planches : l'école de magie des Ombres (la famille pioche dans les autres grands bâtiments).
+
+## Lot 2 : bâtiments et vie de village
+
+- Planches `prompts_sprites/batiments/<nation>_{habitations,artisans,places,eau,accessoires}.png` découpées par
+  `tools/batiments_wk.py <nation>` (rôles lus dans `prompts_sprites/mistral/batiments/generer.py`) vers
+  `<nation>_wk/` avec les préfixes `hab_`, `art_`, `pl_`, `eau_`, `acc_`. Intégrés : Sylve et Brasier (v2).
+- Hameaux : maisons, artisans et commerces mêlés aux anciennes bâtisses (`building`), petits monuments
+  (`prop`), **deux** grands bâtiments par lieu (`GRAND_PER_POI`) dont taverne, fontaine de place, moulin à eau,
+  maison bourgeoise… ; un petit objet de village (`acc`) au pied de la plupart des bâtisses.
+- Les éléments « eau » (ponts, pontons, bateaux) sont découpés mais pas encore posés (pas d'eau dans les zones).

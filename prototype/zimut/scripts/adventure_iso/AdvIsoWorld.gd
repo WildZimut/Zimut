@@ -115,6 +115,20 @@ const ROLE_WIDTH := {
 	"cimetiere": 7.9, "carriere": 7.9, "cercle_pierres": 7.9, "ruines": 7.9, "campement": 7.9, "grotte_colline": 7.9,
 	"gouffre": 7.9, "arbre_maison": 7.9, "cascade": 7.9, "eboulis": 7.9, "ponton": 4.0,
 	"tombe": 3.6, "crypte": 3.8, "mine": 3.8, "source_sacree": 3.8, "autel": 3.6,
+	# lot 2 « bâtiments et vie de village » (sans parvis)
+	"hab_etage": 4.0, "hab_chaumiere": 4.0, "hab_tour": 2.4, "hab_pilotis": 4.0, "hab_pignon": 4.0, "hab_ronde": 3.8,
+	"hab_appentis": 4.2, "hab_cabane": 3.8, "hab_rocher": 4.0, "hab_arbre": 3.2, "hab_abandonnee": 4.0,
+	"hab_cour": 7.0, "hab_mitoyennes": 7.0, "hab_terrasse": 6.6, "hab_jardin": 7.2, "hab_bourgeoise": 6.6,
+	"art_forge": 3.8, "art_boulangerie": 4.0, "art_boutique": 3.8, "art_etal": 3.4, "art_etal_local": 3.4,
+	"art_roulotte": 3.6, "art_tente": 3.6, "art_tisserand": 3.2, "art_alchimiste": 3.0, "art_annonces": 3.6,
+	"art_taverne": 7.0, "art_moulin_eau": 6.6, "art_menuiserie": 6.8, "art_banque": 6.6, "art_ecurie": 6.8, "art_halle": 6.8,
+	"pl_fontaine": 5.6, "pl_kiosque": 6.0, "pl_jardin": 6.6, "pl_fontaine_murale": 1.7, "pl_statue": 1.9, "pl_puits": 2.5,
+	"pl_tour_guet": 2.6, "pl_colonne": 1.6, "pl_sanctuaire": 3.0, "pl_quetes": 2.6, "pl_lampadaire": 1.5, "pl_estrade": 2.8,
+	"acc_caisses": 1.5, "acc_tonneaux": 1.6, "acc_sacs": 1.4, "acc_charrette": 2.0, "acc_banc": 1.8, "acc_table": 2.0,
+	"acc_tonneau_enseigne": 1.2, "acc_enseigne": 1.4, "acc_fanions": 2.4, "acc_lanterne": 0.9, "acc_jardiniere": 1.5,
+	"acc_bois": 1.8, "acc_abreuvoir": 1.8, "acc_cloture": 1.8, "acc_brouette": 1.8, "acc_panier": 1.3, "acc_outils": 1.5,
+	"acc_ardoise": 1.3, "acc_embleme": 1.6, "acc_potelets": 1.8, "acc_feu": 1.4, "acc_linge": 2.4, "acc_planches": 1.8,
+	"acc_caisse_ouverte": 1.5, "acc_chariot": 2.0,
 }
 ## Familles de décor -> rôles de la nation (un rôle répété pèse davantage ; ceux qui manquent sont ignorés).
 const NATION_FAMILY := {
@@ -125,21 +139,34 @@ const NATION_FAMILY := {
 	"log": ["tronc"], "crystal": ["cristaux", "eclat"], "flowers": ["fleur", "fleurs_champs"],
 	"grass": ["herbe", "herbe_2", "herbe_3", "herbe", "fougeres"], "mushrooms": ["champignons", "champignons", "souche_champignons", "fleur", "fougeres"],
 	"farm": ["ble", "potager", "soja", "meule", "mais", "cloture", "epouvantail", "haie"],
-	"grand": ["eglise", "auberge", "grande_maison", "moulin", "bibliotheque", "marche_couvert", "mairie", "grange",
-		"sanctuaire", "temple", "manoir", "caserne", "entrepot", "ecole_magie"],
+	"grand": ["art_taverne", "eglise", "hab_bourgeoise", "auberge", "pl_fontaine", "grande_maison", "art_moulin_eau",
+		"moulin", "hab_cour", "bibliotheque", "art_halle", "marche_couvert", "hab_terrasse", "mairie", "pl_kiosque",
+		"grange", "hab_mitoyennes", "sanctuaire", "art_banque", "temple", "hab_jardin", "manoir", "art_ecurie",
+		"caserne", "art_menuiserie", "entrepot", "pl_jardin", "ecole_magie"],
 	"site": ["cimetiere", "carriere", "cercle_pierres", "ruines", "campement", "grotte_colline", "gouffre", "arbre_maison",
 		"cascade", "eboulis"],
 	"site1": ["tombe", "crypte", "mine", "source_sacree", "autel"],
-	"building": ["maison", "tour", "dome", "forge", "maison_2", "echoppe", "tour_2", "mausolee", "souche", "puits", "fontaine", "grotte", "chapelle", "atelier_alchimiste"],
-	"prop": ["lanterne", "banniere", "chariot", "statue", "statue_2", "borne", "caisses"],
+	"building": ["hab_etage", "art_boulangerie", "maison", "hab_pignon", "art_etal", "tour", "hab_chaumiere", "art_forge",
+		"dome", "hab_tour", "art_boutique", "forge", "hab_appentis", "art_roulotte", "maison_2", "hab_ronde", "art_tente",
+		"echoppe", "hab_pilotis", "art_etal_local", "tour_2", "hab_cabane", "art_tisserand", "mausolee", "hab_rocher",
+		"art_alchimiste", "puits", "hab_arbre", "art_annonces", "fontaine", "hab_abandonnee", "pl_sanctuaire", "chapelle",
+		"pl_tour_guet", "atelier_alchimiste", "souche", "grotte"],
+	"prop": ["pl_puits", "lanterne", "pl_statue", "banniere", "pl_quetes", "chariot", "pl_fontaine_murale", "statue",
+		"pl_lampadaire", "statue_2", "pl_colonne", "borne", "pl_estrade", "caisses", "acc_charrette", "acc_fanions"],
+	# petits objets au pied des bâtisses (non bloquants, sur la même case que la bâtisse)
+	"acc": ["acc_caisses", "acc_tonneaux", "acc_sacs", "acc_banc", "acc_table", "acc_tonneau_enseigne", "acc_enseigne",
+		"acc_lanterne", "acc_jardiniere", "acc_bois", "acc_abreuvoir", "acc_brouette", "acc_panier", "acc_outils",
+		"acc_ardoise", "acc_embleme", "acc_feu", "acc_linge", "acc_planches", "acc_caisse_ouverte", "acc_chariot"],
 }
 ## Autour d'un lieu (case d'intérêt), les obstacles à cette distance (en cases) deviennent des bâtisses.
 const HAMLET_RADIUS := 3
-const HAMLET_MAX := 4
+const HAMLET_MAX := 5
 ## Puis, autour du hameau, ce nombre d'obstacles devient champs, meules et clôtures (si la Nation en a).
 const FARM_MAX := 4
 ## Grands bâtiments (2 × 2 cases, parvis compris) : cherchés à cette distance d'un lieu ; sites dans les massifs.
 const GRAND_RADIUS := 5
+## Grands bâtiments par lieu (s'il reste des blocs 2 × 2 libres).
+const GRAND_PER_POI := 2
 const SITE_MAX := 5
 const SITE1_MAX := 5
 const SITE_GAP := 10
@@ -929,6 +956,7 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 			for dx: int in range(-GATE_GAP, GATE_GAP + 1):
 				gate_gap[g2 + Vector2i(dx, dy)] = true
 	var hamlet: Dictionary = hamlet_cells(t)
+	var acc: bool = nation_has(String(t["biome"]), "acc")
 	var cs: float = Adv3DWorld.CELL
 	for cy: int in range(-RING, size.y + RING):
 		for cx: int in range(-RING, size.x + RING):
@@ -960,6 +988,9 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 					out.append([fam2, (float(cx) + 1.94) * cs, (float(cy) + 1.94) * cs, 1.0])
 					continue
 				out.append([fam2, ctr.x + rng.randf_range(-0.25, 0.25), ctr.y + rng.randf_range(-0.25, 0.25), rng.randf_range(0.92, 1.08)])
+				# Bâtisses de hameau : un petit objet de village à leur pied (caisses, banc, linge…).
+				if fam2.begins_with("building") and acc and rng.randf() < 0.7:
+					out.append(["acc", ctr.x + rng.randf_range(0.5, 1.2) * (1.0 if rng.randf() < 0.5 else -0.3), ctr.y + rng.randf_range(0.7, 1.2), rng.randf_range(0.85, 1.0)])
 				# Les obstacles se garnissent d'un buisson ou d'une touffe à leur pied.
 				if rng.randf() < 0.45:
 					out.append([["grass", "flowers", "bush"][rng.randi_range(0, 2)], ctr.x + rng.randf_range(-1.1, 1.1), ctr.y + rng.randf_range(0.4, 1.1), rng.randf_range(0.7, 0.9)])
@@ -999,7 +1030,7 @@ static func hamlet_cells(t: Dictionary) -> Dictionary:
 	for pi: int in range(pois.size()):
 		var p: Vector2i = pois[pi]
 		# un grand bâtiment (2 × 2 cases d'obstacles) par lieu, le plus proche, jamais devant le marqueur
-		if grands:
+		for g: int in range(GRAND_PER_POI if grands else 0):
 			var best_a := Vector2i(-9999, -9999)
 			var best_d: int = 1 << 20
 			for dy0: int in range(-GRAND_RADIUS, GRAND_RADIUS):
@@ -1018,7 +1049,7 @@ static func hamlet_cells(t: Dictionary) -> Dictionary:
 						best_d = dist
 						best_a = a
 			if best_d < (1 << 20):
-				_claim_block(out, best_a, 2, "grand#%d" % pi)
+				_claim_block(out, best_a, 2, "grand#%d" % (pi * GRAND_PER_POI + g))
 		var near: Array = []
 		for dy: int in range(-HAMLET_RADIUS, HAMLET_RADIUS + 1):
 			for dx: int in range(-HAMLET_RADIUS, HAMLET_RADIUS + 1):
