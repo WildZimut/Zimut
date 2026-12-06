@@ -78,7 +78,7 @@ func _run() -> void:
 	var on_obstacles: bool = true
 	for hc: Vector2i in ham.keys():
 		var hv0: String = String(ham[hc])
-		if hv0.begins_with("site") or hv0 == "skip":
+		if hv0.begins_with("site") or hv0.begins_with("fete") or hv0 == "skip":
 			continue    # sites : lisière hors zone ou massif (une case libre tolérée sous le parvis)
 		on_obstacles = on_obstacles and (t["obstacles"] as Dictionary).has(hc)
 	ck((t["pois"] as Array).is_empty() or ham.size() > 0, "hameaux autour des lieux (%d bâtisses)" % ham.size())

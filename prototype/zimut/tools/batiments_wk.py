@@ -32,12 +32,16 @@ wk = _load("wk", os.path.join(ROOT, "tools", "decor_wk.py"))
 gen = _load("gen", os.path.join(REPO, "prompts_sprites", "mistral", "batiments", "generer.py"))
 
 KINDS = {kind: (g, [f[0] for f in forms]) for kind, _, g, forms in gen.KINDS}
+# lot 3 : rives (4 × 4) et retouches (2 × 2, remplacent des éléments existants)
+lot3 = _load("lot3", os.path.join(REPO, "prompts_sprites", "mistral", "lot3", "generer.py"))
+KINDS["rives"] = (4, [r for r, _, _ in lot3.RIVES])
+RETOUCHES = {"brasier": [r for r, _, _ in lot3.BRASIER_RETOUCHES]}
 OPEN = {"eau_pont_pierre", "eau_pont_bois", "eau_passerelle", "eau_ponton", "acc_fanions", "acc_linge",
         "acc_potelets", "acc_cloture", "eau_sechoir", "pl_lampadaire", "fete_guirlande"}
 # Planches dont les objets reposent sur une plaque de sol pleine (beige) à retirer.
 PAD = {("brasier", "artisans"): (18, 60, 0.40, 0.70), ("vents", "habitations"): (228, 300, 0.45, 0.55)}
 # Planches avec un losange de sol au trait fin ou des étiquettes : traits fins retirés.
-THIN = {"artisans", "places", "eau"}
+THIN = {"artisans", "places", "eau", "rives"}
 # Planches régulières mal lues par l'ordre de lecture (objet très haut + étiquettes) : grille directe.
 GRID = {("brasier", "eau")}
 # Objets en double sur la planche (rangs dans l'ordre de lecture, à ignorer) : le nombre lu en tient compte.
@@ -152,7 +156,11 @@ def main(nations: list[str]) -> None:
             continue
         out = os.path.join(wk.DST, wk.OUT_DIR.get(nat, nat + "_wk"))
         for kind, (g, names) in KINDS.items():
+            if kind == "rives" and not os.path.exists(os.path.join(SRC, f"{nat}_rives.png")):
+                continue
             cut(nat, kind, g, names, out)
+        if nat in RETOUCHES and os.path.exists(os.path.join(SRC, f"{nat}_retouches.png")):
+            cut(nat, "retouches", 2, RETOUCHES[nat], out)
 
 
 if __name__ == "__main__":
