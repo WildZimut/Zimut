@@ -282,3 +282,13 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
 - **Obstacles bas** : les obstacles isolés à moins de `LOWOBS_RADIUS` cases d'un lieu deviennent caisses, tonneaux,
   charrettes, clôtures… (les combats s'y jouent : on voit mieux les combattants).
 - **Places** : autour des lieux entourés de bâtisses, lampadaire, bancs, jardinières, fontaine murale, fanions.
+
+## Proportions et villages
+
+- **Proportions** : personnages de la vue Iso à 85 % (`AdvIsoActor.ISO_ACTOR_SCALE`), bâtiments agrandis et petits
+  objets réduits par famille (`FAMILY_SCALE`) : les portes dépassent le héros, tonneaux et barques à sa mesure ;
+  deux bâtisses d'un hameau ne se touchent plus.
+- **Villages** (`AdventureTerrain`, cartes ≥ 30 cases de large) : 3 lieux bien répartis par zone deviennent des
+  villages (`t["villages"]`) — jusqu'à 12 maisons espacées et 3 blocs 2 × 2 autour d'une place libre, rues
+  laissées libres ; la vue Iso y met jusqu'à 14 bâtisses, 3 grands bâtiments et une place plus garnie. Les autres
+  lieux gardent un petit hameau.

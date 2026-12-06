@@ -131,7 +131,7 @@ const ROLE_WIDTH := {
 	"acc_caisse_ouverte": 1.5, "acc_chariot": 2.0,
 	"eau_pont_pierre": 7.4, "eau_pont_bois": 7.4, "eau_passerelle": 7.4, "eau_barque": 3.2, "eau_bateau": 4.4,
 	"eau_roseaux": 1.7, "eau_rochers": 2.0,
-	"eau_ponton": 6.0, "eau_quai": 6.6, "eau_navire": 8.4, "eau_lavoir": 3.6, "eau_cabane": 3.8, "eau_sechoir": 3.0,
+	"eau_ponton": 4.4, "eau_quai": 5.2, "eau_navire": 8.4, "eau_lavoir": 3.6, "eau_cabane": 3.8, "eau_sechoir": 3.0,
 	"eau_phare": 2.8, "pl_porte_ville": 9.4, "pl_rempart": 6.4,
 	"fete_wk/fete_chapiteau": 8.6, "fete_wk/fete_tente": 6.0, "fete_wk/fete_manege": 6.4, "fete_wk/fete_grande_roue": 6.6,
 	"fete_wk/fete_roulotte": 3.4, "fete_wk/fete_podium": 2.4, "fete_wk/fete_stand_jeux": 3.0, "fete_wk/fete_ballons": 1.8,
@@ -189,6 +189,11 @@ const NATION_FAMILY := {
 }
 ## Autour d'un lieu (case d'intérêt), les obstacles à cette distance (en cases) deviennent des bâtisses.
 const HAMLET_RADIUS := 3
+## Villages (t["villages"]) : rayon, bâtisses, grands bâtiments.
+const VILLAGE_RADIUS := 6
+const VILLAGE_MAX := 14
+const VILLAGE_GRANDS := 3
+const VILLAGE_GRAND_RADIUS := 7
 const HAMLET_MAX := 5
 ## Puis, autour du hameau, ce nombre d'obstacles devient champs, meules et clôtures (si la Nation en a).
 const FARM_MAX := 4
@@ -200,6 +205,11 @@ const SITE_MAX := 5
 const SITE1_MAX := 5
 const SITE_GAP := 10
 const SITE_POI_GAP := 3
+## Proportions (héros ≈ 1,6 m) : bâtiments agrandis pour que les portes dépassent le héros, petits objets réduits.
+const FAMILY_SCALE := {
+	"building": 1.3, "grand": 1.2, "site": 1.1, "site1": 1.2, "rive": 1.3, "fete_main": 1.15,
+	"acc": 0.72, "lowobs": 0.72, "plaza": 0.78, "prop": 0.85, "boat": 0.85, "fete": 0.95,
+}
 ## Ouvrages de rive (lavoir, cabane de pêcheur…) par zone, à la place d'arbres au bord de l'eau.
 const RIVE_MAX := 4
 ## Obstacles isolés à moins de tant de cases d'un lieu : petits objets bas (caisses, tonneaux…) plutôt qu'arbres.
@@ -1165,7 +1175,7 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 					# bloc 2 × 2 : le pied de la carte (pointe avant du parvis) à l'angle avant du bloc
 					out.append([fam2, (float(cx) + 1.94) * cs, (float(cy) + 1.94) * cs, 1.0])
 					continue
-				out.append([fam2, ctr.x + rng.randf_range(-0.25, 0.25), ctr.y + rng.randf_range(-0.25, 0.25), rng.randf_range(1.3, 1.5) if fam2 == "lowobs" else rng.randf_range(0.92, 1.08)])
+				out.append([fam2, ctr.x + rng.randf_range(-0.25, 0.25), ctr.y + rng.randf_range(-0.25, 0.25), rng.randf_range(1.0, 1.15) if fam2 == "lowobs" else rng.randf_range(0.92, 1.08)])
 				# Bâtisses de hameau : un petit objet de village à leur pied (caisses, banc, linge…).
 				if fam2.begins_with("building") and acc and rng.randf() < 0.7:
 					out.append(["acc", ctr.x + rng.randf_range(0.5, 1.2) * (1.0 if rng.randf() < 0.5 else -0.3), ctr.y + rng.randf_range(0.7, 1.2), rng.randf_range(0.85, 1.0)])
@@ -1369,9 +1379,11 @@ static func _plaza_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 		if houses < 2:
 			continue
 		var n: int = 0
-		for o: Vector2i in [Vector2i(-2, -1), Vector2i(1, -2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(2, -1)]:
+		var big: bool = (t.get("villages", []) as Array).has(p)
+		for o: Vector2i in [Vector2i(-2, -1), Vector2i(1, -2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(2, -1),
+				Vector2i(-2, -2), Vector2i(-1, -2), Vector2i(-2, 0), Vector2i(0, -2)]:
 			var c: Vector2i = p + o
-			if n >= PLAZA_MAX or not in_zone(t, c) or paths.has(c) or obstacles.has(c) or (t["pois"] as Array).has(c):
+			if n >= (PLAZA_MAX + 3 if big else PLAZA_MAX) or not in_zone(t, c) or paths.has(c) or obstacles.has(c) or (t["pois"] as Array).has(c):
 				continue
 			out.append(["plaza", (float(c.x) + 0.5) * cs + rng.randf_range(-0.5, 0.5), (float(c.y) + 0.5) * cs + rng.randf_range(-0.5, 0.5), rng.randf_range(0.9, 1.05)])
 			n += 1
@@ -1388,14 +1400,24 @@ static func hamlet_cells(t: Dictionary) -> Dictionary:
 	var obstacles: Dictionary = t["obstacles"]
 	var pois: Array = t["pois"]
 	var grands: bool = nation_has(biome, "grand")
-	for pi: int in range(pois.size()):
-		var p: Vector2i = pois[pi]
-		# un grand bâtiment (2 × 2 cases d'obstacles) par lieu, le plus proche, jamais devant le marqueur
-		for g: int in range(GRAND_PER_POI if grands else 0):
+	var villages: Array = t.get("villages", [])
+	# les villages d'abord (ils prennent leurs maisons avant les hameaux voisins)
+	var order: Array = []
+	for pv: Vector2i in pois:
+		if villages.has(pv):
+			order.push_front(pv)
+		else:
+			order.append(pv)
+	for p: Vector2i in order:
+		var pi: int = pois.find(p)
+		var village: bool = villages.has(p)
+		var g_radius: int = VILLAGE_GRAND_RADIUS if village else GRAND_RADIUS
+		# grands bâtiments (2 × 2 cases d'obstacles) : les plus proches, jamais devant le marqueur
+		for g: int in range((VILLAGE_GRANDS if village else GRAND_PER_POI) if grands else 0):
 			var best_a := Vector2i(-9999, -9999)
 			var best_d: int = 1 << 20
-			for dy0: int in range(-GRAND_RADIUS, GRAND_RADIUS):
-				for dx0: int in range(-GRAND_RADIUS, GRAND_RADIUS):
+			for dy0: int in range(-g_radius, g_radius):
+				for dx0: int in range(-g_radius, g_radius):
 					var a := p + Vector2i(dx0, dy0)
 					if not _block_free(obstacles, out, a, 2):
 						continue
@@ -1410,10 +1432,11 @@ static func hamlet_cells(t: Dictionary) -> Dictionary:
 						best_d = dist
 						best_a = a
 			if best_d < (1 << 20):
-				_claim_block(out, best_a, 2, "grand#%d" % (pi * GRAND_PER_POI + g))
+				_claim_block(out, best_a, 2, "grand#%d" % (pi * 4 + g))
+		var radius: int = VILLAGE_RADIUS if village else HAMLET_RADIUS
 		var near: Array = []
-		for dy: int in range(-HAMLET_RADIUS, HAMLET_RADIUS + 1):
-			for dx: int in range(-HAMLET_RADIUS, HAMLET_RADIUS + 1):
+		for dy: int in range(-radius, radius + 1):
+			for dx: int in range(-radius, radius + 1):
 				var c := p + Vector2i(dx, dy)
 				# pas de bâtisse juste devant le lieu (côté caméra, +x +z) : elle cacherait son marqueur
 				if dx + dy >= 1 and absi(dx) + absi(dy) <= 2:
@@ -1422,9 +1445,25 @@ static func hamlet_cells(t: Dictionary) -> Dictionary:
 					near.append([absi(dx) + absi(dy), c])
 		near.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]) or (int(a[0]) == int(b[0]) and (a[1] as Vector2i) < (b[1] as Vector2i)))
 		var farms: bool = nation_has(biome, "farm")
-		for i: int in range(mini(near.size(), HAMLET_MAX + 1 + (FARM_MAX if farms else 0))):
-			var fam: String = "building" if i < HAMLET_MAX else ("prop" if i == HAMLET_MAX else "farm")
-			out[near[i][1]] = "%s#%d" % [fam, pi * 7 + i]
+		var n_build: int = VILLAGE_MAX if village else HAMLET_MAX
+		var n_prop: int = 3 if village else 1
+		var placed_b: Array = []
+		var k: int = 0
+		for i: int in range(near.size()):
+			if k >= n_build + n_prop + (FARM_MAX if farms else 0):
+				break
+			var c2: Vector2i = near[i][1]
+			var fam: String = "building" if k < n_build else ("prop" if k < n_build + n_prop else "farm")
+			if fam == "building":
+				# deux bâtisses ne se touchent pas (cartes plus grandes que la case)
+				var alone: bool = true
+				for q: Vector2i in placed_b:
+					alone = alone and maxi(absi(q.x - c2.x), absi(q.y - c2.y)) >= 2
+				if not alone:
+					continue
+				placed_b.append(c2)
+			out[c2] = "%s#%d" % [fam, pi * 17 + k]
+			k += 1
 	if nation_has(biome, "site"):
 		_place_sites(t, out)
 	return out
@@ -1552,7 +1591,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		var tex: Texture2D = decor_texture(String(pick[0]))
 		if tex == null:
 			continue
-		var w: float = float(pick[1]) * float(e[3])
+		var w: float = float(pick[1]) * float(e[3]) * float(FAMILY_SCALE.get(fam, 1.0))
 		var h: float = w * float(tex.get_height()) / float(tex.get_width())
 		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte"] and bridge_dir == "" else 1.0
 		if bridge_dir != "":
