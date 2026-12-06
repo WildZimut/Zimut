@@ -57,7 +57,7 @@ ORDER[("ombres", "accessoires")] = ["acc_caisses", "acc_tonneaux", "acc_sacs", "
     "acc_abreuvoir", "_abreuvoir_2", "acc_brouette", "acc_panier", "acc_outils", "acc_ardoise", "acc_embleme",
     "acc_potelets", "acc_feu", "acc_linge", "acc_planches", "acc_chariot"]
 # Planches ou éléments refusés (à refaire) : non découpés.
-REJECT = {("rouages", "places")}
+REJECT: set = set()
 DROP = {"ombres": ["acc_tonneaux", "acc_sacs"]}
 
 
