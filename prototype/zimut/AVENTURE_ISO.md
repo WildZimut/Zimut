@@ -270,3 +270,15 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
   ponts des planches « eau » orientés selon la traversée, roseaux et rochers sur les rives, une barque sur le lac.
 - Vue 3D classique : la rivière apparaît comme les autres cases hors île (ravin).
 - `tests/shot_iso_lieux.gd -- <dossier> <zone> pont,lac` : captures d'un pont et du lac.
+
+## Vie de village (lot 2, suite)
+
+- **Rives** : ponton et barque sur la rive du lac la plus proche d'un sentier, quai et navire quand un lieu est
+  proche, et jusqu'à `RIVE_MAX` ouvrages (lavoir, cabane de pêcheur, séchoir, phare, moulin à eau, pilotis) à la
+  place d'arbres au bord de l'eau. Familles orientées « nom:x|y » (pont, ponton, quai, rempart).
+- **Portes de ville** : la porte fortifiée de la Nation juste derrière chaque passage, un pan de rempart de chaque côté.
+- **Fête foraine** (`fete_wk/`, planche commune, `tools/batiments_wk.py fete`) : environ une zone sur trois, à la place
+  du premier site ; chapiteau, manège ou grande roue et petits stands, clairière dégagée devant.
+- **Obstacles bas** : les obstacles isolés à moins de `LOWOBS_RADIUS` cases d'un lieu deviennent caisses, tonneaux,
+  charrettes, clôtures… (les combats s'y jouent : on voit mieux les combattants).
+- **Places** : autour des lieux entourés de bâtisses, lampadaire, bancs, jardinières, fontaine murale, fanions.

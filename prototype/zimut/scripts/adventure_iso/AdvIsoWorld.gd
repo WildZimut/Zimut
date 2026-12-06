@@ -131,6 +131,13 @@ const ROLE_WIDTH := {
 	"acc_caisse_ouverte": 1.5, "acc_chariot": 2.0,
 	"eau_pont_pierre": 7.4, "eau_pont_bois": 7.4, "eau_passerelle": 7.4, "eau_barque": 3.2, "eau_bateau": 4.4,
 	"eau_roseaux": 1.7, "eau_rochers": 2.0,
+	"eau_ponton": 6.0, "eau_quai": 6.6, "eau_navire": 8.4, "eau_lavoir": 3.6, "eau_cabane": 3.8, "eau_sechoir": 3.0,
+	"eau_phare": 2.8, "pl_porte_ville": 9.4, "pl_rempart": 6.4,
+	"fete_wk/fete_chapiteau": 8.6, "fete_wk/fete_tente": 6.0, "fete_wk/fete_manege": 6.4, "fete_wk/fete_grande_roue": 6.6,
+	"fete_wk/fete_roulotte": 3.4, "fete_wk/fete_podium": 2.4, "fete_wk/fete_stand_jeux": 3.0, "fete_wk/fete_ballons": 1.8,
+	"fete_wk/fete_miroirs": 2.0, "fete_wk/fete_friandises": 2.8, "fete_wk/fete_guirlande": 2.4,
+	"fete_wk/fete_marionnettes": 2.8, "fete_wk/fete_billetterie": 2.4, "fete_wk/fete_tonneaux": 2.0,
+	"fete_wk/fete_cage": 2.6, "fete_wk/fete_affiches": 2.8,
 }
 ## Familles de décor -> rôles de la nation (un rôle répété pèse davantage ; ceux qui manquent sont ignorés).
 const NATION_FAMILY := {
@@ -156,6 +163,23 @@ const NATION_FAMILY := {
 	"prop": ["pl_puits", "lanterne", "pl_statue", "banniere", "pl_quetes", "chariot", "pl_fontaine_murale", "statue",
 		"pl_lampadaire", "statue_2", "pl_colonne", "borne", "pl_estrade", "caisses", "acc_charrette", "acc_fanions"],
 	"bridge": ["eau_pont_pierre", "eau_pont_bois", "eau_passerelle"],
+	"ponton": ["eau_ponton"],
+	"quai": ["eau_quai"],
+	"navire": ["eau_navire", "eau_bateau"],
+	"rive": ["eau_lavoir", "eau_cabane", "eau_sechoir", "eau_phare", "art_moulin_eau", "hab_pilotis"],
+	"porte": ["pl_porte_ville"],
+	"rempart": ["pl_rempart"],
+	# obstacles bas près des lieux (les combats s'y jouent : on voit les combattants derrière)
+	"lowobs": ["acc_caisses", "acc_tonneaux", "acc_charrette", "acc_cloture", "acc_abreuvoir", "acc_bois", "acc_chariot",
+		"acc_planches", "acc_sacs", "acc_brouette"],
+	# place du village : petits objets autour du lieu
+	"plaza": ["pl_lampadaire", "acc_banc", "acc_jardiniere", "pl_fontaine_murale", "acc_fanions", "acc_tonneau_enseigne",
+		"acc_table", "pl_quetes"],
+	# fête foraine (planche commune)
+	"fete_main": ["fete_wk/fete_chapiteau", "fete_wk/fete_tente", "fete_wk/fete_manege", "fete_wk/fete_grande_roue"],
+	"fete": ["fete_wk/fete_roulotte", "fete_wk/fete_podium", "fete_wk/fete_stand_jeux", "fete_wk/fete_ballons",
+		"fete_wk/fete_miroirs", "fete_wk/fete_friandises", "fete_wk/fete_guirlande", "fete_wk/fete_marionnettes",
+		"fete_wk/fete_billetterie", "fete_wk/fete_tonneaux", "fete_wk/fete_cage", "fete_wk/fete_affiches"],
 	"boat": ["eau_barque", "eau_bateau"],
 	"bank": ["eau_roseaux", "eau_roseaux", "eau_rochers"],
 	# petits objets au pied des bâtisses (non bloquants, sur la même case que la bâtisse)
@@ -176,8 +200,17 @@ const SITE_MAX := 5
 const SITE1_MAX := 5
 const SITE_GAP := 10
 const SITE_POI_GAP := 3
+## Ouvrages de rive (lavoir, cabane de pêcheur…) par zone, à la place d'arbres au bord de l'eau.
+const RIVE_MAX := 4
+## Obstacles isolés à moins de tant de cases d'un lieu : petits objets bas (caisses, tonneaux…) plutôt qu'arbres.
+const LOWOBS_RADIUS := 9.0
+## Porte de ville : recul derrière la case de passage (en cases), et objets de place par lieu.
+const GATE_BACK := 1.2
+const PLAZA_MAX := 4
 ## Pont : recul du pied de la carte vers la caméra (m), pour que le tablier tombe sur ses deux cases.
 const BRIDGE_FOOT := 0.0
+## Familles d'eau et de village : ignorées si la Nation n'a pas l'élément (pas de repli Sylve).
+const WATER_FAMS := ["bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main"]
 ## Miroir de la carte d'un pont dont la traversée suit x (-1 : miroir).
 const BRIDGE_FLIP_X := -1.0
 ## Largeur d'un élément posé sur 2 × 2 cases : diagonale du bloc vue de face (2 · 3 m · √2), un peu rentrée.
@@ -1027,7 +1060,7 @@ static func decor_choices(biome: String, fam: String) -> Array:
 	var nat: String = nation_dir(biome)
 	if nat != "":
 		for role: String in (NATION_FAMILY.get(fam, []) as Array):
-			var name: String = nat + "/" + role
+			var name: String = role if role.contains("/") else nat + "/" + role
 			if ResourceLoader.exists(decor_path(name)):
 				out.append([name, float(ROLE_WIDTH.get(role, 2.0))])
 	if (biome == "Forêt" and not nat.ends_with("_wk")) or nat == "" or out.is_empty():
@@ -1044,7 +1077,7 @@ static func nation_has(biome: String, fam: String) -> bool:
 	if nat == "":
 		return false
 	for role: String in (NATION_FAMILY.get(fam, []) as Array):
-		if ResourceLoader.exists(decor_path(nat + "/" + role)):
+		if ResourceLoader.exists(decor_path(role if role.contains("/") else nat + "/" + role)):
 			return true
 	return false
 
@@ -1087,7 +1120,10 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var acc: bool = nation_has(String(t["biome"]), "acc")
 	var water: Dictionary = t.get("water", {})
 	var cs: float = Adv3DWorld.CELL
-	_water_decor(t, rng, out, keep_clear)
+	var shore: Dictionary = _water_decor(t, rng, out, keep_clear)
+	var low_ok: bool = nation_has(String(t["biome"]), "lowobs")
+	_gates_decor(t, out)
+	_plaza_decor(t, rng, out, hamlet)
 	for cy: int in range(-RING, size.y + RING):
 		for cx: int in range(-RING, size.x + RING):
 			var c := Vector2i(cx, cy)
@@ -1100,6 +1136,9 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 					continue
 				if hv.begins_with("site#"):
 					out.append([hv, (float(cx) + 1.94) * cs, (float(cy) + 1.94) * cs, 1.0])
+					continue
+				if hv.begins_with("fete#"):
+					_fete(out, cx, cy, rng)
 					continue
 				if gate_gap.has(c):
 					if rng.randf() < 0.5:
@@ -1115,11 +1154,18 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 				var fam2: String = String(hamlet.get(c, OBSTACLE_FAMILY.get(String(obstacles[c]), "tree")))
 				if fam2 == "skip":
 					continue
+				if fam2.begins_with("fete#"):
+					_fete(out, cx, cy, rng)
+					continue
+				if shore.has(c) and not hamlet.has(c):
+					fam2 = String(shore[c])
+				elif low_ok and not hamlet.has(c) and _isolated(obstacles, c) and _near_poi(t, c, LOWOBS_RADIUS):
+					fam2 = "lowobs"
 				if fam2.begins_with("grand") or fam2.begins_with("site#"):
 					# bloc 2 × 2 : le pied de la carte (pointe avant du parvis) à l'angle avant du bloc
 					out.append([fam2, (float(cx) + 1.94) * cs, (float(cy) + 1.94) * cs, 1.0])
 					continue
-				out.append([fam2, ctr.x + rng.randf_range(-0.25, 0.25), ctr.y + rng.randf_range(-0.25, 0.25), rng.randf_range(0.92, 1.08)])
+				out.append([fam2, ctr.x + rng.randf_range(-0.25, 0.25), ctr.y + rng.randf_range(-0.25, 0.25), rng.randf_range(1.3, 1.5) if fam2 == "lowobs" else rng.randf_range(0.92, 1.08)])
 				# Bâtisses de hameau : un petit objet de village à leur pied (caisses, banc, linge…).
 				if fam2.begins_with("building") and acc and rng.randf() < 0.7:
 					out.append(["acc", ctr.x + rng.randf_range(0.5, 1.2) * (1.0 if rng.randf() < 0.5 else -0.3), ctr.y + rng.randf_range(0.7, 1.2), rng.randf_range(0.85, 1.0)])
@@ -1148,47 +1194,187 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-## Rives et ouvrages d'eau : ponts (carte orientée selon la traversée), roseaux et rochers au bord, une
-## barque sur le lac. Valeurs « bridge:<sens> », « boat », « bank » (familles résolues dans _build_decor).
-static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, keep_clear: Dictionary) -> void:
+## Rives et ouvrages d'eau : ponts (carte orientée selon la traversée), roseaux et rochers au bord, ponton et
+## barque sur le lac, quai et navire si un lieu est proche. Rend {case d'obstacle au bord de l'eau -> « rive »}
+## (lavoir, cabane de pêcheur, séchoir, phare… à la place de l'arbre). Familles orientées : « nom:x|y ».
+static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, keep_clear: Dictionary) -> Dictionary:
+	var shore: Dictionary = {}
 	var water: Dictionary = t.get("water", {})
 	if water.is_empty():
-		return
+		return shore
 	var cs: float = Adv3DWorld.CELL
 	var obstacles: Dictionary = t["obstacles"]
 	var paths: Dictionary = t["paths"]
+	var bridge_cells: Dictionary = {}
 	for b: Dictionary in (t.get("bridges", []) as Array):
 		var ctr := Vector2.ZERO
 		for bc: Vector2i in b["cells"]:
 			ctr += (Vector2(bc) + Vector2(0.5, 0.5)) * cs
+			bridge_cells[bc] = true
 		ctr /= float((b["cells"] as Array).size())
-		# pied de la carte : décalé vers la caméra (+x +z) de la demi-longueur du pont projetée
 		out.append(["bridge:" + String(b["dir"]), ctr.x + BRIDGE_FOOT, ctr.y + BRIDGE_FOOT, 1.0])
-	var bridge_cells: Dictionary = {}
-	for b2: Dictionary in (t.get("bridges", []) as Array):
-		for bc2: Vector2i in b2["cells"]:
-			bridge_cells[bc2] = true
-	var boat_done: bool = false
+	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var size: Vector2i = t["size"]
+	# eau profonde : cases entourées d'eau (le lac et les coudes larges)
+	var deep: Dictionary = {}
 	for c: Vector2i in water.keys():
 		var full: bool = true
 		for dy: int in range(-1, 2):
 			for dx: int in range(-1, 2):
 				full = full and water.has(c + Vector2i(dx, dy))
-		if full and not boat_done and rng.randf() < 0.25:
-			out.append(["boat", (float(c.x) + 0.5) * cs, (float(c.y) + 0.8) * cs, 1.0])
-			boat_done = true
-	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-	var size: Vector2i = t["size"]
+		if full:
+			deep[c] = true
+	# rives jouables qui donnent sur l'eau profonde (à 2 cases) : ponton, quai
+	var banks: Array = []
 	for y: int in range(size.y):
 		for x: int in range(size.x):
 			var c2 := Vector2i(x, y)
-			if not in_zone(t, c2) or obstacles.has(c2) or paths.has(c2) or keep_clear.has(c2) or bridge_cells.has(c2):
+			if not in_zone(t, c2) or obstacles.has(c2) or keep_clear.has(c2) or bridge_cells.has(c2) or water.has(c2):
 				continue
 			for d: Vector2i in dirs:
-				if water.has(c2 + d) and rng.randf() < 0.33:
-					var ctr2 := (Vector2(c2) + Vector2(0.5, 0.5) + Vector2(d) * 0.42) * cs
+				if water.has(c2 + d) and deep.has(c2 + d * 2):
+					banks.append([c2, d])
+					break
+	var pois: Array = t["pois"]
+	var used: Array = []
+	if not banks.is_empty():
+		# ponton + barque : la rive la plus proche d'un sentier
+		var best: Array = banks[0]
+		var bd: float = 1e9
+		for bk: Array in banks:
+			var score: float = 99.0
+			for pc: Vector2i in paths.keys():
+				score = minf(score, Vector2(pc).distance_to(Vector2(bk[0])))
+			if score < bd:
+				bd = score
+				best = bk
+		var bc0: Vector2i = best[0]
+		var dd: Vector2i = best[1]
+		var pp := (Vector2(bc0) + Vector2(0.5, 0.5) + Vector2(dd) * 1.0) * cs
+		out.append(["ponton:" + ("x" if dd.x != 0 else "y"), pp.x, pp.y, 1.0])
+		var bt := (Vector2(bc0) + Vector2(0.5, 0.5) + Vector2(dd) * 1.9 + Vector2(dd.y, dd.x) * 0.9) * cs
+		out.append(["boat", bt.x, bt.y, 1.0])
+		used.append(bc0)
+		# quai + navire si un lieu est à moins de 9 cases d'une autre rive
+		for bk2: Array in banks:
+			var c3: Vector2i = bk2[0]
+			if Vector2(c3).distance_to(Vector2(bc0)) < 5.0:
+				continue
+			var near: bool = false
+			for p: Vector2i in pois:
+				near = near or Vector2(p).distance_to(Vector2(c3)) < 9.0
+			if near:
+				var d3: Vector2i = bk2[1]
+				var qp := (Vector2(c3) + Vector2(0.5, 0.5) + Vector2(d3) * 0.55) * cs
+				out.append(["quai:" + ("x" if d3.x != 0 else "y"), qp.x, qp.y, 1.0])
+				var np := (Vector2(c3) + Vector2(0.5, 0.5) + Vector2(d3) * 2.6) * cs
+				out.append(["navire", np.x, np.y, 1.0])
+				used.append(c3)
+				break
+	# obstacles au bord de l'eau : quelques ouvrages (le reste garde son arbre)
+	var n_rive: int = 0
+	for y2: int in range(size.y):
+		for x2: int in range(size.x):
+			if n_rive >= RIVE_MAX:
+				break
+			var c4 := Vector2i(x2, y2)
+			if not in_zone(t, c4) or not obstacles.has(c4):
+				continue
+			var wet: bool = false
+			for d4: Vector2i in dirs:
+				wet = wet or water.has(c4 + d4)
+			if not wet:
+				continue
+			var far: bool = true
+			for u: Vector2i in used + shore.keys():
+				far = far and Vector2(u).distance_to(Vector2(c4)) >= 6.0
+			if far and absi(hash(c4)) % 3 == 0:
+				shore[c4] = "rive#%d" % (absi(hash(c4)) % 97)
+				n_rive += 1
+	# roseaux et rochers sur les rives libres
+	for y3: int in range(size.y):
+		for x3: int in range(size.x):
+			var c5 := Vector2i(x3, y3)
+			if not in_zone(t, c5) or obstacles.has(c5) or paths.has(c5) or keep_clear.has(c5) or bridge_cells.has(c5) or used.has(c5):
+				continue
+			for d5: Vector2i in dirs:
+				if water.has(c5 + d5) and rng.randf() < 0.33:
+					var ctr2 := (Vector2(c5) + Vector2(0.5, 0.5) + Vector2(d5) * 0.42) * cs
 					out.append(["bank", ctr2.x + rng.randf_range(-0.6, 0.6), ctr2.y + rng.randf_range(-0.6, 0.6), rng.randf_range(0.7, 0.95)])
 					break
+	return shore
+
+
+## Fête foraine sur un bloc 2 × 2 (coin [cx, cy]) : grande attraction au fond, petits stands autour.
+static func _fete(out: Array, cx: int, cy: int, rng: RandomNumberGenerator) -> void:
+	var cs: float = Adv3DWorld.CELL
+	out.append(["fete_main#%d" % absi(hash(Vector2i(cx, cy))), (float(cx) + 1.94) * cs, (float(cy) + 1.94) * cs, 1.0])
+	for o: Vector2 in [Vector2(-0.4, 2.3), Vector2(2.3, -0.4), Vector2(2.5, 1.4), Vector2(1.3, 2.6), Vector2(-0.6, 0.6)]:
+		out.append(["fete", (float(cx) + o.x) * cs + rng.randf_range(-0.4, 0.4), (float(cy) + o.y) * cs + rng.randf_range(-0.4, 0.4), rng.randf_range(0.9, 1.05)])
+
+
+static func _isolated(obstacles: Dictionary, c: Vector2i) -> bool:
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if obstacles.has(c + d):
+			return false
+	return true
+
+
+static func _near_poi(t: Dictionary, c: Vector2i, r: float) -> bool:
+	for p: Vector2i in (t["pois"] as Array):
+		if Vector2(p).distance_to(Vector2(c)) <= r:
+			return true
+	return false
+
+
+## Portes de ville aux passages vers les autres zones : la porte fortifiée de la Nation juste derrière l'arche,
+## un pan de rempart de chaque côté (orienté le long du bord).
+static func _gates_decor(t: Dictionary, out: Array) -> void:
+	if not nation_has(String(t["biome"]), "porte"):
+		return
+	var cs: float = Adv3DWorld.CELL
+	var size: Vector2i = t["size"]
+	for g: Vector2i in (t["gates"] as Array):
+		var outward := Vector2i(0, 1)
+		if g.x <= 0:
+			outward = Vector2i(-1, 0)
+		elif g.x >= size.x - 1:
+			outward = Vector2i(1, 0)
+		elif g.y <= 0:
+			outward = Vector2i(0, -1)
+		var along := Vector2i(absi(outward.y), absi(outward.x))
+		var base := Vector2(g) + Vector2(0.5, 0.5) + Vector2(outward) * GATE_BACK
+		# porte : pied à l'avant de son emprise (côté caméra)
+		out.append(["porte", (base.x + 0.9) * cs, (base.y + 0.9) * cs, 1.0])
+		if nation_has(String(t["biome"]), "rempart"):
+			var dir: String = "x" if along.x != 0 else "y"
+			for sgn: float in [-1.0, 1.0]:
+				var rp := base + Vector2(along) * sgn * 3.2
+				out.append(["rempart:" + dir, (rp.x + 0.6) * cs, (rp.y + 0.6) * cs, 1.0])
+
+
+## Place du village : autour des lieux entourés de bâtisses, quelques petits objets (lampadaire, banc,
+## jardinière, fontaine murale…) posés en couronne, hors sentier.
+static func _plaza_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, hamlet: Dictionary) -> void:
+	if not nation_has(String(t["biome"]), "plaza"):
+		return
+	var cs: float = Adv3DWorld.CELL
+	var paths: Dictionary = t["paths"]
+	var obstacles: Dictionary = t["obstacles"]
+	for p: Vector2i in (t["pois"] as Array):
+		var houses: int = 0
+		for dy: int in range(-HAMLET_RADIUS, HAMLET_RADIUS + 1):
+			for dx: int in range(-HAMLET_RADIUS, HAMLET_RADIUS + 1):
+				houses += 1 if String(hamlet.get(p + Vector2i(dx, dy), "")).begins_with("building") else 0
+		if houses < 2:
+			continue
+		var n: int = 0
+		for o: Vector2i in [Vector2i(-2, -1), Vector2i(1, -2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(2, -1)]:
+			var c: Vector2i = p + o
+			if n >= PLAZA_MAX or not in_zone(t, c) or paths.has(c) or obstacles.has(c) or (t["pois"] as Array).has(c):
+				continue
+			out.append(["plaza", (float(c.x) + 0.5) * cs + rng.randf_range(-0.5, 0.5), (float(c.y) + 0.5) * cs + rng.randf_range(-0.5, 0.5), rng.randf_range(0.9, 1.05)])
+			n += 1
 
 
 ## Hameaux : autour de chaque lieu, quelques obstacles proches deviennent des bâtisses (les plus proches
@@ -1316,8 +1502,17 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 		for q: Vector2i in placed:
 			ok = ok and maxi(absi(q.x - a2.x), absi(q.y - a2.y)) >= SITE_GAP
 		if ok:
-			_claim_block(out, a2, 2, "site#%d" % (placed.size() + h))
+			# une fois sur trois environ, le premier site de la zone est une fête foraine
+			var fete: bool = placed.is_empty() and h % 3 == 0 and ResourceLoader.exists(decor_path("fete_wk/fete_chapiteau"))
+			_claim_block(out, a2, 2, ("fete#%d" if fete else "site#%d") % (placed.size() + h))
 			placed.append(a2)
+			if fete:
+				# clairière devant la fête : pas d'arbres de lisière entre elle et la zone
+				for fy: int in range(-1, 5):
+					for fx: int in range(-1, 5):
+						var fc: Vector2i = a2 + Vector2i(fx, fy)
+						if not out.has(fc) and not in_zone(t, fc):
+							out[fc] = "skip"
 	var small: int = 0
 	for j: int in range(cand1.size()):
 		if small >= SITE1_MAX:
@@ -1347,10 +1542,10 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			rank = int(fam.get_slice("#", 1))
 			fam = fam.get_slice("#", 0)
 		var bridge_dir: String = ""
-		if fam.begins_with("bridge:"):
+		if fam.contains(":"):
 			bridge_dir = fam.get_slice(":", 1)
-			fam = "bridge"
-		if fam in ["bridge", "boat", "bank"] and not nation_has(String(t["biome"]), fam):
+			fam = fam.get_slice(":", 0)
+		if fam in WATER_FAMS and not nation_has(String(t["biome"]), fam):
 			continue
 		var choices: Array = decor_choices(String(t["biome"]), fam)
 		var pick: Array = choices[rank % choices.size() if rank >= 0 else rng.randi_range(0, choices.size() - 1)]
@@ -1359,8 +1554,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			continue
 		var w: float = float(pick[1]) * float(e[3])
 		var h: float = w * float(tex.get_height()) / float(tex.get_width())
-		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "bridge"] else 1.0
-		if fam == "bridge":
+		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte"] and bridge_dir == "" else 1.0
+		if bridge_dir != "":
 			# les ponts des planches montent vers la droite (« / ») : traversée le long de x -> « \ », miroir
 			flip = BRIDGE_FLIP_X if bridge_dir == "x" else -BRIDGE_FLIP_X
 		var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(w * flip, h, 1.0))
@@ -1368,7 +1563,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if not groups.has(key):
 			groups[key] = []
 		(groups[key] as Array).append(Transform3D(basis, Vector3(float(e[1]), 0.0, float(e[2]))))
-		if not fam in ["grass", "flowers", "grand", "site", "site1", "bridge", "boat", "bank"]:
+		if not fam in ["grass", "flowers", "grand", "site", "site1", "porte", "rempart", "fete_main"] and not fam in WATER_FAMS:
 			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
 	for key2: String in groups.keys():
 		var list: Array = groups[key2]

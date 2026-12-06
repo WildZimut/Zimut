@@ -56,6 +56,13 @@ func _boot() -> void:
 		if n > best_n:
 			best_n = n
 			spots["lac"] = wc + Vector2i(3, 3)
+	var hc: Dictionary = (load("res://scripts/adventure_iso/AdvIsoWorld.gd") as GDScript).call("hamlet_cells", t)
+	for k: Vector2i in hc.keys():
+		if String(hc[k]).begins_with("fete#"):
+			spots["fete"] = k + Vector2i(2, 2)
+			break
+	if not (t["gates"] as Array).is_empty():
+		spots["porte"] = (t["gates"] as Array)[0]
 	print("lieux : ", spots)
 	var only: String = args[2] if args.size() > 2 else ""
 	for name: String in spots.keys():
