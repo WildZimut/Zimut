@@ -42,6 +42,9 @@ func _go() -> void:
 		ck(not brs.is_empty(), "%s : %d ponts" % [z, brs.size()])
 		ck((t.get("bridge_lanes", {}) as Dictionary).size() == brs.size() * 2, "%s : passage praticable sur chaque case de pont" % z)
 		var ex: Node3D = sc.explorer
+		ex.pan_camera(Vector3(9.0, 3.0, -6.0))
+		ck((ex.cam_offset as Vector3).distance_to(Vector3(9.0, 0.0, -6.0)) < 0.01, "%s : la vue se déplace sans le héros" % z)
+		ex.cam_offset = Vector3.ZERO
 		# le shader des personnages doit écrire POSITION dans tous les cas (sinon héros invisible hors des ponts)
 		var act: Node = ex.actor
 		var mat: ShaderMaterial = act.get("_mat")

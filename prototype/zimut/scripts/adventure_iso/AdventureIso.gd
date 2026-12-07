@@ -56,6 +56,7 @@ var _press_pos: Vector2 = Vector2.ZERO
 var _press_index: int = -1
 var _pinch: Dictionary = {}           # index -> position, pour le zoom à deux doigts
 var _pinch_dist: float = 0.0
+var _mouse_drag: bool = false
 var _arena_center: Vector3 = Vector3.INF
 const DUNGEON_W := 4.6                 # largeur (m) d'une entrée de donjon dessinée
 var _entering_combat: bool = false
@@ -198,8 +199,11 @@ func _on_look_input(event: InputEvent) -> void:
 				_press_index = -1
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
+		var prev: Vector2 = _pinch.get(d.index, d.position - d.relative)
 		if _pinch.has(d.index):
 			_pinch[d.index] = d.position
+		if _pinch.size() == 1 and d.index == _press_index and d.position.distance_to(_press_pos) >= 28.0:
+			_pan_screen(prev, d.position)          # un doigt qui glisse : on déplace la vue
 		if _pinch.size() >= 2:
 			var span: float = _pinch_span()
 			if _pinch_dist > 1.0 and span > 1.0:
@@ -216,8 +220,27 @@ func _on_look_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_press_pos = mb.position
-			elif mb.position.distance_to(_press_pos) < 28.0:
-				_tap_at(mb.position)
+				_mouse_drag = true
+			else:
+				_mouse_drag = false
+				if mb.position.distance_to(_press_pos) < 28.0:
+					_tap_at(mb.position)
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if mm.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		if _mouse_drag and mm.position.distance_to(_press_pos) >= 28.0:
+			_pan_screen(mm.position - mm.relative, mm.position)
+
+
+## Glisser sur la carte : la vue suit le doigt (le point du sol sous le doigt reste sous le doigt).
+func _pan_screen(from: Vector2, to: Vector2) -> void:
+	var iso := explorer as AdvIsoExplorer
+	var a: Variant = iso.ground_point(from)
+	var b: Variant = iso.ground_point(to)
+	if a == null or b == null:
+		return
+	iso.pan_camera((a as Vector3) - (b as Vector3))
 
 
 func _pinch_span() -> float:
@@ -901,7 +924,7 @@ func _talk_npc(index: int = 0) -> void:
 					body = "%s\n\nOù en êtes-vous ? %d/%d." % [String(q["text"]), int(q["have"]), int(q["need"])]
 				buttons.append(["EN ROUTE", accent, _close_modal])
 	if String(d["id"]) == Quests.ALDRIC_ID and (q.is_empty() or int(q.get("step", 0)) == 0) and String(q.get("st", "")) == "offer":
-		body += "\n\nTouchez le sol pour vous déplacer ; pincez l'écran pour zoomer. Touchez une meute pour l'affronter."
+		body += "\n\nTouchez le sol pour vous déplacer, glissez le doigt pour regarder ailleurs, pincez l'écran pour zoomer. Touchez une meute pour l'affronter."
 	var t: Label = U.lbl(body, 22, U.C_TXT)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(620, 0)

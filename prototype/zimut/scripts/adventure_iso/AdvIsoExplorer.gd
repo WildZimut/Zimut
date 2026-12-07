@@ -15,7 +15,7 @@ const ISO_PITCH := -PI / 6.0          # 30° : projection 2:1 des tuiles isomét
 const CAM_BACK := 60.0                # recul de la caméra (orthographique : seul le cadrage compte)
 const ZOOM_DEFAULT := 13.5            # hauteur visible en mètres
 const ZOOM_MIN := 9.0
-const ZOOM_MAX := 26.0
+const ZOOM_MAX := 40.0
 const HERO_HEIGHT := 1.85             # ≈ ½ maison, ≈ ⅖ arbre (proportions façon Wakfu)
 const ARRIVE_DIST := 0.35
 ## Vitesse de marche à fond (m/s) : un peu plus rapide que la vue 3D (5 m/s), les cartes Iso sont grandes.
@@ -71,7 +71,21 @@ func rotate_camera(_delta_yaw: float, _delta_pitch: float = 0.0) -> void:
 
 
 func zoom_camera(factor: float) -> void:
-	zoom = clampf(zoom * factor, ZOOM_MIN, maxf(ZOOM_MAX, AdvIsoWorld.zoom_for(zone_id, ZOOM_DEFAULT) * 1.3))
+	zoom = clampf(zoom * factor, ZOOM_MIN, maxf(ZOOM_MAX, AdvIsoWorld.zoom_for(zone_id, ZOOM_DEFAULT) * 1.8))
+
+
+## Décalage libre de la caméra (glisser un doigt sur la carte) : on va voir ailleurs sans bouger le héros.
+## Il revient doucement sur le héros dès que celui-ci se remet en marche.
+var cam_offset: Vector3 = Vector3.ZERO
+const CAM_OFFSET_MAX := 60.0
+
+
+func pan_camera(world_delta: Vector3) -> void:
+	world_delta.y = 0.0
+	cam_offset += world_delta
+	cam_offset.x = clampf(cam_offset.x, -CAM_OFFSET_MAX, CAM_OFFSET_MAX)
+	cam_offset.z = clampf(cam_offset.z, -CAM_OFFSET_MAX, CAM_OFFSET_MAX)
+	_focus += world_delta        # suit le doigt sans retard
 
 
 ## Se rendre au point p (monde) en suivant un chemin de cases ; renvoie false si inaccessible.
@@ -218,7 +232,11 @@ func _physics_process(delta: float) -> void:
 func _place_camera(delta: float) -> void:
 	if camera == null:
 		return
-	_focus = _focus.lerp(position, clampf(delta * 6.0, 0.0, 1.0))
+	if cam_offset != Vector3.ZERO and (stick_input.length() > 0.1 or has_path()):
+		cam_offset = cam_offset.lerp(Vector3.ZERO, clampf(delta * 3.0, 0.0, 1.0))
+		if cam_offset.length() < 0.05:
+			cam_offset = Vector3.ZERO
+	_focus = _focus.lerp(position + cam_offset, clampf(delta * 6.0, 0.0, 1.0))
 	camera.size = lerpf(camera.size, zoom, clampf(delta * 8.0, 0.0, 1.0))
 	var offset: Vector3 = Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Basis(Vector3.RIGHT, pitch_rad) * Vector3(0.0, 0.0, CAM_BACK)
 	var look: Vector3 = _focus + Vector3(0.0, 0.8, 0.0)

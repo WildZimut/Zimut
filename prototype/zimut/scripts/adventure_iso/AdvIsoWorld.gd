@@ -261,6 +261,10 @@ const WATER_FAMS := ["bloc", "chute", "bridge", "boat", "bank", "ponton", "quai"
 ## et largeur de l'image (m) ; l'ouverture dépasse la taille du héros.
 const PORTAL_PICK := {"ombres_wk": 4, "sables_wk": 2, "cimes_wk": 1}
 const PORTAL_W := 3.6
+## Hauteur maximale (m) d'une bâtisse d'une case (le héros fait ~1,6 m) ; sprites écartés (style différent :
+## pâte rouge sans matière, échelle fausse).
+const BUILDING_MAX_H := 7.0
+const DECOR_BANNED := ["brasier_wk/mausolee", "brasier_wk/manoir"]
 ## Pente à l'écran d'un axe du sol (iso 2:1 sous un tangage de 30°) : atan(sin 30°) = 26,6°.
 ## Traversée le long de x : l'ouvrage descend vers la droite (« \ ») ; le long de z : il monte (« / »).
 const BRIDGE_SCREEN_DEG := 26.565
@@ -1119,7 +1123,7 @@ static func decor_choices(biome: String, fam: String) -> Array:
 	if nat != "":
 		for role: String in (NATION_FAMILY.get(fam, []) as Array):
 			var name: String = role if role.contains("/") else nat + "/" + role
-			if ResourceLoader.exists(decor_path(name)):
+			if ResourceLoader.exists(decor_path(name)) and not DECOR_BANNED.has(name):
 				out.append([name, float(ROLE_WIDTH.get(role, 2.0))])
 	if (biome == "Forêt" and not nat.ends_with("_wk")) or nat == "" or out.is_empty():
 		out.append_array(DECOR.get(fam, []) as Array)
@@ -1886,6 +1890,11 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			continue
 		var w: float = float(pick[1]) * float(e[3]) * float(FAMILY_SCALE.get(fam, 1.0))
 		var h: float = w * float(tex.get_height()) / float(tex.get_width())
+		var w_foot: float = w           # empreinte au sol (le pied reste à l'angle avant de la case)
+		if fam == "building" and h > BUILDING_MAX_H:
+			# tours, clochers et flèches très hautes : ramenés à la hauteur d'une grande maison
+			w *= BUILDING_MAX_H / h
+			h = BUILDING_MAX_H
 		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte", "bloc"] and bridge_dir == "" else 1.0
 		var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(w * flip, h, 1.0))
 		if bridge_dir != "":
@@ -1923,7 +1932,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if e.size() > 4:
 			foot.y = float(e[4]) * step_h          # étage d'un plateau (bloc empilé, arbre au sommet)
 		if FOOT_FAMS.has(fam):
-			var k: float = w * 0.354 * FOOT_K
+			var k: float = w_foot * 0.354 * FOOT_K
 			foot += Vector3(k, 0.0, k)
 		elif deck_foot != null:
 			foot = deck_foot
@@ -1935,7 +1944,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if e.size() > 4:
 			continue                # sur un plateau : pas d'ombre au sol ni d'obstacle de plus
 		if FOOT_FAMS.has(fam):
-			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.55))     # ombre sous l'emprise : ancrée au sol
+			shadows.append(Vector3(float(e[1]), float(e[2]), w_foot * 0.55))     # ombre sous l'emprise : ancrée au sol
 		elif fam in ["fete_main", "site", "grand"]:
 			# grands éléments sur 2 × 2 cases : ombre sous tout le bloc (centre une case derrière le pied), ancrée au sol
 			shadows.append(Vector3(float(e[1]) - Adv3DWorld.CELL * 0.94, float(e[2]) - Adv3DWorld.CELL * 0.94, w * 0.5))
