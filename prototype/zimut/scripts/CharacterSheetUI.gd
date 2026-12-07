@@ -35,8 +35,9 @@ var _root: Control
 var _save: Dictionary = {}
 var _slot: int = -1
 var _classe: String = "Tank"
-var _tab: String = "stats"
+var _tab: String = "hero"
 var _list_box: VBoxContainer
+var _left_panel: Control
 var _head_box: HBoxContainer
 var _tabs_row: HBoxContainer
 var _content: VBoxContainer
@@ -308,6 +309,7 @@ func _build() -> void:
 
 	# Colonne des classes
 	var left := PanelContainer.new()
+	_left_panel = left
 	left.custom_minimum_size = Vector2(340, 0)
 	left.add_theme_stylebox_override("panel", _box(C_PANEL, C_BORDER, 18, 2, 12))
 	body.add_child(left)
@@ -348,6 +350,8 @@ func _build() -> void:
 
 
 func refresh() -> void:
+	if _left_panel != null:
+		_left_panel.visible = _tab != "hero"      # vue d'ensemble : bandeau de héros en haut à la place
 	_refresh_resources()
 	_refresh_list()
 	_refresh_head()
@@ -355,7 +359,9 @@ func refresh() -> void:
 	for c in _content.get_children():
 		_content.remove_child(c)   # retrait immédiat : les nouveaux nœuds gardent leurs noms (tests, tutoriel)
 		c.queue_free()
-	if _tab == "stats":
+	if _tab == "hero":
+		_build_overview()
+	elif _tab == "stats":
 		_build_stats()
 	elif _tab == "gear":
 		_build_gear()
@@ -452,6 +458,9 @@ func _refresh_list() -> void:
 func _refresh_head() -> void:
 	for c in _head_box.get_children():
 		c.queue_free()
+	_head_box.visible = _tab != "hero"      # la vue d'ensemble montre déjà le héros en grand
+	if _tab == "hero":
+		return
 	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
 	if ent.is_empty():
 		return
@@ -510,6 +519,7 @@ func _refresh_tabs() -> void:
 	var n_b: int = Builds.build_count(_save, _classe)
 	# id, libellé, nom du nœud (tests / tutoriel), poids de largeur
 	var defs: Array = [
+		["hero", "HÉROS", "HeroTab", 1.6],
 		["stats", "CARACTÉRISTIQUES", "StatsTab", 3.0],
 		["spells", "SORTS", "SpellsTab", 1.6],
 		["gear", "ÉQUIPEMENT" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 2.2],
@@ -536,7 +546,7 @@ func _refresh_tabs() -> void:
 		var todo_col: Color = C_PT_STAT
 		var todo_txt: String = ""
 		match tab_id:
-			"stats":
+			"stats", "hero":
 				todo = pts
 				todo_col = C_PT_STAT
 				todo_txt = "✦%d" % pts
@@ -564,6 +574,244 @@ func _refresh_tabs() -> void:
 			bd.offset_top = -8.0
 			bd.offset_right = -6.0
 			b.add_child(bd)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  Onglet HÉROS (vue d'ensemble façon « fiche personnage ») : le héros en grand, son équipement et ses
+#  sorts équipés au centre, ses caractéristiques à droite avec les boutons +. Chaque bloc mène à l'onglet
+#  détaillé (toucher un objet -> Équipement, un sort -> Sorts, « Détails » -> Caractéristiques).
+# ═══════════════════════════════════════════════════════════════════════════
+
+const OVERVIEW_SLOTS := ["arme", "casque", "cape", "armure", "bouclier", "bague", "bottes", "gants", "collier", "boucle_oreille"]
+
+
+func _ov_panel(title: String, accent: Color) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _box(Color(0.07, 0.10, 0.12, 0.96), accent.darkened(0.15), 16, 2, 14))
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	if title != "":
+		v.add_child(_lbl(title, 24, C_GOLD, true))
+	v.set_meta("panel", p)
+	return v
+
+
+func _build_overview() -> void:
+	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
+	if ent.is_empty():
+		return
+	var level: int = int(ent["level"])
+	var accent: Color = GameManager.COLORS.get(_classe, C_GOLD)
+	var member: Dictionary = _member_for(_classe)
+	var st: Dictionary = ProgressionManager.member_stats(_save, member)
+	var unspent: int = int(ent["unspent"])
+	# bandeau des héros (choisir celui qu'on regarde)
+	var strip := HBoxContainer.new()
+	strip.name = "HeroStrip"
+	strip.add_theme_constant_override("separation", 8)
+	_content.add_child(strip)
+	var team: Array[String] = _team_classes()
+	for classe: String in ProgressionManager.unlocked_class_names(_save):
+		var acc: Color = GameManager.COLORS.get(classe, C_GOLD)
+		var hb := Button.new()
+		hb.focus_mode = Control.FOCUS_NONE
+		hb.custom_minimum_size = Vector2(74, 74)
+		hb.tooltip_text = classe
+		var on: bool = classe == _classe
+		hb.add_theme_stylebox_override("normal", _box(C_CARD_HI if on else C_CARD, acc if on else (C_GOLD.darkened(0.3) if team.has(classe) else C_BORDER), 12, 4 if on else 2, 4))
+		hb.add_theme_stylebox_override("hover", _box(C_CARD_HI, acc, 12, 3, 4))
+		hb.add_theme_stylebox_override("pressed", _box(C_CARD_HI, acc, 12, 3, 4))
+		var ptex := _portrait(classe, 62.0)
+		ptex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ptex.position = Vector2(6, 6)
+		hb.add_child(ptex)
+		var pend: int = int(_pending_points(classe)["stats"])
+		if pend > 0:
+			var bd := _badge("%d" % pend, C_PT_STAT, 14)
+			bd.position = Vector2(46, -6)
+			bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hb.add_child(bd)
+		hb.pressed.connect(func() -> void:
+			_classe = classe
+			refresh())
+		strip.add_child(hb)
+	var row := HBoxContainer.new()
+	row.name = "HeroOverview"
+	row.add_theme_constant_override("separation", 16)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_child(row)
+
+	# ── 1. le héros ──
+	var c1: VBoxContainer = _ov_panel("", accent)
+	(c1.get_meta("panel") as Control).custom_minimum_size = Vector2(320, 0)
+	row.add_child(c1.get_meta("panel"))
+	var stage := PanelContainer.new()
+	stage.add_theme_stylebox_override("panel", _box(accent.darkened(0.78), accent.darkened(0.35), 14, 2, 6))
+	c1.add_child(stage)
+	var pic := TextureRect.new()
+	pic.name = "OverviewPortrait"
+	pic.texture = Portraits.get_texture({"classe": _classe, "team": "player", "entity_type": "Player"})
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2(290, 300)
+	stage.add_child(pic)
+	var nm := _lbl(_classe.to_upper(), 34, C_GOLD, true)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c1.add_child(nm)
+	var role := _lbl("%s · Niv. %d" % [String(ClassRules.rules(_classe).get("role", "")).get_slice(".", 0), level], 17, C_GOOD)
+	role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	c1.add_child(role)
+	var cur: int = ProgressionManager.xp_for_level(level)
+	var nxt: int = ProgressionManager.xp_for_level(mini(Edition.max_level(), level + 1))
+	var xb := ProgressBar.new()
+	xb.custom_minimum_size = Vector2(0, 16)
+	xb.show_percentage = false
+	xb.max_value = float(maxi(1, nxt - cur))
+	xb.value = float(int(ent["xp"]) - cur) if level < Edition.max_level() else xb.max_value
+	_style_bar(xb, C_GOLD)
+	c1.add_child(xb)
+	var xl := _lbl("XP %d / %d" % [int(ent["xp"]), nxt] if level < Edition.max_level() else "Niveau maximum", 16, C_DIM)
+	xl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c1.add_child(xl)
+	if not st.is_empty():
+		var orbs := HBoxContainer.new()
+		orbs.alignment = BoxContainer.ALIGNMENT_CENTER
+		orbs.add_theme_constant_override("separation", 10)
+		orbs.add_child(_orb(str(int(st["max_pv"])), "PV", Color(0.30, 0.72, 0.38), 54.0))
+		orbs.add_child(_orb(str(int(st["pa"])), "PA", Color(0.16, 0.50, 0.95), 54.0))
+		orbs.add_child(_orb(str(int(st["pm"])), "PM", Color(0.14, 0.64, 0.32), 54.0))
+		c1.add_child(orbs)
+	if _team_classes().has(_classe):
+		var tc := _chip("★ DANS L'ÉQUIPE", C_GOLD, 16)
+		tc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c1.add_child(tc)
+
+	# ── 2. équipement + sorts équipés ──
+	var c2: VBoxContainer = _ov_panel("ÉQUIPEMENT", accent)
+	var p2: Control = c2.get_meta("panel")
+	p2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(p2)
+	var eq: Dictionary = ProgressionManager.hero_equipment(_save, _classe)
+	var grid := GridContainer.new()
+	grid.name = "OverviewGear"
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	c2.add_child(grid)
+	for slot: String in OVERVIEW_SLOTS:
+		var t: Control = _gear_tile(slot, eq)
+		var b: Button = t.get_node_or_null("GearPick_" + slot)
+		if b != null:
+			b.name = "OvGear_" + slot
+			b.pressed.connect(func() -> void:
+				_tab = "gear"
+				refresh())
+		grid.add_child(t)
+	var agg: Dictionary = ItemRules.aggregate(eq)
+	for line: String in agg["sets"]:
+		var sl := _lbl("◈ " + line, 16, Color(0.55, 0.88, 0.55))
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c2.add_child(sl)
+	c2.add_child(_lbl("SORTS ÉQUIPÉS", 24, C_GOLD, true))
+	var srow := HFlowContainer.new()
+	srow.name = "OverviewSpells"
+	srow.add_theme_constant_override("h_separation", 8)
+	srow.add_theme_constant_override("v_separation", 8)
+	c2.add_child(srow)
+	for sn: Variant in Builds.active_spells(_save, _classe):
+		var sname: String = String(sn)
+		var sb := Button.new()
+		sb.focus_mode = Control.FOCUS_NONE
+		sb.custom_minimum_size = Vector2(64, 64)
+		sb.tooltip_text = sname
+		sb.add_theme_stylebox_override("normal", _box(Color(0.12, 0.20, 0.14), Color(0.55, 0.75, 0.45), 12, 2, 4))
+		sb.add_theme_stylebox_override("hover", _box(Color(0.18, 0.28, 0.20), C_GOLD, 12, 2, 4))
+		sb.add_theme_stylebox_override("pressed", _box(Color(0.18, 0.28, 0.20), C_GOLD, 12, 2, 4))
+		var tex: Texture2D = SpellIcons.texture_for(sname)
+		if tex != null:
+			sb.icon = tex
+			sb.expand_icon = true
+		else:
+			sb.text = sname.left(2)
+		sb.pressed.connect(func() -> void:
+			_tab = "spells"
+			refresh())
+		srow.add_child(sb)
+	var pick := _btn("⚔ CHOISIR", Color(0.95, 0.50, 0.40), 18, Vector2(150, 64))
+	pick.pressed.connect(func() -> void: _open_spell_picker())
+	srow.add_child(pick)
+
+	# ── 3. caractéristiques ──
+	var c3: VBoxContainer = _ov_panel("", accent)
+	var p3: Control = c3.get_meta("panel")
+	p3.custom_minimum_size = Vector2(400, 0)
+	row.add_child(p3)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	c3.add_child(head)
+	head.add_child(_lbl("CARACTÉRISTIQUES", 24, C_GOLD, true))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	if unspent > 0:
+		head.add_child(_badge("%d point%s à répartir" % [unspent, "s" if unspent > 1 else ""], C_PT_STAT, 16))
+	var sgrid := VBoxContainer.new()
+	sgrid.name = "StatGrid"
+	sgrid.add_theme_constant_override("separation", 6)
+	c3.add_child(sgrid)
+	for stat: String in ClassRules.STATS:
+		var inv_pts: int = int(ent["invested"].get(stat, 0))
+		var cost: int = ClassRules.point_cost(_classe, stat, inv_pts)
+		var total: int = int(st.get("max_pv", 0)) if stat == "vita" else int(st.get(stat, 0))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		line.tooltip_text = String(ClassRules.STAT_HELP[stat])
+		var dot := ColorRect.new()
+		dot.color = STAT_COLOR[stat]
+		dot.custom_minimum_size = Vector2(12, 12)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(dot)
+		var name_l := _lbl("%s %s" % [STAT_ICON[stat], ClassRules.STAT_LABEL[stat]], 21, C_TXT)
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(name_l)
+		line.add_child(_lbl(str(total), 24, C_GOLD, true))
+		var plus := _btn("+", Color(0.85, 0.70, 0.30), 24, Vector2(46, 42))
+		plus.name = "HeroStatPlus_" + stat
+		plus.disabled = unspent < cost
+		plus.tooltip_text = "Coût : %d point%s" % [cost, "s" if cost > 1 else ""]
+		plus.pressed.connect(func() -> void:
+			ProgressionManager.invest_point(_save, _classe, stat)
+			_persist()
+			refresh())
+		line.add_child(plus)
+		sgrid.add_child(line)
+	if not st.is_empty():
+		var extra := HBoxContainer.new()
+		extra.add_theme_constant_override("separation", 14)
+		extra.add_child(_lbl("⚡ PA %d" % int(st["pa"]), 18, Color(0.55, 0.75, 1.0)))
+		extra.add_child(_lbl("➶ PM %d" % int(st["pm"]), 18, Color(0.55, 0.95, 0.6)))
+		extra.add_child(_lbl("➔ PO %d" % int(st.get("po", 0)), 18, Color(0.95, 0.85, 0.5)))
+		c3.add_child(extra)
+	var acts := HBoxContainer.new()
+	acts.add_theme_constant_override("separation", 8)
+	c3.add_child(acts)
+	var auto_b := _btn("AUTO", Color(0.45, 0.80, 0.50), 18, Vector2(0, 46))
+	auto_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	auto_b.tooltip_text = "Répartit les points selon la recette de la classe."
+	auto_b.pressed.connect(func() -> void:
+		ProgressionManager.auto_points(_save, _classe)
+		_persist()
+		refresh())
+	acts.add_child(auto_b)
+	var det := _btn("DÉTAILS", C_BORDER, 18, Vector2(0, 46))
+	det.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	det.pressed.connect(func() -> void:
+		_tab = "stats"
+		refresh())
+	acts.add_child(det)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
