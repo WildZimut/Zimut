@@ -1960,6 +1960,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		# les ponts non plus : le héros marche dessus (il passe devant leur image, AdvIsoActor.set_on_bridge)
 		var deck: bool = leaf.begins_with("eau_pont") or leaf.begins_with("eau_passerelle")
 		mat.set_shader_parameter("fade_radius", 0.0 if small or deck else 1.2)
+		if GfxQuality.low():
+			mat.set_shader_parameter("outline", 0.0)   # Économie : pas de contour (8 lectures de texture de moins par pixel)
 		decor_materials.append(mat)
 		quad.material = mat
 		var mm := MultiMesh.new()

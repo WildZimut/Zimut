@@ -25,7 +25,11 @@ static func low() -> bool:
 			return true
 		2:
 			return false
-	return OS.has_feature("mobile") and OS.get_processor_count() < 6
+	if OS.has_feature("mobile"):
+		return OS.get_processor_count() < 6
+	# PC à processeur graphique intégré (Intel Iris / UHD, AMD Radeon intégrée) : qualité Économie par défaut
+	var gpu: String = RenderingServer.get_video_adapter_name().to_lower()
+	return gpu.contains("intel") or (gpu.contains("radeon") and (gpu.contains("graphics") or gpu.contains("vega")))
 
 
 ## Facteur de densité (herbe, particules) : 1 en Haute, 0,5 en Économie.
