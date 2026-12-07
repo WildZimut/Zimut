@@ -759,7 +759,7 @@ func _build_overview() -> void:
 	if unspent > 0:
 		head.add_child(_badge("%d point%s à répartir" % [unspent, "s" if unspent > 1 else ""], C_PT_STAT, 16))
 	var sgrid := VBoxContainer.new()
-	sgrid.name = "StatGrid"
+	sgrid.name = "HeroStatList"
 	sgrid.add_theme_constant_override("separation", 6)
 	c3.add_child(sgrid)
 	for stat: String in ClassRules.STATS:

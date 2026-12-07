@@ -103,7 +103,7 @@ func _boot() -> void:
 	pm.rebuild_team(d2, ["Tank", "Assassin", "Mage"])
 	sheet.open(d2, 3, "Mage")
 	await process_frame
-	check(sheet.find_child("HeroOverview", true, false) != null and sheet.find_child("StatGrid", true, false) != null, "fiche perso construite (vue d'ensemble)")
+	check(sheet.find_child("HeroOverview", true, false) != null and sheet.find_child("HeroStatList", true, false) != null, "fiche perso construite (vue d'ensemble)")
 	sheet._tab = "stats"
 	sheet.refresh()
 	check(sheet._content.get_child_count() >= 3, "onglet Caractéristiques détaillé")
