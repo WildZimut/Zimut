@@ -22,6 +22,8 @@ func _boot() -> void:
 	ui.layer = 10
 	root.add_child(ui)
 	ui.open(d, 4, "Mage")
+	ui._tab = "stats"      # onglet HÉROS (vue d'ensemble) ouvert par défaut depuis la refonte
+	ui.refresh()
 	await process_frame
 	await process_frame
 	var grid: GridContainer = ui.find_child("StatGrid", true, false)
