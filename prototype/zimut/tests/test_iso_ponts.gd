@@ -42,6 +42,10 @@ func _go() -> void:
 		ck(not brs.is_empty(), "%s : %d ponts" % [z, brs.size()])
 		ck((t.get("bridge_lanes", {}) as Dictionary).size() == brs.size() * 2, "%s : passage praticable sur chaque case de pont" % z)
 		var ex: Node3D = sc.explorer
+		# le shader des personnages doit écrire POSITION dans tous les cas (sinon héros invisible hors des ponts)
+		var act: Node = ex.actor
+		var mat: ShaderMaterial = act.get("_mat")
+		ck(mat != null and not mat.shader.code.contains("if (front_bias"), "%s : shader du héros sans branche sur POSITION" % z)
 		for b: Dictionary in brs:
 			var cells: Array = b["cells"]
 			var axis := Vector2i(1, 0) if String(b["dir"]) == "x" else Vector2i(0, 1)
