@@ -18,6 +18,10 @@ const ZOOM_MIN := 9.0
 const ZOOM_MAX := 26.0
 const HERO_HEIGHT := 1.85             # ≈ ½ maison, ≈ ⅖ arbre (proportions façon Wakfu)
 const ARRIVE_DIST := 0.35
+var _stuck_pos := Vector3.ZERO
+var _auto_stick := Vector2.ZERO        # dernière consigne donnée par le trajet (≠ stick du joueur)
+var _stuck_t: float = 0.0
+const STUCK_TIME := 1.2               # s sans avancer -> trajet abandonné
 const FINAL_DIST := 0.12               # dernier point : on s'arrête sur la tuile touchée, pas avant
 const TILE := 1.5                      # tuile de sol = case de combat (IsoGridView.STEP)
 ## Correction d'orientation des modèles (le maillage regarde vers +z une fois tourné de cet angle).
@@ -82,10 +86,25 @@ func go_to(p: Vector3) -> bool:
 			_path.append(Vector3(p.x, 0.0, p.z))
 			return true
 		return false
-	var cells: Array[Vector2i] = AdventureTerrain.find_path(zone_id, from, to)
+	_stuck_pos = position
+	_stuck_t = 0.0
+	# les cases des lieux (bâtiment au fond de la case) et des PNJ se contournent : on ne les traverse pas
+	var blocked: Dictionary = {}
+	for so: Vector3 in (terrain.get("solids", []) as Array):
+		var sc: Vector2i = Adv3DWorld.world_to_cell(Vector3(so.x, 0.0, so.y))
+		if sc != from:
+			blocked[sc] = true
+	var cells: Array[Vector2i] = AdventureTerrain.find_path(zone_id, from, to, blocked)
+	if cells.is_empty() and not blocked.is_empty():
+		cells = AdventureTerrain.find_path(zone_id, from, to)
 	if cells.is_empty():
 		return false
-	cells = AdventureTerrain.straighten_path(zone_id, from, cells)
+	var straight: Array[Vector2i] = AdventureTerrain.straighten_path(zone_id, from, cells)
+	var clean: bool = true
+	for c0: Vector2i in straight:
+		clean = clean and (not blocked.has(c0) or c0 == to)
+	if clean:
+		cells = straight
 	for c: Vector2i in cells:
 		_path.append(Adv3DWorld.cell_center(c))
 	# Dernier point : le centre de la tuile de sol touchée (1,5 m, celle que le joueur voit), sinon l'endroit touché.
@@ -95,6 +114,32 @@ func go_to(p: Vector3) -> bool:
 	elif Adv3DWorld.point_walkable(terrain, p):
 		_path[_path.size() - 1] = Vector3(p.x, 0.0, p.z)
 	return true
+
+
+## Glissement : si le pas est bloqué (rocher, tonneau, bâtiment d'un lieu), on essaie de le contourner en
+## tournant le pas de 30° en 30° (à droite puis à gauche) ; les obstacles ronds ne coincent plus le héros.
+func _try_move(step: Vector3) -> void:
+	if _free(position + step):
+		position += step
+	else:
+		var done: bool = false
+		for a: float in [0.52, -0.52, 1.05, -1.05, 1.4, -1.4]:
+			var st: Vector3 = Basis(Vector3.UP, a) * step
+			if _free(position + st):
+				position += st * 0.9
+				done = true
+				break
+		if not done:
+			if _free(position + Vector3(step.x, 0.0, 0.0)):
+				position += Vector3(step.x, 0.0, 0.0)
+			elif _free(position + Vector3(0.0, 0.0, step.z)):
+				position += Vector3(0.0, 0.0, step.z)
+	position.y = Adv3DWorld.height_at(position.x, position.z)
+
+
+## Point d'arrivée du trajet en cours (là où le héros s'arrêtera).
+func destination() -> Vector3:
+	return _path[_path.size() - 1] if not _path.is_empty() else position
 
 
 ## Centre de la tuile de sol (= case de combat de 1,5 m) qui contient [p].
@@ -117,12 +162,27 @@ func path_points() -> Array[Vector3]:
 
 func _physics_process(delta: float) -> void:
 	if not _path.is_empty():
-		if frozen or stick_input.length() > 0.12:
-			_path.clear()             # le stick reprend la main
+		# le stick reprend la main — mais pas notre propre consigne de trajet (restée d'une image à l'autre quand
+		# plusieurs pas physiques tombent dans la même image, ou quand l'écran ne relit pas le stick) : sinon le
+		# trajet s'arrêtait au hasard, avant la case visée
+		if frozen or (stick_input.length() > 0.12 and not stick_input.is_equal_approx(_auto_stick)):
+			_path.clear()
 		else:
 			var tgt: Vector3 = _path[0]
 			var d := Vector3(tgt.x - position.x, 0.0, tgt.z - position.z)
 			var last: bool = _path.size() == 1
+			# coincé (contre un bâtiment, un objet) : on abandonne le trajet au lieu de piétiner
+			if position.distance_to(_stuck_pos) > 0.25:
+				_stuck_pos = position
+				_stuck_t = 0.0
+			else:
+				_stuck_t += delta
+				if _stuck_t > STUCK_TIME:
+					_path.clear()
+					_stuck_t = 0.0
+					stick_input = Vector2.ZERO
+					arrived.emit()
+					return
 			if d.length() < (FINAL_DIST if last else ARRIVE_DIST):
 				_path.remove_at(0)
 				if _path.is_empty():
@@ -139,6 +199,7 @@ func _physics_process(delta: float) -> void:
 				# ralentir sur le dernier mètre pour ne pas dépasser le point visé
 				var amt: float = 1.0 if _path.size() > 1 else clampf(d2.length() / 0.8, 0.55, 1.0)
 				stick_input = Vector2(local.x, local.z) * amt
+				_auto_stick = stick_input
 	var before: Vector3 = position
 	super._physics_process(delta)
 	if actor != null and delta > 0.0:

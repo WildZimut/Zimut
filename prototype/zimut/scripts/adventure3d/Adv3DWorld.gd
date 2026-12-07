@@ -245,6 +245,11 @@ static func point_walkable(t: Dictionary, p: Vector3) -> bool:
 	for so: Vector3 in (t.get("solids", []) as Array):     # bâtiments des lieux (x, z, rayon)
 		if Vector2(p.x - so.x, p.z - so.y).length() < so.z:
 			return false
+	for ds: Vector3 in (t.get("decor_solids", []) as Array):   # vue Iso : rochers, souches, tonneaux…
+		if Vector2(p.x - ds.x, p.z - ds.y).length() < ds.z:
+			return false
+	if bool(t.get("solid_cells", false)) and (t["obstacles"] as Dictionary).has(c):
+		return false        # vue Iso : arbres et bâtiments dessinés plus larges que le cercle -> case pleine
 	if (t["obstacles"] as Dictionary).has(c) or (t.get("ponds", {}) as Dictionary).has(c):
 		var ctr := Vector3((float(c.x) + 0.5) * CELL, p.y, (float(c.y) + 0.5) * CELL)
 		return Vector2(p.x - ctr.x, p.z - ctr.z).length() >= OBSTACLE_RADIUS

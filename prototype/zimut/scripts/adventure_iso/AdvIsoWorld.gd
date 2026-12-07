@@ -205,6 +205,11 @@ const SITE_MAX := 5
 const SITE1_MAX := 5
 const SITE_GAP := 10
 const SITE_POI_GAP := 3
+## Objets qui bloquent même posés sur une case praticable : famille -> rayon bloquant (m, × échelle).
+const SOLID_DECOR := {
+	"rock": 0.75, "stump": 0.6, "log": 0.9, "ruin": 0.7, "crystal": 0.5, "bush": 0.55, "tree": 0.9, "pine": 0.8,
+	"acc": 0.45, "plaza": 0.4, "bank": 0.45, "fete": 0.6,
+}
 ## Proportions (héros ≈ 1,6 m) : bâtiments agrandis pour que les portes dépassent le héros, petits objets réduits.
 const FAMILY_SCALE := {
 	"building": 1.3, "grand": 1.2, "site": 1.1, "site1": 1.2, "rive": 1.3, "fete_main": 1.15,
@@ -1193,7 +1198,7 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 				for dn: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 					if paths.has(c + dn) and rng.randf() < 0.45:
 						var edge := Vector2(dn) * cs * 0.45
-						out.append([["grass", "grass", "flowers", "rock"][rng.randi_range(0, 3)], ctr.x + edge.x + rng.randf_range(-0.6, 0.6),
+						out.append([["grass", "grass", "flowers", "grass"][rng.randi_range(0, 3)], ctr.x + edge.x + rng.randf_range(-0.6, 0.6),
 							ctr.y + edge.y + rng.randf_range(-0.6, 0.6), rng.randf_range(0.35, 0.55)])
 			# Semis d'herbes hors sentiers : densité « Wakfu » sans bloquer le passage.
 			if not paths.has(c) and rng.randf() < 0.55:
@@ -1574,8 +1579,32 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	# image -> liste de Transform3D
 	var groups: Dictionary = {}
 	var shadows: Array = []
+	# Objets posés sur des cases praticables qui ont l'air solides (rochers, souches, tonneaux, bancs…) : ils
+	# bloquent le passage (cercles t["decor_solids"], lus par Adv3DWorld.point_walkable et l'arène de combat).
+	var dsolids: Array = []
+	var no_block: Dictionary = (t["paths"] as Dictionary).duplicate()
+	for kc: Vector2i in (t["pois"] as Array) + (t["gates"] as Array) + [t["start"]]:
+		for dy: int in range(-1, 2):
+			for dx: int in range(-1, 2):
+				no_block[kc + Vector2i(dx, dy)] = true
 	for e: Array in decor_list(t, rng):
 		var fam: String = String(e[0])
+		var base_f: String = fam.get_slice("#", 0).get_slice(":", 0)
+		if SOLID_DECOR.has(base_f):
+			var cpt: Vector2i = Adv3DWorld.world_to_cell(Vector3(float(e[1]), 0.0, float(e[2])))
+			if no_block.has(cpt):
+				if base_f in ["acc", "plaza", "fete"]:
+					continue          # pas d'objet solide sur un sentier ni devant un lieu
+			elif in_zone(t, cpt) and not (t["obstacles"] as Dictionary).has(cpt):
+				# vers un coin de la case : les trajets passent par les centres et les milieux de bords
+				var r: float = float(SOLID_DECOR[base_f]) * float(e[3])
+				var cc: Vector3 = Adv3DWorld.cell_center(cpt)
+				var off := Vector2(float(e[1]) - cc.x, float(e[2]) - cc.z)
+				var q := Vector2(1.0 if off.x >= 0.0 else -1.0, 1.0 if off.y >= 0.0 else -1.0).normalized()
+				var dist: float = clampf(1.41 * r + 0.45, 1.2, 2.0)
+				e[1] = cc.x + q.x * dist
+				e[2] = cc.z + q.y * dist
+				dsolids.append(Vector3(float(e[1]), float(e[2]), r))
 		var rank: int = -1
 		if fam.contains("#"):
 			rank = int(fam.get_slice("#", 1))
@@ -1635,6 +1664,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mmi)
 	root.add_child(make_shadows(shadows))
+	t["decor_solids"] = dsolids
 	return root
 
 

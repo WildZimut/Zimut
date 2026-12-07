@@ -217,7 +217,7 @@ func _tap_at(screen_pos: Vector2) -> void:
 		target = _npc.position + (explorer.position - _npc.position).normalized() * 1.4
 		_npc_talked = false
 	if iso.go_to(target):
-		_show_tap_marker(target, true)
+		_show_tap_marker(iso.destination(), true)
 	else:
 		_show_tap_marker(p, false)
 
@@ -284,10 +284,17 @@ const POI_COLORS := {"combat": Color(1.0, 0.55, 0.45), "dungeon": Color(1.0, 0.4
 	"camp": Color(1.0, 0.70, 0.35), "reveal": Color(0.55, 0.85, 1.0), "puzzle": Color(0.75, 0.65, 1.0), "exit": Color(0.55, 1.0, 0.60)}
 
 
+func _iso_view() -> bool:
+	return true
+
+
 func _spawn_static_markers() -> void:
 	super._spawn_static_markers()
 	if BoardArt.is_painted(zone_id):
 		terrain["solids"] = []          # les bâtiments peints bloquent déjà par le masque de marche
+		terrain["solid_cells"] = false
+	else:
+		terrain["solid_cells"] = true   # arbres, rochers, bâtiments : la case entière bloque
 
 
 func _make_poi_node(key: String, poi: Dictionary) -> void:
@@ -494,6 +501,11 @@ func _process(delta: float) -> void:
 	if dist > NPC_TALK_DIST + 1.5:
 		_npc_talked = false
 	elif dist <= NPC_TALK_DIST and not _npc_talked:
+		# passer à côté du PNJ n'interrompt pas un trajet : on lui parle si on s'arrête près de lui ou si on l'a visé
+		var ex := explorer as AdvIsoExplorer
+		var dest: Vector3 = ex.destination()
+		if ex.has_path() and Vector2(dest.x - _npc.position.x, dest.z - _npc.position.z).length() > NPC_TALK_DIST + 0.5:
+			return
 		_npc_talked = true
 		_talk_npc()
 
