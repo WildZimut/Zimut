@@ -67,6 +67,8 @@ move_down={
 
 [rendering]
 
+renderer/rendering_method.windows="gl_compatibility"
+
 2d/renderer/2d/texture_filter_mode="nearest"
 
 textures/vram_compression/import_etc2_astc=true

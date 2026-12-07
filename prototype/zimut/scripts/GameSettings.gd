@@ -123,7 +123,9 @@ func apply_render_scale() -> void:
 	if w.content_scale_mode != mode:
 		w.content_scale_mode = mode
 	var k: float = 1.0
-	if native and OS.has_feature("mobile"):
+	if native:
+		# 3D calculée au plus en ~1080p, partout : les écrans très fins (Surface Pro : 2736 × 1824) faisaient
+		# rendre 5 millions de pixels par image au processeur graphique intégré -> jeu très lent, voire planté.
 		k = clampf(1080.0 / float(maxi(1, w.size.y)), 0.5, 1.0)
 	if not is_equal_approx(w.scaling_3d_scale, k):
 		w.scaling_3d_scale = k

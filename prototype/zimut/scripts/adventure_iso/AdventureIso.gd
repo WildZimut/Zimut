@@ -631,9 +631,13 @@ func _update_villagers(delta: float) -> void:
 			var step: Vector3 = to.normalized() * minf(to.length(), VILLAGER_SPEED * delta)
 			if Adv3DWorld.point_walkable(terrain, node.position + step):
 				node.position += step
-				var spr: Sprite3D = node.find_children("*", "Sprite3D", true, false)[0]
+				if not v.has("spr"):
+					var found: Array = node.find_children("*", "Sprite3D", true, false)
+					v["spr"] = found[0] if not found.is_empty() else null
+				var spr: Sprite3D = v["spr"]
 				# vers la droite de l'écran : x monde - z monde > 0 (caméra en lacet 45°)
-				spr.flip_h = (step.x - step.z) < 0.0
+				if spr != null:
+					spr.flip_h = (step.x - step.z) < 0.0
 				node.set_moving(1.0)
 			else:
 				v["target"] = node.position
