@@ -232,6 +232,8 @@ const WATER_FAMS := ["bridge", "boat", "bank", "ponton", "quai", "navire", "rive
 ## Pente à l'écran d'un axe du sol (iso 2:1 sous un tangage de 30°) : atan(sin 30°) = 26,6°.
 ## Traversée le long de x : l'ouvrage descend vers la droite (« \ ») ; le long de z : il monte (« / »).
 const BRIDGE_SCREEN_DEG := 26.565
+## Bombé du tablier au milieu du pont (m) : le personnage y monte.
+const BRIDGE_DECK_H := 0.35
 ## Largeur d'un élément posé sur 2 × 2 cases : diagonale du bloc vue de face (2 · 3 m · √2), un peu rentrée.
 const BLOCK2_W := 7.9
 ## Demi-largeur (en cases) de la trouée sans arbres autour d'une porte vers une autre Nation.
@@ -1153,6 +1155,25 @@ static func decor_texture(name: String) -> Texture2D:
 	return tex
 
 
+## Position sur un pont : -1 hors pont, sinon hauteur du tablier (m) au point p (0 aux extrémités, bombé au
+## milieu). Le tablier couvre ses 2 cases d'eau et déborde d'une demi-case sur chaque berge.
+static func bridge_lift(t: Dictionary, p: Vector3) -> float:
+	var cs: float = Adv3DWorld.CELL
+	for b: Dictionary in (t.get("bridges", []) as Array):
+		var ctr := Vector2.ZERO
+		for bc: Vector2i in b["cells"]:
+			ctr += (Vector2(bc) + Vector2(0.5, 0.5)) * cs
+		ctr /= float((b["cells"] as Array).size())
+		var axis := Vector2(1.0, 0.0) if String(b["dir"]) == "x" else Vector2(0.0, 1.0)
+		var d := Vector2(p.x, p.z) - ctr
+		var along: float = d.dot(axis)
+		var perp: float = absf(d.dot(Vector2(-axis.y, axis.x)))
+		var half: float = cs * 1.5
+		if absf(along) <= half and perp <= cs * 0.5:
+			return BRIDGE_DECK_H * cos(clampf(along / half, -1.0, 1.0) * PI * 0.5)
+	return -1.0
+
+
 ## Liste des décors à poser : [famille, x, z, échelle] — obstacles du terrain, décor de sol, herbes
 ## semées, pourtour forestier. Séparé de la construction pour être testable sans rendu.
 static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
@@ -1711,7 +1732,9 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if key2.contains("_wk/"):
 			mat.set_shader_parameter("outline", 1.0)   # éléments dessinés façon Wakfu : déjà encrés
 		var small: bool = leaf.begins_with("grass") or leaf.begins_with("flower") or leaf.begins_with("herbe") or leaf.begins_with("fleur") or leaf == "fougeres"
-		mat.set_shader_parameter("fade_radius", 0.0 if small else 1.2)
+		# les ponts non plus : le héros marche dessus (il passe devant leur image, AdvIsoActor.set_on_bridge)
+		var deck: bool = leaf.begins_with("eau_pont") or leaf.begins_with("eau_passerelle")
+		mat.set_shader_parameter("fade_radius", 0.0 if small or deck else 1.2)
 		decor_materials.append(mat)
 		quad.material = mat
 		var mm := MultiMesh.new()
