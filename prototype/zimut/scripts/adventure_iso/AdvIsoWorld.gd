@@ -205,6 +205,9 @@ const SITE_MAX := 5
 const SITE1_MAX := 5
 const SITE_GAP := 10
 const SITE_POI_GAP := 3
+## Familles dessinées comme une bâtisse vue en iso (bas de l'image = coin avant de l'emprise).
+const FOOT_FAMS := ["building", "rive", "farm"]
+const FOOT_K := 0.85
 ## Objets qui bloquent même posés sur une case praticable : famille -> rayon bloquant (m, × échelle).
 const SOLID_DECOR := {
 	"rock": 0.75, "stump": 0.6, "log": 0.9, "ruin": 0.7, "crystal": 0.5, "bush": 0.55, "tree": 0.9, "pine": 0.8,
@@ -227,7 +230,7 @@ const BRIDGE_FOOT := 0.0
 ## Familles d'eau et de village : ignorées si la Nation n'a pas l'élément (pas de repli Sylve).
 const WATER_FAMS := ["bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main"]
 ## Miroir de la carte d'un pont dont la traversée suit x (-1 : miroir).
-const BRIDGE_FLIP_X := -1.0
+const BRIDGE_FLIP_X := 1.0
 ## Largeur d'un élément posé sur 2 × 2 cases : diagonale du bloc vue de face (2 · 3 m · √2), un peu rentrée.
 const BLOCK2_W := 7.9
 ## Demi-largeur (en cases) de la trouée sans arbres autour d'une porte vers une autre Nation.
@@ -869,9 +872,10 @@ static func _build_water(t: Dictionary) -> MeshInstance3D:
 	for b: Dictionary in (t.get("bridges", []) as Array):
 		for bc: Vector2i in b["cells"]:
 			img.set_pixel(bc.x + RING, bc.y + RING, Color(1, 1, 1))
-	# bords arrondis : agrandissement bicubique, lissage, agrandissement
-	img.resize(ext.x * 2, ext.y * 2, Image.INTERPOLATE_BILINEAR)
-	img.resize(ext.x * 8, ext.y * 8, Image.INTERPOLATE_CUBIC)
+	# bords adoucis sans déborder : agrandi au plus proche (une case d'eau = un carré net), puis léger lissage
+	# (¼ de case) — une case de terre entre deux cases d'eau reste de la terre (on ne « traverse » plus l'eau)
+	img.resize(ext.x * 2, ext.y * 2, Image.INTERPOLATE_NEAREST)
+	img.resize(ext.x * 8, ext.y * 8, Image.INTERPOLATE_BILINEAR)
 	var sh := Shader.new()
 	sh.code = WATER_SHADER
 	var mat := ShaderMaterial.new()
@@ -1630,8 +1634,21 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		var key: String = String(pick[0])
 		if not groups.has(key):
 			groups[key] = []
-		(groups[key] as Array).append(Transform3D(basis, Vector3(float(e[1]), 0.0, float(e[2]))))
-		if not fam in ["grass", "flowers", "grand", "site", "site1", "porte", "rempart", "fete_main"] and not fam in WATER_FAMS:
+		# Bâtisses d'une case : le bas de l'image est le coin avant de leur emprise ; pied avancé vers la caméra
+		# (½ largeur le long de la diagonale) pour que l'emprise soit centrée sur sa case — sinon le bâtiment
+		# reculait d'une demi-case, chevauchait la case de derrière et semblait flotter.
+		var foot := Vector3(float(e[1]), 0.0, float(e[2]))
+		if FOOT_FAMS.has(fam):
+			var k: float = w * 0.354 * FOOT_K
+			foot += Vector3(k, 0.0, k)
+		elif bridge_dir != "":
+			# ouvrage en long (pont, ponton, quai, rempart) : le bas de l'image est son extrémité avant
+			var kb: float = w * 0.25
+			foot += Vector3(kb, 0.0, kb)
+		(groups[key] as Array).append(Transform3D(basis, foot))
+		if FOOT_FAMS.has(fam):
+			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.55))     # ombre sous l'emprise : ancrée au sol
+		elif not fam in ["grass", "flowers", "grand", "site", "site1", "porte", "rempart", "fete_main"] and not fam in WATER_FAMS:
 			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
 	for key2: String in groups.keys():
 		var list: Array = groups[key2]

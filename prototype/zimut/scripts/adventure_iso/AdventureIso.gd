@@ -20,8 +20,17 @@ const NPC_TALK_DIST := 2.6
 const ARENA_RADIUS := 4               # demi-côté (en cases) de la grille allumée à l'entrée en combat
 const ARENA_TIME := 0.75
 
-var _npc: AdvIsoActor = null
-var _npc_talked: bool = false
+var _npc: AdvIsoActor = null          # premier PNJ de la carte (Aldric dans la Sylve)
+var _npc_defs: Array = []             # Quests.npcs_of de la carte
+var _npcs: Array = []                 # [{index, node, talked}]
+var _quest_box: VBoxContainer = null
+var _npc_target: int = -1             # PNJ visé d'un toucher : on lui parle dès qu'on arrive à portée
+## true : aucun PNJ ne parle avant qu'on s'en soit éloigné (tests, retour de combat à côté d'un PNJ).
+var _npc_talked: bool = false:
+	set(v):
+		_npc_talked = v
+		for e: Dictionary in _npcs:
+			e["talked"] = v
 var _tap_marker: MeshInstance3D = null
 var _tap_tween: Tween = null
 var _press_pos: Vector2 = Vector2.ZERO
@@ -208,14 +217,18 @@ func _tap_at(screen_pos: Vector2) -> void:
 	var p: Vector3 = hit
 	# Toucher un personnage : on vise la case voisine la plus proche du joueur.
 	var target: Vector3 = p
+	_npc_target = -1
 	for id: int in _mob_nodes.keys():
 		var n: Node3D = _mob_nodes[id]
 		if is_instance_valid(n) and Vector2(n.position.x, n.position.z).distance_to(Vector2(p.x, p.z)) < 1.6:
 			target = n.position
 			_declined_mobs.erase(id)
-	if _npc != null and Vector2(_npc.position.x, _npc.position.z).distance_to(Vector2(p.x, p.z)) < 1.6:
-		target = _npc.position + (explorer.position - _npc.position).normalized() * 1.4
-		_npc_talked = false
+	for e: Dictionary in _npcs:
+		var nn: Node3D = e["node"]
+		if Vector2(nn.position.x, nn.position.z).distance_to(Vector2(p.x, p.z)) < 1.6:
+			target = nn.position + (explorer.position - nn.position).normalized() * 1.4
+			e["talked"] = false
+			_npc_target = int(e["index"])
 	if iso.go_to(target):
 		_show_tap_marker(iso.destination(), true)
 	else:
@@ -453,75 +466,302 @@ func _make_mob_group(g: Dictionary) -> Node3D:
 	return n
 
 
-## Un PNJ par zone de départ (la Sylve) : le druide Aldric, près du point d'arrivée.
+## PNJ de la carte (Quests.npcs_of) : Aldric près de l'arrivée dans la Sylve, puis un habitant par village.
+## Chacun est un modèle 3D de héros, bloque sa case et porte une marque de quête (! à prendre, ? à rendre).
 func _spawn_npc() -> void:
-	if zone_id != "foret_sylve":
+	_npc_defs = manager.quest_npcs()
+	var taken: Array[Vector2i] = []
+	for i: int in range(_npc_defs.size()):
+		var d: Dictionary = _npc_defs[i]
+		var spot: Variant = _npc_spot(d, taken)
+		if spot == null:
+			continue
+		taken.append(spot)
+		var node: AdvIsoActor = AdvIsoActor.hero(String(d["model"]), 1.9)
+		node.position = Adv3DWorld.cell_center(spot)
+		if String(d["id"]) == Quests.ALDRIC_ID:
+			node.position += Vector3(0.4, 0.0, -0.4)
+		node.rotation.y = AdvIsoWorld.CAM_YAW
+		node.name = "Npc_" + String(d["id"])
+		world_root.add_child(node)
+		node.add_child(AdvIsoWorld.make_shadows([Vector3(0.0, 0.0, 0.55)]))
+		var mark := Label3D.new()
+		mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mark.no_depth_test = true
+		mark.fixed_size = true
+		mark.pixel_size = 0.0016
+		mark.font_size = 48
+		mark.outline_size = 12
+		mark.modulate = Color(1.0, 0.85, 0.30)
+		mark.outline_modulate = Color(0.25, 0.15, 0.02)
+		mark.position = Vector3(0.0, 2.9, 0.0)
+		mark.name = "Mark"
+		node.add_child(mark)
+		var tag := Label3D.new()
+		tag.text = Quests._short(String(d["name"]))
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test = true
+		tag.fixed_size = true
+		tag.pixel_size = 0.0011
+		tag.font_size = 34
+		tag.outline_size = 10
+		tag.modulate = Color(0.95, 0.95, 0.88)
+		tag.outline_modulate = Color(0.05, 0.05, 0.08)
+		tag.position = Vector3(0.0, 2.35, 0.0)
+		tag.name = "Name"
+		node.add_child(tag)
+		# Le PNJ bloque sa case comme un bâtiment de lieu (x, z, rayon).
+		(terrain["solids"] as Array).append(Vector3(node.position.x, node.position.z, 0.6))
+		_npcs.append({"index": i, "node": node, "talked": false})
+		if _npc == null:
+			_npc = node
+	_refresh_npc_marks()
+
+
+## Case d'un PNJ : près du centre de son village (ou de l'arrivée pour Aldric), praticable, dégagée,
+## hors des chemins et des lieux, et pas collée à un autre PNJ.
+func _npc_spot(d: Dictionary, taken: Array[Vector2i]) -> Variant:
+	var ctr: Vector2i = d["village"]
+	var aldric: bool = String(d["id"]) == Quests.ALDRIC_ID
+	var rings: Array = [[Vector2i(2, -1), Vector2i(1, -2), Vector2i(2, 1), Vector2i(-1, -2), Vector2i(3, 0), Vector2i(0, 2)]] if aldric else []
+	if not aldric:
+		for r: int in [2, 3, 1, 4]:
+			var ring: Array = []
+			for dy: int in range(-r, r + 1):
+				for dx: int in range(-r, r + 1):
+					if maxi(absi(dx), absi(dy)) == r:
+						ring.append(Vector2i(dx, dy))
+			rings.append(ring)
+	for strict: bool in [true, false]:
+		var found: Variant = _npc_spot_pass(ctr, rings, taken, strict)
+		if found != null:
+			return found
+	return null
+
+
+func _npc_spot_pass(ctr: Vector2i, rings: Array, taken: Array[Vector2i], strict: bool) -> Variant:
+	for ring: Array in rings:
+		for dd: Vector2i in ring:
+			var c: Vector2i = ctr + dd
+			if not AdventureTerrain.walkable(zone_id, c) or (terrain["paths"] as Dictionary).has(c):
+				continue
+			if (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):
+				continue
+			var near: bool = false
+			for o: Vector2i in taken:
+				if Vector2(o).distance_to(Vector2(c)) < 3.0:
+					near = true
+			if near:
+				continue
+			var p: Vector3 = Adv3DWorld.cell_center(c)
+			if not Adv3DWorld.point_walkable(terrain, p):
+				continue
+			# rien de dessiné devant lui (les cartes du décor plus au sud cacheraient le PNJ)
+			var hidden: bool = false
+			for f: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(1, 2), Vector2i(2, 2)]:
+				if (terrain["obstacles"] as Dictionary).has(c + f):
+					hidden = true
+			for ds: Vector3 in (terrain.get("decor_solids", []) as Array):
+				var rel := Vector2(ds.x - p.x, ds.y - p.z)
+				if rel.x + rel.y > 0.0 and rel.length() < 2.6:
+					hidden = true
+			for pc: Vector2i in (terrain["pois"] as Array):    # les bâtiments des lieux sont dessinés plus grands
+				var rp := Vector2(pc - c)
+				if rp.x + rp.y > 0.0 and rp.length() < 3.0:
+					hidden = true
+			if hidden and strict:
+				continue
+			var free: int = 0
+			for o2: Vector3 in [Vector3(1.0, 0, 0), Vector3(-1.0, 0, 0), Vector3(0, 0, 1.0), Vector3(0, 0, -1.0)]:
+				if Adv3DWorld.point_walkable(terrain, p + o2 * 1.4):
+					free += 1
+			if free >= 3:
+				return c
+	return null
+
+
+func _refresh_npc_marks() -> void:
+	var biome: String = manager.zone_biome()
+	for e: Dictionary in _npcs:
+		var mark: Label3D = (e["node"] as Node3D).get_node_or_null("Mark")
+		if mark == null:
+			continue
+		var m: String = Quests.mark_for(manager.state, zone_id, biome, _npc_defs, int(e["index"]))
+		mark.text = m
+		mark.visible = m != ""
+		mark.modulate = Color(0.75, 0.78, 0.85) if m == "…" else Color(1.0, 0.85, 0.30)
+	_refresh_quest_tracker()
+
+
+## Encadré de suivi des quêtes (sous le bandeau de zone).
+func _refresh_quest_tracker() -> void:
+	if _zone_label == null:
 		return
-	var st: Vector2i = terrain["start"]
-	var spot: Vector2i = st
-	for d: Vector2i in [Vector2i(2, -1), Vector2i(1, -2), Vector2i(2, 1), Vector2i(-1, -2), Vector2i(3, 0), Vector2i(0, 2)]:
-		var c: Vector2i = st + d
-		if AdventureTerrain.walkable(zone_id, c) and not (terrain["paths"] as Dictionary).has(c):
-			spot = c
-			break
-	if spot == st:
+	if _quest_box == null or not is_instance_valid(_quest_box):
+		_quest_box = VBoxContainer.new()
+		_quest_box.name = "QuestTracker"
+		_quest_box.position = Vector2(26, 200)
+		_quest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_quest_box.add_theme_constant_override("separation", 2)
+		_zone_label.get_parent().add_child(_quest_box)
+	for c: Node in _quest_box.get_children():
+		c.queue_free()
+	var list: Array = Quests.tracked(manager.state, zone_id, manager.zone_biome(), _npc_defs)
+	if list.is_empty():
 		return
-	_npc = AdvIsoActor.hero("Druide", 1.9)
-	_npc.position = Adv3DWorld.cell_center(spot) + Vector3(0.4, 0.0, -0.4)
-	_npc.rotation.y = AdvIsoWorld.CAM_YAW
-	world_root.add_child(_npc)
-	_npc.add_child(AdvIsoWorld.make_shadows([Vector3(0.0, 0.0, 0.55)]))
-	var mark := Label3D.new()
-	mark.text = "!"
-	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	mark.no_depth_test = true
-	mark.fixed_size = true
-	mark.pixel_size = 0.0016
-	mark.font_size = 48
-	mark.outline_size = 12
-	mark.modulate = Color(1.0, 0.85, 0.30)
-	mark.outline_modulate = Color(0.25, 0.15, 0.02)
-	mark.position = Vector3(0.0, 2.9, 0.0)
-	mark.name = "Mark"
-	_npc.add_child(mark)
-	# Le PNJ bloque sa case comme un bâtiment de lieu (x, z, rayon).
-	(terrain["solids"] as Array).append(Vector3(_npc.position.x, _npc.position.z, 0.6))
+	var head: Label = U.lbl("📜 Quêtes", 22, U.C_GOLD, true)
+	_quest_box.add_child(head)
+	for q: Dictionary in list:
+		var ready: bool = String(q["st"]) == "ready"
+		var prog: String = "✓ à rendre à %s" % Quests._short(String(q["npc_name"])) if ready else "%d/%d" % [int(q["have"]), int(q["need"])]
+		if String(q["kind"]) == Quests.MESSAGE and not ready:
+			prog = "en cours"
+		var l: Label = U.lbl("• %s — %s" % [String(q["title"]), prog], 19, Color(0.75, 1.0, 0.70) if ready else Color(0.92, 0.94, 0.98))
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		l.add_theme_constant_override("outline_size", 5)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_quest_box.add_child(l)
+
+
+func _on_cell_changed(cell: Vector2i) -> void:
+	super._on_cell_changed(cell)
+	if manager != null and not manager.refresh_quests().is_empty():
+		_show_info("📜  Quête accomplie", "Retournez voir qui vous l'a confiée.", U.C_GOLD, 4.0)
+		_refresh_npc_marks()
+
+
+func _show_pending_rewards() -> void:
+	super._show_pending_rewards()
+	manager.refresh_quests()
+	var news: Array = Quests.take_news(manager.state)
+	if not news.is_empty():
+		manager.persist_soon()
+		_show_info("📜  Quête", "\n".join(PackedStringArray(news)), U.C_GOLD, 5.0)
+	_refresh_npc_marks()
 
 
 func _process(delta: float) -> void:
 	super._process(delta)
 	if explorer != null:
 		AdvIsoWorld.set_focus(explorer.position)
-	if _npc == null or explorer == null or _left or _modal_root != null:
+	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:
 		return
-	var mark: Node3D = _npc.get_node_or_null("Mark")
-	if mark != null:
-		mark.position.y = 2.9 + sin(_anim_t * 3.0) * 0.08
-	var dist: float = Vector2(_npc.position.x - explorer.position.x, _npc.position.z - explorer.position.z).length()
-	if dist > NPC_TALK_DIST + 1.5:
-		_npc_talked = false
-	elif dist <= NPC_TALK_DIST and not _npc_talked:
-		# passer à côté du PNJ n'interrompt pas un trajet : on lui parle si on s'arrête près de lui ou si on l'a visé
-		var ex := explorer as AdvIsoExplorer
-		var dest: Vector3 = ex.destination()
-		if ex.has_path() and Vector2(dest.x - _npc.position.x, dest.z - _npc.position.z).length() > NPC_TALK_DIST + 0.5:
+	var ex := explorer as AdvIsoExplorer
+	for e: Dictionary in _npcs:
+		var node: Node3D = e["node"]
+		var mark: Node3D = node.get_node_or_null("Mark")
+		if mark != null:
+			mark.position.y = 2.9 + sin(_anim_t * 3.0 + float(e["index"])) * 0.08
+		var dist: float = Vector2(node.position.x - explorer.position.x, node.position.z - explorer.position.z).length()
+		if dist > NPC_TALK_DIST + 1.5:
+			e["talked"] = false
+		elif dist <= NPC_TALK_DIST and not bool(e["talked"]):
+			# passer à côté d'un PNJ n'interrompt pas un trajet : on lui parle si on s'arrête près de lui ou si on l'a visé
+			if ex.has_path() and _npc_target != int(e["index"]):
+				continue
+			e["talked"] = true
+			_npc_target = -1
+			_talk_npc(int(e["index"]))
 			return
-		_npc_talked = true
-		_talk_npc()
 
 
-func _talk_npc() -> void:
+func _npc_node(index: int) -> Node3D:
+	for e: Dictionary in _npcs:
+		if int(e["index"]) == index:
+			return e["node"]
+	return null
+
+
+## Dialogue avec un PNJ : message à recevoir, quête à rendre, à prendre ou en cours.
+func _talk_npc(index: int = 0) -> void:
+	if index < 0 or index >= _npc_defs.size():
+		return
 	(explorer as AdvIsoExplorer).stop()
-	var to: Vector3 = explorer.position - _npc.position
-	_npc.rotation.y = atan2(to.x, to.z)
-	var box: VBoxContainer = _modal("Aldric, druide de la Sylve", Color(0.45, 0.80, 0.42))
-	var t: Label = U.lbl("Bienvenue, voyageur. Des meutes rôdent dans la Grande Forêt : touchez-en une pour l'affronter.\n" +
-		"Chaque victoire profite à toute votre équipe, dans tous les modes.\n\nTouchez le sol pour vous déplacer ; pincez l'écran pour zoomer.", 22, U.C_TXT)
+	var node: Node3D = _npc_node(index)
+	if node != null:
+		var to: Vector3 = explorer.position - node.position
+		node.rotation.y = atan2(to.x, to.z)
+	manager.refresh_quests()
+	var d: Dictionary = _npc_defs[index]
+	var biome: String = manager.zone_biome()
+	var accent := Color(0.45, 0.80, 0.42)
+	var title: String = String(d["name"]) + ((" · " + String(d["village_name"])) if String(d.get("village_name", "")) != "" else "")
+	var box: VBoxContainer = _modal(title, accent)
+	var body: String = ""
+	var buttons: Array = []         # [texte, couleur, Callable]
+	var delivery: Dictionary = Quests.delivery_for(manager.state, zone_id, biome, _npc_defs, String(d["id"]))
+	var q: Dictionary = Quests.current(manager.state, zone_id, biome, _npc_defs, index)
+	if not delivery.is_empty():
+		body = "Un pli de %s ? Merci, voyageur ! Voici pour votre peine." % Quests._short(String(_npc_defs[int(delivery["npc_index"])]["name"]))
+		buttons.append(["REMETTRE LE MESSAGE", U.C_GOLD, _turn_in.bind(delivery)])
+	elif q.is_empty():
+		body = _idle_line(d) + "\n\nVous m'avez déjà beaucoup aidé. Revenez me voir plus tard !"
+		buttons.append(["AU REVOIR", accent, _close_modal])
+	else:
+		match String(q["st"]):
+			"offer":
+				body = (_greeting(d) + "\n\n" if int(q["step"]) == 0 else "") + String(q["text"])
+				var rw: Dictionary = Quests.reward(q, ProgressionManager.adventure_zone_level(zone_id))
+				body += "\n\nRécompense : %d or · %d XP" % [int(rw["gold"]), int(rw["xp"])]
+				buttons.append(["ACCEPTER", accent, _accept_quest.bind(q)])
+				buttons.append(["PLUS TARD", U.C_BORDER, _close_modal])
+			"ready":
+				if String(q["kind"]) == Quests.MESSAGE:
+					body = "Mon pli n'est pas encore arrivé… vous y allez ?"
+					buttons.append(["J'Y VAIS", accent, _close_modal])
+				else:
+					body = "Formidable ! « %s » : c'est fait. Voici votre récompense." % String(q["title"])
+					buttons.append(["RECEVOIR", U.C_GOLD, _turn_in.bind(q)])
+			_:
+				if String(q["kind"]) == Quests.MESSAGE:
+					body = String(q["text"])
+				else:
+					body = "%s\n\nOù en êtes-vous ? %d/%d." % [String(q["text"]), int(q["have"]), int(q["need"])]
+				buttons.append(["EN ROUTE", accent, _close_modal])
+	if String(d["id"]) == Quests.ALDRIC_ID and (q.is_empty() or int(q.get("step", 0)) == 0) and String(q.get("st", "")) == "offer":
+		body += "\n\nTouchez le sol pour vous déplacer ; pincez l'écran pour zoomer. Touchez une meute pour l'affronter."
+	var t: Label = U.lbl(body, 22, U.C_TXT)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(620, 0)
 	box.add_child(t)
-	var ok: Button = _btn("EN ROUTE", Color(0.45, 0.80, 0.42), 24, Vector2(260, 80))
-	ok.pressed.connect(_close_modal)
-	box.add_child(ok)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	for b: Array in buttons:
+		var btn: Button = _btn(String(b[0]), b[1], 22, Vector2(240, 76))
+		btn.pressed.connect(b[2] as Callable)
+		row.add_child(btn)
+
+
+func _greeting(d: Dictionary) -> String:
+	if String(d["id"]) == Quests.ALDRIC_ID:
+		return "Bienvenue, voyageur. Chaque victoire profite à toute votre équipe, dans tous les modes."
+	return "Bienvenue à %s, voyageur ! Vous tombez bien." % String(d.get("village_name", "notre village"))
+
+
+func _idle_line(d: Dictionary) -> String:
+	var lines: Array = ["Belle journée pour courir l'aventure.", "Les routes sont plus sûres grâce à vous.",
+		"On parle de vous jusqu'au prochain village !"]
+	return String(lines[absi(hash(String(d["id"]) + zone_id)) % lines.size()])
+
+
+func _accept_quest(q: Dictionary) -> void:
+	var s: Dictionary = manager.accept_quest(q)
+	_close_modal()
+	if String(s.get("st", "")) == "ready":
+		_show_info("📜  " + String(q["title"]), "Déjà accomplie ! Parlez de nouveau au PNJ.", U.C_GOLD, 4.0)
+	else:
+		_show_info("📜  Quête acceptée", String(q["title"]), U.C_GOLD, 3.5)
+	_refresh_npc_marks()
+
+
+func _turn_in(q: Dictionary) -> void:
+	var r: Dictionary = manager.turn_in_quest(q)
+	_close_modal()
+	_refresh_info()
+	_show_info("📜  " + String(q["title"]) + " — terminée", "+%d or · +%d XP" % [int(r["gold"]), int(r["xp"])], U.C_GOLD, 4.5)
+	_refresh_npc_marks()
 
 
 # ═══════════════════════════════════════════════════════════════════════

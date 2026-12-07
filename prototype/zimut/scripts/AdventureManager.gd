@@ -599,6 +599,39 @@ func take_contract_reward() -> Dictionary:
 		persist()
 	return r
 
+# ── Quêtes des PNJ (Quests.gd) ─────────────────────────────────────────
+
+## PNJ de la carte courante (déduits des villages de la carte).
+func quest_npcs() -> Array:
+	var t: Dictionary = AdventureTerrain.zone_terrain(zone_id())
+	return Quests.npcs_of(zone_id(), zone_biome(), t.get("villages", []), t.get("start", Vector2i.ZERO))
+
+## Compteurs de la carte utilisés par les quêtes « lieux » et « trouvailles ».
+func quest_counts() -> Dictionary:
+	var prog: Dictionary = zone_progress()
+	var fp: Dictionary = finds_progress()
+	return {"pois": int(prog["done"]), "pois_total": int(prog["total"]), "finds": int(fp["found"]), "finds_total": int(fp["total"])}
+
+## Met à jour les quêtes d'exploration ; retourne les ids devenus prêts.
+func refresh_quests() -> Array:
+	var r: Array = Quests.refresh(state, zone_id(), quest_counts())
+	if not r.is_empty():
+		persist_soon()
+	return r
+
+func accept_quest(q: Dictionary) -> Dictionary:
+	var s: Dictionary = Quests.accept(state, q, quest_counts())
+	persist()
+	return s
+
+## Rend une quête : verse or et XP d'exploration ; retourne {gold, xp}.
+func turn_in_quest(q: Dictionary) -> Dictionary:
+	var r: Dictionary = Quests.complete(state, q, ProgressionManager.adventure_zone_level(zone_id()))
+	save["gold"] = int(save.get("gold", 0)) + int(r["gold"])
+	award_exploration_xp(int(r["xp"]))
+	persist()
+	return r
+
 func is_mastered(zone: String = "") -> bool:
 	return (state.get("mastered", []) as Array).has(zone if zone != "" else zone_id())
 
