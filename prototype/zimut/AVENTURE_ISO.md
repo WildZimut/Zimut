@@ -366,3 +366,11 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
 - **Relief** (premier pas) : éboulis, aiguilles rocheuses et arches parmi les rochers et ruines (bloquants), chute
   d'eau / de lave là où la rivière sort du bord de la carte. Les plateaux praticables avec escaliers (vraie
   élévation) demandent des hauteurs par case : prochain chantier.
+
+## PNJ dessinés (planches Mistral)
+
+- `tools/pnj_wk.py` découpe `prompts_sprites/pnj/<nation>.png` (personnages de face sur fond uni, grille variable)
+  vers `assets/sprites/npc/<nation>/pnj_NN.webp` (détourés, 256 px de haut ; `DROP` écarte les objets isolés).
+- Les habitants donneurs de quêtes sont ces PNJ dessinés (Aldric reste le druide 3D). Chaque village a aussi
+  4 figurants (`_spawn_villagers`) qui flânent autour de la place, ne bloquent pas le passage et lancent une phrase
+  quand le héros passe près d'eux (`VILLAGER_LINES`) ; le mouton de chaque planche (`NPC_SHEEP`) fait « Bêêê ! ».
