@@ -229,8 +229,9 @@ const PLAZA_MAX := 4
 const BRIDGE_FOOT := 0.0
 ## Familles d'eau et de village : ignorées si la Nation n'a pas l'élément (pas de repli Sylve).
 const WATER_FAMS := ["bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main"]
-## Miroir de la carte d'un pont dont la traversée suit x (-1 : miroir).
-const BRIDGE_FLIP_X := 1.0
+## Pente à l'écran d'un axe du sol (iso 2:1 sous un tangage de 30°) : atan(sin 30°) = 26,6°.
+## Traversée le long de x : l'ouvrage descend vers la droite (« \ ») ; le long de z : il monte (« / »).
+const BRIDGE_SCREEN_DEG := 26.565
 ## Largeur d'un élément posé sur 2 × 2 cases : diagonale du bloc vue de face (2 · 3 m · √2), un peu rentrée.
 const BLOCK2_W := 7.9
 ## Demi-largeur (en cases) de la trouée sans arbres autour d'une porte vers une autre Nation.
@@ -1102,6 +1103,43 @@ static func nation_has(biome: String, fam: String) -> bool:
 
 
 ## Texture d'un sprite de décor, avec mipmaps (sinon scintillement une fois réduit par la caméra).
+## Angle (degrés, + = monte vers la droite) de l'axe long de la silhouette d'un sprite de décor (ponts).
+static func sprite_axis_deg(name: String) -> float:
+	var key: String = "axis:" + name
+	if _tex_cache.has(key):
+		return float(_tex_cache[key])
+	var img: Image = _image(decor_path(name))
+	var ang: float = 20.0
+	if img != null:
+		if img.is_compressed():
+			img.decompress()
+		var step: int = maxi(1, img.get_width() / 160)
+		var n: float = 0.0
+		var sx: float = 0.0
+		var sy: float = 0.0
+		var pts: PackedVector2Array = []
+		for y: int in range(0, img.get_height(), step):
+			for x: int in range(0, img.get_width(), step):
+				if img.get_pixel(x, y).a > 0.16:
+					pts.append(Vector2(x, -y))
+					sx += x
+					sy -= y
+					n += 1.0
+		if n > 10.0:
+			var m := Vector2(sx / n, sy / n)
+			var cxx: float = 0.0
+			var cyy: float = 0.0
+			var cxy: float = 0.0
+			for pt: Vector2 in pts:
+				var d: Vector2 = pt - m
+				cxx += d.x * d.x
+				cyy += d.y * d.y
+				cxy += d.x * d.y
+			ang = rad_to_deg(0.5 * atan2(2.0 * cxy, cxx - cyy))
+	_tex_cache[key] = ang
+	return ang
+
+
 static func decor_texture(name: String) -> Texture2D:
 	var key: String = "decor:" + name
 	if _tex_cache.has(key):
@@ -1627,10 +1665,17 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		var w: float = float(pick[1]) * float(e[3]) * float(FAMILY_SCALE.get(fam, 1.0))
 		var h: float = w * float(tex.get_height()) / float(tex.get_width())
 		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte"] and bridge_dir == "" else 1.0
-		if bridge_dir != "":
-			# les ponts des planches montent vers la droite (« / ») : traversée le long de x -> « \ », miroir
-			flip = BRIDGE_FLIP_X if bridge_dir == "x" else -BRIDGE_FLIP_X
 		var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(w * flip, h, 1.0))
+		if bridge_dir != "":
+			# Les sprites de ponts n'ont pas tous la même orientation (« / », « \ » ou presque de profil) : on mesure
+			# l'axe long de l'image, on la retourne si besoin, puis on l'incline exactement sur l'axe de la traversée
+			# en avançant/reculant ses extrémités vers la caméra (les poteaux restent verticaux, rien ne passe sous le sol).
+			var want: float = -BRIDGE_SCREEN_DEG if bridge_dir == "x" else BRIDGE_SCREEN_DEG
+			var nat: float = sprite_axis_deg(String(pick[0]))
+			flip = 1.0 if (nat >= 0.0) == (want >= 0.0) or absf(nat) < 2.0 else -1.0
+			var slope: float = tan(deg_to_rad(want)) - tan(deg_to_rad(nat * flip))
+			# hausse à l'écran de Δy par unité de largeur = recul de 2·Δy vers le fond (sin 30° = ½)
+			basis = Basis(Vector3.UP, CAM_YAW) * Basis(Vector3(w * flip, 0.0, -2.0 * w * slope), Vector3(0.0, h, 0.0), Vector3(0.0, 0.0, 1.0))
 		var key: String = String(pick[0])
 		if not groups.has(key):
 			groups[key] = []
