@@ -350,3 +350,19 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
   quêtes sous le bandeau de zone ; récompense or + XP selon le niveau de la carte. Les PNJ se placent près du centre
   du village, sur une case dégagée et pas cachée derrière un bâtiment. Test `test_quetes`.
 - Pistes : quêtes de donjon et d'élite, objets de quête, PNJ qui marchent, journal de quêtes, dialogues à choix.
+
+## Lot Mistral « ponts, portails, relief »
+
+- `tools/ponts_portails_wk.py` découpe `prompts_sprites/ponts|portails|elevation` vers `assets/sprites/decor/<nation>_wk/`
+  (`eau_pont_bois|pierre`, `eau_passerelle`, `portail_1..4`, `rel_chute|eboulis|aiguille|arche`).
+- **Ponts** : tous dessinés en « \ » (iso 2:1). Taille réglée pour que le tablier couvre 3 cases le long de la
+  traversée (`BRIDGE_LEN`), pied calculé pour que le centre du tablier tombe au milieu du passage (`sprite_axis`,
+  `ground_shift`), miroir pour une traversée le long de z. Sur un pont on ne marche que sur le tablier
+  (`t["bridge_lanes"]`, demi-largeur `BRIDGE_LANE_HALF`), le héros y monte (`bridge_lift`) et passe devant l'image
+  du pont (`AdvIsoActor.set_on_bridge`). Test `test_iso_ponts` (traversée d'une berge à l'autre, pas d'eau à côté).
+- **Portails entre Nations** : le portail de la Nation de destination, planté sur la case de passage, en travers
+  du chemin (miroir pour les portes est/ouest), avec le nom de la destination (🔒 si fermée). Plus de porte de
+  ville ni de remparts autour (`_make_gate_node`, `portal_for`, `PORTAL_PICK`).
+- **Relief** (premier pas) : éboulis, aiguilles rocheuses et arches parmi les rochers et ruines (bloquants), chute
+  d'eau / de lave là où la rivière sort du bord de la carte. Les plateaux praticables avec escaliers (vraie
+  élévation) demandent des hauteurs par case : prochain chantier.

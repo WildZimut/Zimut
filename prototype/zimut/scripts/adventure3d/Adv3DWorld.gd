@@ -239,6 +239,11 @@ static func point_walkable(t: Dictionary, p: Vector3) -> bool:
 		return false
 	if (t["voids"] as Dictionary).has(c):
 		return false
+	var lane: Variant = (t.get("bridge_lanes", {}) as Dictionary).get(c)
+	if lane != null:      # vue Iso : sur un pont, on marche sur le tablier, pas sur l'eau à côté
+		var ln: Vector2 = lane
+		if absf((p.z if ln.x > 0.5 else p.x) - ln.y) > float(t.get("bridge_lane_half", 0.8)):
+			return false
 	var fine: Variant = t.get("fine_walk")      # île peinte : masque praticable fin (bâtiments, eau, falaises)
 	if fine is Callable and (fine as Callable).is_valid() and not (fine as Callable).call(p):
 		return false
