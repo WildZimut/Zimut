@@ -24,6 +24,22 @@ var _npc: AdvIsoActor = null          # premier PNJ de la carte (Aldric dans la 
 var _npc_defs: Array = []             # Quests.npcs_of de la carte
 var _npcs: Array = []                 # [{index, node, talked}]
 var _quest_box: VBoxContainer = null
+var _used_sprites: Dictionary = {}    # rangs des PNJ dessinés déjà portés sur la carte
+var _villagers: Array = []            # figurants : [{node, home, target, wait, sheep, cool, line, village}]
+## Hauteur d'un PNJ dessiné (m, avant l'échelle des personnages) et figurants.
+const NPC_SPRITE_H := 1.75
+const VILLAGERS_PER_VILLAGE := 4
+const VILLAGER_SPEED := 0.9
+const VILLAGER_ROAM := 3.2
+const VILLAGER_TALK_DIST := 2.4
+const VILLAGER_LINES := [
+	"Bienvenue à {village} !", "Belle journée, n'est-ce pas ?", "Les monstres rôdent près des routes ces temps-ci.",
+	"Vous avez vu le portail ? On dit qu'il mène à une autre Nation.", "Le pont a encore tenu cet hiver.",
+	"Mon pain sort du four, revenez tout à l'heure !", "Ne vous approchez pas trop de l'eau, ça glisse.",
+	"Un aventurier ! Ça faisait longtemps.", "Parlez donc à l'ancien du village, il a du travail pour vous.",
+	"On raconte qu'un trésor est caché sur cette carte.", "Attention aux meutes, la nuit tombe vite.",
+	"Ici, tout le monde se connaît.",
+]
 var _npc_target: int = -1             # PNJ visé d'un toucher : on lui parle dès qu'on arrive à portée
 ## true : aucun PNJ ne parle avant qu'on s'en soit éloigné (tests, retour de combat à côté d'un PNJ).
 var _npc_talked: bool = false:
@@ -509,7 +525,17 @@ func _spawn_npc() -> void:
 		if spot == null:
 			continue
 		taken.append(spot)
-		var node: AdvIsoActor = AdvIsoActor.hero(String(d["model"]), 1.9)
+		var node: AdvIsoActor = null
+		var sprites: Array = AdvIsoWorld.npc_sprites(manager.zone_biome())
+		if String(d["id"]) != Quests.ALDRIC_ID and sprites.size() > AdvIsoWorld.NPC_SHEEP + 1:
+			# habitants : PNJ dessinés de la Nation (planche Mistral), jamais le mouton
+			var si: int = (absi(hash(zone_id)) + i * 7) % sprites.size()
+			if si == AdvIsoWorld.NPC_SHEEP:
+				si = (si + 1) % sprites.size()
+			_used_sprites[si] = true
+			node = AdvIsoActor.from_sprite(load(String(sprites[si])) as Texture2D, NPC_SPRITE_H)
+		else:
+			node = AdvIsoActor.hero(String(d["model"]), 1.9)
 		node.position = Adv3DWorld.cell_center(spot)
 		if String(d["id"]) == Quests.ALDRIC_ID:
 			node.position += Vector3(0.4, 0.0, -0.4)
@@ -526,7 +552,8 @@ func _spawn_npc() -> void:
 		mark.outline_size = 12
 		mark.modulate = Color(1.0, 0.85, 0.30)
 		mark.outline_modulate = Color(0.25, 0.15, 0.02)
-		mark.position = Vector3(0.0, 2.9, 0.0)
+		var top: float = 2.15 if node.model_key == "sprite" else 2.9     # PNJ dessiné : plus petit qu'un modèle 3D
+		mark.position = Vector3(0.0, top, 0.0)
 		mark.name = "Mark"
 		node.add_child(mark)
 		var tag := Label3D.new()
@@ -539,15 +566,118 @@ func _spawn_npc() -> void:
 		tag.outline_size = 10
 		tag.modulate = Color(0.95, 0.95, 0.88)
 		tag.outline_modulate = Color(0.05, 0.05, 0.08)
-		tag.position = Vector3(0.0, 2.35, 0.0)
+		tag.position = Vector3(0.0, top - 0.55, 0.0)
 		tag.name = "Name"
 		node.add_child(tag)
 		# Le PNJ bloque sa case comme un bâtiment de lieu (x, z, rayon).
 		(terrain["solids"] as Array).append(Vector3(node.position.x, node.position.z, 0.6))
-		_npcs.append({"index": i, "node": node, "talked": false})
+		_npcs.append({"index": i, "node": node, "talked": false, "mark_y": top})
 		if _npc == null:
 			_npc = node
 	_refresh_npc_marks()
+	_spawn_villagers(taken)
+
+
+## Figurants : quelques habitants dessinés par village (et un mouton de temps en temps). Ils flânent autour de
+## leur place, ne bloquent pas le passage et lancent une phrase quand le héros passe près d'eux.
+func _spawn_villagers(taken: Array[Vector2i]) -> void:
+	var sprites: Array = AdvIsoWorld.npc_sprites(manager.zone_biome())
+	if sprites.size() < 8:
+		return
+	var villages: Array = terrain.get("villages", [])
+	var h: int = absi(hash(zone_id + "figurants"))
+	var k: int = 0
+	for vi: int in range(villages.size()):
+		for n: int in range(VILLAGERS_PER_VILLAGE):
+			var si: int = (h + k * 11 + 3) % sprites.size()
+			k += 1
+			var guard: int = 0
+			while _used_sprites.has(si) and guard < sprites.size():
+				si = (si + 1) % sprites.size()
+				guard += 1
+			_used_sprites[si] = true
+			var spot: Variant = _npc_spot({"id": "fig", "village": villages[vi]}, taken)
+			if spot == null:
+				continue
+			taken.append(spot)
+			var sheep: bool = si == AdvIsoWorld.NPC_SHEEP
+			var node: AdvIsoActor = AdvIsoActor.from_sprite(load(String(sprites[si])) as Texture2D, NPC_SPRITE_H * (0.7 if sheep else 1.0))
+			node.position = Adv3DWorld.cell_center(spot)
+			node.name = "Figurant_%d" % k
+			world_root.add_child(node)
+			node.add_child(AdvIsoWorld.make_shadows([Vector3(0.0, 0.0, 0.42)]))
+			_villagers.append({"node": node, "home": node.position, "target": node.position, "wait": randf_range(0.5, 4.0),
+				"sheep": sheep, "cool": 0.0, "line": (h + k * 5) % VILLAGER_LINES.size(), "village": vi})
+
+
+func _update_villagers(delta: float) -> void:
+	for v: Dictionary in _villagers:
+		var node: AdvIsoActor = v["node"]
+		v["cool"] = maxf(0.0, float(v["cool"]) - delta)
+		var to: Vector3 = (v["target"] as Vector3) - node.position
+		to.y = 0.0
+		if to.length() > 0.08:
+			var step: Vector3 = to.normalized() * minf(to.length(), VILLAGER_SPEED * delta)
+			if Adv3DWorld.point_walkable(terrain, node.position + step):
+				node.position += step
+				var spr: Sprite3D = node.find_children("*", "Sprite3D", true, false)[0]
+				# vers la droite de l'écran : x monde - z monde > 0 (caméra en lacet 45°)
+				spr.flip_h = (step.x - step.z) < 0.0
+				node.set_moving(1.0)
+			else:
+				v["target"] = node.position
+		else:
+			node.set_moving(0.0)
+			v["wait"] = float(v["wait"]) - delta
+			if float(v["wait"]) <= 0.0:
+				v["wait"] = randf_range(2.0, 6.0)
+				var a: float = randf() * TAU
+				var p: Vector3 = (v["home"] as Vector3) + Vector3(cos(a), 0.0, sin(a)) * randf_range(0.8, VILLAGER_ROAM)
+				if Adv3DWorld.point_walkable(terrain, p):
+					v["target"] = p
+		# une phrase quand le héros passe tout près
+		if explorer != null and float(v["cool"]) <= 0.0:
+			var d: float = Vector2(node.position.x - explorer.position.x, node.position.z - explorer.position.z).length()
+			if d < VILLAGER_TALK_DIST:
+				v["cool"] = 14.0
+				_bubble(node, _villager_line(v))
+
+
+func _villager_line(v: Dictionary) -> String:
+	if bool(v["sheep"]):
+		return "Bêêê !"
+	var line: String = String(VILLAGER_LINES[int(v["line"])])
+	var vname: String = ""
+	var vi: int = int(v["village"])
+	for d: Dictionary in _npc_defs:
+		if String(d["id"]) == "v%d" % vi:
+			vname = String(d.get("village_name", ""))
+	return line.replace("{village}", vname if vname != "" else "notre village")
+
+
+## Bulle de texte au-dessus d'un personnage pendant quelques secondes.
+func _bubble(node: Node3D, text: String) -> void:
+	var old: Node = node.get_node_or_null("Bulle")
+	if old != null:
+		old.queue_free()
+	var l := Label3D.new()
+	l.name = "Bulle"
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = true
+	l.pixel_size = 0.0011
+	l.font_size = 30
+	l.outline_size = 12
+	l.width = 420.0
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.modulate = Color(1.0, 0.98, 0.9)
+	l.outline_modulate = Color(0.08, 0.06, 0.04)
+	l.position = Vector3(0.0, 2.3, 0.0)
+	node.add_child(l)
+	get_tree().create_timer(3.5).timeout.connect(func() -> void:
+		if is_instance_valid(l):
+			l.queue_free())
 
 
 ## Case d'un PNJ : près du centre de son village (ou de l'arrivée pour Aldric), praticable, dégagée,
@@ -679,6 +809,8 @@ func _process(delta: float) -> void:
 		var act: AdvIsoActor = (explorer as AdvIsoExplorer).actor
 		if act != null:
 			act.set_on_bridge(AdvIsoWorld.bridge_lift(terrain, explorer.position))
+	if not _villagers.is_empty() and not _left:
+		_update_villagers(delta)
 	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:
 		return
 	var ex := explorer as AdvIsoExplorer
@@ -686,7 +818,7 @@ func _process(delta: float) -> void:
 		var node: Node3D = e["node"]
 		var mark: Node3D = node.get_node_or_null("Mark")
 		if mark != null:
-			mark.position.y = 2.9 + sin(_anim_t * 3.0 + float(e["index"])) * 0.08
+			mark.position.y = float(e.get("mark_y", 2.9)) + sin(_anim_t * 3.0 + float(e["index"])) * 0.08
 		var dist: float = Vector2(node.position.x - explorer.position.x, node.position.z - explorer.position.z).length()
 		if dist > NPC_TALK_DIST + 1.5:
 			e["talked"] = false

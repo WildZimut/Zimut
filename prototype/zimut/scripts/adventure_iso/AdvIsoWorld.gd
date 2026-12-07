@@ -96,6 +96,30 @@ const NATION_DIR := {
 	"Forêt": "sylve_wk", "Brasier": "brasier", "Brumes": "brumes", "Montagne": "cimes", "Vents": "vents",
 	"Ombres": "ombres", "Désert": "sables", "Marées": "marees", "Cristaux": "cristaux", "Rouages": "rouages",
 }
+## PNJ dessinés (planches Mistral découpées par tools/pnj_wk.py) : assets/sprites/npc/<nation>/pnj_NN.webp.
+const NPC_ROOT := "res://assets/sprites/npc/"
+## Rang du mouton dans chaque planche de PNJ (même place partout) : figurant, jamais donneur de quête.
+const NPC_SHEEP := 5
+static var _npc_sprite_cache: Dictionary = {}
+
+
+## Chemins des PNJ dessinés de la Nation d'un biome (vide si la Nation n'en a pas).
+static func npc_sprites(biome: String) -> Array:
+	if _npc_sprite_cache.has(biome):
+		return _npc_sprite_cache[biome]
+	var nat: String = String(NATION_DIR.get(biome, "sylve_wk")).trim_suffix("_wk")
+	if nat == "sylve":
+		nat = "sylvestre"
+	var out: Array = []
+	for i: int in range(80):
+		var path: String = NPC_ROOT + "%s/pnj_%02d.webp" % [nat, i]
+		if not ResourceLoader.exists(path):
+			break
+		out.append(path)
+	_npc_sprite_cache[biome] = out
+	return out
+
+
 ## Rôle d'un élément de nation -> largeur en mètres (une case = 3 m).
 const ROLE_WIDTH := {
 	"arbre": 3.2, "arbre_2": 3.0, "rocher": 2.3, "rocher_2": 2.1, "buisson": 1.9, "herbe": 1.0, "fleur": 0.8,
