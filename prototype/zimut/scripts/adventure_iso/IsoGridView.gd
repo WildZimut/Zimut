@@ -464,8 +464,8 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	lbl.no_depth_test = true
 	lbl.fixed_size = true
 	lbl.pixel_size = 0.0014
-	lbl.font_size = 30
-	lbl.outline_size = 10
+	lbl.font_size = 40
+	lbl.outline_size = 12
 	lbl.outline_modulate = Color(0, 0, 0, 0.9)
 	lbl.position = Vector3(0.0, h + 0.35, 0.0)
 	lbl.render_priority = 5
@@ -546,11 +546,9 @@ func _update_label(v: Node3D, e: Dictionary) -> void:
 	var lbl: Label3D = v.get_node_or_null("HP")
 	if lbl == null:
 		return
-	lbl.text = str(maxi(0, int(e["current_pv"])))
-	var ratio: float = float(game_manager.hp_ratio(e))
+	# numéro d'ordre de jeu (celui de la timeline) au-dessus du personnage ; les PV restent dans la timeline
+	lbl.text = _order_text(e)
 	lbl.modulate = Color(0.55, 0.85, 1.0) if String(e.get("team", "")) == "player" else Color(1.0, 0.70, 0.62)
-	if ratio < 0.3:
-		lbl.modulate = Color(1.0, 0.35, 0.3)
 	var ring: MeshInstance3D = v.get_node_or_null("Ring")
 	if ring != null:
 		var active: bool = not game_manager.active_entity.is_empty() and int(game_manager.active_entity.get("uid", -1)) == int(e["uid"])
@@ -829,8 +827,8 @@ func _play_death(d: Dictionary) -> void:
 func _update_hp(v: Node3D, e: Dictionary, pv: int) -> void:
 	var lbl: Label3D = v.get_node_or_null("HP")
 	if lbl != null:
-		lbl.text = str(maxi(0, pv))
-	e = e
+		lbl.text = _order_text(e)
+	pv = pv
 
 
 func _kind_color(kind: String, dtype: String) -> Color:
@@ -1050,8 +1048,15 @@ var _bar_root: Node3D = null
 var _bar_t: float = 0.0
 
 
+var _ord_t: float = 0.0
+
+
 func _process(delta: float) -> void:
 	_bar_t += delta
+	_ord_t += delta
+	if _ord_t > 0.4:          # numéros d'ordre : attribués par la timeline, mis à jour régulièrement
+		_ord_t = 0.0
+		_sync_labels()
 	if game_manager == null or not game_manager.has_method("barriers"):
 		return
 	var bars: Array = game_manager.barriers()
@@ -1093,3 +1098,9 @@ func _process(delta: float) -> void:
 			var e: MeshInstance3D = _glow_quad(col.lightened(0.3), 1.1)
 			e.position = end
 			_bar_root.add_child(e)
+
+
+## Numéro d'ordre de jeu d'un combattant (attribué par la timeline) ; « · » tant qu'il n'est pas connu.
+func _order_text(e: Dictionary) -> String:
+	var o: int = int(e.get("ord", 0))
+	return str(o) if o > 0 else "·"
