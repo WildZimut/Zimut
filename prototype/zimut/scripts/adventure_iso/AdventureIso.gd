@@ -644,6 +644,9 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if explorer != null:
 		AdvIsoWorld.set_focus(explorer.position)
+		var act: AdvIsoActor = (explorer as AdvIsoExplorer).actor
+		if act != null:
+			act.set_on_bridge(AdvIsoWorld.bridge_lift(terrain, explorer.position))
 	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:
 		return
 	var ex := explorer as AdvIsoExplorer

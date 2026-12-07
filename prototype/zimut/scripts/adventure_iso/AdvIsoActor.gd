@@ -20,12 +20,18 @@ const MOB_PATHS := {
 }
 
 static var _packed: Dictionary = {}
+static var _iso_shader: Shader = null
+var _mat: ShaderMaterial = null
+var _bridge_lift: float = 0.0
+var _on_bridge: bool = false
 
 var model_key: String = ""
 var is_static: bool = false          # modèle sans squelette (monstres)
 var height: float = 1.9
 ## Taille des personnages dans la vue Iso, rapportée aux bâtiments (portes plus hautes que le héros).
 const ISO_ACTOR_SCALE := 0.85
+## Rapprochement (m, profondeur de vue) d'un personnage sur un pont : devant la carte du pont et ses abords.
+const BRIDGE_FRONT_BIAS := 8.0
 var _inst: Node3D = null
 var _ap: AnimationPlayer = null
 var _idle: String = ""
@@ -175,10 +181,22 @@ func _apply_material(tex: Texture2D, gain: float) -> void:
 		var src: Material = (mis[0] as MeshInstance3D).mesh.surface_get_material(0)
 		if src is BaseMaterial3D:
 			tex = (src as BaseMaterial3D).albedo_texture
-	var sh := Shader.new()
-	sh.code = CINE.SHADER
+	if _iso_shader == null:
+		_iso_shader = Shader.new()
+		# shader « peint » + décalage de profondeur : sur un pont, le personnage passe devant la carte du pont
+		# (vue orthographique : rapprocher en profondeur ne bouge pas l'image à l'écran)
+		_iso_shader.code = CINE.SHADER.replace("const vec3 LDIR", """uniform float front_bias = 0.0;
+void vertex() {
+	if (front_bias > 0.0) {
+		vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		vp.z += front_bias;
+		POSITION = PROJECTION_MATRIX * vp;
+	}
+}
+const vec3 LDIR""")
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = _iso_shader
+	_mat = mat
 	mat.set_shader_parameter("gain", gain)
 	mat.set_shader_parameter("tint", Vector3(1.0, 1.0, 1.0))
 	if tex != null:
@@ -309,3 +327,17 @@ func _process(delta: float) -> void:
 	var bob: float = absf(sin(_t * sp + _phase)) * (0.10 if _moving > 0.08 else 0.04)
 	_inst.position.y = _base_y + bob
 	_inst.rotation.z = sin(_t * sp * 0.5 + _phase) * (0.08 if _moving > 0.08 else 0.03)
+
+
+## Sur un pont : le personnage monte sur le tablier (`lift`, m) et passe devant l'image du pont.
+## lift < 0 : hors pont.
+func set_on_bridge(lift: float) -> void:
+	var on: bool = lift >= 0.0
+	var target: float = lift if on else 0.0
+	if absf(target - _bridge_lift) < 0.002 and on == _on_bridge:
+		return
+	_on_bridge = on
+	position.y += target - _bridge_lift
+	_bridge_lift = target
+	if _mat != null:
+		_mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
