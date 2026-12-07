@@ -371,6 +371,24 @@ static var _tex_cache: Dictionary = {}
 static var _choice_cache: Dictionary = {}
 ## Matériaux de décor de la zone en cours (mis à jour chaque image par set_focus).
 static var decor_materials: Array[ShaderMaterial] = []
+## Herbes et fleurs (masquées quand on dézoome loin : invisibles à cette distance, coûteuses à dessiner).
+static var small_decor: Array[MultiMeshInstance3D] = []
+static var _small_shown: bool = true
+static var _last_foci: PackedVector3Array = PackedVector3Array()
+static var _last_mat_count: int = -1
+
+
+## Herbes et fleurs visibles ou non (selon le zoom).
+static func show_small_decor(on: bool) -> void:
+	if on == _small_shown:
+		return
+	_small_shown = on
+	var alive: Array[MultiMeshInstance3D] = []
+	for m: MultiMeshInstance3D in small_decor:
+		if is_instance_valid(m):
+			m.visible = on
+			alive.append(m)
+	small_decor = alive
 static var _decor_shader: Shader = null
 
 
@@ -379,6 +397,8 @@ static var _decor_shader: Shader = null
 static func build(zone_id: String) -> Node3D:
 	Adv3DWorld.set_relief(zone_id, false)
 	decor_materials.clear()
+	small_decor.clear()
+	_small_shown = true
 	if BoardArt.is_painted(zone_id):
 		return build_painted(zone_id)
 	var t: Dictionary = AdventureTerrain.zone_terrain(zone_id)
@@ -602,6 +622,17 @@ static func set_foci(points: Array) -> void:
 	for i: int in range(8):
 		arr.append(points[i] if i < points.size() else Vector3(0.0, -1000.0, 0.0))
 	var n: int = mini(points.size(), 8)
+	# rien n'a bougé (vue déplacée au doigt, héros immobile) : on ne réécrit pas les centaines de matériaux
+	if arr.size() == _last_foci.size() and decor_materials.size() == _last_mat_count:
+		var same: bool = true
+		for i2: int in range(arr.size()):
+			if arr[i2].distance_squared_to(_last_foci[i2]) > 0.0004:
+				same = false
+				break
+		if same:
+			return
+	_last_foci = arr
+	_last_mat_count = decor_materials.size()
 	for m: ShaderMaterial in decor_materials:
 		m.set_shader_parameter("focus", arr)
 		m.set_shader_parameter("focus_count", n)
@@ -1984,6 +2015,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mmi)
+		if small:
+			small_decor.append(mmi)
 	root.add_child(make_shadows(shadows))
 	t["decor_solids"] = dsolids
 	return root

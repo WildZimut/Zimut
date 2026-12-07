@@ -747,7 +747,7 @@ func _build_overview() -> void:
 	# ── 3. caractéristiques ──
 	var c3: VBoxContainer = _ov_panel("", accent)
 	var p3: Control = c3.get_meta("panel")
-	p3.custom_minimum_size = Vector2(400, 0)
+	p3.custom_minimum_size = Vector2(440, 0)
 	row.add_child(p3)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
@@ -778,6 +778,15 @@ func _build_overview() -> void:
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(name_l)
 		line.add_child(_lbl(str(total), 24, C_GOLD, true))
+		var minus := _btn("\u2212", Color(0.85, 0.5, 0.4), 24, Vector2(46, 42))
+		minus.name = "HeroStatMinus_" + stat
+		minus.disabled = inv_pts <= 0
+		minus.tooltip_text = "Retirer un point investi"
+		minus.pressed.connect(func() -> void:
+			ProgressionManager.refund_point(_save, _classe, stat)
+			_persist()
+			refresh())
+		line.add_child(minus)
 		var plus := _btn("+", Color(0.85, 0.70, 0.30), 24, Vector2(46, 42))
 		plus.name = "HeroStatPlus_" + stat
 		plus.disabled = unspent < cost
@@ -806,6 +815,19 @@ func _build_overview() -> void:
 		_persist()
 		refresh())
 	acts.add_child(auto_b)
+	var rst := _btn("RÉINITIALISER", Color(0.95, 0.60, 0.40), 18, Vector2(0, 46))
+	rst.name = "HeroStatReset"
+	rst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rst.tooltip_text = "Rend tous les points investis (gratuit)."
+	var any_inv: bool = false
+	for stx: String in ClassRules.STATS:
+		any_inv = any_inv or int(ent["invested"].get(stx, 0)) > 0
+	rst.disabled = not any_inv
+	rst.pressed.connect(func() -> void:
+		ProgressionManager.reset_points(_save, _classe)
+		_persist()
+		refresh())
+	acts.add_child(rst)
 	var det := _btn("DÉTAILS", C_BORDER, 18, Vector2(0, 46))
 	det.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	det.pressed.connect(func() -> void:
