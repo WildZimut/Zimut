@@ -241,7 +241,7 @@ const SOLID_DECOR := {
 }
 ## Proportions (héros ≈ 1,6 m) : bâtiments agrandis pour que les portes dépassent le héros, petits objets réduits.
 const FAMILY_SCALE := {
-	"building": 1.3, "grand": 1.2, "site": 1.1, "site1": 1.2, "rive": 1.3, "fete_main": 1.15,
+	"building": 1.3, "grand": 1.2, "site": 1.1, "site1": 1.2, "rive": 1.3, "fete_main": 0.95,
 	"acc": 0.72, "lowobs": 0.72, "plaza": 0.78, "prop": 0.85, "boat": 0.85, "fete": 0.95,
 }
 ## Ouvrages de rive (lavoir, cabane de pêcheur…) par zone, à la place d'arbres au bord de l'eau.
@@ -1706,6 +1706,10 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 			var fete: bool = placed.is_empty() and h % 3 == 0 and ResourceLoader.exists(decor_path("fete_wk/fete_chapiteau"))
 			_claim_block(out, a2, 2, ("fete#%d" if fete else "site#%d") % (placed.size() + h))
 			placed.append(a2)
+			# rien de haut juste devant un grand site (la bâtisse d'en face le masquait et le faisait flotter)
+			for fr: Vector2i in [Vector2i(2, 0), Vector2i(2, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(2, 3)]:
+				if String(out.get(a2 + fr, "")).begins_with("building"):
+					out[a2 + fr] = "bush"
 			if fete:
 				# clairière devant la fête : pas d'arbres de lisière entre elle et la zone
 				for fy: int in range(-1, 5):
@@ -1824,6 +1828,9 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		(groups[key] as Array).append(Transform3D(basis, foot))
 		if FOOT_FAMS.has(fam):
 			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.55))     # ombre sous l'emprise : ancrée au sol
+		elif fam in ["fete_main", "site", "grand"]:
+			# grands éléments sur 2 × 2 cases : ombre sous tout le bloc (centre une case derrière le pied), ancrée au sol
+			shadows.append(Vector3(float(e[1]) - Adv3DWorld.CELL * 0.94, float(e[2]) - Adv3DWorld.CELL * 0.94, w * 0.5))
 		elif not fam in ["grass", "flowers", "grand", "site", "site1", "porte", "rempart", "fete_main"] and not fam in WATER_FAMS:
 			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
 	for key2: String in groups.keys():

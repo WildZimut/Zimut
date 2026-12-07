@@ -187,11 +187,11 @@ func _apply_material(tex: Texture2D, gain: float) -> void:
 		# (vue orthographique : rapprocher en profondeur ne bouge pas l'image à l'écran)
 		_iso_shader.code = CINE.SHADER.replace("const vec3 LDIR", """uniform float front_bias = 0.0;
 void vertex() {
-	if (front_bias > 0.0) {
-		vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-		vp.z += front_bias;
-		POSITION = PROJECTION_MATRIX * vp;
-	}
+	// POSITION est écrit dans tous les cas : écrit seulement dans une branche, il reste indéfini ailleurs
+	// (personnage invisible hors des ponts sur téléphone).
+	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vp.z += front_bias;
+	POSITION = PROJECTION_MATRIX * vp;
 }
 const vec3 LDIR""")
 	var mat := ShaderMaterial.new()
