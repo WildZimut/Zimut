@@ -720,6 +720,10 @@ func _try_gate(c: Vector2i) -> void:
 	manager.state["hero_pos"] = [c.x, c.y]
 	if manager.cross_gate(c):
 		manager.state.erase("pos3d")
+		manager.state.erase("pos3d_zone")
+		# sans cela, la sauvegarde réécrivait la position sur la carte quittée par-dessus l'arrivée : le héros
+		# réapparaissait aux mêmes coordonnées sur la nouvelle carte (devant la porte suivante)
+		explorer = null
 		_persist()
 		get_tree().reload_current_scene()
 	else:

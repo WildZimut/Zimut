@@ -331,3 +331,22 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
   sur des cases praticables — rochers, souches, troncs, buissons, tonneaux, bancs, stands — bloquent aussi
   (`t["decor_solids"]`, poussés vers un coin de la case pour laisser les passages) ; en combat, la case qu'ils
   occupent devient un obstacle. Les bords de sentier n'ont plus que de l'herbe et des fleurs.
+
+## Ancrage du décor, rivières, portes et PNJ à quêtes
+
+- **Bâtiments qui flottaient** : le pied des cartes des bâtiments 1×1 était au centre de la case, donc dessiné une
+  demi-case trop au fond ; il est maintenant au coin avant de l'empreinte (`FOOT_FAMS`, `FOOT_K`), avec une ombre
+  au sol de la taille de l'empreinte. Les ponts sont tournés en travers de la rivière (`BRIDGE_FLIP_X`) et
+  décalés sur leur tablier ; le masque d'eau ne déborde plus sur les berges (agrandi d'abord sans lissage), si bien
+  qu'on ne « traverse » plus visuellement l'eau ou la lave ailleurs que sur un pont.
+- **Portes entre Nations** : après une porte, la sauvegarde réécrivait la position de la carte quittée par-dessus
+  l'arrivée → on réapparaissait à côté de la porte suivante. Corrigé (`explorer = null` avant `_persist`) ;
+  test `test_iso_gate_arrivee`.
+- **PNJ et quêtes** (`Quests.gd`, logique pure ; état `adv["quests"]`) : un habitant par village (3 par carte, noms et
+  villages par Nation, modèles 3D variés) + Aldric près de l'arrivée dans la Sylve. Chaque PNJ a une chaîne de 3
+  quêtes : **chasse** (groupes vaincus sur la carte, comptés à la victoire par `ProgressionManager`), **lieux**
+  (lieux explorés en plus), **trouvailles** (ramassées en plus), **message** (aller parler à un autre PNJ).
+  Marques au-dessus des PNJ : `!` quête à prendre, `?` à rendre / message à recevoir, `…` en cours. Suivi des
+  quêtes sous le bandeau de zone ; récompense or + XP selon le niveau de la carte. Les PNJ se placent près du centre
+  du village, sur une case dégagée et pas cachée derrière un bâtiment. Test `test_quetes`.
+- Pistes : quêtes de donjon et d'élite, objets de quête, PNJ qui marchent, journal de quêtes, dialogues à choix.

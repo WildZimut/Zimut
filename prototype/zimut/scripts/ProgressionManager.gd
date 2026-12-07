@@ -2564,6 +2564,7 @@ func _apply_campaign_victory(data: Dictionary) -> void:
 			var mz: String = String(mob["zone"])
 			var gone: Dictionary = AdventureMobs.defeat(adventure, mz, int(mob["id"]))
 			if not gone.is_empty():
+				Quests.on_mob_defeated(adventure, mz)     # quêtes de chasse des PNJ de la carte
 				var filled: Dictionary = AdventureMobs.progress(adventure, mz, gone)
 				if not filled.is_empty():
 					var rew: Dictionary = adventure_contract_reward(data, mz, filled)
