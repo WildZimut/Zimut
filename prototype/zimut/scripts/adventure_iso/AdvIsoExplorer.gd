@@ -18,6 +18,8 @@ const ZOOM_MIN := 9.0
 const ZOOM_MAX := 26.0
 const HERO_HEIGHT := 1.85             # ≈ ½ maison, ≈ ⅖ arbre (proportions façon Wakfu)
 const ARRIVE_DIST := 0.35
+## Vitesse de marche à fond (m/s) : un peu plus rapide que la vue 3D (5 m/s), les cartes Iso sont grandes.
+const ISO_SPEED := 6.4
 var _stuck_pos := Vector3.ZERO
 var _auto_stick := Vector2.ZERO        # dernière consigne donnée par le trajet (≠ stick du joueur)
 var _stuck_t: float = 0.0
@@ -94,9 +96,14 @@ func go_to(p: Vector3) -> bool:
 		var sc: Vector2i = Adv3DWorld.world_to_cell(Vector3(so.x, 0.0, so.y))
 		if sc != from:
 			blocked[sc] = true
-	var cells: Array[Vector2i] = AdventureTerrain.find_path(zone_id, from, to, blocked)
+	var cells: Array[Vector2i] = AdventureTerrain.find_path(zone_id, from, to, blocked, true)
 	if cells.is_empty() and not blocked.is_empty():
-		cells = AdventureTerrain.find_path(zone_id, from, to)
+		cells = AdventureTerrain.find_path(zone_id, from, to, {}, true)
+	if not cells.is_empty() and not _diagonals_clear(from, cells):
+		# un passage en diagonale est encombré (rocher, tonneau, bâtiment de lieu au coin) : chemin droit
+		cells = AdventureTerrain.find_path(zone_id, from, to, blocked)
+		if cells.is_empty() and not blocked.is_empty():
+			cells = AdventureTerrain.find_path(zone_id, from, to)
 	if cells.is_empty():
 		return false
 	var straight: Array[Vector2i] = AdventureTerrain.straighten_path(zone_id, from, cells)
@@ -205,7 +212,7 @@ func _physics_process(delta: float) -> void:
 	if actor != null and delta > 0.0:
 		var moved: Vector3 = position - before
 		moved.y = 0.0
-		actor.set_moving(clampf(moved.length() / delta / SPEED, 0.0, 1.0))
+		actor.set_moving(clampf(moved.length() / delta / _speed(), 0.0, 1.0))
 
 
 func _place_camera(delta: float) -> void:
@@ -231,3 +238,22 @@ func ground_point(screen_pos: Vector2) -> Variant:
 	if k < 0.0:
 		return null
 	return o + n * k
+
+
+func _speed() -> float:
+	return ISO_SPEED
+
+
+## Chaque pas en diagonale du chemin passe-t-il librement (points échantillonnés le long du segment) ?
+func _diagonals_clear(from: Vector2i, cells: Array[Vector2i]) -> bool:
+	var prev: Vector2i = from
+	for c: Vector2i in cells:
+		if absi(c.x - prev.x) == 1 and absi(c.y - prev.y) == 1:
+			var a: Vector3 = Adv3DWorld.cell_center(prev)
+			var b: Vector3 = Adv3DWorld.cell_center(c)
+			for k: int in range(1, 8):
+				var q: Vector3 = a.lerp(b, float(k) / 8.0)
+				if not _free(q):
+					return false
+		prev = c
+	return true

@@ -374,3 +374,17 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
 - Les habitants donneurs de quêtes sont ces PNJ dessinés (Aldric reste le druide 3D). Chaque village a aussi
   4 figurants (`_spawn_villagers`) qui flânent autour de la place, ne bloquent pas le passage et lancent une phrase
   quand le héros passe près d'eux (`VILLAGER_LINES`) ; le mouton de chaque planche (`NPC_SHEEP`) fait « Bêêê ! ».
+
+## Relief, passages, combat plus lisible et plus « flashy »
+
+- **Relief (falaises)** : blocs de falaise de chaque Nation (`rel_bloc_1..4`, planche « elevation ») empilés en
+  plateaux : par tronçons, le pourtour de la carte monte d'un étage puis de deux, forêt au sommet
+  (`BORDER_CLIFF_PCT`) ; certains massifs d'obstacles intérieurs deviennent des plateaux (`mesa_cells`). Ce sont des
+  obstacles : la marche ne change pas. Prochaine étape : plateaux praticables avec escaliers (hauteurs par case).
+- **Passages** : arbres et rochers bloquent un cercle de 1,2 m (`VEG_RADIUS`), les bâtiments la case entière
+  (`t["solid_full"]`) ; le chemin au toucher passe en diagonale entre deux troncs (`find_path(..., diagonal)`),
+  sauf si le passage est encombré (`_diagonals_clear`). Marche plus rapide (`ISO_SPEED` 6,4 m/s).
+- **Combat** : les bâtiments qui recouvrent le plateau ne sont plus qu'à peine ajourés ; barrières électriques du
+  Couplage dessinées en 3D (arcs crépitants, cases qui palpitent) ; sorts plus vifs : couleur de l'élément, cercle
+  sous le lanceur, projectile lumineux avec traînée, gerbe d'étincelles à l'impact, colonne de lumière sur les
+  soins, secousse de caméra sur les critiques et les sorts de zone.

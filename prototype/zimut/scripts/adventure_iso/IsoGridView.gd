@@ -680,6 +680,8 @@ func _play(kind: String, d: Dictionary) -> void:
 			if v != null:
 				_float(v, String(d.get("text", "+%d" % int(d.get("amount", 0)))), Color(0.5, 1.0, 0.5), 38)
 				_pulse(v.position, Color(0.5, 1.0, 0.55), 0.5)
+				_pillar(v.position, Color(0.6, 1.0, 0.6), 0.8)
+				_burst(v.position + Vector3(0.0, 1.0, 0.0), Color(0.45, 1.0, 0.5), Color(1.0, 1.0, 0.8), 14, true)
 				_update_hp(v, t, int(d.get("pv_after", t.get("current_pv", 0))))
 			Sfx.play("heal", -4.0)
 			await _wait(0.3)
@@ -758,7 +760,13 @@ func _play_cast(d: Dictionary) -> void:
 	var to_c: Vector2i = d.get("to", Vector2i(-1, -1))
 	var to_w: Vector3 = cell_world(to_c) if _valid(to_c) else (v.position if v != null else center_world())
 	var col: Color = _kind_color(String(d.get("kind", "attack")), String(d.get("dtype", "phys")))
+	var elem: String = SpellFx.element_for(String(d.get("spell", "")), String(d.get("dtype", "phys")), String(d.get("kind", "attack")))
+	var col2: Color = Color.WHITE
+	if SpellFx.ELEMENTS.has(elem):
+		col = SpellFx.ELEMENTS[elem]["col"]
+		col2 = SpellFx.ELEMENTS[elem]["col2"]
 	if v != null:
+		_aura(v.position, col, 0.55)          # cercle lumineux sous le lanceur
 		_face_point(v, to_w)
 		var ranged: bool = bool(d.get("ranged", false))
 		var dur: float = _role(v, "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack")
@@ -766,8 +774,16 @@ func _play_cast(d: Dictionary) -> void:
 		await _wait(minf(0.45, dur * 0.55) if dur > 0.0 else 0.2)
 		if ranged:
 			await _projectile(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.6, 0.0), to_w + Vector3(0.0, 1.0, 0.0), col)
-	for c: Vector2i in (d.get("cells", []) as Array):
-		_pulse(cell_world(c), col, 0.45)
+	var cells: Array = d.get("cells", [])
+	for c: Vector2i in cells:
+		_pulse(cell_world(c), col, 0.55)
+		_pulse(cell_world(c), col2, 0.35)
+	# éclat à l'impact : gerbe d'étincelles de l'élément, colonne de lumière, petite secousse
+	_burst(to_w + Vector3(0.0, 0.6, 0.0), col, col2, 26 if cells.size() > 1 else 18)
+	if String(d.get("kind", "attack")) == "heal" or String(d.get("kind", "")) == "buff":
+		_pillar(to_w, col2, 0.7)
+	elif cells.size() > 1:
+		_shake(0.12, 0.18)
 	await _wait(0.12)
 
 
@@ -777,9 +793,12 @@ func _play_damage(d: Dictionary) -> void:
 	if v == null:
 		return
 	var crit: bool = bool(d.get("crit", false))
-	_float(v, ("-%d !" if crit else "-%d") % int(d.get("amount", 0)), Color(1.0, 0.85, 0.3) if crit else Color(1.0, 0.45, 0.35), 44 if crit else 38)
+	_float(v, ("-%d !" if crit else "-%d") % int(d.get("amount", 0)), Color(1.0, 0.85, 0.3) if crit else Color(1.0, 0.45, 0.35), 50 if crit else 40)
 	_role(v, "hit")
 	_flash(v)
+	_burst(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), Color(1.0, 0.55, 0.3), Color(1.0, 0.95, 0.7), 22 if crit else 12)
+	if crit:
+		_shake(0.22, 0.25)
 	_update_hp(v, t, int(d.get("pv_after", t.get("current_pv", 0))))
 	Sfx.play("hit", -2.0 if crit else -4.0)
 	await _wait(0.28 if crit else 0.18)
@@ -873,25 +892,38 @@ func _pulse(p: Vector3, col: Color, life: float) -> void:
 func _projectile(from: Vector3, to: Vector3, col: Color) -> void:
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.16
-	sm.height = 0.32
+	sm.radius = 0.24
+	sm.height = 0.48
 	mi.mesh = sm
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = col.lightened(0.3)
 	m.emission_enabled = true
 	m.emission = col
-	m.emission_energy_multiplier = 2.5
+	m.emission_energy_multiplier = 3.5
 	mi.material_override = m
 	mi.position = from
 	add_child(mi)
+	var halo: MeshInstance3D = _glow_quad(col, 1.3)
+	mi.add_child(halo)
 	var dist: float = from.distance_to(to)
-	var dur: float = clampf(dist / 16.0, 0.12, 0.45)
+	var dur: float = clampf(dist / 14.0, 0.15, 0.5)
+	var last: Array = [0.0]
 	var tw: Tween = create_tween()
 	tw.tween_method(func(t: float) -> void:
 		var p: Vector3 = from.lerp(to, t)
 		p.y += sin(t * PI) * minf(1.6, dist * 0.18)
-		mi.position = p, 0.0, 1.0, dur)
+		mi.position = p
+		# traînée : petits halos qui s'éteignent derrière le projectile
+		if t - float(last[0]) > 0.06:
+			last[0] = t
+			var tr: MeshInstance3D = _glow_quad(col, 0.75)
+			tr.position = p
+			add_child(tr)
+			var tt: Tween = create_tween().set_parallel(true)
+			tt.tween_property(tr, "scale", Vector3.ONE * 0.2, 0.3)
+			tt.tween_property(tr.material_override, "albedo_color:a", 0.0, 0.3)
+			tt.chain().tween_callback(tr.queue_free), 0.0, 1.0, dur)
 	await tw.finished
 	mi.queue_free()
 
@@ -903,3 +935,161 @@ func _flash(v: Node3D) -> void:
 	var tw: Tween = create_tween()
 	tw.tween_property(b, "scale", Vector3(1.08, 0.92, 1.08), 0.06)
 	tw.tween_property(b, "scale", Vector3.ONE, 0.12)
+
+
+# ── effets « flashy » : halos, gerbes, colonnes de lumière, secousse, barrières ──
+
+static var _glow_tex: Texture2D = null
+
+
+## Halo rond et doux (texture radiale générée une fois), toujours face à la caméra, additif.
+func _glow_quad(col: Color, size: float) -> MeshInstance3D:
+	if _glow_tex == null:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y: int in range(64):
+			for x: int in range(64):
+				var r: float = Vector2(x - 31.5, y - 31.5).length() / 31.5
+				var a: float = clampf(1.0 - r, 0.0, 1.0)
+				img.set_pixel(x, y, Color(1, 1, 1, a * a))
+		_glow_tex = ImageTexture.create_from_image(img)
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(size, size)
+	mi.mesh = qm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = _glow_tex
+	m.albedo_color = col
+	m.no_depth_test = true
+	m.render_priority = 6
+	mi.material_override = m
+	return mi
+
+
+## Cercle lumineux qui s'élargit sous un personnage (lancement d'un sort).
+func _aura(p: Vector3, col: Color, life: float) -> void:
+	_pulse(p, col.lightened(0.2), life)
+	var g: MeshInstance3D = _glow_quad(col, 2.2)
+	g.position = p + Vector3(0.0, 0.9, 0.0)
+	add_child(g)
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(g.material_override, "albedo_color:a", 0.0, life)
+	tw.chain().tween_callback(g.queue_free)
+
+
+## Gerbe d'étincelles (halos qui jaillissent puis retombent). up : elles montent (soins).
+func _burst(p: Vector3, col: Color, col2: Color, n: int, up: bool = false) -> void:
+	var flash: MeshInstance3D = _glow_quad(col2, 2.6)
+	flash.position = p
+	add_child(flash)
+	var tf: Tween = create_tween().set_parallel(true)
+	tf.tween_property(flash, "scale", Vector3.ONE * 1.6, 0.25)
+	tf.tween_property(flash.material_override, "albedo_color:a", 0.0, 0.25)
+	tf.chain().tween_callback(flash.queue_free)
+	for i: int in range(n):
+		var sp: MeshInstance3D = _glow_quad(col if i % 3 else col2, randf_range(0.22, 0.42))
+		sp.position = p
+		add_child(sp)
+		var a: float = randf() * TAU
+		var dir := Vector3(cos(a), randf_range(0.6, 1.6) if up else randf_range(-0.2, 1.2), sin(a)).normalized()
+		var dist: float = randf_range(0.8, 1.9)
+		var life: float = randf_range(0.35, 0.65)
+		var to: Vector3 = p + dir * dist + (Vector3(0.0, 1.2, 0.0) if up else Vector3(0.0, -0.4, 0.0))
+		var tw: Tween = create_tween().set_parallel(true)
+		tw.tween_property(sp, "position", to, life).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sp.material_override, "albedo_color:a", 0.0, life).set_delay(life * 0.35)
+		tw.chain().tween_callback(sp.queue_free)
+
+
+## Colonne de lumière (soins, renforcements).
+func _pillar(p: Vector3, col: Color, life: float) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.45
+	cm.bottom_radius = 0.6
+	cm.height = 3.2
+	cm.cap_top = false
+	cm.cap_bottom = false
+	mi.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(col.r, col.g, col.b, 0.55)
+	m.render_priority = 5
+	mi.material_override = m
+	mi.position = p + Vector3(0.0, 1.6, 0.0)
+	mi.scale = Vector3(0.3, 1.0, 0.3)
+	add_child(mi)
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3(1.0, 1.0, 1.0), life * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "albedo_color:a", 0.0, life).set_delay(life * 0.3)
+	tw.chain().tween_callback(mi.queue_free)
+
+
+## Petite secousse de la caméra (coups critiques, sorts de zone).
+func _shake(amount: float, dur: float) -> void:
+	if _cam == null:
+		return
+	var base: Vector3 = _cam.position
+	var tw: Tween = create_tween()
+	var n: int = 6
+	for i: int in range(n):
+		var k: float = amount * (1.0 - float(i) / float(n))
+		tw.tween_property(_cam, "position", base + Vector3(randf_range(-k, k), randf_range(-k, k), randf_range(-k, k)), dur / float(n))
+	tw.tween_property(_cam, "position", base, dur / float(n))
+
+
+## Barrières électriques du Couplage (Artificier) : arcs crépitants d'un mécanisme à l'autre et cases de la
+## barrière qui palpitent (même règle que GameManager.barriers()). Redessinées à chaque image.
+var _bar_root: Node3D = null
+var _bar_t: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_bar_t += delta
+	if game_manager == null or not game_manager.has_method("barriers"):
+		return
+	var bars: Array = game_manager.barriers()
+	if bars.is_empty():
+		if _bar_root != null:
+			_bar_root.queue_free()
+			_bar_root = null
+		return
+	if _bar_root == null:
+		_bar_root = Node3D.new()
+		_bar_root.name = "Barrieres"
+		add_child(_bar_root)
+	# on ne recrée les nœuds que toutes les ~0,06 s (crépitement)
+	if fmod(_bar_t, 0.06) > delta:
+		return
+	for c: Node in _bar_root.get_children():
+		c.queue_free()
+	for b: Dictionary in bars:
+		var ally: bool = String(b["team"]) == "player"
+		var col: Color = Color(0.45, 0.85, 1.0) if ally else Color(1.0, 0.45, 0.35)
+		for c: Vector2i in b["cells"]:
+			var pulse: float = 0.5 + 0.5 * sin(_bar_t * 6.0 + float(c.x + c.y))
+			var g: MeshInstance3D = _glow_quad(Color(col.r, col.g, col.b, 0.35 + 0.25 * pulse), 1.6)
+			g.position = cell_world(c) + Vector3(0.0, 0.7, 0.0)
+			_bar_root.add_child(g)
+		var a: Vector3 = cell_world(Vector2i(int(b["a"]["x"]), int(b["a"]["y"]))) + Vector3(0.0, 1.0, 0.0)
+		var z: Vector3 = cell_world(Vector2i(int(b["b"]["x"]), int(b["b"]["y"]))) + Vector3(0.0, 1.0, 0.0)
+		var side: Vector3 = (z - a).cross(Vector3.UP).normalized()
+		for k: int in range(3):
+			var n: int = maxi(6, int(a.distance_to(z) / 0.45))
+			for i: int in range(n + 1):
+				var f: float = float(i) / float(n)
+				var j: float = 0.0 if i == 0 or i == n else randf_range(-0.28, 0.28)
+				var p: Vector3 = a.lerp(z, f) + side * j + Vector3(0.0, randf_range(-0.2, 0.2) + 0.25 * float(k) - 0.25, 0.0)
+				var dot: MeshInstance3D = _glow_quad(Color(1, 1, 1, 0.95) if k == 1 else col, 0.32 if k == 1 else 0.5)
+				dot.position = p
+				_bar_root.add_child(dot)
+		for end: Vector3 in [a, z]:
+			var e: MeshInstance3D = _glow_quad(col.lightened(0.3), 1.1)
+			e.position = end
+			_bar_root.add_child(e)

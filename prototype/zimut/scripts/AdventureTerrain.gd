@@ -705,11 +705,11 @@ static func walkable(zone_id: String, p: Vector2i) -> bool:
 
 ## Plus court chemin (4 directions), départ exclu ; [] si inaccessible.
 ## `blocked` : cases interdites en plus des obstacles (sauf la destination).
-static func find_path(zone_id: String, from: Vector2i, to: Vector2i, blocked: Dictionary = {}) -> Array[Vector2i]:
+static func find_path(zone_id: String, from: Vector2i, to: Vector2i, blocked: Dictionary = {}, diagonal: bool = false) -> Array[Vector2i]:
 	var t: Dictionary = zone_terrain(zone_id)
 	var tsz: Vector2i = t["size"]
-	if tsz.x * tsz.y >= ASTAR_MIN_CELLS:
-		return _astar_path(t, from, to, blocked)
+	if tsz.x * tsz.y >= ASTAR_MIN_CELLS or diagonal:
+		return _astar_path(t, from, to, blocked, diagonal)
 	var walls: Dictionary = _merge(t["obstacles"], t["voids"])
 	for b: Vector2i in blocked.keys():
 		if b != to:
@@ -796,9 +796,12 @@ static func can_step(zone_id: String, a: Vector2i, b: Vector2i) -> bool:
 ## cases « blocked » fermées le temps de la requête (sauf la destination). Chemin le plus court équivalent.
 const ASTAR_MIN_CELLS := 4000
 
-static func _astar_of(t: Dictionary) -> AStar2D:
-	if t.has("_astar"):
-		return t["_astar"]
+## diagonal (vue Iso) : on passe aussi en diagonale entre deux obstacles de végétation (cercles, le coin est
+## libre) — jamais en coupant un coin d'eau ou de bâtiment (t["solid_full"]).
+static func _astar_of(t: Dictionary, diagonal: bool = false) -> AStar2D:
+	var key: String = "_astar_d" if diagonal else "_astar"
+	if t.has(key):
+		return t[key]
 	var size: Vector2i = t["size"]
 	var walls: Dictionary = _merge(t["obstacles"], t["voids"])
 	var heights: Dictionary = t.get("heights", {})
@@ -824,16 +827,37 @@ static func _astar_of(t: Dictionary) -> AStar2D:
 				if not heights.is_empty() and absi(int(heights.get(n, 0)) - int(heights.get(Vector2i(x, y), 0))) > 1:
 					continue
 				a.connect_points(id, nid)
-	t["_astar"] = a
+			if not diagonal:
+				continue
+			var full: Dictionary = t.get("solid_full", {})
+			for dd: Vector2i in [Vector2i(1, 1), Vector2i(-1, 1)]:
+				var c0 := Vector2i(x, y)
+				var n2 := c0 + dd
+				if not _inside(size, n2):
+					continue
+				var nid2: int = n2.y * size.x + n2.x
+				if not a.has_point(nid2):
+					continue
+				var k1 := Vector2i(n2.x, y)
+				var k2 := Vector2i(x, n2.y)
+				var ok: bool = true
+				for k: Vector2i in [k1, k2]:
+					if (t["voids"] as Dictionary).has(k) or full.has(k) or not _inside(size, k):
+						ok = false
+				if not heights.is_empty() and absi(int(heights.get(n2, 0)) - int(heights.get(c0, 0))) > 1:
+					ok = false
+				if ok:
+					a.connect_points(id, nid2)
+	t[key] = a
 	return a
 
 
-static func _astar_path(t: Dictionary, from: Vector2i, to: Vector2i, blocked: Dictionary) -> Array[Vector2i]:
+static func _astar_path(t: Dictionary, from: Vector2i, to: Vector2i, blocked: Dictionary, diagonal: bool = false) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var size: Vector2i = t["size"]
 	if from == to or not _inside(size, to) or not _inside(size, from):
 		return out
-	var a: AStar2D = _astar_of(t)
+	var a: AStar2D = _astar_of(t, diagonal)
 	var fid: int = from.y * size.x + from.x
 	var tid: int = to.y * size.x + to.x
 	if not a.has_point(tid) or not a.has_point(fid):

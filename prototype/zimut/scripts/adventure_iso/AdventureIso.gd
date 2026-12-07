@@ -40,7 +40,10 @@ const VILLAGER_LINES := [
 	"On raconte qu'un trésor est caché sur cette carte.", "Attention aux meutes, la nuit tombe vite.",
 	"Ici, tout le monde se connaît.",
 ]
-var _npc_target: int = -1             # PNJ visé d'un toucher : on lui parle dès qu'on arrive à portée
+var _npc_target: int = -1
+## Rayon (m) bloqué autour d'un arbre / rocher (case de 3 m) : assez pour ne pas traverser le feuillage,
+## assez petit pour se faufiler en diagonale entre deux troncs.
+const VEG_RADIUS := 1.2             # PNJ visé d'un toucher : on lui parle dès qu'on arrive à portée
 ## true : aucun PNJ ne parle avant qu'on s'en soit éloigné (tests, retour de combat à côté d'un PNJ).
 var _npc_talked: bool = false:
 	set(v):
@@ -323,7 +326,15 @@ func _spawn_static_markers() -> void:
 		terrain["solids"] = []          # les bâtiments peints bloquent déjà par le masque de marche
 		terrain["solid_cells"] = false
 	else:
-		terrain["solid_cells"] = true   # arbres, rochers, bâtiments : la case entière bloque
+		terrain["solid_cells"] = true   # arbres, rochers : gros cercle ; bâtiments : la case entière bloque
+		terrain["veg_radius"] = VEG_RADIUS
+		var full: Dictionary = {}
+		var hc: Dictionary = AdvIsoWorld.hamlet_cells(terrain)
+		for hcell: Vector2i in hc.keys():
+			if String(hc[hcell]) != "bush":
+				full[hcell] = true
+		terrain["solid_full"] = full
+		terrain.erase("_astar_d")      # graphe diagonal recalculé avec les bâtiments
 
 
 ## Porte vers une autre Nation : le portail dessiné de la Nation de destination (lot Mistral), planté sur la

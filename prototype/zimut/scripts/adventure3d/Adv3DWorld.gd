@@ -254,7 +254,12 @@ static func point_walkable(t: Dictionary, p: Vector3) -> bool:
 		if Vector2(p.x - ds.x, p.z - ds.y).length() < ds.z:
 			return false
 	if bool(t.get("solid_cells", false)) and (t["obstacles"] as Dictionary).has(c):
-		return false        # vue Iso : arbres et bâtiments dessinés plus larges que le cercle -> case pleine
+		# vue Iso : bâtiments (hameaux, sites) -> case pleine ; arbres, rochers -> gros cercle (on se faufile
+		# en diagonale entre deux troncs, comme le chemin le permet)
+		if (t.get("solid_full", {}) as Dictionary).has(c):
+			return false
+		var cc := Vector3((float(c.x) + 0.5) * CELL, p.y, (float(c.y) + 0.5) * CELL)
+		return Vector2(p.x - cc.x, p.z - cc.z).length() >= float(t.get("veg_radius", OBSTACLE_RADIUS))
 	if (t["obstacles"] as Dictionary).has(c) or (t.get("ponds", {}) as Dictionary).has(c):
 		var ctr := Vector3((float(c.x) + 0.5) * CELL, p.y, (float(c.y) + 0.5) * CELL)
 		return Vector2(p.x - ctr.x, p.z - ctr.z).length() >= OBSTACLE_RADIUS
