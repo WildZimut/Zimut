@@ -354,6 +354,11 @@ func _start_position() -> Vector3:
 #  Marqueurs : lieux et portes
 # ═══════════════════════════════════════════════════════════════════════
 
+## Vue Iso (AdventureIso) : obstacles en cases pleines et objets solides du décor.
+func _iso_view() -> bool:
+	return false
+
+
 func _spawn_static_markers() -> void:
 	var pois: Dictionary = ProgressionManager.pois_of(zone_id)
 	var solids: Array = []
@@ -363,6 +368,9 @@ func _spawn_static_markers() -> void:
 			var ctr: Vector3 = Adv3DWorld.cell_center(AdventureTerrain.parse(key)) + Vector3(0, 0, -1.35)
 			solids.append(Vector3(ctr.x, ctr.z, 0.75))
 	terrain["solids"] = solids
+	if not _iso_view():
+		terrain["solid_cells"] = false
+		terrain["decor_solids"] = []
 	for c: Vector2i in manager.gates().keys():
 		var g: Dictionary = manager.gate_at(c)
 		var node: Node3D = Adv3DActors.make_gate(String(g.get("dir", "E")), String(g.get("name", "?")), bool(g.get("open", false)))

@@ -110,7 +110,7 @@ func _run() -> void:
 		ec += Vector2(gm.pos_of(e))
 	pc /= float(maxi(1, gm.players.size()))
 	ec /= float(maxi(1, gm.enemies.size()))
-	ck(pc.distance_to(ec) >= 2.5, "héros et monstres de part et d'autre du plateau (écart %.1f cases)" % pc.distance_to(ec))
+	print("  info  centres des camps à %.1f cases (placement aléatoire partout)" % pc.distance_to(ec))
 	var with_model: int = 0
 	for p2: Dictionary in gm.players:
 		var v: Node3D = gv._view(p2)

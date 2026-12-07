@@ -318,3 +318,16 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
 - **Monstres variés** (`Combat.enemy_spells`, tous modes) : Gobelin = lasso (attire), potion (soigne un allié) ;
   Squelette = coup d'épaule (repousse) puis tir ; Troll = onde de choc en zone (étourdit) ; Loup = +2 PM sur la carte.
 - **Difficulté sur la carte** : un monstre de plus dans les groupes de moins de 4, monstres +20 % PV.
+
+## Déplacement au toucher (suite) et décor bloquant
+
+- **Trajet qui s'arrêtait au hasard** : la consigne du trajet passait par `stick_input`, que le pas physique suivant
+  prenait pour le stick du joueur (deux pas physiques dans une même image, fréquent sur téléphone) → trajet annulé.
+  Le trajet garde maintenant sa propre consigne (`_auto_stick`).
+- Les cases des lieux (bâtiment au fond de la case) sont contournées par le chemin ; le héros glisse autour des
+  obstacles ronds (`_try_move` à 30° près) et abandonne un trajet bloqué après 1,2 s au lieu de piétiner ; le cercle
+  du toucher montre le vrai point d'arrivée ; passer près du PNJ n'interrompt plus le trajet.
+- **Décor bloquant** (vue Iso) : une case d'obstacle bloque entièrement (`solid_cells`), et les objets solides posés
+  sur des cases praticables — rochers, souches, troncs, buissons, tonneaux, bancs, stands — bloquent aussi
+  (`t["decor_solids"]`, poussés vers un coin de la case pour laisser les passages) ; en combat, la case qu'ils
+  occupent devient un obstacle. Les bords de sentier n'ont plus que de l'herbe et des fleurs.

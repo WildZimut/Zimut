@@ -219,7 +219,7 @@ func _run() -> void:
 	while ex.has_path() and Time.get_ticks_msec() - t0 < 8000:
 		await physics_frame
 	ck(not ex.has_path(), "chemin terminé")
-	ck(AW.world_to_cell(ex.position) == dest, "arrivé sur la case visée (%s)" % str(AW.world_to_cell(ex.position)))
+	ck(AW.world_to_cell(ex.position) == dest, "arrivé sur la case visée (%s, visée %s, pos %s)" % [str(AW.world_to_cell(ex.position)), str(dest), str(ex.position)])
 	ck(not ex.go_to(Vector3(-50.0, 0.0, -50.0)), "hors de la zone : pas de chemin")
 
 	# Grille d'entrée en combat, puis combat Tactique.
