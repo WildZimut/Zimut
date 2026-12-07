@@ -16,6 +16,8 @@ const CAM_BACK := 60.0                # recul de la caméra (orthographique : se
 const ZOOM_DEFAULT := 13.5            # hauteur visible en mètres
 const ZOOM_MIN := 9.0
 const ZOOM_MAX := 40.0
+## Au-delà de ce zoom (m visibles), herbes et fleurs ne sont plus dessinées (illisibles, coûteuses).
+const SMALL_DECOR_ZOOM := 24.0
 const HERO_HEIGHT := 1.85             # ≈ ½ maison, ≈ ⅖ arbre (proportions façon Wakfu)
 const ARRIVE_DIST := 0.35
 ## Vitesse de marche à fond (m/s) : un peu plus rapide que la vue 3D (5 m/s), les cartes Iso sont grandes.
@@ -238,6 +240,7 @@ func _place_camera(delta: float) -> void:
 			cam_offset = Vector3.ZERO
 	_focus = _focus.lerp(position + cam_offset, clampf(delta * 6.0, 0.0, 1.0))
 	camera.size = lerpf(camera.size, zoom, clampf(delta * 8.0, 0.0, 1.0))
+	AdvIsoWorld.show_small_decor(camera.size < SMALL_DECOR_ZOOM)
 	var offset: Vector3 = Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Basis(Vector3.RIGHT, pitch_rad) * Vector3(0.0, 0.0, CAM_BACK)
 	var look: Vector3 = _focus + Vector3(0.0, 0.8, 0.0)
 	camera.global_position = look + offset

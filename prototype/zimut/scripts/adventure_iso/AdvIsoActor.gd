@@ -30,6 +30,8 @@ var is_static: bool = false          # modèle sans squelette (monstres)
 var height: float = 1.9
 ## Taille des personnages dans la vue Iso, rapportée aux bâtiments (portes plus hautes que le héros).
 const ISO_ACTOR_SCALE := 0.85
+## Marge au-dessus de l'os le plus haut (tête, chapeau) quand la taille est mesurée sur le squelette.
+const BONE_HEAD_MARGIN := 0.12
 ## Rapprochement (m, profondeur de vue) d'un personnage sur un pont : devant la carte du pont et ses abords.
 const BRIDGE_FRONT_BIAS := 8.0
 var _inst: Node3D = null
@@ -216,6 +218,22 @@ func _normalize() -> void:
 		var box: AABB = xf * mi.get_aabb()
 		lo = lo.min(box.position)
 		hi = hi.max(box.position + box.size)
+	# Modèle à squelette dont la boîte du maillage ne dit pas sa vraie taille (Invocateur : armature à
+	# l'échelle 100, maillage de repos minuscule et décalé) : on mesure sur les os, tête comprise.
+	var blo := Vector3(1e9, 1e9, 1e9)
+	var bhi := Vector3(-1e9, -1e9, -1e9)
+	for sk: Skeleton3D in _inst.find_children("*", "Skeleton3D", true, false):
+		var sxf: Transform3D = _inst.global_transform.affine_inverse() * sk.global_transform if sk.is_inside_tree() else _rel(sk)
+		for i: int in range(sk.get_bone_count()):
+			var gp: Vector3 = (sxf * sk.get_bone_global_rest(i)).origin
+			blo = blo.min(gp)
+			bhi = bhi.max(gp)
+	if bhi.y > blo.y and hi.y > lo.y:
+		var ratio: float = (hi.y - lo.y) / (bhi.y - blo.y)
+		if ratio < 0.5 or ratio > 2.0:
+			var bh: float = bhi.y - blo.y
+			lo = Vector3(blo.x, minf(blo.y, 0.0) if blo.y < bh * 0.1 else blo.y, blo.z)
+			hi = Vector3(bhi.x, bhi.y + bh * BONE_HEAD_MARGIN, bhi.z)
 	if hi.y <= lo.y:
 		return
 	var s: float = height * ISO_ACTOR_SCALE / (hi.y - lo.y)

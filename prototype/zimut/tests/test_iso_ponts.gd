@@ -74,6 +74,18 @@ func _go() -> void:
 					"%s pont %s : traversée d'une berge à l'autre" % [z, str(c0)])
 		sc.queue_free()
 		await process_frame
+	# taille des héros 3D : l'Invocateur (armature à l'échelle 100) ne doit pas être géant
+	var AA: GDScript = load("res://scripts/adventure_iso/AdvIsoActor.gd")
+	for cls: String in ["Invocateur", "Tank"]:
+		var a: Node3D = AA.hero(cls, 1.9)
+		root.add_child(a)
+		await process_frame
+		var top: float = -1e9
+		for sk: Skeleton3D in a.find_children("*", "Skeleton3D", true, false):
+			for i: int in range(sk.get_bone_count()):
+				top = maxf(top, (a.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_rest(i)).origin.y)
+		ck(top > 0.5 and top < 2.6, "%s : taille normale (os le plus haut à %.2f m)" % [cls, top])
+		a.queue_free()
 	pm.delete_save(4)
 	print("RÉSULTAT : %s (%d échec(s))" % ["OK" if fails == 0 else "ÉCHEC", fails])
 	quit(1 if fails > 0 else 0)
