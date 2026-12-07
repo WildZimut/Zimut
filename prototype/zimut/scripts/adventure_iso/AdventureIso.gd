@@ -310,6 +310,38 @@ func _spawn_static_markers() -> void:
 		terrain["solid_cells"] = true   # arbres, rochers, bâtiments : la case entière bloque
 
 
+## Porte vers une autre Nation : le portail dessiné de la Nation de destination (lot Mistral), planté sur la
+## case de passage, son anneau en travers du chemin (porte au nord/sud : plan le long de x ; est/ouest : miroir),
+## avec le nom de la destination. Repli : l'arche 3D si la Nation n'a pas de portail.
+func _make_gate_node(c: Vector2i, g: Dictionary) -> Node3D:
+	var pick: Array = AdvIsoWorld.portal_for(String(g.get("biome", "")), manager.zone_biome())
+	if pick.is_empty():
+		return super._make_gate_node(c, g)
+	var node := Node3D.new()
+	var card: MeshInstance3D = AdvIsoWorld.make_card(String(pick[0]), float(pick[1]))
+	var dir: String = String(g.get("dir", "E"))
+	var outward: Vector3 = {"N": Vector3(0, 0, -1), "S": Vector3(0, 0, 1), "W": Vector3(-1, 0, 0), "E": Vector3(1, 0, 0)}.get(dir, Vector3.ZERO)
+	if dir == "E" or dir == "W":
+		card.scale.x = -1.0           # les portails sont dessinés le plan le long de x (anneau vu de face, en « \ »)
+	# le pied de l'image est l'avant du socle : un peu vers la caméra ; l'anneau un peu vers le bord de la carte
+	card.position = outward * Adv3DWorld.CELL * 0.25 + Vector3(0.35, 0.0, 0.35)
+	node.add_child(card)
+	var open: bool = bool(g.get("open", false))
+	var lbl := Label3D.new()
+	lbl.text = ("➜ " if open else "🔒 ") + String(g.get("name", "?"))
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.fixed_size = true
+	lbl.pixel_size = 0.0012
+	lbl.font_size = 30
+	lbl.outline_size = 10
+	lbl.modulate = Color(0.75, 1.0, 0.85) if open else Color(1.0, 0.72, 0.62)
+	lbl.outline_modulate = Color(0.02, 0.05, 0.04)
+	lbl.position = Vector3(0.0, float(pick[1]) * 1.05, 0.0)
+	node.add_child(lbl)
+	return node
+
+
 func _make_poi_node(key: String, poi: Dictionary) -> void:
 	if not BoardArt.is_painted(zone_id):
 		super._make_poi_node(key, poi)

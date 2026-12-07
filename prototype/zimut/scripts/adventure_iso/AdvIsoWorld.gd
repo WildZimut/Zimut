@@ -129,6 +129,7 @@ const ROLE_WIDTH := {
 	"acc_bois": 1.8, "acc_abreuvoir": 1.8, "acc_cloture": 1.8, "acc_brouette": 1.8, "acc_panier": 1.3, "acc_outils": 1.5,
 	"acc_ardoise": 1.3, "acc_embleme": 1.6, "acc_potelets": 1.8, "acc_feu": 1.4, "acc_linge": 2.4, "acc_planches": 1.8,
 	"acc_caisse_ouverte": 1.5, "acc_chariot": 2.0,
+	"rel_eboulis": 2.6, "rel_aiguille": 2.0, "rel_arche": 3.2, "rel_chute": 4.4,
 	"eau_pont_pierre": 7.4, "eau_pont_bois": 7.4, "eau_passerelle": 7.4, "eau_barque": 3.2, "eau_bateau": 4.4,
 	"eau_roseaux": 1.7, "eau_rochers": 2.0,
 	"eau_ponton": 4.4, "eau_quai": 5.2, "eau_navire": 8.4, "eau_lavoir": 3.6, "eau_cabane": 3.8, "eau_sechoir": 3.0,
@@ -142,9 +143,10 @@ const ROLE_WIDTH := {
 ## Familles de décor -> rôles de la nation (un rôle répété pèse davantage ; ceux qui manquent sont ignorés).
 const NATION_FAMILY := {
 	"tree": ["arbre", "arbre", "arbre_2", "arbre_3", "arbre_4", "arbre_5", "arbre_6", "saule", "arbre_ancien"],
-	"pine": ["sapin", "sapin_2", "sapin_3", "arbre", "arbre_2"], "rock": ["rocher", "rocher", "rocher_2", "rocher_mousse"],
+	"pine": ["sapin", "sapin_2", "sapin_3", "arbre", "arbre_2"], "rock": ["rocher", "rocher", "rocher_2", "rocher_mousse", "rel_eboulis", "rel_aiguille"],
 	"bush": ["buisson", "buisson_2", "buisson_3", "buisson_4"], "stump": ["tronc", "rocher", "souche_champignons"],
-	"ruin": ["arche", "borne", "escalier", "statue", "rocher_2", "cairn"],
+	"ruin": ["arche", "borne", "escalier", "statue", "rocher_2", "cairn", "rel_arche", "rel_aiguille"],
+	"chute": ["rel_chute"],
 	"log": ["tronc"], "crystal": ["cristaux", "eclat"], "flowers": ["fleur", "fleurs_champs"],
 	"grass": ["herbe", "herbe_2", "herbe_3", "herbe", "fougeres"], "mushrooms": ["champignons", "champignons", "souche_champignons", "fleur", "fougeres"],
 	"farm": ["ble", "potager", "soja", "meule", "mais", "cloture", "epouvantail", "haie"],
@@ -206,7 +208,7 @@ const SITE1_MAX := 5
 const SITE_GAP := 10
 const SITE_POI_GAP := 3
 ## Familles dessinées comme une bâtisse vue en iso (bas de l'image = coin avant de l'emprise).
-const FOOT_FAMS := ["building", "rive", "farm"]
+const FOOT_FAMS := ["building", "rive", "farm", "chute"]
 const FOOT_K := 0.85
 ## Objets qui bloquent même posés sur une case praticable : famille -> rayon bloquant (m, × échelle).
 const SOLID_DECOR := {
@@ -228,10 +230,18 @@ const PLAZA_MAX := 4
 ## Pont : recul du pied de la carte vers la caméra (m), pour que le tablier tombe sur ses deux cases.
 const BRIDGE_FOOT := 0.0
 ## Familles d'eau et de village : ignorées si la Nation n'a pas l'élément (pas de repli Sylve).
-const WATER_FAMS := ["bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main"]
+const WATER_FAMS := ["chute", "bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main"]
+## Portail entre Nations : variante de la planche par Nation (1 grand anneau, 2 mur, 3 petit anneau, 4 porte)
+## et largeur de l'image (m) ; l'ouverture dépasse la taille du héros.
+const PORTAL_PICK := {"ombres_wk": 4, "sables_wk": 2, "cimes_wk": 1}
+const PORTAL_W := 3.6
 ## Pente à l'écran d'un axe du sol (iso 2:1 sous un tangage de 30°) : atan(sin 30°) = 26,6°.
 ## Traversée le long de x : l'ouvrage descend vers la droite (« \ ») ; le long de z : il monte (« / »).
 const BRIDGE_SCREEN_DEG := 26.565
+## Longueur du tablier d'un pont, en cases (2 cases d'eau + un bout sur chaque berge).
+const BRIDGE_LEN := 3.0
+## Demi-largeur (m) du passage praticable sur un pont : on ne marche pas à côté du tablier.
+const BRIDGE_LANE_HALF := 0.8
 ## Bombé du tablier au milieu du pont (m) : le personnage y monte.
 const BRIDGE_DECK_H := 0.35
 ## Largeur d'un élément posé sur 2 × 2 cases : diagonale du bloc vue de face (2 · 3 m · √2), un peu rentrée.
@@ -1105,14 +1115,33 @@ static func nation_has(biome: String, fam: String) -> bool:
 
 
 ## Texture d'un sprite de décor, avec mipmaps (sinon scintillement une fois réduit par la caméra).
+## Décalage au sol équivalent, vu de la caméra, d'un vecteur de l'espace : le point (v) et le point du sol
+## (ground_shift(v)) tombent au même endroit de l'écran (vue orthographique, tangage 30°, lacet 45°).
+static func ground_shift(v: Vector3) -> Vector3:
+	var fwd := Vector3(-0.6124, -0.5, -0.6124)
+	return v - fwd * (v.y / fwd.y)
+
+
 ## Angle (degrés, + = monte vers la droite) de l'axe long de la silhouette d'un sprite de décor (ponts).
 static func sprite_axis_deg(name: String) -> float:
+	return float(sprite_axis(name)["ang"])
+
+
+## Silhouette d'un sprite : {ang (axe long, degrés), ext (longueur le long de l'axe, px), cx, cy (barycentre, px),
+## w, h (taille de l'image, px)}.
+static func sprite_axis(name: String) -> Dictionary:
 	var key: String = "axis:" + name
 	if _tex_cache.has(key):
-		return float(_tex_cache[key])
+		return _tex_cache[key]
 	var img: Image = _image(decor_path(name))
 	var ang: float = 20.0
+	var info: Dictionary = {"ang": 20.0, "ext": 100.0, "cx": 50.0, "cy": 50.0, "w": 100.0, "h": 100.0}
 	if img != null:
+		info["w"] = float(img.get_width())
+		info["h"] = float(img.get_height())
+		info["cx"] = info["w"] * 0.5
+		info["cy"] = info["h"] * 0.5
+		info["ext"] = info["w"]
 		if img.is_compressed():
 			img.decompress()
 		var step: int = maxi(1, img.get_width() / 160)
@@ -1138,8 +1167,19 @@ static func sprite_axis_deg(name: String) -> float:
 				cyy += d.y * d.y
 				cxy += d.x * d.y
 			ang = rad_to_deg(0.5 * atan2(2.0 * cxy, cxx - cyy))
-	_tex_cache[key] = ang
-	return ang
+			var dir := Vector2(cos(deg_to_rad(ang)), sin(deg_to_rad(ang)))
+			var proj: PackedFloat32Array = []
+			for pt2: Vector2 in pts:
+				proj.append((pt2 - m).dot(dir))
+			proj.sort()
+			var lo: float = proj[int(proj.size() * 0.01)]
+			var hi: float = proj[int(proj.size() * 0.99) - 1]
+			info["ang"] = ang
+			info["ext"] = maxf(1.0, hi - lo)
+			info["cx"] = m.x
+			info["cy"] = -m.y
+	_tex_cache[key] = info
+	return info
 
 
 static func decor_texture(name: String) -> Texture2D:
@@ -1284,13 +1324,26 @@ static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 	var obstacles: Dictionary = t["obstacles"]
 	var paths: Dictionary = t["paths"]
 	var bridge_cells: Dictionary = {}
+	var lanes: Dictionary = {}
 	for b: Dictionary in (t.get("bridges", []) as Array):
 		var ctr := Vector2.ZERO
 		for bc: Vector2i in b["cells"]:
 			ctr += (Vector2(bc) + Vector2(0.5, 0.5)) * cs
 			bridge_cells[bc] = true
+			# passage praticable : une bande au milieu de la case, le long de la traversée (x : bande en z fixe)
+			lanes[bc] = Vector2(1.0 if String(b["dir"]) == "x" else 0.0,
+				(float(bc.y) + 0.5) * cs if String(b["dir"]) == "x" else (float(bc.x) + 0.5) * cs)
 		ctr /= float((b["cells"] as Array).size())
 		out.append(["bridge:" + String(b["dir"]), ctr.x + BRIDGE_FOOT, ctr.y + BRIDGE_FOOT, 1.0])
+	t["bridge_lanes"] = lanes
+	# Chute d'eau (ou de lave) là où la rivière sort du bord de la carte : elle descend d'un plateau hors carte.
+	for wc: Vector2i in water.keys():
+		if wc.x <= 1 or wc.y <= 1:
+			var inner: Vector2i = wc + (Vector2i(1, 0) if wc.x <= 1 else Vector2i(0, 1))
+			if water.has(inner) and in_zone(t, wc):
+				out.append(["chute", (float(wc.x) + 0.5) * cs, (float(wc.y) + 0.5) * cs, 1.0])
+				break
+	t["bridge_lane_half"] = BRIDGE_LANE_HALF
 	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 	var size: Vector2i = t["size"]
 	# eau profonde : cases entourées d'eau (le lac et les coudes larges)
@@ -1407,7 +1460,23 @@ static func _near_poi(t: Dictionary, c: Vector2i, r: float) -> bool:
 
 ## Portes de ville aux passages vers les autres zones : la porte fortifiée de la Nation juste derrière l'arche,
 ## un pan de rempart de chaque côté (orienté le long du bord).
+## Portail dessiné d'une Nation (planche « portails » de Mistral) : [image, largeur (m)] ; [] si absent.
+## On prend la Nation de destination, sinon celle de la carte.
+static func portal_for(dest_biome: String, here_biome: String) -> Array:
+	for b: String in [dest_biome, here_biome]:
+		var nat: String = nation_dir(b)
+		if nat == "":
+			continue
+		var idx: int = int(PORTAL_PICK.get(nat, 1))
+		var name: String = "%s/portail_%d" % [nat, idx]
+		if ResourceLoader.exists(decor_path(name)):
+			return [name, PORTAL_W]
+	return []
+
+
 static func _gates_decor(t: Dictionary, out: Array) -> void:
+	if not portal_for("", String(t["biome"])).is_empty():
+		return        # portails dessinés (posés par la scène sur la case de passage) : plus de porte de ville
 	if not nation_has(String(t["biome"]), "porte"):
 		return
 	var cs: float = Adv3DWorld.CELL
@@ -1697,6 +1766,21 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			var slope: float = tan(deg_to_rad(want)) - tan(deg_to_rad(nat * flip))
 			# hausse à l'écran de Δy par unité de largeur = recul de 2·Δy vers le fond (sin 30° = ½)
 			basis = Basis(Vector3.UP, CAM_YAW) * Basis(Vector3(w * flip, 0.0, -2.0 * w * slope), Vector3(0.0, h, 0.0), Vector3(0.0, 0.0, 1.0))
+		var deck_foot: Variant = null
+		if fam == "bridge":
+			# Pont : taille réglée pour que le tablier couvre BRIDGE_LEN cases le long de la traversée, et pied
+			# choisi pour que le centre du tablier (barycentre de l'image) tombe exactement au milieu du passage.
+			var ax: Dictionary = sprite_axis(String(pick[0]))
+			var span_px: float = maxf(1.0, float(ax["ext"]) * absf(cos(deg_to_rad(float(ax["ang"])))))
+			w = BRIDGE_LEN * Adv3DWorld.CELL * 0.7071 * float(ax["w"]) / span_px
+			h = w * float(tex.get_height()) / float(tex.get_width())
+			var want2: float = -BRIDGE_SCREEN_DEG if bridge_dir == "x" else BRIDGE_SCREEN_DEG
+			var nat2: float = float(ax["ang"])
+			flip = 1.0 if (nat2 >= 0.0) == (want2 >= 0.0) or absf(nat2) < 2.0 else -1.0
+			var slope2: float = tan(deg_to_rad(want2)) - tan(deg_to_rad(nat2 * flip))
+			basis = Basis(Vector3.UP, CAM_YAW) * Basis(Vector3(w * flip, 0.0, -2.0 * w * slope2), Vector3(0.0, h, 0.0), Vector3(0.0, 0.0, 1.0))
+			var local := Vector3(float(ax["cx"]) / float(ax["w"]) - 0.5, 1.0 - float(ax["cy"]) / float(ax["h"]), 0.0)
+			deck_foot = Vector3(float(e[1]), 0.0, float(e[2])) - ground_shift(basis * local)
 		var key: String = String(pick[0])
 		if not groups.has(key):
 			groups[key] = []
@@ -1707,8 +1791,10 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if FOOT_FAMS.has(fam):
 			var k: float = w * 0.354 * FOOT_K
 			foot += Vector3(k, 0.0, k)
+		elif deck_foot != null:
+			foot = deck_foot
 		elif bridge_dir != "":
-			# ouvrage en long (pont, ponton, quai, rempart) : le bas de l'image est son extrémité avant
+			# ouvrage en long (ponton, quai, rempart) : le bas de l'image est son extrémité avant
 			var kb: float = w * 0.25
 			foot += Vector3(kb, 0.0, kb)
 		(groups[key] as Array).append(Transform3D(basis, foot))

@@ -373,10 +373,15 @@ func _spawn_static_markers() -> void:
 		terrain["decor_solids"] = []
 	for c: Vector2i in manager.gates().keys():
 		var g: Dictionary = manager.gate_at(c)
-		var node: Node3D = Adv3DActors.make_gate(String(g.get("dir", "E")), String(g.get("name", "?")), bool(g.get("open", false)))
+		var node: Node3D = _make_gate_node(c, g)
 		node.position = Adv3DWorld.cell_center(c)
 		world_root.add_child(node)
 		_gate_nodes[c] = node
+
+
+## Porte vers une autre Nation (redéfinie par la vue Iso : portail dessiné).
+func _make_gate_node(_c: Vector2i, g: Dictionary) -> Node3D:
+	return Adv3DActors.make_gate(String(g.get("dir", "E")), String(g.get("name", "?")), bool(g.get("open", false)))
 
 
 func _make_poi_node(key: String, poi: Dictionary) -> void:
