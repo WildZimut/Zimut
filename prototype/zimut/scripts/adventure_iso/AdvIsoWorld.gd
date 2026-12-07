@@ -153,6 +153,7 @@ const ROLE_WIDTH := {
 	"acc_bois": 1.8, "acc_abreuvoir": 1.8, "acc_cloture": 1.8, "acc_brouette": 1.8, "acc_panier": 1.3, "acc_outils": 1.5,
 	"acc_ardoise": 1.3, "acc_embleme": 1.6, "acc_potelets": 1.8, "acc_feu": 1.4, "acc_linge": 2.4, "acc_planches": 1.8,
 	"acc_caisse_ouverte": 1.5, "acc_chariot": 2.0,
+	"rel_bloc_1": 4.33, "rel_bloc_2": 4.33, "rel_bloc_3": 4.33, "rel_bloc_4": 4.33,
 	"rel_eboulis": 2.6, "rel_aiguille": 2.0, "rel_arche": 3.2, "rel_chute": 4.4,
 	"eau_pont_pierre": 7.4, "eau_pont_bois": 7.4, "eau_passerelle": 7.4, "eau_barque": 3.2, "eau_bateau": 4.4,
 	"eau_roseaux": 1.7, "eau_rochers": 2.0,
@@ -171,6 +172,7 @@ const NATION_FAMILY := {
 	"bush": ["buisson", "buisson_2", "buisson_3", "buisson_4"], "stump": ["tronc", "rocher", "souche_champignons"],
 	"ruin": ["arche", "borne", "escalier", "statue", "rocher_2", "cairn", "rel_arche", "rel_aiguille"],
 	"chute": ["rel_chute"],
+	"bloc": ["rel_bloc_1", "rel_bloc_2", "rel_bloc_3", "rel_bloc_4"],
 	"log": ["tronc"], "crystal": ["cristaux", "eclat"], "flowers": ["fleur", "fleurs_champs"],
 	"grass": ["herbe", "herbe_2", "herbe_3", "herbe", "fougeres"], "mushrooms": ["champignons", "champignons", "souche_champignons", "fleur", "fougeres"],
 	"farm": ["ble", "potager", "soja", "meule", "mais", "cloture", "epouvantail", "haie"],
@@ -254,7 +256,7 @@ const PLAZA_MAX := 4
 ## Pont : recul du pied de la carte vers la caméra (m), pour que le tablier tombe sur ses deux cases.
 const BRIDGE_FOOT := 0.0
 ## Familles d'eau et de village : ignorées si la Nation n'a pas l'élément (pas de repli Sylve).
-const WATER_FAMS := ["chute", "bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main"]
+const WATER_FAMS := ["bloc", "chute", "bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main"]
 ## Portail entre Nations : variante de la planche par Nation (1 grand anneau, 2 mur, 3 petit anneau, 4 porte)
 ## et largeur de l'image (m) ; l'ouverture dépasse la taille du héros.
 const PORTAL_PICK := {"ombres_wk": 4, "sables_wk": 2, "cimes_wk": 1}
@@ -347,7 +349,7 @@ void fragment() {
 	if (iso_arena_on > 0.001 && fade_radius > 0.0) {
 		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
 		vec2 g = cpos.xz - fwd.xz * (cpos.y / min(fwd.y, -0.05));
-		fade = max(fade, 0.66 * iso_arena_on * (1.0 - arena_out(g)));
+		fade = max(fade, 0.22 * iso_arena_on * (1.0 - arena_out(g)));     // léger : les bâtiments du plateau restent lisibles
 	}
 	if (fade > 0.0) {
 		// trame ordonnée 4 × 4, plus dense au centre : effet de transparence sans tri des sprites
@@ -1263,6 +1265,27 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var water: Dictionary = t.get("water", {})
 	var cs: float = Adv3DWorld.CELL
 	var shore: Dictionary = _water_decor(t, rng, out, keep_clear)
+	var mesa: Dictionary = mesa_cells(t, hamlet, shore)
+	var has_bloc: bool = nation_has(String(t["biome"]), "bloc")
+	var zone_salt: int = absi(hash(String(t["biome"]))) % 97
+	# distance (en cases, 1 à 3) des cases hors zone au bord de la zone
+	var border: Dictionary = {}
+	if has_bloc:
+		var front: Array[Vector2i] = []
+		for by: int in range(-RING, size.y + RING):
+			for bx: int in range(-RING, size.x + RING):
+				var bc := Vector2i(bx, by)
+				if in_zone(t, bc):
+					front.append(bc)
+		for dist: int in range(1, 4):
+			var nxt: Array[Vector2i] = []
+			for fc: Vector2i in front:
+				for dn2: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nc: Vector2i = fc + dn2
+					if not border.has(nc) and not in_zone(t, nc):
+						border[nc] = dist
+						nxt.append(nc)
+			front = nxt
 	var low_ok: bool = nation_has(String(t["biome"]), "lowobs")
 	_gates_decor(t, out)
 	_plaza_decor(t, rng, out, hamlet)
@@ -1286,6 +1309,17 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 					if rng.randf() < 0.5:
 						out.append(["grass", ctr.x + rng.randf_range(-1.2, 1.2), ctr.y + rng.randf_range(-1.2, 1.2), rng.randf_range(0.6, 0.85)])
 					continue
+				# Pourtour en falaises (relief) : par tronçons, le bord de la zone monte d'un étage puis de deux, avec
+				# la forêt au sommet — la carte paraît posée dans un creux de plateaux.
+				var bd: int = int(border.get(c, 99))
+				if has_bloc and bd <= 3 and absi(hash(Vector2i(floori(cx / 6.0), floori(cy / 6.0)) + Vector2i(7, 3) * zone_salt)) % 100 < BORDER_CLIFF_PCT:
+					var lv: int = 1 if bd <= 1 else 2
+					var rk2: int = absi(hash(c)) % 4
+					for st2: int in range(lv):
+						out.append(["bloc#%d" % ((rk2 + st2) % 4), (float(cx) + 1.0) * cs, (float(cy) + 1.0) * cs, 1.0, float(st2)])
+					if bd >= 2 or rng.randf() < 0.4:
+						out.append([["tree", "pine", "tree", "bush"][rng.randi_range(0, 3)], ctr.x + rng.randf_range(-0.4, 0.4), ctr.y + rng.randf_range(-0.4, 0.4), rng.randf_range(0.85, 1.05), float(lv)])
+					continue
 				# Pourtour et vides : forêt serrée (2 arbres par case, quelques rochers et buissons).
 				for k: int in range(2):
 					var fam: String = ["tree", "tree", "pine", "tree", "pine", "bush", "rock"][rng.randi_range(0, 6)]
@@ -1298,6 +1332,16 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 					continue
 				if fam2.begins_with("fete#"):
 					_fete(out, cx, cy, rng)
+					continue
+				var lvl: int = int(mesa.get(c, 0))
+				if lvl > 0:
+					# Plateau rocheux : la case est un bloc de falaise de la Nation (pied à l'angle avant de la case),
+					# deux étages au cœur du massif ; parfois un arbre ou un buisson au sommet.
+					var rk: int = absi(hash(c)) % 4
+					for st: int in range(lvl):
+						out.append(["bloc#%d" % ((rk + st) % 4), (float(cx) + 1.0) * cs, (float(cy) + 1.0) * cs, 1.0, float(st)])
+					if rng.randf() < 0.3:
+						out.append([["tree", "bush", "pine"][rng.randi_range(0, 2)], ctr.x + rng.randf_range(-0.3, 0.3), ctr.y + rng.randf_range(-0.3, 0.3), rng.randf_range(0.7, 0.85), float(lvl)])
 					continue
 				if shore.has(c) and not hamlet.has(c):
 					fam2 = String(shore[c])
@@ -1466,6 +1510,65 @@ static func _fete(out: Array, cx: int, cy: int, rng: RandomNumberGenerator) -> v
 	out.append(["fete_main#%d" % absi(hash(Vector2i(cx, cy))), (float(cx) + 1.94) * cs, (float(cy) + 1.94) * cs, 1.0])
 	for o: Vector2 in [Vector2(-0.4, 2.3), Vector2(2.3, -0.4), Vector2(2.5, 1.4), Vector2(1.3, 2.6), Vector2(-0.6, 0.6)]:
 		out.append(["fete", (float(cx) + o.x) * cs + rng.randf_range(-0.4, 0.4), (float(cy) + o.y) * cs + rng.randf_range(-0.4, 0.4), rng.randf_range(0.9, 1.05)])
+
+
+## Plateaux rocheux (relief, lot Mistral) : certains massifs d'obstacles (forêts, rochers) de la zone, d'au
+## moins MESA_MIN cases et hors hameaux / berges, deviennent des blocs de falaise empilés. Case -> étages
+## (1, ou 2 au cœur du massif). Ce sont déjà des obstacles : rien ne change pour la marche.
+const MESA_MIN := 4
+const MESA_PCT := 70
+## Part (%) des tronçons du pourtour de la carte dressés en falaises.
+const BORDER_CLIFF_PCT := 55
+static func mesa_cells(t: Dictionary, hamlet: Dictionary = {}, shore: Dictionary = {}) -> Dictionary:
+	if t.has("mesa"):
+		return t["mesa"]
+	var out: Dictionary = {}
+	t["mesa"] = out
+	if not nation_has(String(t["biome"]), "bloc"):
+		return out
+	var obstacles: Dictionary = t["obstacles"]
+	var seen: Dictionary = {}
+	for c0: Vector2i in obstacles.keys():
+		if seen.has(c0):
+			continue
+		var comp: Array[Vector2i] = []
+		var stack: Array[Vector2i] = [c0]
+		seen[c0] = true
+		while not stack.is_empty():
+			var c: Vector2i = stack.pop_back()
+			comp.append(c)
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = c + d
+				if obstacles.has(n) and not seen.has(n) and not hamlet.has(n) and not shore.has(n) and in_zone(t, n):
+					seen[n] = true
+					stack.append(n)
+		if comp.size() < MESA_MIN or hamlet.has(c0) or shore.has(c0) or not in_zone(t, c0):
+			continue
+		var mn: Vector2i = comp[0]
+		for c2: Vector2i in comp:
+			if c2.y < mn.y or (c2.y == mn.y and c2.x < mn.x):
+				mn = c2
+		if absi(hash(String(t["biome"]) + str(mn))) % 100 >= MESA_PCT:
+			continue
+		for c3: Vector2i in comp:
+			out[c3] = 1
+	for c4: Vector2i in out.keys():
+		var core: bool = true
+		for d2: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			core = core and out.has(c4 + d2)
+		if core:
+			out[c4] = 2
+	return out
+
+
+## Hauteur (m) d'un bloc de falaise de la Nation : face verticale de l'image ramenée au monde (tangage 30°).
+static func mesa_step(t: Dictionary) -> float:
+	var tex: Texture2D = decor_texture(String(decor_choices(String(t["biome"]), "bloc")[0][0]))
+	if tex == null:
+		return 1.5
+	var w: float = 4.33
+	var h: float = w * float(tex.get_height()) / float(tex.get_width())
+	return maxf(0.5, (h - w * 0.5) / cos(deg_to_rad(30.0)))
 
 
 static func _isolated(obstacles: Dictionary, c: Vector2i) -> bool:
@@ -1739,6 +1842,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	# image -> liste de Transform3D
 	var groups: Dictionary = {}
 	var shadows: Array = []
+	var step_h: float = mesa_step(t)
 	# Objets posés sur des cases praticables qui ont l'air solides (rochers, souches, tonneaux, bancs…) : ils
 	# bloquent le passage (cercles t["decor_solids"], lus par Adv3DWorld.point_walkable et l'arène de combat).
 	var dsolids: Array = []
@@ -1782,7 +1886,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			continue
 		var w: float = float(pick[1]) * float(e[3]) * float(FAMILY_SCALE.get(fam, 1.0))
 		var h: float = w * float(tex.get_height()) / float(tex.get_width())
-		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte"] and bridge_dir == "" else 1.0
+		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte", "bloc"] and bridge_dir == "" else 1.0
 		var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(w * flip, h, 1.0))
 		if bridge_dir != "":
 			# Les sprites de ponts n'ont pas tous la même orientation (« / », « \ » ou presque de profil) : on mesure
@@ -1816,6 +1920,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		# (½ largeur le long de la diagonale) pour que l'emprise soit centrée sur sa case — sinon le bâtiment
 		# reculait d'une demi-case, chevauchait la case de derrière et semblait flotter.
 		var foot := Vector3(float(e[1]), 0.0, float(e[2]))
+		if e.size() > 4:
+			foot.y = float(e[4]) * step_h          # étage d'un plateau (bloc empilé, arbre au sommet)
 		if FOOT_FAMS.has(fam):
 			var k: float = w * 0.354 * FOOT_K
 			foot += Vector3(k, 0.0, k)
@@ -1826,6 +1932,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			var kb: float = w * 0.25
 			foot += Vector3(kb, 0.0, kb)
 		(groups[key] as Array).append(Transform3D(basis, foot))
+		if e.size() > 4:
+			continue                # sur un plateau : pas d'ombre au sol ni d'obstacle de plus
 		if FOOT_FAMS.has(fam):
 			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.55))     # ombre sous l'emprise : ancrée au sol
 		elif fam in ["fete_main", "site", "grand"]:

@@ -28,18 +28,18 @@ OUT_DIR = {"sylvestre": "sylve_wk"}
 NATIONS = ["sylvestre", "brasier", "brumes", "cimes", "cristaux", "marees", "ombres", "rouages", "sables", "vents"]
 PONTS = {"bois": "eau_pont_bois", "pierre": "eau_pont_pierre", "passerelle": "eau_passerelle"}
 BRIDGE_MAX_W = 768
-# Éléments de relief repérés dans chaque planche (rang de la case) -> nom stable utilisé par le jeu.
+# Éléments de relief repérés dans chaque planche (bloc_1..4 : blocs de falaise pleins, pour les plateaux) (rang de la case) -> nom stable utilisé par le jeu.
 RELIEF = {
-    "sylvestre": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23},
-    "brasier": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23},
-    "brumes": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23},
-    "cimes": {"chute": 18, "eboulis": 23, "aiguille": 19, "arche": 22},
-    "cristaux": {"chute": 18, "eboulis": 20, "aiguille": 21, "arche": 23},
-    "marees": {"chute": 18, "eboulis": 19, "aiguille": 20, "arche": 21},
-    "ombres": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23},
-    "rouages": {"eboulis": 21},
-    "sables": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23},
-    "vents": {"eboulis": 19, "aiguille": 20, "arche": 22},
+    "sylvestre": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23, "bloc_1": 0, "bloc_2": 2, "bloc_3": 4, "bloc_4": 7},
+    "brasier": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23, "bloc_1": 6, "bloc_2": 7, "bloc_3": 13, "bloc_4": 14},
+    "brumes": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23, "bloc_1": 0, "bloc_2": 4, "bloc_3": 5, "bloc_4": 6},
+    "cimes": {"chute": 18, "eboulis": 23, "aiguille": 19, "arche": 22, "bloc_1": 0, "bloc_2": 1, "bloc_3": 2, "bloc_4": 4},
+    "cristaux": {"chute": 18, "eboulis": 20, "aiguille": 21, "arche": 23, "bloc_1": 0, "bloc_2": 1, "bloc_3": 2, "bloc_4": 5},
+    "marees": {"chute": 18, "eboulis": 19, "aiguille": 20, "arche": 21, "bloc_1": 0, "bloc_2": 3, "bloc_3": 4, "bloc_4": 6},
+    "ombres": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23, "bloc_1": 0, "bloc_2": 2, "bloc_3": 4, "bloc_4": 6},
+    "rouages": {"eboulis": 21, "bloc_1": 0, "bloc_2": 1, "bloc_3": 2, "bloc_4": 7},
+    "sables": {"chute": 20, "eboulis": 21, "aiguille": 22, "arche": 23, "bloc_1": 0, "bloc_2": 2, "bloc_3": 5, "bloc_4": 7},
+    "vents": {"eboulis": 19, "aiguille": 20, "arche": 22, "bloc_1": 0, "bloc_2": 2, "bloc_3": 4, "bloc_4": 6},
 }
 
 
