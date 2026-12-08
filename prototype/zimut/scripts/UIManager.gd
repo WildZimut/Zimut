@@ -2003,8 +2003,27 @@ func _show_tip(spell) -> void:
 ## passe en bas à droite tant qu'elle est affichée.
 func _place_tip() -> void:
 	var h: float = _tip_panel.get_combined_minimum_size().y
+	var w: float = _tip_panel.offset_right - _tip_panel.offset_left
+	if _iso_combat():
+		# Combat iso (mode Aventure) : le plateau occupe le bas de l'écran ; l'infobulle se range en haut, à droite
+		# de la vignette du personnage, et le journal reste en bas à gauche (il ne recouvre plus les objectifs).
+		_tip_panel.anchor_top = 0.0
+		_tip_panel.anchor_bottom = 0.0
+		_tip_panel.grow_vertical = Control.GROW_DIRECTION_END
+		_tip_panel.offset_left = 474.0
+		_tip_panel.offset_right = 474.0 + w
+		_tip_panel.offset_top = 14.0
+		_tip_panel.offset_bottom = 14.0 + h
+		_place_log(false)
+		return
 	_tip_panel.offset_top = _tip_panel.offset_bottom - h
 	_place_log(true)
+
+
+func _iso_combat() -> bool:
+	var cs: Node = get_tree().current_scene if is_inside_tree() else null
+	var sc: Script = cs.get_script() if cs != null else null
+	return sc != null and String(sc.resource_path).contains("adventure_iso")
 
 
 func _place_log(right: bool) -> void:
