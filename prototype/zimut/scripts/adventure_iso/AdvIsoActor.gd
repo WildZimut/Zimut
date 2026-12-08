@@ -32,6 +32,10 @@ var height: float = 1.9
 const ISO_ACTOR_SCALE := 0.85
 ## Marge au-dessus de l'os le plus haut (tête, chapeau) quand la taille est mesurée sur le squelette.
 const BONE_HEAD_MARGIN := 0.12
+## Correction de taille à l'œil, mesurée sur un alignement des héros (tests : silhouette rendue, de la tête aux
+## pieds) : certains modèles ont une boîte de maillage qui ne reflète pas leur taille une fois animés
+## (Mage, Invocateur trop grands) ou une posture de repos très ramassée (Tank).
+const VISUAL_FIX := {"Mage": 0.64, "Invocateur": 0.73, "Tank": 1.2}
 ## Rapprochement (m, profondeur de vue) d'un personnage sur un pont : devant la carte du pont et ses abords.
 const BRIDGE_FRONT_BIAS := 8.0
 var _inst: Node3D = null
@@ -236,7 +240,7 @@ func _normalize() -> void:
 			hi = Vector3(bhi.x, bhi.y + bh * BONE_HEAD_MARGIN, bhi.z)
 	if hi.y <= lo.y:
 		return
-	var s: float = height * ISO_ACTOR_SCALE / (hi.y - lo.y)
+	var s: float = height * ISO_ACTOR_SCALE / (hi.y - lo.y) * float(VISUAL_FIX.get(model_key, 1.0))
 	_inst.scale = Vector3.ONE * s
 	_inst.position = Vector3(-(lo.x + hi.x) * 0.5 * s, -lo.y * s, -(lo.z + hi.z) * 0.5 * s)
 	_base_y = _inst.position.y

@@ -19,7 +19,7 @@ Tank,Mur de pierre,4,0,1,Immunité aux dégâts physiques (1 tour),35,Buff,0,0,0
 Tank,Intimidation,2,0,3,-20% dégâts (2 tours),36,Debuff,0,0,0,0,0,0,0,0,0
 Tank,Brise-garde,3,0,1,65 dégâts (ignore 40% défense) [Enchaînement après Frappe puissante : bonus 35%],44,Attaque,65,0,0,0,0,0,0,0,0
 Tank,Mêlée furieuse,4,0,2,65 dégâts à tous les ennemis adjacents,48,Attaque,65,0,0,0,0,0,0,0,0
-Tank,Tremblement de terre,4,0,2,24 dégâts à tous les ennemis adjacents,50,Attaque,24,0,0,0,0,0,0,0,0
+Tank,Tremblement de terre,4,0,2,58 dégâts à tous les ennemis adjacents,50,Attaque,58,0,0,0,0,0,0,0,0
 Tank,Égide,3,0,0,+30% défense pour l'équipe (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
 Tank,Marteau du colosse,4,0,1,101 dégâts,58,Attaque,101,0,0,0,0,0,0,0,0
 Tank,Volonté de fer,2,0,0,Immunité aux effets négatifs (1 tour),62,Buff,0,0,0,0,0,0,0,0,0
@@ -31,7 +31,7 @@ Tank,Bastion vivant,4,0,0,Restaure 58 PV à tous les alliés,85,Soin,0,0,58,0,0,
 Tank,Écrasement tellurique,4,0,3,106 dégâts en zone (3x3) + immobilise (1 tour),90,Attaque,106,0,0,0,0,0,0,0,0
 Tank,Fureur du titan,3,0,0,+40% dégâts (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
 Tank,Bouclier légendaire,4,0,1,Immunité à tous les dégâts (1 tour),100,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Lame fatale,3,1,2,67 dégâts (critique si dos tourné),1,Attaque,67,0,0,0,0,0,0,0,0
+Assassin,Lame fatale,3,1,2,45 dégâts (critique si dos tourné),1,Attaque,45,0,0,0,0,0,0,0,0
 Assassin,Poison,2,0,3,49 dégâts/tour (3 tours),1,Debuff,0,0,0,0,0,0,88,0,0
 Assassin,Soin rapide,2,0,1,Restaure 17 PV,1,Soin,0,0,17,0,0,0,0,0,0
 Assassin,Estoc rapide,1,0,1,14 dégâts [Enchaînement après Lame fatale : bonus 30%],3,Attaque,14,0,0,0,0,0,0,0,0
@@ -121,7 +121,7 @@ Mage,Brise-esprit,4,0,6,110 dégâts magiques (ignore 40% défense),62,Attaque,0
 Mage,Chaîne de foudre,4,1,6,58 dégâts (saute sur 3 ennemis),65,Attaque,58,0,0,0,0,0,0,0,0
 Mage,Blizzard,4,0,6,64 dégâts à tous les ennemis + ralentit 1 pm (1 tour),70,Attaque,0,64,0,0,0,0,0,0,0
 Mage,Colère des éléments,4,0,7,128 dégâts magiques [Enchaînement après Boule de feu : bonus 40%],75,Attaque,0,128,0,0,0,0,0,0,0
-Mage,Désintégration,4,0,5,100 dégâts magiques,80,Attaque,100,0,0,0,0,0,0,0,0
+Mage,Désintégration,4,0,5,100 dégâts magiques,80,Attaque,0,100,0,0,0,0,0,0,0
 Mage,Foudroiement,4,0,7,174 dégâts (<30% pv),85,Attaque,0,174,0,0,0,0,0,0,0
 Mage,Sphère d'annihilation,4,0,7,124 dégâts en zone (3x3) + -1 PA (1 tour),90,Attaque,0,124,0,0,0,0,0,0,0
 Mage,Maîtrise arcanique,3,0,0,+40% dégâts (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
@@ -243,7 +243,7 @@ Sylvain,Rage de la forêt,2,0,0,+30% dégâts (2 tours),60,Buff,0,0,0,0,0,0,0,0,
 Sylvain,Invoquer Ent de Combat,2,0,1,Invoque un Ent de Combat (contrôlable; 3PM/4PA),65,Invocation,0,0,0,0,0,0,0,0,0
 Sylvain,Ronces mortelles,4,0,5,117 dégâts magiques [Enchaînement après Ronce : bonus 40%],70,Attaque,0,117,0,0,0,0,0,0,0
 Sylvain,Tempête de feuilles,4,0,5,67 dégâts à tous les ennemis,75,Attaque,67,0,0,0,0,0,0,0,0
-Sylvain,Pluie de graines,4,0,4,31 dégâts magiques à tous les ennemis,80,Attaque,0,31,0,0,0,0,0,0,0
+Sylvain,Pluie de graines,4,0,4,48 dégâts magiques à tous les ennemis,80,Attaque,0,48,0,0,0,0,0,0,0
 Sylvain,Invoquer Tronc,3,0,1,Invoque un Tronc (contrôlable; 3PM/4PA),88,Invocation,0,0,0,0,0,0,0,0,0
 Sylvain,Souffle de vie,4,0,0,Restaure 88 PV à tous les alliés,95,Soin,0,0,88,0,0,0,0,0,0
 Sylvain,Tempête de pétales,4,0,5,83 dégâts magiques à tous les ennemis,100,Attaque,0,83,0,0,0,0,0,0,0
@@ -271,7 +271,7 @@ Géomancien,Glyphe sismique,3,0,5,Trace un glyphe (3x3; 3 tours) : ennemis 30 d�
 Géomancien,Colonne d'ambre,4,0,5,93 dégâts magiques [Combo ralentissement : bonus 50%],55,Attaque,0,93,0,0,0,0,0,0,0
 Géomancien,Glyphe de fer,3,0,4,Trace un glyphe (croix; 3 tours) : alliés +25% dégâts,58,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Éruption,4,0,5,80 dégâts en zone (3x3) [Combo immobilisation : bonus 40%],62,Attaque,0,80,0,0,0,0,0,0,0
-Géomancien,Tempête de sable,4,0,5,39 dégâts en zone (3x3),65,Attaque,39,0,0,0,0,0,0,0,0
+Géomancien,Tempête de sable,4,0,5,70 dégâts en zone (3x3),65,Attaque,70,0,0,0,0,0,0,0,0
 Géomancien,Grondement,4,0,5,64 dégâts à tous les ennemis + ralentit 1 pm (1 tour),70,Attaque,0,64,0,0,0,0,0,0,0
 Géomancien,Écrasement,4,0,6,128 dégâts magiques [Enchaînement après Lance de cristal : bonus 40%],75,Attaque,0,128,0,0,0,0,0,0,0
 Géomancien,Séisme ambré,4,0,4,58 dégâts magiques,80,Attaque,58,0,0,0,0,0,0,0,0

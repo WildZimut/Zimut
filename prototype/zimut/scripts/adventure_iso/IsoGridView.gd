@@ -473,9 +473,15 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	lbl.font_size = 40
 	lbl.outline_size = 12
 	lbl.outline_modulate = Color(0, 0, 0, 0.9)
-	lbl.position = Vector3(0.0, h + 0.35, 0.0)
-	lbl.render_priority = 5
+	lbl.position = Vector3(0.0, h * 0.85 + 0.12, 0.0)
+	lbl.render_priority = 9
+	lbl.pixel_size = OVER_PX
+	lbl.font_size = 24
+	lbl.outline_size = 8
+	lbl.offset = Vector2(-OVER_W * 0.5 - 16.0, 0.0)
 	v.add_child(lbl)
+	v.add_child(_make_overhead(h))
+	v.set_meta("pv_shown", int(e.get("current_pv", 0)))
 	var pv := Label3D.new()
 	pv.name = "Preview"
 	pv.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -554,7 +560,10 @@ func _update_label(v: Node3D, e: Dictionary) -> void:
 		return
 	# numéro d'ordre de jeu (celui de la timeline) au-dessus du personnage ; les PV restent dans la timeline
 	lbl.text = _order_text(e)
-	lbl.modulate = Color(0.55, 0.85, 1.0) if String(e.get("team", "")) == "player" else Color(1.0, 0.70, 0.62)
+	lbl.modulate = Color.WHITE
+	if not _pumping:      # hors animation : les PV affichés rattrapent l'état réel
+		v.set_meta("pv_shown", int(e.get("current_pv", 0)))
+	_refresh_overhead(v, e)
 	var ring: MeshInstance3D = v.get_node_or_null("Ring")
 	if ring != null:
 		var active: bool = not game_manager.active_entity.is_empty() and int(game_manager.active_entity.get("uid", -1)) == int(e["uid"])
@@ -562,6 +571,152 @@ func _update_label(v: Node3D, e: Dictionary) -> void:
 		var rm: StandardMaterial3D = ring.material_override
 		var col: Color = _team_color(e)
 		rm.albedo_color = col.lightened(0.35) if active else col
+
+
+# ── Au-dessus de chaque personnage : numéro d'ordre, barre de vie, buffs / debuffs (comme en Tactique) ──
+
+const OVER_W := 96.0          # largeur de la barre de vie (pixels écran)
+const OVER_H := 12.0
+const OVER_PX := 0.0024       # taille d'un pixel écran (Label3D / Sprite3D en taille fixe)
+const OVER_MAX_ST := 5
+static var _white_tex: Texture2D = null
+static var _disc_tex: Texture2D = null
+
+
+static func _tex_white() -> Texture2D:
+	if _white_tex == null:
+		var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		_white_tex = ImageTexture.create_from_image(img)
+	return _white_tex
+
+
+static func _tex_disc() -> Texture2D:
+	if _disc_tex == null:
+		var n: int = 64
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for y: int in range(n):
+			for x: int in range(n):
+				var r: float = Vector2(x - n * 0.5 + 0.5, y - n * 0.5 + 0.5).length() / (n * 0.5)
+				var a: float = clampf((1.0 - r) * n * 0.5, 0.0, 1.0)
+				var c: Color = Color(0.08, 0.06, 0.04) if r > 0.8 else Color.WHITE   # liseré sombre
+				img.set_pixel(x, y, Color(c.r, c.g, c.b, a))
+		_disc_tex = ImageTexture.create_from_image(img)
+	return _disc_tex
+
+
+func _over_sprite(tex: Texture2D, size_px: Vector2, offset_px: Vector2, prio: int, col: Color, centered: bool = true) -> Sprite3D:
+	var sp := Sprite3D.new()
+	sp.texture = tex
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.no_depth_test = true
+	sp.fixed_size = true
+	sp.shaded = false
+	sp.centered = centered
+	sp.render_priority = prio
+	sp.modulate = col
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	var tw: float = float(tex.get_width())
+	sp.pixel_size = OVER_PX * size_px.y / float(tex.get_height())
+	sp.scale = Vector3(size_px.x / size_px.y * float(tex.get_height()) / tw, 1.0, 1.0)
+	sp.offset = offset_px / (sp.pixel_size / OVER_PX) / Vector2(sp.scale.x, 1.0)
+	return sp
+
+
+func _make_overhead(h: float) -> Node3D:
+	var o := Node3D.new()
+	o.name = "Over"
+	o.position = Vector3(0.0, h * 0.85 + 0.12, 0.0)
+	var disc: Sprite3D = _over_sprite(_tex_disc(), Vector2(34, 34), Vector2(-OVER_W * 0.5 - 16.0, 0.0), 8, Color.WHITE)
+	disc.name = "Disc"
+	o.add_child(disc)
+	var bg: Sprite3D = _over_sprite(_tex_white(), Vector2(OVER_W + 4.0, OVER_H + 4.0), Vector2.ZERO, 6, Color(0.05, 0.04, 0.03, 0.9))
+	bg.name = "BarBg"
+	o.add_child(bg)
+	var fill: Sprite3D = _over_sprite(_tex_white(), Vector2(OVER_W, OVER_H), Vector2.ZERO, 7, Color(0.35, 0.9, 0.4))
+	fill.name = "BarFill"
+	o.add_child(fill)
+	var lost: Sprite3D = _over_sprite(_tex_white(), Vector2(OVER_W, OVER_H), Vector2.ZERO, 6, Color(1.0, 0.9, 0.6, 0.85))
+	lost.name = "BarLost"      # traînée claire des PV perdus, qui rattrape la barre
+	o.add_child(lost)
+	for i: int in range(OVER_MAX_ST):
+		var x: float = -OVER_W * 0.5 + 13.0 + i * 24.0
+		var b: Sprite3D = _over_sprite(_tex_white(), Vector2(22, 18), Vector2(x, 22.0), 7, Color.WHITE)
+		b.name = "St%d" % i
+		b.visible = false
+		o.add_child(b)
+		var l := Label3D.new()
+		l.name = "StL%d" % i
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.fixed_size = true
+		l.pixel_size = OVER_PX
+		l.font_size = 14
+		l.outline_size = 4
+		l.outline_modulate = Color(0, 0, 0, 0.8)
+		l.offset = Vector2(x, 22.0)
+		l.render_priority = 9
+		l.visible = false
+		o.add_child(l)
+	return o
+
+
+## Largeur de remplissage (0..1) d'une barre : la barre reste ancrée à gauche.
+func _bar_set(sp: Sprite3D, ratio: float) -> void:
+	ratio = clampf(ratio, 0.0, 1.0)
+	var sx0: float = float(sp.get_meta("sx0", sp.scale.x))
+	if not sp.has_meta("sx0"):
+		sp.set_meta("sx0", sx0)
+		sp.set_meta("ox0", sp.offset.x)
+	sp.visible = ratio > 0.001
+	sp.scale.x = maxf(0.0001, sx0 * ratio)
+	# décalage pour garder le bord gauche fixe (offset exprimé dans l'espace mis à l'échelle)
+	var left_px: float = -OVER_W * 0.5
+	var w_tex: float = float(sp.texture.get_width())
+	sp.offset.x = (left_px / (sp.pixel_size / OVER_PX)) / sp.scale.x + w_tex * 0.5
+
+
+func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
+	var o: Node3D = v.get_node_or_null("Over")
+	if o == null:
+		return
+	var player: bool = String(e.get("team", "")) == "player"
+	var disc: Sprite3D = o.get_node("Disc")
+	disc.modulate = Color(0.30, 0.55, 1.0) if player else Color(1.0, 0.78, 0.2)
+	var mx: float = maxf(1.0, float(e.get("max_pv", 1)))
+	var pv: float = float(v.get_meta("pv_shown", e.get("current_pv", 0)))
+	var r: float = pv / mx
+	var fill: Sprite3D = o.get_node("BarFill")
+	fill.modulate = (Color(0.35, 0.9, 0.4) if r > 0.5 else (Color(1.0, 0.8, 0.25) if r > 0.25 else Color(1.0, 0.3, 0.25))) if player \
+		else (Color(0.95, 0.25, 0.22) if r > 0.25 else Color(1.0, 0.5, 0.2))
+	_bar_set(fill, r)
+	var lost: Sprite3D = o.get_node("BarLost")
+	var lr: float = float(lost.get_meta("ratio", r))
+	if lr < r:
+		lr = r
+	lost.set_meta("ratio", lr)
+	_bar_set(lost, lr)
+	if lr > r:
+		var tw: Tween = create_tween()
+		tw.tween_interval(0.35)
+		tw.tween_method(func(x: float) -> void:
+			if is_instance_valid(lost):
+				lost.set_meta("ratio", x)
+				_bar_set(lost, x), lr, r, 0.35)
+	# statuts : pastille colorée + code court (Po, Dg, Ét…)
+	var sts: Array = e.get("statuses", [])
+	for i: int in range(OVER_MAX_ST):
+		var b: Sprite3D = o.get_node("St%d" % i)
+		var l: Label3D = o.get_node("StL%d" % i)
+		if i < sts.size():
+			var inf: Dictionary = Combat.status_info(String((sts[i] as Dictionary).get("id", "")))
+			b.modulate = (inf["color"] as Color).darkened(0.15)
+			l.text = String(inf.get("icon", "?"))
+			b.visible = true
+			l.visible = true
+		else:
+			b.visible = false
+			l.visible = false
 
 
 func _set_preview(v: Node3D, txt: String) -> void:
@@ -852,6 +1007,9 @@ func _play_death(d: Dictionary) -> void:
 	var lbl: Label3D = v.get_node_or_null("HP")
 	if lbl != null:
 		lbl.visible = false
+	var over: Node3D = v.get_node_or_null("Over")
+	if over != null:
+		over.visible = false
 	var ring: Node3D = v.get_node_or_null("Ring")
 	if ring != null:
 		ring.visible = false
@@ -867,7 +1025,8 @@ func _update_hp(v: Node3D, e: Dictionary, pv: int) -> void:
 	var lbl: Label3D = v.get_node_or_null("HP")
 	if lbl != null:
 		lbl.text = _order_text(e)
-	pv = pv
+	v.set_meta("pv_shown", pv)
+	_refresh_overhead(v, e)
 
 
 func _kind_color(kind: String, dtype: String) -> Color:
