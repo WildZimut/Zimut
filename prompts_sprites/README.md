@@ -9,6 +9,7 @@
 | `decors/<nation>_vegetation.png` | végétation et cultures, grille 5 × 5 | `prototype/zimut/tools/decor_planches.py` → `assets/sprites/decor/<nation>/` |
 | `decors/<nation>_sol.png` | détails de sol, grille 4 × 4 | `prototype/zimut/tools/decor_planches.py` → `assets/sprites/decor/<nation>/sol/` |
 | `planches/` | planches de personnages : héros, boss, invocations, monstres des Nations | découpe manuelle / `tools/` |
+| `effets_combat/` | assets 1024 × 1024 des effets de combat (rocher, plante carnivore ×3, bouclier, vague, éclairs, explosion ×3, météore, cristaux, glyphe) — fonds magenta/noir pour clé chroma | voir `effets_combat/README.md` |
 | `nations/`, `familiers.md`, `mecanismes.md` | prompts de sprites de combat (générés) | `generer_prompts.py`, `verifier_prompts.py` |
 | `generer_prompts.py`, `identites.py`, `verifier_prompts.py` | générateur des prompts, cartes d'identité, contrôles | — |
 | `villes/` | prompts et découpe des bâtiments de ville (Conquête) | voir `villes/README.md` |
