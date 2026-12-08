@@ -368,7 +368,19 @@ func _ground_feet() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_static or _inst == null:
+	if _inst == null:
+		return
+	if not is_static:
+		# Héros figés sur une pose de repos : légère respiration (le corps ne reste jamais pétrifié).
+		if _idle_pose >= 0.0 and not _hold and _moving <= 0.08:
+			_t += delta
+			if not has_meta("sc0"):
+				set_meta("sc0", _inst.scale)
+			var sc0: Vector3 = get_meta("sc0")
+			var br: float = sin(_t * 2.2 + _phase) * 0.018
+			_inst.scale = Vector3(sc0.x * (1.0 - br * 0.4), sc0.y * (1.0 + br), sc0.z * (1.0 - br * 0.4))
+		elif has_meta("sc0"):
+			_inst.scale = get_meta("sc0")
 		return
 	# Monstres sans squelette : balancement (rebond, roulis) comme en combat.
 	_t += delta
