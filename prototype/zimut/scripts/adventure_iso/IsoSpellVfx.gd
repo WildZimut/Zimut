@@ -37,6 +37,8 @@ const STYLES: Array = [
 ]
 const BUBBLE_WORDS := ["protection", "rempart", "egide", "garde", "mur de", "barriere", "ecorce", "armure",
 	"bouclier", "bastion", "immun", "volonte", "bulle"]
+const BANNER_WORDS := ["cri de guerre", "soif de sang", "appel de la meute", "moral", "fureur", "colere", "rage", "inspiration"]
+const SHELL_WORDS := ["roquette", "canon", "artillerie", "obus", "mortier"]
 const ANGEL_WORDS := ["resurrection", "renaissance", "intervention divine", "ange", "grace supreme"]
 const ARROW_WORDS := ["tir", "fleche", "volee", "javelot", "carreau", "salve", "pluie", "averse", "trait"]
 const SHOOTERS := ["Chasseur", "Artificier"]
@@ -88,6 +90,9 @@ static func _style(spell_name: String, kind: String, dtype: String, ranged: bool
 	if kind == "heal":
 		return "heal"
 	if kind == "buff":
+		for w2: String in BANNER_WORDS:
+			if n.contains(w2):
+				return "banner"
 		for w: String in BUBBLE_WORDS:
 			if n.contains(w):
 				return "bubble"
@@ -269,7 +274,11 @@ func sparks(p: Vector3, col: Color, col2: Color, n: int, up: bool = false) -> vo
 
 ## from : point de départ (main du lanceur) ; to : centre de la case visée (au sol) ; cells : cases touchées (sol).
 ## Renvoie true si le style a été joué (sinon l'effet générique prend le relais).
-func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, col2: Color) -> bool:
+var _spell_name: String = ""     # nom du sort en cours (variantes : obus pour roquettes et canons)
+
+
+func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, col2: Color, spell_name: String = "") -> bool:
+	_spell_name = norm(spell_name)
 	if style == "" or tex(_probe(style)) == null:
 		return false
 	if cells.is_empty():
@@ -305,6 +314,7 @@ func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, c
 		"bullet": await _bullets(from, to, cells)
 		"shock": await _shock(cells)
 		"trap": await _trap_snap(cells)
+		"banner": await _banner(to)
 		_: return false
 	return true
 
@@ -338,6 +348,7 @@ static func _probe(style: String) -> String:
 		"bullet": return "impact_coup"
 		"shock": return "impact_anneau"
 		"trap": return "piege_loup"
+		"banner": return "banniere"
 	return ""
 
 
@@ -457,13 +468,22 @@ func _explosion_at(cells: Array, from: Vector3) -> void:
 	var to: Vector3 = cells[0]
 	# petite bombe lancée en cloche si le lanceur est loin
 	if from.distance_to(to) > 2.5:
-		var b: MeshInstance3D = spr("bombe", 0.8)
+		var shell: bool = false
+		for w: String in SHELL_WORDS:
+			shell = shell or _spell_name.contains(w)
+		shell = shell and tex("obus") != null
+		var b: MeshInstance3D = spr("obus" if shell else "bombe", 0.55 if shell else 0.8)
 		var tw: Tween = create_tween()
 		var dist: float = from.distance_to(to)
+		var arc: float = minf(3.0, dist * 0.35) if not shell else minf(1.2, dist * 0.12)
+		var prev: Array = [from]
 		tw.tween_method(func(t: float) -> void:
 			if is_instance_valid(b):
-				b.position = from.lerp(to + Vector3(0, 0.4, 0), t) + Vector3(0, sin(t * PI) * minf(3.0, dist * 0.35), 0)
-				_p(b, "spin", t * 8.0), 0.0, 1.0, clampf(dist / 12.0, 0.25, 0.5))
+				var p: Vector3 = from.lerp(to + Vector3(0, 0.4, 0), t) + Vector3(0, sin(t * PI) * arc, 0)
+				b.position = p
+				# l'obus pointe dans sa direction de vol (dessiné pointe à droite) ; la bombe tourne sur elle-même
+				_p(b, "spin", _screen_angle(prev[0], p) if shell and t > 0.0 else t * 8.0)
+				prev[0] = p, 0.0, 1.0, clampf(dist / (18.0 if shell else 12.0), 0.2, 0.5))
 		await tw.finished
 		b.queue_free()
 	_boom(to, 1.25 if cells.size() > 1 else 1.0)
@@ -1210,3 +1230,23 @@ func screen_flash(col: Color, dur: float) -> void:
 	var tw: Tween = create_tween()
 	tw.tween_property(r, "color:a", 0.0, dur)
 	tw.tween_callback(lay.queue_free)
+
+
+## Étendard planté près du lanceur (cris de guerre, renforcements d'équipe).
+func _banner(to: Vector3) -> void:
+	var b: MeshInstance3D = spr("banniere", 2.2, false, 1, true)
+	b.position = to + Vector3(0.45, 0, -0.45)
+	b.position.y = 3.0
+	var tw: Tween = create_tween()
+	tw.tween_property(b, "position:y", 0.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		shake(0.15, 0.12)
+		glow(to + Vector3(0, 1.0, 0), Color(1.0, 0.75, 0.3), 3.2, 0.4)
+		_smoke(to + Vector3(0.45, 0.2, -0.45), 1.0, Color(0.85, 0.75, 0.6, 0.7)))
+	var wr: WeakRef = weakref(b)
+	tw.tween_method(func(k: float) -> void:
+		var o: Object = wr.get_ref()
+		if o != null:
+			_p(o as MeshInstance3D, "spin", sin(k * TAU * 2.0) * 0.05), 0.0, 1.0, 0.6)
+	tw.tween_callback(func() -> void: _fade_free(b, 0.25))
+	await _wait(0.25)

@@ -1003,7 +1003,7 @@ func _play_cast(d: Dictionary) -> void:
 		elif cw.has(to_w):
 			cw.erase(to_w)
 			cw.push_front(to_w)
-		if await vfx.play(style, from_w, to_w, cw, col, col2):
+		if await vfx.play(style, from_w, to_w, cw, col, col2, String(d.get("spell", ""))):
 			if String(d.get("kind", "attack")) == "heal" or String(d.get("kind", "")) == "buff":
 				_pillar(to_w, col2, 0.5)
 			return
