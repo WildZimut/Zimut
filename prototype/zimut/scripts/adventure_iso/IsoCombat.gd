@@ -442,6 +442,7 @@ func _refresh_placement() -> void:
 	grid_view.placement = marks
 	grid_view.update_entity_display()
 	grid_view.refresh_highlights()
+	gm.state_changed.emit()      # HUD (barre de sorts, timeline) : l'équipe réellement présente
 
 
 func _reroll() -> void:

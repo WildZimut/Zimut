@@ -387,6 +387,8 @@ func _random_spawn_positions(count: int) -> Array[Vector2i]:
 func init_entities() -> void:
 	players = []
 	enemies = []
+	turn_order = []          # pas de restes du combat précédent (timeline de la préparation)
+	active_entity = {}
 	summons = []
 	graveyard = []
 	traps = []

@@ -505,6 +505,7 @@ class TimelineView extends Control:
 	var grid: Node = null
 	var _initial_order_uids: Array[int] = []
 	var _numbered_uids: Dictionary = {}
+	var _epoch_seen: int = -1          # nouveau combat (start_battle) : l'ordre est recalculé
 	var _entity_rects: Dictionary = {}
 	var _pressed_entity: Dictionary = {}
 	var _long_press_fired: bool = false
@@ -647,7 +648,20 @@ class TimelineView extends Control:
 			return
 		_entity_rects.clear()
 		var font: Font = ThemeDB.fallback_font
-		if gm.turn_order.is_empty():
+		if int(gm.get("_epoch")) != _epoch_seen:
+			_epoch_seen = int(gm.get("_epoch"))
+			_initial_order_uids.clear()
+			_numbered_uids.clear()
+		# Préparation (placement) : l'ordre n'est pas encore tiré ; on montre les vraies équipes en aperçu.
+		var tord: Array = gm.turn_order
+		if tord.is_empty() and not gm.players.is_empty():
+			tord = gm.all_entities()
+			tord.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("agility", 0)) > float(b.get("agility", 0)))
+			if _epoch_seen != -2:
+				_initial_order_uids.clear()
+				_numbered_uids.clear()
+			_epoch_seen = -2       # l'ordre réel remplacera l'aperçu au lancement
+		if tord.is_empty():
 			# Un repère discret évite une timeline totalement vide pendant les transitions.
 			var empty_bg := StyleBoxFlat.new()
 			empty_bg.bg_color = Color(0.03, 0.05, 0.09, 0.45)
@@ -659,11 +673,11 @@ class TimelineView extends Control:
 		# Mémoriser l'ordre d'initiative initial : il ne tourne plus autour du personnage actif.
 		# Les personnages morts disparaissent, mais les survivants gardent leur position relative.
 		if _initial_order_uids.is_empty():
-			for initial_entity: Dictionary in gm.turn_order:
+			for initial_entity: Dictionary in tord:
 				if String(initial_entity.get("entity_type", "")) != "Summon":
 					_initial_order_uids.append(int(initial_entity.get("uid", -1)))
 		var current_by_uid: Dictionary = {}
-		for current_entity: Dictionary in gm.turn_order:
+		for current_entity: Dictionary in tord:
 			if gm.is_alive(current_entity):
 				current_by_uid[int(current_entity.get("uid", -1))] = current_entity
 		# Index des invocations par propriétaire : fonctionne quel que soit le métier
@@ -681,7 +695,7 @@ class TimelineView extends Control:
 		for initial_uid: int in _initial_order_uids:
 			_append_timeline_branch(initial_uid, current_by_uid, summons_by_owner, order, seen)
 		# Filet de sécurité pour toute entité créée dynamiquement sans parent connu.
-		for current_entity: Dictionary in gm.turn_order:
+		for current_entity: Dictionary in tord:
 			var current_uid: int = int(current_entity.get("uid", -1))
 			if gm.is_alive(current_entity) and not seen.has(current_uid):
 				_append_timeline_branch(current_uid, current_by_uid, summons_by_owner, order, seen)
