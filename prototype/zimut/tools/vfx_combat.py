@@ -36,7 +36,18 @@ def key(path):
         ex = np.clip(np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1], 0, 1)[..., None]
         rgb = np.where(edge, rgb - ex * np.array([0.6, 0.0, 0.6]), rgb)
         kind = "solid"
+    elif corner[1] > 0.8 and corner[0] < 0.3 and corner[2] < 0.3:      # vert #00FF00
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        m = g - np.maximum(r, b)
+        alpha = 1.0 - np.clip((m - 0.25) / 0.5, 0.0, 1.0)
+        safe = np.maximum(alpha, 1e-3)[..., None]
+        rgb = np.clip((a - (1.0 - alpha)[..., None] * np.array([0.0, 1.0, 0.0])) / safe, 0, 1)
+        edge = (alpha < 0.98)[..., None]
+        ex = np.clip(rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]), 0, 1)[..., None]
+        rgb = np.where(edge, rgb - ex * np.array([0.0, 0.7, 0.0]), rgb)
+        kind = "solid"
     else:                                                               # noir -> lumière
+        a = np.clip(a - corner[None, None, :] - 0.01, 0.0, 1.0)         # fond « presque noir » ramené à 0
         lum = a.max(axis=2)
         alpha = np.clip((lum - 0.03) / 0.97, 0.0, 1.0)
         rgb = np.clip(a / np.maximum(lum, 1e-3)[..., None], 0, 1)
@@ -61,10 +72,21 @@ def save(rgba, box, name):
     return im.size
 
 
+# planches 3072x1024 en trois cases : elles remplacent les images séparées du même nom
+PLANCHES = {"plante_carnivore_planche": ["plante_carnivore_bouton", "plante_carnivore_ouverte", "plante_carnivore_fermee"]}
+
+
 def main():
     os.makedirs(DST, exist_ok=True)
     names = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith(".png") and not f.endswith("_planche.png"))
     data = {n: key(os.path.join(SRC, n + ".png")) for n in names}
+    for pl, parts in PLANCHES.items():
+        path = os.path.join(SRC, pl + ".png")
+        if os.path.exists(path):
+            rgba, kind = key(path)
+            w = rgba.shape[1] // len(parts)
+            for i, n in enumerate(parts):
+                data[n] = (rgba[:, i * w:(i + 1) * w], kind)
     grouped = {}
     for g in GROUPS:
         boxes = [bbox(data[n][0][..., 3]) for n in g if n in data]

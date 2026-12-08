@@ -11,26 +11,35 @@ const MAX_CELLS := 9           # au-delà, on n'anime qu'une partie des cases d'
 
 ## [style, mots-clés (sans accents)] — l'ordre compte : premier trouvé.
 const STYLES: Array = [
+	["hammer", ["marteau", "colosse", "ecrasant", "sentence"]],
+	["tornado", ["tornade", "tourbillon", "cyclone", "tempete de sable", "bourrasque"]],
 	["plant", ["etreinte vegetale", "ronces mortelles", "racines etrangleuses", "rage de la foret", "eveil de la foret",
 		"fureur de la nature", "plante"]],
 	["leaves", ["feuille", "petale", "graine"]],
-	["holy", ["sacre", "rayon", "jugement", "divin", "celeste", "lumiere", "solaire", "aube", "sentence"]],
-	["meteor", ["meteor", "boule de feu", "tempete de feu", "apocalypse", "colere des elements", "flamme"]],
+	["holy", ["sacre", "rayon", "jugement", "divin", "celeste", "lumiere", "solaire", "aube"]],
+	["meteor", ["meteor", "boule de feu", "tempete de feu", "apocalypse", "colere des elements"]],
+	["shock", ["onde de choc"]],
+	["trap", ["piege a loup", "machoire"]],
 	["quake", ["seisme", "sismique", "tremblement", "fracture", "grondement", "tellurique", "eruption", "cataclysme"]],
 	["rock", ["avalanche", "eboulement", "fracas", "rocher", "caillou", "marteau", "ecrasement", "pierre"]],
-	["crystal", ["pointe de roc", "cristal", "ambre", "gres", "roc"]],
-	["ice", ["glace", "gel", "givre"]],
-	["lightning", ["eclair", "foudre", "tonnerre", "chaine", "orage", "barriere", "couplage"]],
-	["explosion", ["explosion", "explosif", "bombe", "mine", "fragmentation", "charge a", "grenade", "artifice", "feu"]],
+	["crystal", ["pointe de roc", "cristal", "ambre", "gres"]],
+	["ice", ["glace", "gel", "givre", "blizzard", "nova"]],
+	["lightning", ["eclair", "foudre", "foudroi", "tonnerre", "chaine", "orage", "barriere", "couplage", "etincelle"]],
+	["explosion", ["explosion", "explosif", "bombe", "mine", "fragmentation", "charge a", "grenade", "artifice", "roquette",
+		"artillerie", "canon", "obus", "flamme", "feu"]],
 	["poison", ["poison", "venin", "spore", "nuee", "toxique"]],
 	["roots", ["ronce", "racine", "lierre", "epine", "fouet", "entrave", "liane"]],
 	["shield", ["lancer de bouclier"]],
-	["shadow", ["ombre", "ame", "mortel", "voile", "fatale", "malediction", "spectral"]],
+	["shadow", ["ombre", "d'ame", "mortel", "voile", "fatale", "malediction", "spectral"]],
+	["bullet", ["pistolet", "fusil", "mitraill", "plomb", "balle", "grappin mecanique", "ressort"]],
 	["wave", ["vague", "eau", "maree", "tsunami", "sirene"]],
 ]
 const BUBBLE_WORDS := ["protection", "rempart", "egide", "garde", "mur de", "barriere", "ecorce", "armure",
 	"bouclier", "bastion", "immun", "volonte", "bulle"]
-const ARROW_WORDS := ["tir", "fleche", "volee", "javelot", "carreau", "rafale", "trait"]
+const ANGEL_WORDS := ["resurrection", "renaissance", "intervention divine", "ange", "grace supreme"]
+const ARROW_WORDS := ["tir", "fleche", "volee", "javelot", "carreau", "salve", "pluie", "averse", "trait"]
+const SHOOTERS := ["Chasseur", "Artificier"]
+const CASTERS := ["Mage", "Invocateur", "Druide", "Heal", "Sylvain", "Géomancien"]
 
 static var _tex: Dictionary = {}
 static var _shaders: Dictionary = {}
@@ -52,8 +61,27 @@ static func norm(s: String) -> String:
 
 
 ## Famille d'effet d'un sort. kind : attack / heal / buff / debuff / summon / glyph / trap…
-static func style_for(spell_name: String, kind: String, dtype: String, ranged: bool) -> String:
+static func style_for(spell_name: String, kind: String, dtype: String, ranged: bool, classe: String = "") -> String:
+	var st: String = _style(spell_name, kind, dtype, ranged)
+	if st == "arrow" and not SHOOTERS.has(classe) and classe != "":
+		var n: String = norm(spell_name)
+		var named: bool = false
+		for w: String in ARROW_WORDS:
+			named = named or n.contains(w)
+		if classe == "Assassin":
+			return "slash" if n.contains("danse") else "dagger"
+		if CASTERS.has(classe):
+			return "orb"
+		if not named:
+			return "slash"     # Tank : Charge, Ruée, Balayage… (coups au corps à corps de zone ou en élan)
+	return st
+
+
+static func _style(spell_name: String, kind: String, dtype: String, ranged: bool) -> String:
 	var n: String = norm(spell_name)
+	for w: String in ANGEL_WORDS:
+		if n.contains(w):
+			return "angel"
 	if n.contains("glyphe"):
 		return "glyph"
 	if kind == "heal":
@@ -78,7 +106,7 @@ static func style_for(spell_name: String, kind: String, dtype: String, ranged: b
 					return "arrow"
 			return "arrow" if kind == "attack" else ""
 		return "slash"
-	return ""
+	return "orb" if ranged and kind == "attack" else ""
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -264,6 +292,14 @@ func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, c
 		"heal": await _heal(cells)
 		"bubble": await _bubble(cells)
 		"glyph": await _glyph(cells, col)
+		"hammer": await _hammer(to, cells)
+		"tornado": await _tornado(cells)
+		"dagger": await _dagger(from, to)
+		"orb": await _orb(from, to, cells, col)
+		"angel": await _angel(cells)
+		"bullet": await _bullets(from, to, cells)
+		"shock": await _shock(cells)
+		"trap": await _trap_snap(cells)
 		_: return false
 	return true
 
@@ -289,6 +325,14 @@ static func _probe(style: String) -> String:
 		"heal": return "eclat_soin"
 		"bubble": return "bulle_protection"
 		"glyph": return "glyphe_magique"
+		"hammer": return "marteau_geant"
+		"tornado": return "tornade"
+		"dagger": return "dague"
+		"orb": return "orbe_arcane"
+		"angel": return "plume_ange"
+		"bullet": return "impact_coup"
+		"shock": return "impact_anneau"
+		"trap": return "piege_loup"
 	return ""
 
 
@@ -786,3 +830,266 @@ func _glyph(cells: Array, col: Color) -> void:
 		_tp(tw.parallel(), g, "spin", 0.0, 1.5, 0.8)
 		_fade_free(g, 0.35, 0.45, col)
 	await _wait(0.18)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Vague 3 : marteau, tornade, dagues, orbe, plumes ; flashs d'impact par élément ; statuts
+# ═══════════════════════════════════════════════════════════════════════
+
+const DAGGER_TILT := 0.646        # la dague est dessinée pointe en haut à droite (≈ 37°)
+
+## Flash d'impact par élément : [forme, couleur]. Les formes sont blanches (recolorées ici).
+const ELEM_IMPACT := {
+	"fire": ["impact_flamme", Color(1.0, 0.55, 0.15)],
+	"ice": ["impact_givre", Color(0.75, 0.92, 1.0)],
+	"lightning": ["impact_foudre", Color(0.65, 0.8, 1.0)],
+	"poison": ["impact_eclaboussure", Color(0.55, 0.95, 0.25)],
+	"shadow": ["impact_griffe", Color(0.7, 0.35, 1.0)],
+	"holy": ["impact_croix", Color(1.0, 0.88, 0.4)],
+	"nature": ["impact_anneau", Color(0.5, 1.0, 0.4)],
+	"earth": ["impact_anneau", Color(1.0, 0.7, 0.35)],
+	"water": ["impact_eclaboussure", Color(0.4, 0.75, 1.0)],
+	"arcane": ["impact_runes", Color(0.75, 0.55, 1.0)],
+	"physical": ["impact_coup", Color(1.0, 0.95, 0.8)],
+}
+
+
+## Flash à l'impact d'un coup : forme et couleur de l'élément ; un critique ajoute une onde de choc.
+func impact_elem(p: Vector3, elem: String, crit: bool) -> void:
+	var e: Array = ELEM_IMPACT.get(elem, ELEM_IMPACT["physical"])
+	if tex(String(e[0])) == null:
+		return
+	var col: Color = e[1]
+	var sz: float = 1.9 if crit else 1.35
+	var im: MeshInstance3D = spr(String(e[0]), sz, true, 0, false, col)
+	im.position = p
+	_p(im, "spin", randf_range(-0.5, 0.5) if elem in ["holy", "ice"] else randf() * TAU)
+	im.scale = Vector3.ONE * 0.35
+	var tw: Tween = create_tween()
+	tw.tween_property(im, "scale", Vector3.ONE * 1.1, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void: _fade_free(im, 0.16, 0.0, col))
+	var core: MeshInstance3D = spr(String(e[0]), sz * 0.55, true, 0, false, Color(1, 1, 1, 0.9))
+	core.position = p
+	_p(core, "spin", randf() * TAU)
+	_fade_free(core, 0.12, 0.03, Color(1, 1, 1, 0.9))
+	if crit and tex("impact_anneau") != null:
+		var ring: MeshInstance3D = spr("impact_anneau", 1.2, true, 0, false, col)
+		ring.position = p
+		var t2: Tween = create_tween()
+		t2.tween_property(ring, "scale", Vector3.ONE * 2.6, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_fade_free(ring, 0.22, 0.08, col)
+
+
+## Retour visuel d'un statut posé (étourdi, immobilisé, renforcé, affaibli, invisible…). h : hauteur de l'unité.
+func status_fx(p: Vector3, id: String, good: bool, h: float) -> void:
+	match id:
+		"stun":
+			if tex("etoiles_etourdi") == null:
+				return
+			var st: MeshInstance3D = spr("etoiles_etourdi", 1.3, true, 2)
+			st.position = p + Vector3(0, h + 0.25, 0)
+			var tw: Tween = create_tween()
+			_tp(tw, st, "spin", 0.0, TAU * 1.5, 1.2)
+			_fade_free(st, 0.3, 0.9)
+		"root":
+			if tex("chaines") == null:
+				return
+			var ch: MeshInstance3D = spr("chaines", 1.4, false, 2)
+			ch.position = p + Vector3(0, 0.25, 0)
+			ch.scale = Vector3.ONE * 1.8
+			var t2: Tween = create_tween()
+			t2.tween_property(ch, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_fade_free(ch, 0.3, 0.8)
+		"invisible", "dodge":
+			if tex("fumee_ninja") != null:
+				var f: MeshInstance3D = spr("fumee_ninja", 1.8)
+				f.position = p + Vector3(0, h * 0.5, 0)
+				f.scale = Vector3.ONE * 0.4
+				var t3: Tween = create_tween()
+				t3.tween_property(f, "scale", Vector3.ONE * 1.2, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+				_fade_free(f, 0.35, 0.2)
+		_:
+			var nm: String = "fleche_buff" if good else "fleche_debuff"
+			if tex(nm) == null or id in ["poison", "bleed", "burn", "regen", "mark", "chief", "taunted"]:
+				return
+			var a: MeshInstance3D = spr(nm, 1.2, true)
+			var y0: float = h * (0.4 if good else 1.1)
+			a.position = p + Vector3(0, y0, 0)
+			var t4: Tween = create_tween()
+			t4.tween_property(a, "position:y", p.y + y0 + (0.9 if good else -0.7), 0.7).set_ease(Tween.EASE_OUT)
+			_fade_free(a, 0.3, 0.4)
+
+
+## Portail d'invocation sous une créature qui apparaît.
+func summon_fx(p: Vector3) -> void:
+	if tex("portail_invocation") == null:
+		return
+	var g: MeshInstance3D = spr("portail_invocation", 2.6, true, 1, true)
+	g.position = p
+	g.scale = Vector3(0.05, 0.6, 1.0)
+	var tw: Tween = create_tween()
+	tw.tween_property(g, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.35)
+	tw.tween_property(g, "scale", Vector3(0.05, 0.8, 1.0), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(g.queue_free)
+	glow(p + Vector3(0, 1.2, 0), Color(0.6, 0.45, 1.0), 3.0, 0.5)
+
+
+## Piège posé : la mâchoire claque au sol.
+func trap_fx(p: Vector3) -> void:
+	if tex("piege_loup") == null:
+		return
+	var t: MeshInstance3D = spr("piege_loup", 0.9, false, 1, true)
+	t.position = p
+	t.scale = Vector3(1.3, 0.3, 1.0)
+	var tw: Tween = create_tween()
+	tw.tween_property(t, "scale", Vector3.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_fade_free(t, 0.3, 0.6)
+
+
+func _hammer(to: Vector3, cells: Array) -> void:
+	var h: MeshInstance3D = spr("marteau_geant", 3.0)
+	_p(h, "spin", PI)                       # tête en bas : il s'abat
+	var land: Vector3 = to + Vector3(0, 1.4, 0)
+	h.position = land + Vector3(0, 7.0, 0)
+	var tw: Tween = create_tween()
+	tw.tween_property(h, "position", land, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	shake(0.45, 0.35)
+	hit_stop(0.1)
+	_fissure(to, 2.0)
+	_debris(to, 1.2)
+	_smoke(to + Vector3(0, 0.3, 0), 2.0, Color(0.8, 0.72, 0.6, 0.85))
+	for i: int in range(1, cells.size()):
+		_debris(cells[i], 0.7)
+	var t2: Tween = create_tween()
+	t2.tween_property(h, "scale", Vector3(1.12, 0.85, 1.0), 0.06)
+	t2.tween_property(h, "scale", Vector3.ONE, 0.1)
+	t2.tween_interval(0.15)
+	t2.tween_callback(func() -> void: _fade_free(h, 0.2))
+	await _wait(0.05)
+
+
+func _tornado(cells: Array) -> void:
+	for i: int in range(cells.size()):
+		var p: Vector3 = cells[i]
+		var t: MeshInstance3D = spr("tornade", 2.6 if i == 0 else 1.8, false, 1, true, Color(1, 1, 1, 0.85))
+		t.position = p
+		t.scale = Vector3(0.3, 0.2, 1.0)
+		var tw: Tween = create_tween()
+		tw.tween_property(t, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var wr: WeakRef = weakref(t)
+		tw.tween_method(func(k: float) -> void:
+			var o: Object = wr.get_ref()
+			if o != null:
+				_p(o as MeshInstance3D, "flip", 1.0 if int(k * 14.0) % 2 == 0 else -1.0), 0.0, 1.0, 0.5)
+		tw.tween_property(t, "scale", Vector3(0.2, 1.2, 1.0), 0.2)
+		tw.tween_callback(t.queue_free)
+		_smoke(p + Vector3(0, 0.4, 0), 1.6, Color(0.95, 0.82, 0.6, 0.7))
+	await _wait(0.3)
+	shake(0.2, 0.2)
+	hit_stop(0.05)
+
+
+func _dagger(from: Vector3, to: Vector3) -> void:
+	var hit: Vector3 = to + Vector3(0, 1.1, 0)
+	for k: int in range(2):             # deux dagues lancées coup sur coup
+		var d: MeshInstance3D = spr("dague", 0.6)
+		var off: Vector3 = Vector3(0, 0.15 * k, 0)
+		d.position = from + off
+		_p(d, "spin", _screen_angle(from, hit) - DAGGER_TILT)
+		var tw: Tween = create_tween()
+		tw.tween_interval(0.07 * k)
+		tw.tween_property(d, "position", hit + off, clampf(from.distance_to(hit) / 22.0, 0.1, 0.25))
+		tw.tween_callback(func() -> void: _fade_free(d, 0.08))
+	await _wait(clampf(from.distance_to(hit) / 22.0, 0.1, 0.25) + 0.07)
+	_impact(hit, 0.9, Color(0.85, 0.7, 1.0))
+
+
+func _orb(from: Vector3, to: Vector3, cells: Array, col: Color) -> void:
+	var o: MeshInstance3D = spr("orbe_arcane", 0.9, true, 0, false, Color(1, 1, 1).lerp(col, 0.35))
+	var hit: Vector3 = to + Vector3(0, 1.0, 0)
+	var dist: float = from.distance_to(hit)
+	var dur: float = clampf(dist / 14.0, 0.15, 0.45)
+	var wr: WeakRef = weakref(o)
+	var tw: Tween = create_tween()
+	tw.tween_method(func(t: float) -> void:
+		var ob: Object = wr.get_ref()
+		if ob != null:
+			(ob as Node3D).position = from.lerp(hit, t) + Vector3(0, sin(t * PI) * minf(1.4, dist * 0.15), 0)
+			_p(ob as MeshInstance3D, "spin", t * 9.0), 0.0, 1.0, dur)
+	await tw.finished
+	o.queue_free()
+	for c: Vector3 in cells:
+		var r: MeshInstance3D = spr("impact_runes", 1.6, true, 0, false, col.lightened(0.3))
+		r.position = c + Vector3(0, 1.0, 0)
+		r.scale = Vector3.ONE * 0.3
+		var t2: Tween = create_tween()
+		t2.tween_property(r, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_tp(t2.parallel(), r, "spin", 0.0, 1.0, 0.35)
+		_fade_free(r, 0.2, 0.15, col.lightened(0.3))
+	glow(hit, col, 2.6, 0.3)
+	hit_stop(0.05)
+
+
+func _angel(cells: Array) -> void:
+	await _holy(cells)
+	for c: Vector3 in cells:
+		for k: int in range(4):
+			var f: MeshInstance3D = spr("plume_ange", 0.7, true)
+			var start: Vector3 = c + Vector3(randf_range(-0.8, 0.8), 3.2 + k * 0.3, randf_range(-0.8, 0.8))
+			f.position = start
+			var wr: WeakRef = weakref(f)
+			var ph: float = randf() * TAU
+			var tw: Tween = create_tween()
+			tw.tween_method(func(t: float) -> void:
+				var ob: Object = wr.get_ref()
+				if ob != null:
+					(ob as Node3D).position = start + Vector3(sin(ph + t * 6.0) * 0.4, -t * 2.6, 0)
+					_p(ob as MeshInstance3D, "spin", sin(ph + t * 6.0) * 0.5), 0.0, 1.0, 1.1)
+			tw.tween_callback(func() -> void: _fade_free(f, 0.2))
+
+
+## Balles (pistolets, fusils de l'Artificier) : traçantes lumineuses très rapides.
+func _bullets(from: Vector3, to: Vector3, cells: Array) -> void:
+	var n: int = 3 if cells.size() == 1 else mini(cells.size(), 6)
+	for k: int in range(n):
+		var hit: Vector3 = (cells[k % cells.size()] as Vector3) + Vector3(randf_range(-0.2, 0.2), 1.0 + randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
+		var g: MeshInstance3D = view._glow_quad(Color(1.0, 0.85, 0.45), 0.45) if view != null else null
+		if g == null:
+			break
+		g.position = from
+		add_child(g)
+		var tw: Tween = create_tween()
+		tw.tween_interval(0.06 * k)
+		tw.tween_property(g, "position", hit, 0.08)
+		tw.tween_callback(func() -> void:
+			g.queue_free()
+			_impact(hit, 0.6, Color(1.0, 0.85, 0.5)))
+	glow(from, Color(1.0, 0.8, 0.4), 1.4, 0.15)
+	await _wait(0.06 * n + 0.08)
+	shake(0.12, 0.12)
+
+
+## Onde de choc : anneaux qui s'élargissent au sol sur la zone.
+func _shock(cells: Array) -> void:
+	for c: Vector3 in cells:
+		var r: MeshInstance3D = spr("impact_anneau", 1.0, true, 2, false, Color(1.0, 0.9, 0.7))
+		r.position = c + Vector3(0, 0.1, 0)
+		var tw: Tween = create_tween()
+		tw.tween_property(r, "scale", Vector3.ONE * 2.4, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_fade_free(r, 0.2, 0.1, Color(1.0, 0.9, 0.7))
+	shake(0.28, 0.25)
+	hit_stop(0.06)
+	await _wait(0.15)
+
+
+## Piège à loup : la mâchoire surgit sous la cible et claque.
+func _trap_snap(cells: Array) -> void:
+	for c: Vector3 in cells:
+		trap_fx(c)
+	await _wait(0.15)
+	for c: Vector3 in cells:
+		_impact(c + Vector3(0, 0.5, 0), 0.9, Color(1, 1, 1))
+	shake(0.18, 0.15)
+	hit_stop(0.06)
