@@ -7,6 +7,7 @@ extends Node3D
 ## Chaque style est une famille ; un sort y est rangé par mots-clés de son nom (style_for).
 
 const DIR := "res://assets/vfx_combat/"
+const FX_SCALE := 1.25         # tous les sprites d'effet un peu plus grands (lisibles au zoom de combat)
 const MAX_CELLS := 9           # au-delà, on n'anime qu'une partie des cases d'une zone (lisibilité, perf)
 
 ## [style, mots-clés (sans accents)] — l'ordre compte : premier trouvé.
@@ -172,6 +173,7 @@ static func _shader(add: bool) -> Shader:
 ## Crée un sprite de hauteur h (m). mode 0 face caméra, 1 debout, 2 à plat ; bottom : posé par le bas.
 func spr(name: String, h: float, add: bool = false, mode: int = 0, bottom: bool = false, col: Color = Color.WHITE) -> MeshInstance3D:
 	var t: Texture2D = tex(name)
+	h *= FX_SCALE
 	var mi := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	var asp: float = float(t.get_width()) / float(t.get_height()) if t != null else 1.0
@@ -881,6 +883,31 @@ func impact_elem(p: Vector3, elem: String, crit: bool) -> void:
 		var t2: Tween = create_tween()
 		t2.tween_property(ring, "scale", Vector3.ONE * 2.6, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_fade_free(ring, 0.22, 0.08, col)
+	# aura résiduelle : anneau lumineux qui s'élargit autour du point d'impact
+	if tex("aura_impact") != null:
+		var au: MeshInstance3D = spr("aura_impact", 0.9, true, 0, false, col)
+		au.position = p
+		var t3: Tween = create_tween()
+		t3.tween_property(au, "scale", Vector3.ONE * (2.2 if crit else 1.6), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_fade_free(au, 0.18, 0.07, col)
+	# coups physiques / terre : poussière soulevée aux pieds
+	if elem in ["physical", "earth"] and tex("poussiere_impact") != null:
+		var du: MeshInstance3D = spr("poussiere_impact", 1.0, false, 1, true, Color(1, 1, 1, 0.85))
+		du.position = Vector3(p.x, 0.02, p.z)
+		du.scale = Vector3(0.6, 0.4, 1.0)
+		var t4: Tween = create_tween()
+		t4.tween_property(du, "scale", Vector3(1.3, 1.0, 1.0), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_fade_free(du, 0.25, 0.1, Color(1, 1, 1, 0.85))
+	# critique : grand flash étoilé + éclair blanc bref sur tout l'écran
+	if crit:
+		if tex("flash_plein_ecran") != null:
+			var fl: MeshInstance3D = spr("flash_plein_ecran", 3.4, true, 0, false, Color(1, 1, 1).lerp(col, 0.3))
+			fl.position = p
+			fl.scale = Vector3.ONE * 0.4
+			var t5: Tween = create_tween()
+			t5.tween_property(fl, "scale", Vector3.ONE * 1.15, 0.07)
+			t5.tween_callback(func() -> void: _fade_free(fl, 0.14))
+		screen_flash(Color(1, 1, 1, 0.28), 0.14)
 
 
 ## Retour visuel d'un statut posé (étourdi, immobilisé, renforcé, affaibli, invisible…). h : hauteur de l'unité.
@@ -1015,14 +1042,22 @@ func _orb(from: Vector3, to: Vector3, cells: Array, col: Color) -> void:
 	var dist: float = from.distance_to(hit)
 	var dur: float = clampf(dist / 14.0, 0.15, 0.45)
 	var wr: WeakRef = weakref(o)
+	var trail: MeshInstance3D = _trail(col)
+	var wt: WeakRef = weakref(trail)
+	var prev: Array = [from]
 	var tw: Tween = create_tween()
 	tw.tween_method(func(t: float) -> void:
 		var ob: Object = wr.get_ref()
 		if ob != null:
-			(ob as Node3D).position = from.lerp(hit, t) + Vector3(0, sin(t * PI) * minf(1.4, dist * 0.15), 0)
-			_p(ob as MeshInstance3D, "spin", t * 9.0), 0.0, 1.0, dur)
+			var p: Vector3 = from.lerp(hit, t) + Vector3(0, sin(t * PI) * minf(1.4, dist * 0.15), 0)
+			(ob as Node3D).position = p
+			_p(ob as MeshInstance3D, "spin", t * 9.0)
+			_trail_follow(wt, prev[0], p)
+			prev[0] = p, 0.0, 1.0, dur)
 	await tw.finished
 	o.queue_free()
+	if trail != null:
+		_fade_free(trail, 0.12, 0.0, Color(1, 1, 1).lerp(col, 0.4))
 	for c: Vector3 in cells:
 		var r: MeshInstance3D = spr("impact_runes", 1.6, true, 0, false, col.lightened(0.3))
 		r.position = c + Vector3(0, 1.0, 0)
@@ -1096,3 +1131,82 @@ func _trap_snap(cells: Array) -> void:
 		_impact(c + Vector3(0, 0.5, 0), 0.9, Color(1, 1, 1))
 	shake(0.18, 0.15)
 	hit_stop(0.06)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Vague 4 : charge au lancer, zone annoncée, traînée des projectiles, flash d'écran
+# ═══════════════════════════════════════════════════════════════════════
+
+## Énergie qui se concentre dans la main du lanceur pendant l'incantation, puis éclate au lancer.
+func charge_fx(p: Vector3, col: Color, dur: float) -> void:
+	if tex("charge") == null:
+		return
+	var c: MeshInstance3D = spr("charge", 1.1, true, 0, false, Color(1, 1, 1).lerp(col, 0.55))
+	c.position = p
+	c.scale = Vector3.ONE * 0.2
+	var tw: Tween = create_tween()
+	tw.tween_property(c, "scale", Vector3.ONE, maxf(0.12, dur)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tp(tw.parallel(), c, "spin", 0.0, -9.0, maxf(0.12, dur))
+	tw.tween_callback(func() -> void:
+		glow(p, col, 2.0, 0.2)
+		if tex("etincelle") != null:
+			for k: int in range(5):
+				var e: MeshInstance3D = spr("etincelle", 0.35, true, 0, false, col.lightened(0.4))
+				e.position = p
+				var a: float = TAU * float(k) / 5.0
+				var t2: Tween = create_tween()
+				t2.tween_property(e, "position", p + Vector3(cos(a), sin(a) * 0.6 + 0.3, sin(a)) * 0.8, 0.25).set_ease(Tween.EASE_OUT)
+				_fade_free(e, 0.15, 0.1, col.lightened(0.4))
+		_fade_free(c, 0.1))
+
+
+## Zone visée annoncée au sol (losanges qui palpitent) jusqu'à l'impact.
+func telegraph(cells: Array, col: Color) -> void:
+	if tex("zone_menace") == null:
+		return
+	for c: Vector3 in cells.slice(0, MAX_CELLS):
+		var z: MeshInstance3D = spr("zone_menace", 1.25 / FX_SCALE, true, 2, false, Color(col.r, col.g, col.b, 0.0))
+		z.position = c + Vector3(0, 0.06, 0)
+		_p(z, "spin", PI * 0.25)          # le losange suit la case iso
+		var tw: Tween = create_tween()
+		for k: int in range(2):
+			_tp(tw, z, "tint", Color(col.r, col.g, col.b, 0.15), Color(col.r, col.g, col.b, 0.9), 0.14)
+			_tp(tw, z, "tint", Color(col.r, col.g, col.b, 0.9), Color(col.r, col.g, col.b, 0.3), 0.14)
+		tw.tween_callback(func() -> void: _fade_free(z, 0.15, 0.0, Color(col.r, col.g, col.b, 0.3)))
+
+
+## Traînée de comète qui suit un projectile (voir _trail_follow).
+func _trail(col: Color) -> MeshInstance3D:
+	if tex("trainee") == null:
+		return null
+	return spr("trainee", 1.3, true, 0, false, Color(1, 1, 1).lerp(col, 0.4))
+
+
+## La traînée est dessinée tête en bas à gauche, queue en haut à droite (≈ 45°) : on l'oriente
+## à l'écran à l'opposé du déplacement, la tête sur le projectile.
+func _trail_follow(wt: WeakRef, prev: Vector3, p: Vector3) -> void:
+	var o: Object = wt.get_ref() if wt != null else null
+	if o == null or prev.distance_to(p) < 0.001:
+		return
+	var tr: MeshInstance3D = o as MeshInstance3D
+	var ang: float = _screen_angle(prev, p)
+	_p(tr, "spin", ang + PI - PI * 0.25)
+	var back: Vector3 = (prev - p).normalized()
+	tr.position = p + back * 0.45 * FX_SCALE
+
+
+## Éclair blanc très bref sur tout l'écran (coups critiques).
+func screen_flash(col: Color, dur: float) -> void:
+	if not is_inside_tree():
+		return
+	var lay := CanvasLayer.new()
+	lay.layer = 50
+	var r := ColorRect.new()
+	r.color = col
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lay.add_child(r)
+	add_child(lay)
+	var tw: Tween = create_tween()
+	tw.tween_property(r, "color:a", 0.0, dur)
+	tw.tween_callback(lay.queue_free)

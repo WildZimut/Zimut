@@ -68,6 +68,10 @@ func _run() -> void:
 	for sid: String in ["stun", "root", "invisible", "dmg_up", "weaken"]:
 		vfx.status_fx(Vector3(3, 0, 3), sid, sid == "dmg_up", 2.0)
 	vfx.summon_fx(Vector3(3, 0, 3))
+	vfx.charge_fx(Vector3(3, 1, 3), Color.ORANGE, 0.3)
+	vfx.telegraph([Vector3(3, 0, 3), Vector3(4.5, 0, 3)], Color.RED)
+	for t5: String in ["charge", "trainee", "zone_menace", "aura_impact", "flash_plein_ecran", "poussiere_impact", "coeur", "bouclier_icone", "chaine_icone"]:
+		ck(V.tex(t5) != null, "texture vague 4 : " + t5)
 	vfx.trap_fx(Vector3(3, 0, 3))
 	await create_timer(1.5).timeout
 	ck(Engine.time_scale == 1.0, "vitesse du jeu rétablie après les arrêts sur image")
