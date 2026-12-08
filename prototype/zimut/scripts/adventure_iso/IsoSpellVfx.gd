@@ -1,0 +1,788 @@
+class_name IsoSpellVfx
+extends Node3D
+## IsoSpellVfx.gd — Effets de sorts « qui claquent » du combat iso (mode Aventure) : sprites dessinés
+## (assets/vfx_combat, issus de prompts_sprites/effets_combat via tools/vfx_combat.py) animés par code :
+## rocher qui tombe, météore, explosion, éclairs, plante carnivore qui croque, ronces, cristaux, glace,
+## bouclier lancé, flèches, coup de lame, poison, feuilles, ombre, rayon sacré, vague, bulle, glyphe.
+## Chaque style est une famille ; un sort y est rangé par mots-clés de son nom (style_for).
+
+const DIR := "res://assets/vfx_combat/"
+const MAX_CELLS := 9           # au-delà, on n'anime qu'une partie des cases d'une zone (lisibilité, perf)
+
+## [style, mots-clés (sans accents)] — l'ordre compte : premier trouvé.
+const STYLES: Array = [
+	["plant", ["etreinte vegetale", "ronces mortelles", "racines etrangleuses", "rage de la foret", "eveil de la foret",
+		"fureur de la nature", "plante"]],
+	["leaves", ["feuille", "petale", "graine"]],
+	["holy", ["sacre", "rayon", "jugement", "divin", "celeste", "lumiere", "solaire", "aube", "sentence"]],
+	["meteor", ["meteor", "boule de feu", "tempete de feu", "apocalypse", "colere des elements", "flamme"]],
+	["quake", ["seisme", "sismique", "tremblement", "fracture", "grondement", "tellurique", "eruption", "cataclysme"]],
+	["rock", ["avalanche", "eboulement", "fracas", "rocher", "caillou", "marteau", "ecrasement", "pierre"]],
+	["crystal", ["pointe de roc", "cristal", "ambre", "gres", "roc"]],
+	["ice", ["glace", "gel", "givre"]],
+	["lightning", ["eclair", "foudre", "tonnerre", "chaine", "orage", "barriere", "couplage"]],
+	["explosion", ["explosion", "explosif", "bombe", "mine", "fragmentation", "charge a", "grenade", "artifice", "feu"]],
+	["poison", ["poison", "venin", "spore", "nuee", "toxique"]],
+	["roots", ["ronce", "racine", "lierre", "epine", "fouet", "entrave", "liane"]],
+	["shield", ["lancer de bouclier"]],
+	["shadow", ["ombre", "ame", "mortel", "voile", "fatale", "malediction", "spectral"]],
+	["wave", ["vague", "eau", "maree", "tsunami", "sirene"]],
+]
+const BUBBLE_WORDS := ["protection", "rempart", "egide", "garde", "mur de", "barriere", "ecorce", "armure",
+	"bouclier", "bastion", "immun", "volonte", "bulle"]
+const ARROW_WORDS := ["tir", "fleche", "volee", "javelot", "carreau", "rafale", "trait"]
+
+static var _tex: Dictionary = {}
+static var _shaders: Dictionary = {}
+
+var view: Node = null               # IsoGridView (cell_world, _cam, _shake, _glow_quad, _burst)
+var _stopping: bool = false
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Choix du style
+# ═══════════════════════════════════════════════════════════════════════
+
+static func norm(s: String) -> String:
+	var out: String = s.to_lower()
+	for pair: Array in [["é", "e"], ["è", "e"], ["ê", "e"], ["ë", "e"], ["à", "a"], ["â", "a"], ["î", "i"], ["ï", "i"],
+			["ô", "o"], ["û", "u"], ["ù", "u"], ["ç", "c"], ["œ", "oe"], ["’", "'"]]:
+		out = out.replace(pair[0], pair[1])
+	return out
+
+
+## Famille d'effet d'un sort. kind : attack / heal / buff / debuff / summon / glyph / trap…
+static func style_for(spell_name: String, kind: String, dtype: String, ranged: bool) -> String:
+	var n: String = norm(spell_name)
+	if n.contains("glyphe"):
+		return "glyph"
+	if kind == "heal":
+		return "heal"
+	if kind == "buff":
+		for w: String in BUBBLE_WORDS:
+			if n.contains(w):
+				return "bubble"
+		return ""
+	if kind == "summon":
+		return ""
+	for entry: Array in STYLES:
+		for kw: String in entry[1]:
+			if n.contains(kw):
+				return String(entry[0])
+	if kind != "attack" and kind != "debuff":
+		return ""
+	if dtype == "phys":
+		if ranged:
+			for w: String in ARROW_WORDS:
+				if n.contains(w):
+					return "arrow"
+			return "arrow" if kind == "attack" else ""
+		return "slash"
+	return ""
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Sprites : quad texturé, face caméra (ou debout / à plat), rotation et flash par shader
+# ═══════════════════════════════════════════════════════════════════════
+
+const SHADER_SRC := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, %s;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float spin = 0.0;
+uniform float flash = 0.0;
+uniform float flip = 1.0;
+uniform int mode = 0;      // 0 : face caméra · 1 : debout (axe Y fixe) · 2 : à plat (sol)
+void vertex() {
+	vec2 v = VERTEX.xy;
+	v.x *= flip;
+	float c = cos(spin);
+	float s = sin(spin);
+	v = vec2(c * v.x - s * v.y, s * v.x + c * v.y);
+	VERTEX = vec3(v, 0.0);
+	vec3 sc = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	mat4 scm = mat4(vec4(sc.x, 0.0, 0.0, 0.0), vec4(0.0, sc.y, 0.0, 0.0), vec4(0.0, 0.0, sc.z, 0.0), vec4(0.0, 0.0, 0.0, 1.0));
+	if (mode == 0) {
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]) * scm;
+	} else if (mode == 1) {
+		vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz));
+		vec3 z = normalize(cross(x, vec3(0.0, 1.0, 0.0)));
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(x, 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(z, 0.0), MODEL_MATRIX[3]) * scm;
+	} else {
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(1.0, 0.0, 0.0, 0.0), vec4(0.0, 0.0, -1.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0), MODEL_MATRIX[3]) * scm;
+	}
+	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+}
+void fragment() {
+	vec4 t = texture(tex, UV) * tint;
+	ALBEDO = mix(t.rgb, vec3(1.0), flash);
+	ALPHA = t.a;
+}
+"""
+
+
+static func tex(name: String) -> Texture2D:
+	if not _tex.has(name):
+		var path: String = DIR + name + ".png"
+		_tex[name] = load(path) if ResourceLoader.exists(path) else null
+	return _tex[name]
+
+
+static func _shader(add: bool) -> Shader:
+	var k: String = "add" if add else "mix"
+	if not _shaders.has(k):
+		var sh := Shader.new()
+		sh.code = SHADER_SRC % ("blend_add" if add else "blend_mix")
+		_shaders[k] = sh
+	return _shaders[k]
+
+
+## Crée un sprite de hauteur h (m). mode 0 face caméra, 1 debout, 2 à plat ; bottom : posé par le bas.
+func spr(name: String, h: float, add: bool = false, mode: int = 0, bottom: bool = false, col: Color = Color.WHITE) -> MeshInstance3D:
+	var t: Texture2D = tex(name)
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	var asp: float = float(t.get_width()) / float(t.get_height()) if t != null else 1.0
+	qm.size = Vector2(h * asp, h)
+	if bottom:
+		qm.center_offset = Vector3(0.0, h * 0.5, 0.0)   # posé par le bas : pivot (rotation, échelle) au sol
+	mi.mesh = qm
+	var m := ShaderMaterial.new()
+	m.shader = _shader(add)
+	m.set_shader_parameter("tex", t)
+	m.set_shader_parameter("tint", col)
+	m.set_shader_parameter("mode", mode)
+	m.render_priority = 7 if add else 6
+	mi.material_override = m
+	mi.extra_cull_margin = 4.0
+	add_child(mi)
+	return mi
+
+
+static func _p(mi: MeshInstance3D, key: String, val: Variant) -> void:
+	(mi.material_override as ShaderMaterial).set_shader_parameter(key, val)
+
+
+## Tween d'un paramètre du shader d'un sprite.
+func _tp(tw: Tween, mi: MeshInstance3D, key: String, from: Variant, to: Variant, dur: float) -> MethodTweener:
+	var wr: WeakRef = weakref(mi)      # le sprite peut disparaître avant la fin du tween
+	return tw.tween_method(func(x: Variant) -> void:
+		var o: Object = wr.get_ref()
+		if o != null:
+			_p(o as MeshInstance3D, key, x), from, to, dur)
+
+
+func _fade_free(mi: MeshInstance3D, dur: float, delay: float = 0.0, col: Color = Color.WHITE) -> void:
+	var wr: WeakRef = weakref(mi)
+	var tw: Tween = create_tween()
+	tw.tween_interval(delay)
+	tw.tween_method(func(a: float) -> void:
+		var o: Object = wr.get_ref()
+		if o != null:
+			_p(o as MeshInstance3D, "tint", Color(col.r, col.g, col.b, col.a * a)), 1.0, 0.0, dur)
+	tw.tween_callback(func() -> void:
+		var o: Object = wr.get_ref()
+		if o != null:
+			(o as Node).queue_free())
+
+
+func _wait(sec: float) -> void:
+	if is_inside_tree() and sec > 0.0:
+		await get_tree().create_timer(sec).timeout
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  « Punch » : arrêt sur image, secousse
+# ═══════════════════════════════════════════════════════════════════════
+
+## Arrêt sur image très bref (le temps du jeu ralentit à ~5 %, la minuterie, elle, est en temps réel).
+func hit_stop(sec: float) -> void:
+	if _stopping or not is_inside_tree():
+		return
+	_stopping = true
+	var prev: float = Engine.time_scale
+	Engine.time_scale = prev * 0.05
+	await get_tree().create_timer(sec, true, false, true).timeout
+	Engine.time_scale = prev
+	_stopping = false
+
+
+func shake(amount: float, dur: float) -> void:
+	if view != null and view.has_method("_shake"):
+		view._shake(amount, dur)
+
+
+func glow(p: Vector3, col: Color, size: float, life: float) -> void:
+	if view == null:
+		return
+	var g: MeshInstance3D = view._glow_quad(col, size)
+	g.position = p
+	add_child(g)
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(g, "scale", Vector3.ONE * 1.5, life)
+	tw.tween_property(g.material_override, "albedo_color:a", 0.0, life)
+	tw.chain().tween_callback(g.queue_free)
+
+
+func sparks(p: Vector3, col: Color, col2: Color, n: int, up: bool = false) -> void:
+	if view != null:
+		view._burst(p, col, col2, n, up)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Lecture d'un sort : attend jusqu'à l'impact (les dégâts s'affichent ensuite)
+# ═══════════════════════════════════════════════════════════════════════
+
+## from : point de départ (main du lanceur) ; to : centre de la case visée (au sol) ; cells : cases touchées (sol).
+## Renvoie true si le style a été joué (sinon l'effet générique prend le relais).
+func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, col2: Color) -> bool:
+	if style == "" or tex(_probe(style)) == null:
+		return false
+	if cells.is_empty():
+		cells = [to]
+	if cells.size() > MAX_CELLS:
+		cells = _pick(cells, to)
+	match style:
+		"rock": await _rock(cells)
+		"meteor": await _meteor(to, cells)
+		"explosion": await _explosion_at(cells, from)
+		"quake": await _quake(to, cells)
+		"lightning": await _lightning(cells)
+		"plant": await _plant(to, cells)
+		"roots": await _rise(cells, "ronces_racines", 1.9, Color(0.5, 0.9, 0.35))
+		"crystal": await _rise(cells, "pique_cristal", 2.0, Color(1.0, 0.8, 0.35), true)
+		"ice": await _rise(cells, "pique_glace", 2.1, Color(0.6, 0.9, 1.0), true)
+		"shield": await _shield(from, to)
+		"arrow": await _arrows(from, to, cells)
+		"slash": await _slash(to)
+		"poison": await _cloud(cells)
+		"leaves": await _leaves(cells)
+		"shadow": await _shadow(cells)
+		"holy": await _holy(cells)
+		"wave": await _wave(from, to, cells)
+		"heal": await _heal(cells)
+		"bubble": await _bubble(cells)
+		"glyph": await _glyph(cells, col)
+		_: return false
+	return true
+
+
+static func _probe(style: String) -> String:
+	match style:
+		"rock": return "rocher"
+		"meteor": return "meteore"
+		"explosion", "quake": return "explosion_feu"
+		"lightning": return "eclair_1"
+		"plant": return "plante_carnivore_ouverte"
+		"roots": return "ronces_racines"
+		"crystal": return "pique_cristal"
+		"ice": return "pique_glace"
+		"shield": return "bouclier_lance"
+		"arrow": return "fleche"
+		"slash": return "arc_tranchant"
+		"poison": return "nuage_poison"
+		"leaves": return "feuille_1"
+		"shadow": return "lame_ombre"
+		"holy": return "rayon_sacre"
+		"wave": return "vague_eau"
+		"heal": return "eclat_soin"
+		"bubble": return "bulle_protection"
+		"glyph": return "glyphe_magique"
+	return ""
+
+
+## Garde le centre et une sélection répartie des cases d'une grande zone.
+func _pick(cells: Array, center: Vector3) -> Array:
+	var s: Array = cells.duplicate()
+	s.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(center) < b.distance_squared_to(center))
+	var out: Array = [s[0]]
+	var step: float = float(s.size() - 1) / float(MAX_CELLS - 1)
+	for i: int in range(1, MAX_CELLS):
+		out.append(s[mini(s.size() - 1, int(round(i * step)))])
+	return out
+
+
+# ── rocher qui tombe ───────────────────────────────────────────────────
+
+func _rock(cells: Array) -> void:
+	var n: int = mini(cells.size(), 5)
+	for i: int in range(n):
+		var p: Vector3 = cells[i]
+		_drop_rock(p, 1.9 if i == 0 else 1.3, 0.09 * i)
+	await _wait(0.34 + 0.09 * (n - 1))
+
+
+func _drop_rock(p: Vector3, size: float, delay: float) -> void:
+	var r: MeshInstance3D = spr("rocher", size)
+	var start: Vector3 = p + Vector3(0.6, 9.0, -0.6)
+	var land: Vector3 = p + Vector3(0.0, size * 0.45, 0.0)
+	r.position = start
+	r.visible = delay <= 0.0
+	var tw: Tween = create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func() -> void: r.visible = true)
+	tw.tween_property(r, "position", land, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tp(tw.parallel(), r, "spin", 0.0, randf_range(1.5, 3.0) * (1.0 if randf() > 0.5 else -1.0), 0.32)
+	tw.tween_callback(func() -> void:
+		shake(0.32 * size / 1.9, 0.28)
+		hit_stop(0.07)
+		_debris(p, size)
+		_smoke(p + Vector3(0, 0.3, 0), size * 1.1, Color(0.75, 0.68, 0.6, 0.85)))
+	tw.tween_property(r, "scale", Vector3(1.15, 0.8, 1.0), 0.06)
+	tw.tween_property(r, "scale", Vector3.ONE, 0.1)
+	tw.tween_interval(0.15)
+	tw.tween_callback(func() -> void: _fade_free(r, 0.25))
+
+
+## Éclats de roche projetés en cloche.
+func _debris(p: Vector3, size: float) -> void:
+	for i: int in range(6):
+		var e: MeshInstance3D = spr("eclat_%d" % (i % 6 + 1), randf_range(0.28, 0.45) * size)
+		e.position = p + Vector3(0, 0.3, 0)
+		var a: float = TAU * float(i) / 6.0 + randf_range(-0.3, 0.3)
+		var d: float = randf_range(1.0, 1.9) * size / 1.9
+		var to: Vector3 = p + Vector3(cos(a) * d, 0.1, sin(a) * d)
+		var hgt: float = randf_range(1.0, 2.0)
+		var from: Vector3 = e.position
+		var tw: Tween = create_tween()
+		tw.tween_method(func(t: float) -> void:
+			if is_instance_valid(e):
+				e.position = from.lerp(to, t) + Vector3(0, sin(t * PI) * hgt, 0)
+				_p(e, "spin", t * 6.0), 0.0, 1.0, randf_range(0.45, 0.6))
+		tw.tween_callback(func() -> void: _fade_free(e, 0.2))
+
+
+func _smoke(p: Vector3, size: float, col: Color = Color.WHITE) -> void:
+	var s: MeshInstance3D = spr("explosion_fumee", size, false, 0, false, col)
+	s.position = p
+	s.scale = Vector3.ONE * 0.5
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(s, "scale", Vector3.ONE * 1.3, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(s, "position:y", p.y + 0.8, 0.8)
+	_fade_free(s, 0.55, 0.25, col)
+
+
+# ── météore + explosion ───────────────────────────────────────────────
+
+func _meteor(to: Vector3, cells: Array) -> void:
+	var m: MeshInstance3D = spr("meteore", 2.4, true)
+	var start: Vector3 = to + Vector3(5.0, 10.0, -5.0)
+	m.position = start
+	var tw: Tween = create_tween()
+	tw.tween_property(m, "position", to + Vector3(0, 0.5, 0), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	m.queue_free()
+	_fissure(to, 2.4)
+	_boom(to, 1.6 if cells.size() > 1 else 1.2)
+	shake(0.45, 0.4)
+	hit_stop(0.1)
+	for i: int in range(1, cells.size()):
+		_boom(cells[i], 0.7, 0.04 * i)
+	await _wait(0.08)
+
+
+## Flash + boule de feu + fumée + étincelles.
+func _boom(p: Vector3, s: float, delay: float = 0.0) -> void:
+	if delay > 0.0:
+		await _wait(delay)
+	var fl: MeshInstance3D = spr("explosion_flash", 2.8 * s, true)
+	fl.position = p + Vector3(0, 0.9 * s, 0)
+	fl.scale = Vector3.ONE * 0.3
+	var tw: Tween = create_tween()
+	tw.tween_property(fl, "scale", Vector3.ONE * 1.1, 0.08)
+	tw.tween_callback(func() -> void: _fade_free(fl, 0.14))
+	var fi: MeshInstance3D = spr("explosion_feu", 2.6 * s, true)
+	fi.position = p + Vector3(0, 0.9 * s, 0)
+	fi.scale = Vector3.ONE * 0.4
+	var t2: Tween = create_tween()
+	t2.tween_property(fi, "scale", Vector3.ONE * 1.25, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tp(t2.parallel(), fi, "spin", 0.0, randf_range(-0.6, 0.6), 0.5)
+	_fade_free(fi, 0.3, 0.18)
+	_smoke(p + Vector3(0, 0.9 * s, 0), 2.6 * s, Color(1, 1, 1, 0.9))
+	sparks(p + Vector3(0, 0.7, 0), Color(1.0, 0.55, 0.15), Color(1.0, 0.95, 0.6), int(14 * s))
+	glow(p + Vector3(0, 0.6, 0), Color(1.0, 0.6, 0.2), 4.0 * s, 0.35)
+
+
+func _explosion_at(cells: Array, from: Vector3) -> void:
+	var to: Vector3 = cells[0]
+	# petite bombe lancée en cloche si le lanceur est loin
+	if from.distance_to(to) > 2.5:
+		var b: MeshInstance3D = spr("bombe", 0.8)
+		var tw: Tween = create_tween()
+		var dist: float = from.distance_to(to)
+		tw.tween_method(func(t: float) -> void:
+			if is_instance_valid(b):
+				b.position = from.lerp(to + Vector3(0, 0.4, 0), t) + Vector3(0, sin(t * PI) * minf(3.0, dist * 0.35), 0)
+				_p(b, "spin", t * 8.0), 0.0, 1.0, clampf(dist / 12.0, 0.25, 0.5))
+		await tw.finished
+		b.queue_free()
+	_boom(to, 1.25 if cells.size() > 1 else 1.0)
+	shake(0.32, 0.3)
+	hit_stop(0.08)
+	for i: int in range(1, cells.size()):
+		_boom(cells[i], 0.7, 0.05 * i)
+	await _wait(0.1)
+
+
+func _fissure(p: Vector3, size: float) -> void:
+	var f: MeshInstance3D = spr("fissure_sol", size, false, 2)
+	f.position = p + Vector3(0, 0.04, 0)
+	_p(f, "spin", randf() * TAU)
+	f.scale = Vector3.ONE * 0.3
+	var tw: Tween = create_tween()
+	tw.tween_property(f, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_fade_free(f, 0.6, 0.7)
+
+
+# ── séisme ─────────────────────────────────────────────────────────────
+
+func _quake(to: Vector3, cells: Array) -> void:
+	shake(0.5, 0.5)
+	for i: int in range(cells.size()):
+		var p: Vector3 = cells[i]
+		_fissure(p, 1.8 if i == 0 else 1.3)
+		_debris(p, 1.0)
+		_smoke(p + Vector3(0, 0.3, 0), 1.6, Color(0.8, 0.7, 0.55, 0.8))
+	hit_stop(0.09)
+	glow(to + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 3.5, 0.4)
+	await _wait(0.22)
+
+
+# ── éclairs ────────────────────────────────────────────────────────────
+
+func _lightning(cells: Array) -> void:
+	for i: int in range(cells.size()):
+		_bolt(cells[i])
+		if i == 0:
+			shake(0.22, 0.2)
+			hit_stop(0.06)
+		await _wait(0.06)
+	await _wait(0.08)
+
+
+func _bolt(p: Vector3) -> void:
+	var b: MeshInstance3D = spr("eclair_%d" % (randi() % 3 + 1), 7.5, true, 0, true)
+	b.position = p
+	_p(b, "flip", -1.0 if randf() > 0.5 else 1.0)
+	var tw: Tween = create_tween()
+	for k: int in range(3):        # scintillement
+		_tp(tw, b, "tint", Color(1, 1, 1, 1), Color(1, 1, 1, 0.25), 0.05)
+		_tp(tw, b, "tint", Color(1, 1, 1, 0.25), Color(1.4, 1.4, 1.6, 1), 0.04)
+	tw.tween_callback(func() -> void: _fade_free(b, 0.12))
+	glow(p + Vector3(0, 0.8, 0), Color(0.6, 0.75, 1.0), 3.2, 0.3)
+	glow(p + Vector3(0, 0.8, 0), Color(1, 1, 1), 1.4, 0.15)
+	sparks(p + Vector3(0, 0.5, 0), Color(0.6, 0.8, 1.0), Color(1, 1, 1), 12)
+
+
+# ── plante carnivore qui croque ───────────────────────────────────────
+
+func _plant(to: Vector3, cells: Array) -> void:
+	for i: int in range(1, mini(cells.size(), 5)):
+		_rise_one(cells[i], "ronces_racines", 1.5, Color(0.5, 0.9, 0.35), false, 0.04 * i)
+	var h: float = 2.8
+	var pos: Vector3 = to + Vector3(0.0, 0.0, 0.0)
+	var pl: MeshInstance3D = spr("plante_carnivore_bouton", h, false, 1, true)
+	pl.position = pos
+	pl.scale = Vector3(0.6, 0.05, 1.0)
+	_smoke(pos + Vector3(0, 0.2, 0), 1.3, Color(0.65, 0.55, 0.4, 0.8))
+	var tw: Tween = create_tween()
+	tw.tween_property(pl, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	_p(pl, "tex", tex("plante_carnivore_ouverte"))
+	var t2: Tween = create_tween()
+	t2.tween_property(pl, "scale", Vector3(1.25, 1.15, 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t2.tween_property(pl, "scale", Vector3(1.15, 1.1, 1.0), 0.1)
+	await t2.finished
+	_p(pl, "tex", tex("plante_carnivore_fermee"))
+	pl.scale = Vector3(1.3, 0.85, 1.0)
+	_p(pl, "flash", 0.6)
+	shake(0.25, 0.2)
+	hit_stop(0.09)
+	glow(pos + Vector3(0, h * 0.75, 0), Color(0.7, 1.0, 0.5), 2.4, 0.25)
+	sparks(pos + Vector3(0, h * 0.7, 0), Color(0.5, 0.95, 0.3), Color(1.0, 1.0, 0.7), 14)
+	_leaf_burst(pos + Vector3(0, h * 0.6, 0), 5)
+	var t3: Tween = create_tween()
+	t3.tween_property(pl, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tp(t3.parallel(), pl, "flash", 0.6, 0.0, 0.15)
+	t3.tween_interval(0.25)
+	t3.tween_property(pl, "scale", Vector3(0.7, 0.0, 1.0), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	t3.tween_callback(pl.queue_free)
+	await _wait(0.06)
+
+
+# ── ronces, cristaux, glace : jaillissent du sol ──────────────────────
+
+func _rise(cells: Array, name: String, h: float, col: Color, shatter: bool = false) -> void:
+	for i: int in range(cells.size()):
+		_rise_one(cells[i], name, h if i == 0 else h * 0.75, col, shatter, 0.04 * i)
+	shake(0.2, 0.2)
+	await _wait(0.14)
+	hit_stop(0.06)
+
+
+func _rise_one(p: Vector3, name: String, h: float, col: Color, shatter: bool, delay: float) -> void:
+	var s: MeshInstance3D = spr(name, h, false, 1, true)
+	s.position = p + Vector3(randf_range(-0.15, 0.15), 0, randf_range(-0.15, 0.15))
+	_p(s, "flip", -1.0 if randf() > 0.5 else 1.0)
+	s.scale = Vector3(0.8, 0.0, 1.0)
+	var tw: Tween = create_tween()
+	tw.tween_interval(delay)
+	tw.tween_property(s, "scale", Vector3(1.0, 1.15, 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		glow(p + Vector3(0, h * 0.4, 0), col, h * 1.4, 0.25)
+		sparks(p + Vector3(0, 0.3, 0), col, Color(1, 1, 1), 8))
+	tw.tween_property(s, "scale", Vector3.ONE, 0.08)
+	tw.tween_interval(0.35)
+	if shatter:
+		tw.tween_callback(func() -> void:
+			sparks(p + Vector3(0, h * 0.5, 0), col, Color(1, 1, 1), 12)
+			_fade_free(s, 0.15))
+	else:
+		tw.tween_property(s, "scale", Vector3(0.8, 0.0, 1.0), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(s.queue_free)
+
+
+# ── projectiles : bouclier, flèches ────────────────────────────────────
+
+func _shield(from: Vector3, to: Vector3) -> void:
+	var s: MeshInstance3D = spr("bouclier_lance", 1.15)
+	var hit: Vector3 = to + Vector3(0, 1.1, 0)
+	var dist: float = from.distance_to(hit)
+	var dur: float = clampf(dist / 13.0, 0.18, 0.4)
+	var tw: Tween = create_tween()
+	tw.tween_method(func(t: float) -> void:
+		if is_instance_valid(s):
+			s.position = from.lerp(hit, t) + Vector3(0, sin(t * PI) * 0.6, 0)
+			_p(s, "spin", -t * 14.0), 0.0, 1.0, dur)
+	await tw.finished
+	_impact(hit, 1.6, Color(1.0, 0.9, 0.5))
+	shake(0.22, 0.2)
+	hit_stop(0.07)
+	# retour au lanceur (boomerang), sans bloquer la suite
+	var back: Tween = create_tween()
+	back.tween_method(func(t: float) -> void:
+		if is_instance_valid(s):
+			s.position = hit.lerp(from, t) + Vector3(0, sin(t * PI) * 1.0, 0)
+			_p(s, "spin", -14.0 - t * 14.0), 0.0, 1.0, dur * 1.2)
+	back.tween_callback(s.queue_free)
+
+
+## Angle à l'écran de la direction from -> to (pour orienter une flèche face caméra).
+func _screen_angle(from: Vector3, to: Vector3) -> float:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return 0.0
+	var a: Vector2 = cam.unproject_position(from)
+	var b: Vector2 = cam.unproject_position(to)
+	var d: Vector2 = b - a
+	return atan2(-d.y, d.x)
+
+
+func _arrows(from: Vector3, to: Vector3, cells: Array) -> void:
+	if cells.size() > 1:     # volée : les flèches retombent du ciel sur la zone
+		for i: int in range(cells.size()):
+			var p: Vector3 = cells[i] + Vector3(randf_range(-0.3, 0.3), 0.6, randf_range(-0.3, 0.3))
+			_arrow(p + Vector3(0.8, 6.0, -0.8), p, 0.03 * i, false)
+		await _wait(0.3 + 0.03 * cells.size())
+		shake(0.15, 0.15)
+		return
+	var hit: Vector3 = to + Vector3(0, 1.1, 0)
+	await _arrow(from, hit, 0.0, true)
+
+
+func _arrow(from: Vector3, hit: Vector3, delay: float, arc: bool) -> void:
+	var a: MeshInstance3D = spr("fleche", 0.32)
+	a.position = from
+	a.visible = delay <= 0.0
+	var dist: float = from.distance_to(hit)
+	var dur: float = clampf(dist / 20.0, 0.12, 0.32)
+	var lift: float = minf(1.2, dist * 0.12) if arc else 0.0
+	var tw: Tween = create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func() -> void: a.visible = true)
+	var prev: Array = [from]
+	tw.tween_method(func(t: float) -> void:
+		if is_instance_valid(a):
+			var p: Vector3 = from.lerp(hit, t) + Vector3(0, sin(t * PI) * lift, 0)
+			_p(a, "spin", _screen_angle(prev[0], p) if t > 0.0 else _screen_angle(from, hit))
+			prev[0] = p
+			a.position = p, 0.0, 1.0, dur)
+	await tw.finished
+	_impact(hit, 1.0, Color(1.0, 0.95, 0.7))
+	_fade_free(a, 0.1)
+
+
+func _impact(p: Vector3, s: float, col: Color) -> void:
+	var im: MeshInstance3D = spr("impact_coup", 1.6 * s, true, 0, false, col)
+	im.position = p
+	_p(im, "spin", randf() * TAU)
+	im.scale = Vector3.ONE * 0.4
+	var tw: Tween = create_tween()
+	tw.tween_property(im, "scale", Vector3.ONE * 1.1, 0.07)
+	tw.tween_callback(func() -> void: _fade_free(im, 0.12))
+
+
+# ── coup de lame ───────────────────────────────────────────────────────
+
+func _slash(to: Vector3) -> void:
+	var p: Vector3 = to + Vector3(0, 1.0, 0)
+	var sl: MeshInstance3D = spr("arc_tranchant", 1.0, true)
+	sl.position = p
+	var sp: float = randf_range(-0.7, 0.7)
+	_p(sl, "spin", sp)
+	_p(sl, "flip", -1.0 if randf() > 0.5 else 1.0)
+	sl.scale = Vector3.ONE * 0.6
+	var tw: Tween = create_tween()
+	tw.tween_property(sl, "scale", Vector3.ONE * 1.35, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tp(tw.parallel(), sl, "spin", sp, sp + 0.5, 0.14)
+	tw.tween_callback(func() -> void: _fade_free(sl, 0.1))
+	await _wait(0.06)
+	_impact(p, 0.9, Color(1, 1, 1))
+
+
+# ── poison, feuilles, ombre ────────────────────────────────────────────
+
+func _cloud(cells: Array) -> void:
+	for i: int in range(cells.size()):
+		var p: Vector3 = cells[i] + Vector3(0, 0.8, 0)
+		var c: MeshInstance3D = spr("nuage_poison", 1.5 if i == 0 else 1.05, false, 0, false, Color(1, 1, 1, 0.6))
+		c.position = p
+		c.scale = Vector3.ONE * 0.3
+		var tw: Tween = create_tween().set_parallel(true)
+		tw.tween_property(c, "scale", Vector3.ONE * 1.2, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "position:y", p.y + 0.5, 0.9)
+		_tp(tw, c, "spin", 0.0, randf_range(-0.4, 0.4), 0.9)
+		_fade_free(c, 0.45, 0.45, Color(1, 1, 1, 0.6))
+		sparks(p, Color(0.55, 0.95, 0.25), Color(0.8, 1.0, 0.4), 6, true)
+	await _wait(0.25)
+
+
+func _leaf_burst(p: Vector3, n: int) -> void:
+	for i: int in range(n):
+		var l: MeshInstance3D = spr("feuille_%d" % (randi() % 5 + 1), randf_range(0.3, 0.45))
+		l.position = p
+		var a: float = randf() * TAU
+		var to: Vector3 = p + Vector3(cos(a) * randf_range(0.8, 1.6), randf_range(-0.4, 0.8), sin(a) * randf_range(0.8, 1.6))
+		var tw: Tween = create_tween().set_parallel(true)
+		tw.tween_property(l, "position", to, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tp(tw, l, "spin", 0.0, randf_range(-6.0, 6.0), 0.6)
+		_fade_free(l, 0.3, 0.35)
+
+
+func _leaves(cells: Array) -> void:
+	for c: Vector3 in cells:
+		var p: Vector3 = c
+		for i: int in range(7):
+			var l: MeshInstance3D = spr("feuille_%d" % (i % 5 + 1), randf_range(0.32, 0.5))
+			var a0: float = TAU * float(i) / 7.0
+			var r: float = randf_range(0.7, 1.1)
+			var tw: Tween = create_tween()
+			tw.tween_method(func(t: float) -> void:
+				if is_instance_valid(l):
+					var a: float = a0 + t * 7.0
+					l.position = p + Vector3(cos(a) * r * (1.0 - t * 0.5), 0.3 + t * 1.8, sin(a) * r * (1.0 - t * 0.5))
+					_p(l, "spin", a * 1.5), 0.0, 1.0, 0.6)
+			tw.tween_callback(func() -> void: _fade_free(l, 0.15))
+	await _wait(0.4)
+	hit_stop(0.05)
+
+
+func _shadow(cells: Array) -> void:
+	for i: int in range(cells.size()):
+		var p: Vector3 = cells[i]
+		var s: MeshInstance3D = spr("lame_ombre", 2.2 if i == 0 else 1.6, true, 0, true)
+		s.position = p + Vector3(0, 0.1, 0)
+		s.scale = Vector3(0.4, 0.2, 1.0)
+		var tw: Tween = create_tween()
+		tw.tween_property(s, "scale", Vector3(1.1, 1.15, 1.0), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(s, "position:y", p.y + 0.5, 0.4)
+		_fade_free(s, 0.3, 0.15)
+		glow(p + Vector3(0, 1.0, 0), Color(0.55, 0.25, 0.85), 3.0, 0.4)
+	await _wait(0.16)
+	shake(0.18, 0.18)
+	hit_stop(0.07)
+
+
+# ── lumière, vague, soins, protection, glyphe ─────────────────────────
+
+func _holy(cells: Array) -> void:
+	for i: int in range(cells.size()):
+		var p: Vector3 = cells[i]
+		var r: MeshInstance3D = spr("rayon_sacre", 8.0, true, 0, true)
+		r.position = p
+		r.scale = Vector3(0.05, 1.0, 1.0)
+		var tw: Tween = create_tween()
+		tw.tween_property(r, "scale", Vector3(1.0, 1.0, 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.18)
+		tw.tween_property(r, "scale", Vector3(0.05, 1.0, 1.0), 0.25)
+		tw.tween_callback(r.queue_free)
+		var g: MeshInstance3D = spr("glyphe_magique", 1.9, true, 2, false, Color(1.0, 0.85, 0.4))
+		g.position = p + Vector3(0, 0.05, 0)
+		var t2: Tween = create_tween()
+		_tp(t2, g, "spin", 0.0, 1.2, 0.6)
+		_fade_free(g, 0.3, 0.3, Color(1.0, 0.85, 0.4))
+		glow(p + Vector3(0, 1.0, 0), Color(1.0, 0.95, 0.6), 3.0, 0.4)
+	await _wait(0.12)
+	hit_stop(0.06)
+	shake(0.15, 0.15)
+
+
+func _wave(from: Vector3, to: Vector3, cells: Array) -> void:
+	var dir: Vector3 = (to - from)
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3(1, 0, 0)
+	var start: Vector3 = to - dir * 3.0
+	var w: MeshInstance3D = spr("vague_eau", 2.6, false, 1, true)
+	w.position = start
+	# la vague déferle vers la droite dans l'image : on la retourne si elle va vers la gauche à l'écran
+	if absf(_screen_angle(start, to)) > PI * 0.5:
+		_p(w, "flip", -1.0)
+	w.scale = Vector3(0.6, 0.4, 1.0)
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(w, "position", to + dir * 0.6, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(w, "scale", Vector3(1.15, 1.15, 1.0), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	for c: Vector3 in cells:
+		sparks(c + Vector3(0, 0.8, 0), Color(0.4, 0.8, 1.0), Color(1, 1, 1), 12, true)
+	shake(0.22, 0.2)
+	hit_stop(0.06)
+	var t2: Tween = create_tween()
+	t2.tween_property(w, "scale", Vector3(1.4, 0.0, 1.0), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t2.tween_callback(w.queue_free)
+
+
+func _heal(cells: Array) -> void:
+	for c: Vector3 in cells:
+		var h: MeshInstance3D = spr("eclat_soin", 1.6, true)
+		h.position = c + Vector3(0, 1.0, 0)
+		h.scale = Vector3.ONE * 0.4
+		var tw: Tween = create_tween().set_parallel(true)
+		tw.tween_property(h, "scale", Vector3.ONE * 1.15, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(h, "position:y", c.y + 2.2, 0.8)
+		_fade_free(h, 0.35, 0.4)
+	await _wait(0.15)
+
+
+func _bubble(cells: Array) -> void:
+	for c: Vector3 in cells:
+		var b: MeshInstance3D = spr("bulle_protection", 2.3, true, 1, true, Color(1, 1, 1, 0.55))
+		b.position = c
+		b.scale = Vector3(0.2, 0.2, 1.0)
+		var tw: Tween = create_tween()
+		tw.tween_property(b, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_fade_free(b, 0.4, 0.5, Color(1, 1, 1, 0.55))
+		glow(c + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.4), 2.6, 0.4)
+	await _wait(0.2)
+
+
+func _glyph(cells: Array, col: Color) -> void:
+	for c: Vector3 in cells:
+		var g: MeshInstance3D = spr("glyphe_magique", 1.6, true, 2, false, col)
+		g.position = c + Vector3(0, 0.05, 0)
+		g.scale = Vector3.ONE * 0.2
+		var tw: Tween = create_tween()
+		tw.tween_property(g, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_tp(tw.parallel(), g, "spin", 0.0, 1.5, 0.8)
+		_fade_free(g, 0.35, 0.45, col)
+	await _wait(0.18)
