@@ -44,12 +44,17 @@ var _cam: Camera3D = null
 
 static var _frame_tex: Texture2D = null
 static var _ring_tex: Texture2D = null
+var vfx: IsoSpellVfx = null          # effets de sorts dessinés (rocher, éclairs, plante…)
 
 
 func init(manager: Node) -> void:
 	game_manager = manager
 	_confirm_tap = DisplayServer.is_touchscreen_available()
 	game_manager.fx.connect(_on_fx)
+	vfx = IsoSpellVfx.new()
+	vfx.name = "SpellVfx"
+	vfx.view = self
+	add_child(vfx)
 	game_manager.spell_selected.connect(func(_s: Variant) -> void: refresh_highlights())
 	game_manager.turn_changed.connect(func(_t: int) -> void: refresh_highlights())
 	game_manager.state_changed.connect(func() -> void: refresh_highlights())
@@ -763,19 +768,37 @@ func _play_cast(d: Dictionary) -> void:
 	if SpellFx.ELEMENTS.has(elem):
 		col = SpellFx.ELEMENTS[elem]["col"]
 		col2 = SpellFx.ELEMENTS[elem]["col2"]
+	var ranged: bool = bool(d.get("ranged", false))
+	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), String(d.get("kind", "attack")), String(d.get("dtype", "phys")), ranged)
+	if style != "" and IsoSpellVfx.tex(IsoSpellVfx._probe(style)) == null:
+		style = ""
+	var from_w: Vector3 = to_w + Vector3(0.0, 1.0, 0.0)
 	if v != null:
+		from_w = v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.6, 0.0)
 		_aura(v.position, col, 0.55)          # cercle lumineux sous le lanceur
 		_face_point(v, to_w)
-		var ranged: bool = bool(d.get("ranged", false))
 		var dur: float = _role(v, "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack")
 		Sfx.play("cast" if ranged else "swing", -3.0)
 		await _wait(minf(0.45, dur * 0.55) if dur > 0.0 else 0.2)
-		if ranged:
-			await _projectile(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.6, 0.0), to_w + Vector3(0.0, 1.0, 0.0), col)
+		if ranged and style == "":
+			await _projectile(from_w, to_w + Vector3(0.0, 1.0, 0.0), col)
 	var cells: Array = d.get("cells", [])
 	for c: Vector2i in cells:
 		_pulse(cell_world(c), col, 0.55)
 		_pulse(cell_world(c), col2, 0.35)
+	if style != "" and vfx != null:
+		var cw: Array = []
+		for c: Vector2i in cells:
+			cw.append(cell_world(c))
+		if _valid(to_c) and not cw.has(to_w):
+			cw.push_front(to_w)
+		elif cw.has(to_w):
+			cw.erase(to_w)
+			cw.push_front(to_w)
+		if await vfx.play(style, from_w, to_w, cw, col, col2):
+			if String(d.get("kind", "attack")) == "heal" or String(d.get("kind", "")) == "buff":
+				_pillar(to_w, col2, 0.5)
+			return
 	# éclat à l'impact : gerbe d'étincelles de l'élément, colonne de lumière, petite secousse
 	_burst(to_w + Vector3(0.0, 0.6, 0.0), col, col2, 26 if cells.size() > 1 else 18)
 	if String(d.get("kind", "attack")) == "heal" or String(d.get("kind", "")) == "buff":
@@ -791,9 +814,14 @@ func _play_damage(d: Dictionary) -> void:
 	if v == null:
 		return
 	var crit: bool = bool(d.get("crit", false))
-	_float(v, ("-%d !" if crit else "-%d") % int(d.get("amount", 0)), Color(1.0, 0.85, 0.3) if crit else Color(1.0, 0.45, 0.35), 50 if crit else 40)
+	var dot: bool = String(d.get("dtype", "")) == "dot"
+	_float(v, ("-%d !" if crit else "-%d") % int(d.get("amount", 0)), Color(1.0, 0.85, 0.3) if crit else Color(1.0, 0.45, 0.35), 50 if crit else 40, not dot)
 	_role(v, "hit")
 	_flash(v)
+	if not dot:
+		_knockback(v, d.get("attacker", {}), 0.32 if crit else 0.18)
+		if vfx != null:
+			vfx.hit_stop(0.11 if crit else 0.05)
 	_burst(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), Color(1.0, 0.55, 0.3), Color(1.0, 0.95, 0.7), 22 if crit else 12)
 	if crit:
 		_shake(0.22, 0.25)
@@ -843,7 +871,7 @@ func _kind_color(kind: String, dtype: String) -> Color:
 
 # ── petits effets ─────────────────────────────────────────────────────
 
-func _float(v: Node3D, txt: String, col: Color, size: int) -> void:
+func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false) -> void:
 	if txt == "":
 		return
 	var l := Label3D.new()
@@ -860,10 +888,33 @@ func _float(v: Node3D, txt: String, col: Color, size: int) -> void:
 	add_child(l)
 	var h: float = float(v.get_meta("height", 2.0))
 	l.position = v.position + Vector3(randf_range(-0.2, 0.2), h + 0.3, 0.0)
+	if pop:     # le nombre jaillit en grand puis se pose (coup qui « claque »)
+		l.pixel_size = 0.0034
+		var tp: Tween = create_tween()
+		tp.tween_property(l, "pixel_size", 0.0016, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(l, "position:y", l.position.y + 1.2, 0.9).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.45)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.55 if pop else 0.45)
 	tw.chain().tween_callback(l.queue_free)
+
+
+## Recul de la cible à l'impact, à l'opposé de l'attaquant, puis retour.
+func _knockback(v: Node3D, attacker: Dictionary, dist: float) -> void:
+	var b: Node3D = _body(v)
+	if b == null:
+		return
+	var av: Node3D = _view(attacker) if not attacker.is_empty() else null
+	var dir: Vector3 = (v.position - av.position) if av != null else Vector3.ZERO
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		return
+	dir = dir.normalized() * dist
+	if not b.has_meta("kb_base"):
+		b.set_meta("kb_base", b.position)
+	var base: Vector3 = b.get_meta("kb_base")
+	var tw: Tween = create_tween()
+	tw.tween_property(b, "position", base + dir, 0.06).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "position", base, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
 func _pulse(p: Vector3, col: Color, life: float) -> void:
@@ -1029,12 +1080,25 @@ func _pillar(p: Vector3, col: Color, life: float) -> void:
 	tw.chain().tween_callback(mi.queue_free)
 
 
+var _shake_tw: Tween = null
+var _shake_base: Vector3 = Vector3.ZERO
+var _shake_amt: float = 0.0
+
+
 ## Petite secousse de la caméra (coups critiques, sorts de zone).
 func _shake(amount: float, dur: float) -> void:
 	if _cam == null:
 		return
-	var base: Vector3 = _cam.position
+	# une secousse en cours est remplacée : on repart toujours de la position de repos (pas de dérive)
+	if _shake_tw != null and _shake_tw.is_valid():
+		_shake_tw.kill()
+		amount = maxf(amount, _shake_amt)
+	else:
+		_shake_base = _cam.position
+	_shake_amt = amount
+	var base: Vector3 = _shake_base
 	var tw: Tween = create_tween()
+	_shake_tw = tw
 	var n: int = 6
 	for i: int in range(n):
 		var k: float = amount * (1.0 - float(i) / float(n))
