@@ -142,6 +142,33 @@ static func spend_point(data: Dictionary, classe: String, id: String) -> bool:
 	return true
 
 
+## Rend un talent débloqué (gratuit) si aucun talent qui en dépend n'est acquis. true si réussi.
+static func refund(data: Dictionary, classe: String, id: String) -> bool:
+	var t: Dictionary = _talents(data, classe)
+	if t.is_empty() or not is_unlocked(data, classe, id):
+		return false
+	var unlocked: Dictionary = t["unlocked"]
+	for child: String in PARENT.keys():
+		if String(PARENT[child]) == id and bool(unlocked.get(child, false)):
+			return false
+	unlocked.erase(id)
+	t["points"] = int(t.get("points", 0)) + int(talent_info(id).get("cost", 0))
+	return true
+
+
+## Remise à zéro gratuite : rend tous les points de pouvoir dépensés.
+static func reset(data: Dictionary, classe: String) -> void:
+	var t: Dictionary = _talents(data, classe)
+	if t.is_empty():
+		return
+	var back: int = 0
+	for id: String in (t["unlocked"] as Dictionary).keys():
+		if bool(t["unlocked"][id]):
+			back += int(talent_info(id).get("cost", 0))
+	t["unlocked"] = {}
+	t["points"] = int(t.get("points", 0)) + back
+
+
 ## ── Points de pouvoir gagnés par paliers de niveau ──
 
 ## Nombre de points de pouvoir que le héros AURA au niveau `level`

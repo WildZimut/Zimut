@@ -194,6 +194,15 @@ static func accept(adv: Dictionary, q: Dictionary, counts: Dictionary) -> Dictio
 	return s
 
 
+## Y a-t-il une quête « lieux » ou « trouvailles » en cours sur la carte (qui demande les compteurs) ?
+static func needs_counts(adv: Dictionary, zone: String) -> bool:
+	for id: String in (adv.get("quests", {}) as Dictionary).keys():
+		var s: Dictionary = adv["quests"][id]
+		if id.begins_with(zone + ":") and String(s.get("st", "")) == "active" and String(s.get("kind", "")) in [EXPLORE, FIND]:
+			return true
+	return false
+
+
 ## Met à jour les quêtes « lieux » et « trouvailles » de la carte. Retourne les ids devenus prêts.
 static func refresh(adv: Dictionary, zone: String, counts: Dictionary) -> Array:
 	var ready: Array = []
