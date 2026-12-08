@@ -2,17 +2,17 @@ Nom,Icone
 Coup de bouclier,shield_bash
 Protection,shield_group
 Soin de combat,tank_heal
-Lancer de bouclier,shield_bash_v3
+Lancer de bouclier,shield_bash_v2
 Garde haute,shield
 Charge,power_strike
 Javelot lourd,arrow_pierce
-Revers de bouclier,shield_bash_v2
+Revers de bouclier,shield_bash_v3
 Frappe puissante,power_strike_t1
 Cri de guerre,roar
 Entaille lourde,eviscerate
 Rempart,wall
 Provocation,taunt
-Second souffle,tank_heal_v2
+Second souffle,tank_heal
 Balayage,slash
 Coup de tête,stone_fist
 Mur de pierre,wall_v2
@@ -35,7 +35,7 @@ Lame fatale,dagger_fatal
 Poison,poison_drop
 Soin rapide,heal_hand
 Estoc rapide,low_blow
-Pas de côté,camouflage_v2
+Pas de côté,camouflage
 Lame empoisonnée,poison_drop_v2
 Coup bas,low_blow_v2
 Marque du prédateur,death_mark
@@ -179,7 +179,7 @@ Symbiose,symbiosis
 Lien d'âme,symbiosis_v2
 Invoquer Archer Sylvestre,summon_archer_sylvestre
 Invoquer Loup Spectral,summon_loup_spectral
-Rayon spectral,spectral_bolt
+Rayon spectral,spectral_bolt_v2
 Frénésie du familier,summon_speed
 Attaque de l'invocation,summon_atk
 Éclat d'âme,spectral_v2
@@ -392,33 +392,33 @@ Couplage,ing_couplage
 Poser Bombe assourdissante,ing_bombe_assourd
 Poser Tourelle lourde,ing_tourelle_lourde
 Poser Charge à fragmentation,ing_charge_frag
-Flèche-grappin,chain_lightning_v2
+Flèche-grappin,chain_lightning
 Tir de dispersion,meteor
 Grappin mécanique,chain_lightning
 Onde de choc,earthquake
 Soif de sang,roar
-Menace sournoise,taunt_v2
-Pas de l'ombre,camouflage_v2
+Menace sournoise,taunt
+Pas de l'ombre,camouflage
 Point faible,death_mark
 Fil d'acier,root
-Roulade,camouflage_v2
+Roulade,camouflage
 Filet,root
 Moral d'acier,roar
 Propulseur,camouflage_v2
 Lunette de visée,death_mark
 Bolas mécanique,root
 Reprendre son souffle,tank_heal_v2
-Souffle de la forêt,tank_heal_v2
+Souffle de la forêt,tank_heal
 Rosée purifiante,purify
 Éclat d'aurore,light
-Prière,tank_heal_v2
-Drain d'âme,tank_heal_v2
+Prière,tank_heal
+Drain d'âme,tank_heal
 Exorcisme,purify
-Bourgeon guérisseur,tank_heal_v2
-Feuille au vent,camouflage_v2
+Bourgeon guérisseur,tank_heal
+Feuille au vent,camouflage
 Sève purifiante,purify
 Sève régénératrice,regen
-Regard de pierre,taunt_v2
+Regard de pierre,taunt
 Gangue de pierre,root
 Cœur d'ambre,regen
 Dissipation,purify
