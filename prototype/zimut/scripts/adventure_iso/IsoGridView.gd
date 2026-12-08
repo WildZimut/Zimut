@@ -163,6 +163,23 @@ static func _frame_texture() -> Texture2D:
 	return _frame_tex
 
 
+## Case au repos : liseré net et intérieur presque transparent (quadrillage lisible façon Dofus / Wakfu).
+static var _grid_tex: Texture2D = null
+static func _grid_texture() -> Texture2D:
+	if _grid_tex != null:
+		return _grid_tex
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var a: float = 1.0 if d < 3 else (0.45 if d < 5 else 0.10)
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	img.generate_mipmaps()
+	_grid_tex = ImageTexture.create_from_image(img)
+	return _grid_tex
+
+
 static func _ring_texture() -> Texture2D:
 	if _ring_tex != null:
 		return _ring_tex
@@ -300,13 +317,14 @@ func _paint(c: Vector2i, st: String) -> void:
 		"hero_sel": col = Color(1.0, 0.85, 0.25, 0.95)
 		"move_danger", "path_danger": col = Color(1.0, 0.28, 0.14, 0.90)
 		"range_danger", "target_danger", "ally_danger", "aoe_danger": col = Color(1.0, 0.35, 0.45, 0.90)
-		_: col = Color(0.12, 0.18, 0.06, 0.28) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.22)
+		_: col = Color(0.10, 0.16, 0.05, 0.62) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.50)
 	if c == hover_cell and st != "":
 		col = col.lightened(0.25)
 		col.a = minf(1.0, col.a + 0.1)
 	elif c == hover_cell:
 		col = Color(1.0, 0.92, 0.55, 0.55)
 	mat.albedo_color = col
+	mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _frame_texture()
 
 
 func _threat_cells(e: Dictionary) -> Array[Vector2i]:
