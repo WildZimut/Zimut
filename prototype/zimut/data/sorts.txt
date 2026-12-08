@@ -12,7 +12,7 @@ Tank,Cri de guerre,2,0,0,+15% dégâts pour l'équipe (2 tours),12,Buff,0,0,0,0,
 Tank,Entaille lourde,3,0,1,45 dégâts + saignement (13 dégâts/tour; 2 tours),15,Attaque,45,0,0,0,0,0,0,0,0
 Tank,Rempart,2,0,1,+20% défense (2 tours; allié),18,Buff,0,0,0,0,0,0,0,0,0
 Tank,Provocation,3,0,3,Force l'ennemi à attaquer ce perso (1 tour),20,Debuff,0,0,0,0,0,0,0,0,0
-Tank,Second souffle,3,0,1,Restaure 46 PV,24,Soin,0,0,46,0,0,0,0,0,0
+Tank,Reprendre son souffle,3,0,1,Restaure 46 PV,24,Soin,0,0,46,0,0,0,0,0,0
 Tank,Balayage,3,0,2,43 dégâts à tous les ennemis adjacents,28,Attaque,43,0,0,0,0,0,0,0,0
 Tank,Coup de tête,3,0,1,57 dégâts + étourdit 1 tour (40%) [Enchaînement après Provocation : bonus 40%],32,Attaque,57,0,0,0,0,0,0,0,0
 Tank,Mur de pierre,4,0,1,Immunité aux dégâts physiques (1 tour),35,Buff,0,0,0,0,0,0,0,0,0
@@ -35,20 +35,20 @@ Assassin,Lame fatale,3,1,2,45 dégâts (critique si dos tourné),1,Attaque,45,0,
 Assassin,Poison,2,0,3,49 dégâts/tour (3 tours),1,Debuff,0,0,0,0,0,0,88,0,0
 Assassin,Soin rapide,2,0,1,Restaure 17 PV,1,Soin,0,0,17,0,0,0,0,0,0
 Assassin,Estoc rapide,1,0,1,14 dégâts [Enchaînement après Lame fatale : bonus 30%],3,Attaque,14,0,0,0,0,0,0,0,0
-Assassin,Pas de côté,1,0,0,+30% esquive (2 tours),5,Buff,0,0,0,0,0,0,0,0,0
+Assassin,Pas de l'ombre,1,0,0,+30% esquive (2 tours),5,Buff,0,0,0,0,0,0,0,0,0
 Assassin,Lame empoisonnée,2,0,1,23 dégâts + (9 dégâts/tour; 2 tours),8,Attaque,23,0,0,0,0,0,0,0,0
 Assassin,Coup bas,2,1,1,41 dégâts + étourdit 1 tour (30%),10,Attaque,41,0,0,0,0,0,0,0,0
-Assassin,Marque du prédateur,1,0,0,Critique garanti (prochaine attaque),12,Buff,0,0,0,0,0,0,0,0,0
+Assassin,Point faible,1,0,0,Critique garanti (prochaine attaque),12,Buff,0,0,0,0,0,0,0,0,0
 Assassin,Fente,2,1,2,32 dégâts [Combo saignement : bonus 40%],15,Attaque,32,0,0,0,0,0,0,0,0
 Assassin,Croche-pied,2,0,1,27 dégâts + ralentit 1 pm (2 tours),18,Attaque,27,0,0,0,0,0,0,0,0
 Assassin,Ombre,1,2,4,Téléportation derrière l'ennemi,20,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Intimidation,2,0,3,-20% dégâts (2 tours),22,Debuff,0,0,0,0,0,0,0,0,0
+Assassin,Menace sournoise,2,0,3,-20% dégâts (2 tours),22,Debuff,0,0,0,0,0,0,0,0,0
 Assassin,Disparition,2,0,0,Invisible (2 tours),24,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Entrave,2,0,4,Immobilise l'ennemi (1 tour),28,Debuff,0,0,0,0,0,0,0,0,0
+Assassin,Fil d'acier,2,0,4,Immobilise l'ennemi (1 tour),28,Debuff,0,0,0,0,0,0,0,0,0
 Assassin,Hémorragie,3,0,1,51 dégâts + saignement (16 dégâts/tour; 3 tours),32,Attaque,51,0,0,0,0,0,0,0,0
 Assassin,Glyphe de venin,2,0,3,Trace un glyphe (croix; 3 tours) : ennemis 25 dégâts/tour (2 tours),35,Debuff,0,0,0,0,0,0,0,0,0
 Assassin,Lame jumelle,3,0,1,49 dégâts (2 cibles),38,Attaque,49,0,0,0,0,0,0,0,0
-Assassin,Cri de guerre,2,0,0,+15% dégâts pour l'équipe (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Assassin,Soif de sang,2,0,0,+15% dégâts pour l'équipe (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
 Assassin,Frappe sournoise,3,0,1,65 dégâts (critique si dos tourné) [Combo poison : bonus 50%],44,Attaque,65,0,0,0,0,0,0,0,0
 Assassin,Danse des lames,4,0,2,65 dégâts à tous les ennemis adjacents,48,Attaque,65,0,0,0,0,0,0,0,0
 Assassin,Éviscération,4,1,1,83 dégâts + saignement (49 dégâts/tour; 2 tours),50,Attaque,83,0,0,0,0,0,88,0,0
@@ -65,16 +65,16 @@ Chasseur,Glyphe d'entrave,2,0,5,Trace un glyphe (croix; 3 tours) : ennemis ralen
 Chasseur,Soin de chasseur,3,0,1,Restaure 20 PV,1,Soin,0,0,20,0,0,0,0,0,0
 Chasseur,Tir précis,2,0,6,41 dégâts,1,Attaque,41,0,0,0,0,0,0,0,0
 Chasseur,Volée de flèches,2,0,5,24 dégâts en zone (3x3),3,Attaque,24,0,0,0,0,0,0,0,0
-Chasseur,Pas de côté,1,0,0,+30% esquive (2 tours),8,Buff,0,0,0,0,0,0,0,0,0
+Chasseur,Roulade,1,0,0,+30% esquive (2 tours),8,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Balise de chasse,2,0,5,Plante une balise (3 max; la plus ancienne disparaît) : un sort de zone du Chasseur qui touche une balise se réplique autour de toutes les autres,10,Invocation,0,0,0,0,0,0,0,0,0
 Chasseur,Flèche empoisonnée,2,0,6,24 dégâts + (10 dégâts/tour; 2 tours),12,Attaque,24,0,0,0,0,0,0,0,0
-Chasseur,Entrave,2,0,5,Immobilise l'ennemi (1 tour),15,Debuff,0,0,0,0,0,0,0,0,0
+Chasseur,Filet,2,0,5,Immobilise l'ennemi (1 tour),15,Debuff,0,0,0,0,0,0,0,0,0
 Chasseur,Marque du prédateur,1,0,0,Critique garanti (prochaine attaque),18,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Tir explosif,4,1,5,41 dégâts en zone (3x3),20,Attaque,41,0,0,0,0,0,0,0,0
 Chasseur,Tir en rafale,3,0,6,40 dégâts (2 cibles),22,Attaque,40,0,0,0,0,0,0,0,0
 Chasseur,Nuée empoisonnée,3,0,6,36 dégâts en zone (3x3) + (10 dégâts/tour; 2 tours),26,Attaque,36,0,0,0,0,0,0,0,0
 Chasseur,Piège à loup,2,0,6,Pose un piège : 44 dégâts,25,Attaque,44,0,0,0,0,0,0,0,0
-Chasseur,Cri de guerre,2,0,0,+15% dégâts pour l'équipe (2 tours),28,Buff,0,0,0,0,0,0,0,0,0
+Chasseur,Appel de la meute,2,0,0,+15% dégâts pour l'équipe (2 tours),28,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Flèche de feu,3,0,6,50 dégâts + brûle 13 dégâts/tour (2 tours),30,Attaque,50,0,0,0,0,0,0,0,0
 Chasseur,Flèche-grappin,3,0,6,40 dégâts + attire de 2 cases,32,Attaque,40,0,0,0,0,0,0,0,0
 Chasseur,Rappel de balise,1,0,8,Rappelle une de vos balises (elle disparaît du terrain),35,Invocation,0,0,0,0,0,0,0,0,0
@@ -109,7 +109,7 @@ Mage,Mur de flammes,3,0,5,43 dégâts en zone (2x2) + brûle 8 dégâts/tour (2 
 Mage,Téléportation,2,1,5,Téléporte à une case allié/ennemi,20,Buff,0,0,0,0,0,0,0,0,0
 Mage,Concentration,1,0,0,+25% dégâts (2 tours),24,Buff,0,0,0,0,0,0,0,0,0
 Mage,Nova de givre,4,0,3,49 dégâts à tous les ennemis adjacents + immobilise (1 tour),28,Attaque,0,49,0,0,0,0,0,0,0
-Mage,Purification,2,0,3,Supprime les effets négatifs (allié),32,Buff,0,0,0,0,0,0,0,0,0
+Mage,Dissipation,2,0,3,Supprime les effets négatifs (allié),32,Buff,0,0,0,0,0,0,0,0,0
 Mage,Météore,4,0,7,83 dégâts en zone (2x2),35,Attaque,83,0,0,0,0,0,0,0,0
 Mage,Rayon ardent,3,0,6,64 dégâts magiques [Combo brûlure : bonus 50%],38,Attaque,0,64,0,0,0,0,0,0,0
 Mage,Lance de glace,3,0,6,64 dégâts magiques [Combo immobilisation : bonus 60%],42,Attaque,0,64,0,0,0,0,0,0,0
@@ -130,12 +130,12 @@ Druide,Attaque sacrée,4,0,1,41 dégâts,1,Attaque,41,0,0,0,0,0,0,0,0
 Druide,Bénédiction,2,0,3,+2 PA pour 2 tours (allié),1,Buff,0,0,0,0,0,0,0,0,0
 Druide,Soin,3,0,1,Restaure 33 PV,1,Soin,0,0,67,0,0,0,0,0,0
 Druide,Lueur apaisante,1,0,3,Restaure 11 PV,3,Soin,0,0,11,0,0,0,0,0,0
-Druide,Trait de lumière,3,0,4,39 dégâts magiques,5,Attaque,0,39,0,0,0,0,0,0,0
+Druide,Éclat d'aurore,3,0,4,39 dégâts magiques,5,Attaque,0,39,0,0,0,0,0,0,0
 Druide,Régénération,2,0,3,Soigne 7 PV/tour pendant 3 tours,8,Soin,0,0,0,0,0,0,0,0,0
 Druide,Barrière,4,0,2,+30% défense (1 tour; allié),10,Buff,0,0,0,30,0,0,0,0,0
-Druide,Second souffle,3,0,1,Restaure 37 PV,12,Soin,0,0,37,0,0,0,0,0,0
+Druide,Souffle de la forêt,3,0,1,Restaure 37 PV,12,Soin,0,0,37,0,0,0,0,0,0
 Druide,Écorce protectrice,2,0,3,+20% défense (2 tours; allié),15,Buff,0,0,0,0,0,0,0,0,0
-Druide,Purification,2,0,3,Supprime les effets négatifs (allié),18,Buff,0,0,0,0,0,0,0,0,0
+Druide,Rosée purifiante,2,0,3,Supprime les effets négatifs (allié),18,Buff,0,0,0,0,0,0,0,0,0
 Druide,Inspiration,2,0,3,+20% dégâts (2 tours; allié),20,Buff,0,0,0,0,0,0,0,20,0
 Druide,Fureur de la nature,3,0,3,50 dégâts magiques [Combo poison : bonus 40%],22,Attaque,0,50,0,0,0,0,0,0,0
 Druide,Épines,2,0,3,15 dégâts/tour (3 tours),25,Debuff,0,0,0,0,0,0,0,0,0
@@ -161,7 +161,7 @@ Heal,Toucher guérisseur,3,0,1,Restaure 31 PV,1,Soin,0,0,31,0,0,0,0,0,0
 Heal,Éclair sacré,3,0,4,20 dégâts magiques,1,Attaque,0,20,0,0,0,0,0,0,0
 Heal,Trait de lumière,3,0,4,37 dégâts magiques,3,Attaque,0,37,0,0,0,0,0,0,0
 Heal,Gouttes de rosée,1,0,3,Restaure 12 PV,5,Soin,0,0,12,0,0,0,0,0,0
-Heal,Second souffle,3,0,1,Restaure 34 PV,8,Soin,0,0,34,0,0,0,0,0,0
+Heal,Prière,3,0,1,Restaure 34 PV,8,Soin,0,0,34,0,0,0,0,0,0
 Heal,Bouclier de lumière,3,0,3,+25% défense (2 tours; allié),10,Buff,0,0,0,25,0,0,0,0,0
 Heal,Onde apaisante,3,0,0,Restaure 19 PV à tous les alliés,12,Soin,0,0,19,0,0,0,0,0,0
 Heal,Purification,2,0,3,Supprime les effets négatifs (allié),15,Buff,0,0,0,0,0,0,0,0,0
@@ -192,15 +192,15 @@ Invocateur,Rappel d'invocation,1,0,6,Rappelle une de vos invocations : libère s
 Invocateur,Symbiose,2,0,1,L'invocation restaure 8 PV à tous les alliés,1,Soin,0,0,8,0,0,0,0,0,0
 Invocateur,Lien d'âme,1,0,1,L'invocation gagne +15% dégâts (2 tours),3,Buff,0,0,0,0,0,0,0,0,0
 Invocateur,Invoquer Archer Sylvestre,2,0,1,Invoque un Archer Sylvestre (contrôlable; 3PM/4PA),5,Invocation,0,0,0,0,0,0,0,0,0
-Invocateur,Trait de lumière,3,0,4,41 dégâts magiques,8,Attaque,0,41,0,0,0,0,0,0,0
+Invocateur,Trait spectral,3,0,4,41 dégâts magiques,8,Attaque,0,41,0,0,0,0,0,0,0
 Invocateur,Invoquer Loup Spectral,2,0,1,Invoque un Loup Spectral (contrôlable; 3PM/4PA),10,Invocation,0,0,0,0,0,0,0,0,0
 Invocateur,Rayon spectral,2,0,5,31 dégâts magiques,12,Attaque,0,31,0,0,0,0,0,0,0
-Invocateur,Purification,2,0,3,Supprime les effets négatifs (allié),15,Buff,0,0,0,0,0,0,0,0,0
+Invocateur,Exorcisme,2,0,3,Supprime les effets négatifs (allié),15,Buff,0,0,0,0,0,0,0,0,0
 Invocateur,Frénésie du familier,2,0,1,L'invocation gagne +25% dégâts (2 tours),18,Buff,0,0,0,0,0,0,0,0,0
 Invocateur,Attaque de l'invocation,2,0,5,L'invocation attaque (dégâts = 8 + niveau/2),20,Attaque,0,0,0,0,0,0,0,0,0
 Invocateur,Éclat d'âme,2,0,5,39 dégâts magiques [Enchaînement après Frappe spectrale : bonus 35%],22,Attaque,0,39,0,0,0,0,0,0,0
 Invocateur,Offrande,2,0,1,L'invocation restaure 15 PV à tous les alliés,25,Soin,0,0,0,0,0,0,0,0,0
-Invocateur,Second souffle,3,0,1,Restaure 49 PV,28,Soin,0,0,49,0,0,0,0,0,0
+Invocateur,Drain d'âme,3,0,1,Restaure 49 PV,28,Soin,0,0,49,0,0,0,0,0,0
 Invocateur,Tempête spectrale,3,0,5,49 dégâts en zone (3x3),32,Attaque,0,49,0,0,0,0,0,0,0
 Invocateur,Invoquer Requin des Marées,3,0,1,Invoque un Requin des Marées (contrôlable; 3PM/4PA),35,Invocation,0,0,0,0,0,0,0,0,0
 Invocateur,Coup de l'invocation,2,0,5,L'invocation attaque (dégâts = 15 + niveau/2),38,Attaque,0,0,0,0,0,0,0,0,0
@@ -224,17 +224,17 @@ Sylvain,Épine,1,0,3,14 dégâts magiques,3,Attaque,0,14,0,0,0,0,0,0,0
 Sylvain,Écorce,2,0,0,+15% défense (2 tours),5,Buff,0,0,0,0,0,0,0,0,0
 Sylvain,Lierre,2,0,4,23 dégâts magiques + ralentit 1 pm (2 tours),8,Attaque,0,23,0,0,0,0,0,0,0
 Sylvain,Poison de ronce,2,0,3,33 dégâts/tour (2 tours),10,Debuff,0,0,0,0,0,60,0,0,0
-Sylvain,Régénération,2,0,3,Soigne 7 PV/tour pendant 3 tours,12,Soin,0,0,0,0,0,0,0,0,0
+Sylvain,Sève régénératrice,2,0,3,Soigne 7 PV/tour pendant 3 tours,12,Soin,0,0,0,0,0,0,0,0,0
 Sylvain,Fouet épineux,2,0,3,32 dégâts magiques [Combo poison : bonus 40%],15,Attaque,0,32,0,0,0,0,0,0,0
-Sylvain,Second souffle,3,0,1,Restaure 42 PV,18,Soin,0,0,42,0,0,0,0,0,0
+Sylvain,Bourgeon guérisseur,3,0,1,Restaure 42 PV,18,Soin,0,0,42,0,0,0,0,0,0
 Sylvain,Invoquer Arbre,3,0,2,Plante un arbre immobile : bloque la vue et relaie les soins du Sylvain aux alliés autour de lui (1 arbre max),20,Invocation,0,0,0,0,0,0,0,0,0
-Sylvain,Pas de côté,1,0,0,+30% esquive (2 tours),22,Buff,0,0,0,0,0,0,0,0,0
+Sylvain,Feuille au vent,1,0,0,+30% esquive (2 tours),22,Buff,0,0,0,0,0,0,0,0,0
 Sylvain,Nuée de spores,3,0,4,42 dégâts en zone (3x3) + (7 dégâts/tour; 2 tours),26,Attaque,42,0,0,0,0,0,0,0,0
 Sylvain,Étreinte végétale,3,0,3,50 dégâts magiques + immobilise (1 tour),30,Attaque,0,50,0,0,0,0,0,0,0
 Sylvain,Invoquer Loup Spectral,2,0,1,Invoque un Loup Spectral (contrôlable; 3PM/4PA),32,Invocation,0,0,0,0,0,0,0,0,0
 Sylvain,Racine,2,0,3,Immobilise l'ennemi (1 tour),35,Debuff,0,0,0,0,0,0,0,0,0
 Sylvain,Sève bienfaitrice,3,0,0,Restaure 28 PV à tous les alliés,36,Soin,0,0,28,0,0,0,0,0,0
-Sylvain,Purification,2,0,3,Supprime les effets négatifs (allié),40,Buff,0,0,0,0,0,0,0,0,0
+Sylvain,Sève purifiante,2,0,3,Supprime les effets négatifs (allié),40,Buff,0,0,0,0,0,0,0,0,0
 Sylvain,Racines étrangleuses,3,0,4,66 dégâts magiques [Combo immobilisation : bonus 60%],45,Attaque,0,66,0,0,0,0,0,0,0
 Sylvain,Invoquer Sarriette,3,0,1,Invoque une Sarriette (contrôlable; 3PM/4PA),48,Invocation,0,0,0,0,0,0,0,0,0
 Sylvain,Soin de sève,3,0,1,Restaure 50 PV,50,Soin,0,0,50,0,0,0,0,0,0
@@ -252,7 +252,7 @@ Géomancien,Invoquer Pilier,2,0,4,Fait surgir un pilier de grès robuste : bloqu
 Géomancien,Éclat de grès,2,0,4,24 dégâts magiques,1,Attaque,24,0,0,0,0,0,0,0,0
 Géomancien,Caillou,1,0,4,14 dégâts magiques,3,Attaque,0,14,0,0,0,0,0,0,0
 Géomancien,Rappel de pierre,1,0,6,Fait rentrer sous terre une de vos constructions (pilier ou muraille entière) : libère sa place,3,Buff,0,0,0,0,0,0,0,0,0
-Géomancien,Entrave,2,0,4,Immobilise l'ennemi (1 tour),8,Debuff,0,0,0,0,0,0,0,0,0
+Géomancien,Gangue de pierre,2,0,4,Immobilise l'ennemi (1 tour),8,Debuff,0,0,0,0,0,0,0,0,0
 Géomancien,Lance de cristal,3,0,5,41 dégâts magiques,10,Attaque,41,0,0,0,0,0,0,0,0
 Géomancien,Armure de pierre,2,0,0,+20% défense (3 tours),12,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Pointe de roc,2,0,4,32 dégâts magiques [Combo immobilisation : bonus 50%],15,Attaque,0,32,0,0,0,0,0,0,0
@@ -260,11 +260,11 @@ Géomancien,Poussière aveuglante,2,0,4,-20% dégâts (2 tours) + ralentit 1 pm 
 Géomancien,Invoquer Muraille,3,0,4,Érige une muraille robuste de 3 cases : bloque le passage et la vue (permanente jusqu'à destruction ou rappel; compte pour 1 construction),20,Invocation,0,0,0,0,0,0,0,0,0
 Géomancien,Glyphe de roche,3,0,4,Trace un glyphe (3x3; 3 tours) : alliés +20% défense,22,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Lame de grès,3,0,5,47 dégâts magiques + saignement (9 dégâts/tour; 2 tours),25,Attaque,0,47,0,0,0,0,0,0,0
-Géomancien,Régénération,2,0,3,Soigne 10 PV/tour pendant 3 tours,28,Soin,0,0,0,0,0,0,0,0,0
+Géomancien,Cœur d'ambre,2,0,3,Soigne 10 PV/tour pendant 3 tours,28,Soin,0,0,0,0,0,0,0,0,0
 Géomancien,Avalanche,3,0,5,47 dégâts en zone (2x2),30,Attaque,0,47,0,0,0,0,0,0,0
 Géomancien,Rempart de pierre,2,0,3,+30% défense (2 tours; allié),32,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Éboulement,3,0,5,33 dégâts magiques,35,Attaque,33,0,0,0,0,0,0,0,0
-Géomancien,Intimidation,2,0,3,-20% dégâts (2 tours),36,Debuff,0,0,0,0,0,0,0,0,0
+Géomancien,Regard de pierre,2,0,3,-20% dégâts (2 tours),36,Debuff,0,0,0,0,0,0,0,0,0
 Géomancien,Entrave sismique,3,0,5,58 dégâts magiques + immobilise (1 tour),42,Attaque,0,58,0,0,0,0,0,0,0
 Géomancien,Fracture,3,0,5,69 dégâts magiques (ignore 40% défense),45,Attaque,0,69,0,0,0,0,0,0,0
 Géomancien,Glyphe sismique,3,0,5,Trace un glyphe (3x3; 3 tours) : ennemis 30 dégâts magiques + ralentis 1 pm,50,Attaque,0,30,0,0,0,0,0,0,0
@@ -286,16 +286,16 @@ Artificier,Rappel,1,0,5,Désinvoque un de vos mécanismes (bombe; tourelle; bali
 Artificier,Fumigène,2,0,0,Invisible (2 tours),5,Buff,0,0,0,0,0,0,0,0,0
 Artificier,Poser Bombe incendiaire,2,0,4,Pose une bombe incendiaire : explose comme une bombe et enflamme les ennemis touchés (brûlure 2 tours),8,Invocation,0,0,0,0,0,0,0,0,0
 Artificier,Poser Mine,2,0,4,Pose un piège (mine) : 22 dégâts; explose en croix si on la déclenche,10,Attaque,0,0,0,0,0,0,0,0,0
-Artificier,Pas de côté,1,0,0,+30% esquive (2 tours),12,Buff,0,0,0,0,0,0,0,0,0
+Artificier,Propulseur,1,0,0,+30% esquive (2 tours),12,Buff,0,0,0,0,0,0,0,0,0
 Artificier,Piège à ressort,2,0,4,Pose un piège : 35 dégâts,15,Attaque,35,0,0,0,0,0,0,0,0
-Artificier,Entrave,2,0,4,Immobilise l'ennemi (1 tour),18,Debuff,0,0,0,0,0,0,0,0,0
+Artificier,Bolas mécanique,2,0,4,Immobilise l'ennemi (1 tour),18,Debuff,0,0,0,0,0,0,0,0,0
 Artificier,Pistolet à silex,2,0,5,38 dégâts + ralentit 1 pm (1 tour),20,Attaque,38,0,0,0,0,0,0,0,0
 Artificier,Poser Tourelle,3,0,4,Installe une tourelle : tire sur l'ennemi le plus proche (rayon 5) à la fin de chacun de vos tours (permanente; monte de niveau chaque tour; 1 seule),20,Invocation,0,0,0,0,0,0,0,0,0
-Artificier,Cri de guerre,2,0,0,+15% dégâts pour l'équipe (2 tours),24,Buff,0,0,0,0,0,0,0,0,0
+Artificier,Moral d'acier,2,0,0,+15% dégâts pour l'équipe (2 tours),24,Buff,0,0,0,0,0,0,0,0,0
 Artificier,Renforcement,2,0,0,Soigne tous vos mécanismes (PV au maximum) et relève de 1 leur niveau maximal (5 au départ),26,Buff,0,0,0,0,0,0,0,0,0
 Artificier,Transposition,1,0,6,Échange votre place avec le mécanisme ciblé (1 déplacement par tour),30,Buff,0,0,0,0,0,0,0,0,0
 Artificier,Poser Bombe assourdissante,3,0,4,Pose une bombe assourdissante : explose comme une bombe (dégâts réduits) et étourdit les ennemis touchés 1 tour,30,Invocation,0,0,0,0,0,0,0,0,0
-Artificier,Marque du prédateur,1,0,0,Critique garanti (prochaine attaque),35,Buff,0,0,0,0,0,0,0,0,0
+Artificier,Lunette de visée,1,0,0,Critique garanti (prochaine attaque),35,Buff,0,0,0,0,0,0,0,0,0
 Artificier,Poser Balise de transposition,2,0,6,Pose une balise et échange votre place avec elle; le Déclencheur sur la balise refait l'échange (1 déplacement par tour),35,Invocation,0,0,0,0,0,0,0,0,0
 Artificier,Grappin mécanique,2,0,6,30 dégâts + attire de 3 cases,36,Attaque,30,0,0,0,0,0,0,0,0
 Artificier,Tir de précision,3,0,6,66 dégâts [Combo brûlure : bonus 50%],40,Attaque,66,0,0,0,0,0,0,0,0

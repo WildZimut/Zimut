@@ -1675,33 +1675,53 @@ const SPELL_RENAMES := {
 }
 
 
+## Déc. 2026 : sorts partagés renommés par classe (même effet, nom propre à chaque classe).
+## Appliqué à data["roster"][classe] (niveaux de sorts, builds, sorts équipés).
+const CLASS_SPELL_RENAMES := {
+	"Assassin": {"Cri de guerre": "Soif de sang", "Intimidation": "Menace sournoise", "Pas de côté": "Pas de l'ombre", "Marque du prédateur": "Point faible", "Entrave": "Fil d'acier"},
+	"Chasseur": {"Cri de guerre": "Appel de la meute", "Pas de côté": "Roulade", "Entrave": "Filet"},
+	"Artificier": {"Cri de guerre": "Moral d'acier", "Pas de côté": "Propulseur", "Marque du prédateur": "Lunette de visée", "Entrave": "Bolas mécanique"},
+	"Tank": {"Second souffle": "Reprendre son souffle"},
+	"Druide": {"Second souffle": "Souffle de la forêt", "Purification": "Rosée purifiante", "Trait de lumière": "Éclat d'aurore"},
+	"Heal": {"Second souffle": "Prière"},
+	"Invocateur": {"Second souffle": "Drain d'âme", "Purification": "Exorcisme", "Trait de lumière": "Trait spectral"},
+	"Sylvain": {"Second souffle": "Bourgeon guérisseur", "Pas de côté": "Feuille au vent", "Purification": "Sève purifiante", "Régénération": "Sève régénératrice"},
+	"Géomancien": {"Intimidation": "Regard de pierre", "Entrave": "Gangue de pierre", "Régénération": "Cœur d'ambre"},
+	"Mage": {"Purification": "Dissipation"},
+}
+
+
 ## Renomme les clés de sorts d'une sauvegarde existante (spell_levels, sorts mémorisés...).
-func _rename_spells(node: Variant) -> void:
+func _rename_spells(node: Variant, renames: Dictionary = SPELL_RENAMES) -> void:
 	if typeof(node) == TYPE_DICTIONARY:
 		var d: Dictionary = node
 		for k in d.keys():
-			if typeof(k) == TYPE_STRING and SPELL_RENAMES.has(k):
-				d[SPELL_RENAMES[k]] = d[k]
+			if typeof(k) == TYPE_STRING and renames.has(k):
+				d[renames[k]] = d[k]
 				d.erase(k)
 		for k in d.keys():
 			var v: Variant = d[k]
-			if typeof(v) == TYPE_STRING and SPELL_RENAMES.has(v):
-				d[k] = SPELL_RENAMES[v]
+			if typeof(v) == TYPE_STRING and renames.has(v):
+				d[k] = renames[v]
 			else:
-				_rename_spells(v)
+				_rename_spells(v, renames)
 	elif typeof(node) == TYPE_ARRAY:
 		var a: Array = node
 		for i: int in range(a.size()):
-			if typeof(a[i]) == TYPE_STRING and SPELL_RENAMES.has(a[i]):
-				a[i] = SPELL_RENAMES[a[i]]
+			if typeof(a[i]) == TYPE_STRING and renames.has(a[i]):
+				a[i] = renames[a[i]]
 			else:
-				_rename_spells(a[i])
+				_rename_spells(a[i], renames)
 
 
 func ensure_roster(data: Dictionary) -> void:
 	if data.is_empty():
 		return
 	_rename_spells(data)
+	var ros: Dictionary = data.get("roster", {})
+	for cl: String in CLASS_SPELL_RENAMES.keys():
+		if ros.has(cl):
+			_rename_spells(ros[cl], CLASS_SPELL_RENAMES[cl])
 	var migrate: bool = int(data.get("balance_v", 0)) < BALANCE_VERSION and data.has("roster")
 	var legacy_level: int = clampi(int(data.get("level", START_LEVEL)), START_LEVEL, 50)
 	if int(data.get("balance_v", 0)) >= BALANCE_VERSION:
