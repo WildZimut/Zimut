@@ -52,6 +52,38 @@ var _stone_pick: int = -1       # emplacement Pierre (0 ou 1) dont on choisit la
 
 
 ## Barre de composition d'une caractéristique : base | points investis | objets.
+## Picto dessiné (pas d'emoji : la police du jeu ne les affiche pas en couleur) pour les onglets de la vue HÉROS.
+class SideIcon extends Control:
+	var kind: String = "stats"
+	var col: Color = Color.WHITE
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var r: float = minf(size.x, size.y) * 0.42
+		match kind:
+			"stats":   # cœur
+				var pts := PackedVector2Array()
+				for i: int in range(48):
+					var t: float = TAU * float(i) / 48.0
+					var x: float = 16.0 * pow(sin(t), 3)
+					var y: float = 13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)
+					pts.append(c + Vector2(x, -y - 2.0) * (r / 17.0))
+				draw_colored_polygon(pts, col)
+			"spells":  # gerbe d'étincelles
+				for st: Array in [[Vector2(0.05, 0.08), 1.0], [Vector2(-0.55, -0.5), 0.5], [Vector2(0.6, -0.55), 0.42], [Vector2(0.55, 0.62), 0.36]]:
+					var o: Vector2 = c + (st[0] as Vector2) * r
+					var rr: float = r * float(st[1])
+					var star := PackedVector2Array()
+					for i: int in range(8):
+						var a: float = TAU * float(i) / 8.0 - PI * 0.5
+						star.append(o + Vector2(cos(a), sin(a)) * (rr if i % 2 == 0 else rr * 0.28))
+					draw_colored_polygon(star, col)
+			"talents": # arbre
+				draw_rect(Rect2(c + Vector2(-r * 0.14, r * 0.15), Vector2(r * 0.28, r * 0.85)), col.darkened(0.45))
+				draw_circle(c + Vector2(0, -r * 0.35), r * 0.55, col)
+				draw_circle(c + Vector2(-r * 0.45, r * 0.0), r * 0.42, col)
+				draw_circle(c + Vector2(r * 0.45, r * 0.0), r * 0.42, col)
+
+
 class StatBar extends Control:
 	var base: float = 0.0
 	var pts: float = 0.0
@@ -638,31 +670,6 @@ func _build_overview() -> void:
 			_classe = classe
 			refresh())
 		strip.add_child(hb)
-	var sfill := Control.new()
-	sfill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	strip.add_child(sfill)
-	var spell_free: int = ProgressionManager.spell_points_free(_save, _classe)
-	var tal_pts: int = TalentTree.points(_save, _classe) if level >= TalentTree.UNLOCK_LEVEL else 0
-	for sd: Array in [["stats", "CARACTÉRISTIQUES", unspent, C_PT_STAT], ["spells", "SORTS", spell_free, Color(0.55, 0.80, 1.0)], ["talents", "TALENTS", tal_pts, C_GOOD]]:
-		var sid: String = sd[0]
-		var on_s: bool = _ov_side == sid
-		var tb := _btn(String(sd[1]), C_GOLD if on_s else C_BORDER, 18, Vector2(0, 62))
-		tb.name = "HeroSide_" + sid
-		tb.custom_minimum_size.x = 150.0 if sid != "stats" else 230.0
-		if on_s:
-			tb.add_theme_stylebox_override("normal", _box(C_CARD_HI, C_GOLD, 12, 4, 8))
-		tb.pressed.connect(func() -> void:
-			_ov_side = sid
-			refresh())
-		if int(sd[2]) > 0:
-			var tbd := _badge("%d" % int(sd[2]), sd[3], 14)
-			tbd.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-			tbd.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			tbd.offset_top = 2.0
-			tbd.offset_right = -4.0
-			tbd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			tb.add_child(tbd)
-		strip.add_child(tb)
 	var row := HBoxContainer.new()
 	row.name = "HeroOverview"
 	row.add_theme_constant_override("separation", 16)
@@ -782,15 +789,7 @@ func _build_overview() -> void:
 	if _ov_side == "talents":
 		_ov_talents(c3, level)
 		return
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	c3.add_child(head)
-	head.add_child(_lbl("CARACTÉRISTIQUES", 24, C_GOLD, true))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
-	if unspent > 0:
-		head.add_child(_badge("%d point%s à répartir" % [unspent, "s" if unspent > 1 else ""], C_PT_STAT, 16))
+	_ov_head(c3, "CARACTÉRISTIQUES", "%d point%s à répartir" % [unspent, "s" if unspent > 1 else ""] if unspent > 0 else "", C_PT_STAT)
 	var sgrid := VBoxContainer.new()
 	sgrid.name = "HeroStatList"
 	sgrid.add_theme_constant_override("separation", 6)
@@ -911,14 +910,56 @@ func _ov_builds(parent: VBoxContainer, level: int) -> void:
 
 func _ov_head(parent: VBoxContainer, title: String, badge: String, col: Color) -> void:
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
+	head.add_theme_constant_override("separation", 6)
 	parent.add_child(head)
-	head.add_child(_lbl(title, 24, C_GOLD, true))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(sp)
+	var tl := _lbl(title, 24, C_GOLD, true)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.clip_text = true
+	head.add_child(tl)
+	# Onglets discrets intégrés au cadre : un picto par vue, point coloré s'il reste des points.
+	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
+	var lvl: int = int(ent.get("level", 1))
+	var pend: Dictionary = {
+		"stats": int(ent.get("unspent", 0)),
+		"spells": ProgressionManager.spell_points_free(_save, _classe),
+		"talents": TalentTree.points(_save, _classe) if lvl >= TalentTree.UNLOCK_LEVEL else 0}
+	var tips: Dictionary = {"stats": "Caractéristiques", "spells": "Sorts", "talents": "Arbre de talents"}
+	var tint: Dictionary = {"stats": Color(0.95, 0.38, 0.42), "spells": Color(0.62, 0.72, 1.0), "talents": Color(0.45, 0.85, 0.45)}
+	for sid: String in ["stats", "spells", "talents"]:
+		var on: bool = _ov_side == sid
+		var b := Button.new()
+		b.name = "HeroSide_" + sid
+		b.focus_mode = Control.FOCUS_NONE
+		b.tooltip_text = tips[sid]
+		b.custom_minimum_size = Vector2(54, 44)
+		var bg: Color = C_CARD_HI if on else Color(0, 0, 0, 0)
+		var bd: Color = (tint[sid] as Color) if on else C_BORDER.darkened(0.25)
+		b.add_theme_stylebox_override("normal", _box(bg, bd, 10, 2 if on else 1, 4))
+		b.add_theme_stylebox_override("hover", _box(C_CARD, tint[sid], 10, 2, 4))
+		b.add_theme_stylebox_override("pressed", _box(C_CARD_HI, tint[sid], 10, 2, 4))
+		var ic := SideIcon.new()
+		ic.kind = sid
+		ic.col = (tint[sid] as Color) if on else (tint[sid] as Color).lerp(C_DIM, 0.55)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.offset_left = 8
+		ic.offset_right = -8
+		ic.offset_top = 6
+		ic.offset_bottom = -6
+		b.add_child(ic)
+		if int(pend[sid]) > 0 and not on:
+			var dot := Panel.new()
+			dot.add_theme_stylebox_override("panel", _box(C_GOLD, C_BG, 6, 2, 0))
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dot.position = Vector2(40, 2)
+			dot.size = Vector2(12, 12)
+			b.add_child(dot)
+		b.pressed.connect(func() -> void:
+			_ov_side = sid
+			refresh())
+		head.add_child(b)
 	if badge != "":
-		head.add_child(_badge(badge, col, 16))
+		parent.add_child(_lbl(badge, 16, col))
 
 
 func _ov_actions(parent: VBoxContainer, reset_name: String, can_reset: bool, reset_fn: Callable, detail_tab: String) -> void:
@@ -989,7 +1030,7 @@ func _ov_line(parent: Control, icon: Variant, text: String, value: String, value
 func _ov_spells(c3: VBoxContainer, level: int) -> void:
 	var free_pts: int = ProgressionManager.spell_points_free(_save, _classe)
 	var total: int = ProgressionManager.spell_points_total(level)
-	_ov_head(c3, "SORTS", "%d / %d points libres" % [free_pts, total], Color(0.55, 0.80, 1.0) if free_pts > 0 else C_DIM)
+	_ov_head(c3, "SORTS", "%d / %d points de sort libres" % [free_pts, total], Color(0.55, 0.80, 1.0) if free_pts > 0 else C_DIM)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1020,7 +1061,7 @@ func _ov_talents(c3: VBoxContainer, level: int) -> void:
 		c3.add_child(lk)
 		return
 	var pts: int = TalentTree.points(_save, _classe)
-	_ov_head(c3, "TALENTS", "★ %d point%s" % [pts, "s" if pts > 1 else ""], C_GOOD if pts > 0 else C_DIM)
+	_ov_head(c3, "TALENTS", "★ %d point%s de pouvoir" % [pts, "s" if pts > 1 else ""], C_GOOD if pts > 0 else C_DIM)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
