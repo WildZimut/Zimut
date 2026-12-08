@@ -16,6 +16,7 @@ en plongée (3/4), sauf indication contraire. Image carrée **1024 × 1024**.
 |---|---|---|
 | Noir pur `#000000` | **uniquement** les éléments qui émettent de la lumière (affichage en lumière additive : tout ce qui est sombre y disparaît) | clé sur noir / additif |
 | Magenta uni `#FF00FF` (exact, normalisé après génération) | tout élément opaque, sombre ou à contours foncés | clé sur `#FF00FF` |
+| Vert uni `#00FF00` (exact, normalisé après génération) | `pilier_pierre.png`, `banniere.png`, `obus.png` (objets sans aucune couleur verte ni magenta) | clé sur `#00FF00` |
 
 ## Planches
 
@@ -78,13 +79,13 @@ en plongée (3/4), sauf indication contraire. Image carrée **1024 × 1024**.
 | `dague.png` | dague de lancer de profil, horizontale, pointe à droite | Assassin | magenta |
 | `fumee_ninja.png` | nuage de fumée violet-gris en boule compacte | Disparition (Ombre) | magenta |
 | `marteau_geant.png` | énorme marteau de guerre pierre et métal, vu de face | Marteau du colosse | magenta |
-| `banniere.png` | étendard rouge et or sur hampe, qui flotte | Cri de guerre | magenta |
+| `banniere.png` | étendard rouge vif et or sur hampe en bois, qui flotte | Cri de guerre | **vert `#00FF00`** |
 | `chaines.png` | boucle de chaînes métalliques en cercle | Entrave, immobilisation | magenta |
 | `etoiles_etourdi.png` | couronne de petites étoiles jaunes en cercle (3/4) | Étourdissement | noir |
 | `piege_loup.png` | piège à mâchoires métalliques ouvert, dents acérées (3/4) | Piège à loup | magenta |
 | `portail_invocation.png` | portail magique vertical ovale, tourbillon violet/cyan | Invocations | noir |
-| `pilier_pierre.png` | colonne de pierre taillée, runes ambrées, jaillissant du sol | Pilier, Muraille | magenta |
-| `obus.png` | petit obus métallique avec traînée de fumée, profil, pointe à droite | Tourelles | magenta |
+| `pilier_pierre.png` | colonne de pierre grise taillée, runes ambrées, jaillissant du sol | Pilier, Muraille | **vert `#00FF00`** |
+| `obus.png` | petit obus gris acier avec traînée de fumée grise, profil, pointe à droite, aucun sol | Tourelles | **vert `#00FF00`** |
 | `engrenages.png` | cinq engrenages et boulons métalliques, bien séparés | Artificier | magenta |
 | `plume_ange.png` | trois plumes blanches lumineuses dorées, bien séparées | Résurrection, Intervention divine | noir |
 | `tornade.png` | tornade de vent gris-bleu, fine en bas / large en haut | Tempête, Ruée | magenta |
