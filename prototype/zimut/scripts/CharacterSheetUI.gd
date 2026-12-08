@@ -46,6 +46,7 @@ var _gear_pick: String = ""     # emplacement dont on choisit l'objet ("" = vue 
 var _gear_msg: String = ""
 var _gear_msg_good: bool = false  # message de succès (vert) plutôt que d'erreur (rouge)
 var _gear_detail: String = ""    # emplacement dont on consulte l'objet porté ("" = aucun)
+var _ov_side: String = "stats"     # vue HÉROS : panneau de droite (stats / spells / talents)
 var _talent_sel: String = ""       # talent sélectionné dans l'arbre
 var _stone_pick: int = -1       # emplacement Pierre (0 ou 1) dont on choisit la Pierre (-1 = aucun)
 
@@ -637,6 +638,31 @@ func _build_overview() -> void:
 			_classe = classe
 			refresh())
 		strip.add_child(hb)
+	var sfill := Control.new()
+	sfill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strip.add_child(sfill)
+	var spell_free: int = ProgressionManager.spell_points_free(_save, _classe)
+	var tal_pts: int = TalentTree.points(_save, _classe) if level >= TalentTree.UNLOCK_LEVEL else 0
+	for sd: Array in [["stats", "CARACTÉRISTIQUES", unspent, C_PT_STAT], ["spells", "SORTS", spell_free, Color(0.55, 0.80, 1.0)], ["talents", "TALENTS", tal_pts, C_GOOD]]:
+		var sid: String = sd[0]
+		var on_s: bool = _ov_side == sid
+		var tb := _btn(String(sd[1]), C_GOLD if on_s else C_BORDER, 18, Vector2(0, 62))
+		tb.name = "HeroSide_" + sid
+		tb.custom_minimum_size.x = 150.0 if sid != "stats" else 230.0
+		if on_s:
+			tb.add_theme_stylebox_override("normal", _box(C_CARD_HI, C_GOLD, 12, 4, 8))
+		tb.pressed.connect(func() -> void:
+			_ov_side = sid
+			refresh())
+		if int(sd[2]) > 0:
+			var tbd := _badge("%d" % int(sd[2]), sd[3], 14)
+			tbd.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			tbd.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			tbd.offset_top = 2.0
+			tbd.offset_right = -4.0
+			tbd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tb.add_child(tbd)
+		strip.add_child(tb)
 	var row := HBoxContainer.new()
 	row.name = "HeroOverview"
 	row.add_theme_constant_override("separation", 16)
@@ -655,7 +681,7 @@ func _build_overview() -> void:
 	pic.texture = Portraits.get_texture({"classe": _classe, "team": "player", "entity_type": "Player"})
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.custom_minimum_size = Vector2(290, 300)
+	pic.custom_minimum_size = Vector2(290, 250)
 	stage.add_child(pic)
 	var nm := _lbl(_classe.to_upper(), 34, C_GOLD, true)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -718,14 +744,14 @@ func _build_overview() -> void:
 	c2.add_child(_lbl("SORTS ÉQUIPÉS", 24, C_GOLD, true))
 	var srow := HFlowContainer.new()
 	srow.name = "OverviewSpells"
-	srow.add_theme_constant_override("h_separation", 8)
+	srow.add_theme_constant_override("h_separation", 6)
 	srow.add_theme_constant_override("v_separation", 8)
 	c2.add_child(srow)
 	for sn: Variant in Builds.active_spells(_save, _classe):
 		var sname: String = String(sn)
 		var sb := Button.new()
 		sb.focus_mode = Control.FOCUS_NONE
-		sb.custom_minimum_size = Vector2(64, 64)
+		sb.custom_minimum_size = Vector2(56, 56)
 		sb.tooltip_text = sname
 		sb.add_theme_stylebox_override("normal", _box(Color(0.12, 0.20, 0.14), Color(0.55, 0.75, 0.45), 12, 2, 4))
 		sb.add_theme_stylebox_override("hover", _box(Color(0.18, 0.28, 0.20), C_GOLD, 12, 2, 4))
@@ -740,15 +766,22 @@ func _build_overview() -> void:
 			_tab = "spells"
 			refresh())
 		srow.add_child(sb)
-	var pick := _btn("⚔ CHOISIR", Color(0.95, 0.50, 0.40), 18, Vector2(150, 64))
+	var pick := _btn("⚔ CHOISIR", Color(0.95, 0.50, 0.40), 17, Vector2(124, 56))
 	pick.pressed.connect(func() -> void: _open_spell_picker())
 	srow.add_child(pick)
+	_ov_builds(c2, level)
 
-	# ── 3. caractéristiques ──
+	# ── 3. caractéristiques / sorts / talents (sous-onglets du bandeau) ──
 	var c3: VBoxContainer = _ov_panel("", accent)
 	var p3: Control = c3.get_meta("panel")
 	p3.custom_minimum_size = Vector2(440, 0)
 	row.add_child(p3)
+	if _ov_side == "spells":
+		_ov_spells(c3, level)
+		return
+	if _ov_side == "talents":
+		_ov_talents(c3, level)
+		return
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	c3.add_child(head)
@@ -834,6 +867,185 @@ func _build_overview() -> void:
 		_tab = "stats"
 		refresh())
 	acts.add_child(det)
+
+
+
+## Bas de la colonne centrale : tous les builds du héros, celui touché devient actif.
+func _ov_builds(parent: VBoxContainer, level: int) -> void:
+	parent.add_child(_lbl("BUILDS", 24, C_GOLD, true))
+	var ai: int = Builds.active_index(_save, _classe)
+	var n: int = Builds.build_count(_save, _classe)
+	var flow := HFlowContainer.new()
+	flow.name = "OverviewBuilds"
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 8)
+	parent.add_child(flow)
+	for i: int in range(-1, n):
+		var on: bool = i == ai
+		var label: String = "Libre" if i < 0 else Builds.display_name(_save, _classe, i)
+		var b := _btn(("⭐ " if on else "") + label, C_GOLD if on else Color(0.55, 0.75, 0.95), 17, Vector2(140, 50))
+		b.name = "OvBuild_%d" % i
+		b.tooltip_text = "Build actif" if on else "Activer ce build"
+		if on:
+			b.add_theme_stylebox_override("normal", _box(C_CARD_HI, C_GOLD, 12, 4, 8))
+		var idx: int = i
+		b.pressed.connect(func() -> void:
+			if idx == Builds.active_index(_save, _classe):
+				return
+			if idx < 0:
+				Builds.deactivate(_save, _classe)
+			else:
+				Builds.activate(_save, _classe, idx, Builds.active_index(_save, _classe))
+			_persist()
+			refresh())
+		flow.add_child(b)
+	if n < Builds.MAX_BUILDS:
+		var mk := _btn("+ NOUVEAU", Color(0.45, 0.80, 0.50), 17, Vector2(130, 50))
+		mk.name = "OvBuildNew"
+		mk.pressed.connect(func() -> void:
+			if Builds.create_build(_save, _classe) >= 0:
+				_persist()
+			refresh())
+		flow.add_child(mk)
+
+
+func _ov_head(parent: VBoxContainer, title: String, badge: String, col: Color) -> void:
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	parent.add_child(head)
+	head.add_child(_lbl(title, 24, C_GOLD, true))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	if badge != "":
+		head.add_child(_badge(badge, col, 16))
+
+
+func _ov_actions(parent: VBoxContainer, reset_name: String, can_reset: bool, reset_fn: Callable, detail_tab: String) -> void:
+	var acts := HBoxContainer.new()
+	acts.add_theme_constant_override("separation", 8)
+	parent.add_child(acts)
+	var rst := _btn("RÉINITIALISER", Color(0.95, 0.60, 0.40), 18, Vector2(0, 46))
+	rst.name = reset_name
+	rst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rst.tooltip_text = "Rend tous les points (gratuit)."
+	rst.disabled = not can_reset
+	rst.pressed.connect(func() -> void:
+		reset_fn.call()
+		_persist()
+		refresh())
+	acts.add_child(rst)
+	var det := _btn("DÉTAILS", C_BORDER, 18, Vector2(0, 46))
+	det.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	det.pressed.connect(func() -> void:
+		_tab = detail_tab
+		refresh())
+	acts.add_child(det)
+
+
+## Ligne compacte « nom · valeur · − · + » partagée par les sorts et les talents.
+func _ov_line(parent: Control, icon: Variant, text: String, value: String, value_col: Color, minus_name: String, minus_ok: bool, minus_fn: Callable, plus_name: String, plus_ok: bool, plus_fn: Callable, tip: String) -> void:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	line.tooltip_text = tip
+	parent.add_child(line)
+	if icon is Texture2D:
+		var ic := TextureRect.new()
+		ic.texture = icon
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(38, 38)
+		line.add_child(ic)
+	elif icon is Color:
+		var dot := ColorRect.new()
+		dot.color = icon
+		dot.custom_minimum_size = Vector2(12, 12)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(dot)
+	var nl := _lbl(text, 19, C_TXT)
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nl.clip_text = true
+	line.add_child(nl)
+	line.add_child(_lbl(value, 20, value_col, true))
+	var minus := _btn("\u2212", Color(0.85, 0.5, 0.4), 24, Vector2(46, 42))
+	minus.name = minus_name
+	minus.disabled = not minus_ok
+	minus.pressed.connect(func() -> void:
+		minus_fn.call()
+		_persist()
+		refresh())
+	line.add_child(minus)
+	var plus := _btn("+", Color(0.85, 0.70, 0.30), 24, Vector2(46, 42))
+	plus.name = plus_name
+	plus.disabled = not plus_ok
+	plus.pressed.connect(func() -> void:
+		plus_fn.call()
+		_persist()
+		refresh())
+	line.add_child(plus)
+
+
+## Sous-onglet SORTS : points libres, niveaux des sorts débloqués avec −/+, réinitialiser.
+func _ov_spells(c3: VBoxContainer, level: int) -> void:
+	var free_pts: int = ProgressionManager.spell_points_free(_save, _classe)
+	var total: int = ProgressionManager.spell_points_total(level)
+	_ov_head(c3, "SORTS", "%d / %d points libres" % [free_pts, total], Color(0.55, 0.80, 1.0) if free_pts > 0 else C_DIM)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	c3.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.name = "HeroSpellList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	for sname: String in Builds.unlocked_spell_names(_save, _classe):
+		var lv: int = ProgressionManager.spell_level(_save, _classe, sname)
+		var cost: Dictionary = ProgressionManager.spell_upgrade_cost(_save, _classe, sname)
+		var nm: String = sname
+		_ov_line(list, SpellIcons.texture_for(sname), sname, "Niv. %d" % lv, C_GOLD,
+			"HeroSpellMinus_" + sname, lv > 1, func() -> void: ProgressionManager.downgrade_spell(_save, _classe, nm),
+			"HeroSpellPlus_" + sname, not cost.is_empty() and free_pts >= int(cost.get("points", 99)), func() -> void: ProgressionManager.upgrade_spell(_save, _classe, nm),
+			"Prochain niveau : %d point%s" % [int(cost.get("points", 0)), "s" if int(cost.get("points", 0)) > 1 else ""] if not cost.is_empty() else "Niveau maximum")
+	_ov_actions(c3, "HeroSpellReset", ProgressionManager.spell_points_spent(_save, _classe) > 0,
+		func() -> void: ProgressionManager.reset_spells(_save, _classe), "spells")
+
+
+## Sous-onglet TALENTS : points de pouvoir, talents par branche avec −/+, réinitialiser.
+func _ov_talents(c3: VBoxContainer, level: int) -> void:
+	if level < TalentTree.UNLOCK_LEVEL:
+		_ov_head(c3, "TALENTS", "", C_DIM)
+		var lk := _lbl("🔒 L'arbre de talents se débloque au niveau %d." % TalentTree.UNLOCK_LEVEL, 19, C_DIM)
+		lk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c3.add_child(lk)
+		return
+	var pts: int = TalentTree.points(_save, _classe)
+	_ov_head(c3, "TALENTS", "★ %d point%s" % [pts, "s" if pts > 1 else ""], C_GOOD if pts > 0 else C_DIM)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	c3.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.name = "HeroTalentList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 4)
+	scroll.add_child(list)
+	for row: Array in TalentTree.LIST:
+		var id: String = row[0]
+		var col: Color = TalentTree.BRANCHES[String(row[4])]["color"]
+		var on: bool = TalentTree.is_unlocked(_save, _classe, id)
+		var why: String = TalentTree.unlock_block(_save, _classe, id)
+		var tid: String = id
+		var can_back: bool = on
+		for ch: String in TalentTree.PARENT.keys():
+			if String(TalentTree.PARENT[ch]) == id and TalentTree.is_unlocked(_save, _classe, ch):
+				can_back = false
+		_ov_line(list, col, String(row[1]), "✓" if on else "★%d" % int(row[3]), C_GOOD if on else C_DIM,
+			"HeroTalentMinus_" + id, can_back, func() -> void: TalentTree.refund(_save, _classe, tid),
+			"HeroTalentPlus_" + id, not on and why == "", func() -> void: TalentTree.spend_point(_save, _classe, tid),
+			"%s — %s" % [String(row[2]), "débloqué" if on else (why if why != "" else "prêt")])
+	_ov_actions(c3, "HeroTalentReset", TalentTree.unlocked_count(_save, _classe) > 0,
+		func() -> void: TalentTree.reset(_save, _classe), "talents")
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1419,8 +1631,18 @@ func _build_gear() -> void:
 		notes.append(gov)
 	elif not _team_classes().has(_classe):
 		notes.append("Ce héros n'est pas dans l'équipe : son équipement est conservé et compte s'il devient gouverneur.")
-	_content.add_child(_gear_best_button())
-	_content.add_child(_gear_shards_button())
+	# les deux boutons côte à côte : plus de hauteur pour l'équipement
+	var brow := HBoxContainer.new()
+	brow.name = "GearButtons"
+	brow.add_theme_constant_override("separation", 10)
+	_content.add_child(brow)
+	var bb: Button = _gear_best_button()
+	bb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brow.add_child(bb)
+	var sb: Button = _gear_shards_button()
+	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sb.custom_minimum_size.y = 56
+	brow.add_child(sb)
 	if _gear_msg != "":
 		var ml := _lbl(_gear_msg, 18, C_GOOD if _gear_msg_good else C_BAD)
 		ml.name = "GearMsg"
@@ -2140,10 +2362,12 @@ func _open_spell_picker() -> void:
 	var dlg := Window.new()
 	dlg.title = "Sorts actifs — %s" % _classe
 	dlg.initial_position = Window.WINDOW_INITIAL_POSITION_CENTER_MAIN_WINDOW_SCREEN
-	dlg.size = Vector2i(900, 700)
-	dlg.close_requested.connect(func() -> void:
+	dlg.size = Vector2i(900, 720)
+	dlg.borderless = true            # en-tête maison : grande croix de fermeture (la barre de titre est minuscule sur tablette)
+	var close_fn := func() -> void:
 		dlg.queue_free()
-		refresh())
+		refresh()
+	dlg.close_requested.connect(close_fn)
 	add_child(dlg)
 	var pad := MarginContainer.new()
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2152,9 +2376,24 @@ func _open_spell_picker() -> void:
 	pad.add_theme_constant_override("margin_top", 18)
 	pad.add_theme_constant_override("margin_bottom", 18)
 	dlg.add_child(pad)
+	var bg := Panel.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.add_theme_stylebox_override("panel", _box(Color(0.10, 0.12, 0.16), C_GOLD.darkened(0.2), 14, 3, 0))
+	dlg.add_child(bg)
+	dlg.move_child(bg, 0)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	pad.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	v.add_child(head)
+	var ttl := _lbl("Sorts actifs — %s" % _classe, 26, C_GOLD, true)
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(ttl)
+	var xb := _btn("✕", Color(0.85, 0.45, 0.40), 30, Vector2(64, 64))
+	xb.name = "PickClose"
+	xb.pressed.connect(close_fn)
+	head.add_child(xb)
 	v.add_child(_lbl("Choisis jusqu'à %d sorts actifs. Les niveaux de sort sont ceux du héros (onglet SORTS)." % Builds.MAX_ACTIVE_SPELLS, 17, C_DIM))
 	var counter := _lbl("", 20, C_GOLD)
 	v.add_child(counter)
@@ -2184,6 +2423,10 @@ func _open_spell_picker() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(hint)
+	var ok := _btn("✓ VALIDER ET QUITTER", C_GOOD, 18, Vector2(250, 52))
+	ok.name = "PickValidate"
+	ok.pressed.connect(close_fn)
+	tools.add_child(ok)
 	_picker_counter = counter
 	_picker_grid = grid
 	_picker_rebuild()

@@ -608,12 +608,28 @@ func quest_npcs() -> Array:
 
 ## Compteurs de la carte utilisés par les quêtes « lieux » et « trouvailles ».
 func quest_counts() -> Dictionary:
-	var prog: Dictionary = zone_progress()
+	# lieux faits / total sans le calcul du brouillard de zone_progress (boucle sur toutes les cases)
+	var pois: Dictionary = ProgressionManager.adventure_zone_pois(zone_id())
+	var done: int = 0
+	var total: int = 0
+	for k: String in pois.keys():
+		if String(pois[k].get("kind", "")) == KIND_CAMP or is_portal(pois[k]):
+			continue
+		total += 1
+		if Dungeons.is_dungeon(pois[k]):
+			if Dungeons.clears(state, String(pois[k]["guardian"])) > 0:
+				done += 1
+		elif poi_done(AdventureTerrain.parse(k)):
+			done += 1
 	var fp: Dictionary = finds_progress()
-	return {"pois": int(prog["done"]), "pois_total": int(prog["total"]), "finds": int(fp["found"]), "finds_total": int(fp["total"])}
+	return {"pois": done, "pois_total": total, "finds": int(fp["found"]), "finds_total": int(fp["total"])}
 
 ## Met à jour les quêtes d'exploration ; retourne les ids devenus prêts.
 func refresh_quests() -> Array:
+	# appelé à chaque case : les compteurs de la carte coûtent cher (~7 ms), on ne les calcule que s'il y a
+	# une quête « lieux » ou « trouvailles » en cours sur cette carte
+	if not Quests.needs_counts(state, zone_id()):
+		return []
 	var r: Array = Quests.refresh(state, zone_id(), quest_counts())
 	if not r.is_empty():
 		persist_soon()
