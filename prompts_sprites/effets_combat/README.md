@@ -63,6 +63,11 @@ images (base centrée horizontalement à x = 512, base posée à y = 922, soit ~
 la plante est entière dans chaque image (tige jamais coupée par le bord). Alignement vérifié et
 corrigé au pixel près après génération.
 
+**`plante_carnivore_planche.png`** (3072 × 1024, fond magenta) : les trois états en une seule
+planche, 3 cases de 1024 × 1024 côte à côte (1 = bouton fermé, 2 = gueule ouverte, 3 = gueule
+refermée qui croque), assemblées à partir des trois images alignées — pied strictement identique
+dans chaque case.
+
 ## Prompts utilisés (bloc commun)
 
 > Cartoon tactical video game illustration in the style of Wakfu/Dofus: clean bold outlines,
