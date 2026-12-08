@@ -20,7 +20,7 @@ func _run() -> void:
 		["Frappe puissante", "attack", "phys", false, "slash"], ["Poison", "debuff", "mag", true, "poison"],
 		["Tempête de feuilles", "attack", "mag", true, "leaves"], ["Lame de l'ombre", "attack", "phys", false, "shadow"],
 		["Soin", "heal", "mag", false, "heal"], ["Rempart", "buff", "phys", false, "bubble"],
-		["Cri de guerre", "buff", "phys", false, ""], ["Glyphe de grès", "glyph", "mag", true, "glyph"],
+		["Cri de guerre", "buff", "phys", false, "banner"], ["Protection", "buff", "phys", false, "bubble"], ["Glyphe de grès", "glyph", "mag", true, "glyph"],
 		["Marteau du colosse", "attack", "phys", false, "hammer"], ["Tempête de sable", "attack", "mag", true, "tornado"],
 		["Résurrection", "heal", "mag", true, "angel"], ["Trait arcanique", "attack", "mag", true, "orb"],
 	]
@@ -60,14 +60,19 @@ func _run() -> void:
 	var vfx: Node3D = V.new()
 	root.add_child(vfx)
 	for st3: String in ["rock", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal", "ice", "shield",
-			"arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble", "glyph", "hammer", "tornado", "dagger", "orb", "angel", "bullet", "shock"]:
+			"arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble", "glyph", "hammer", "tornado", "dagger", "orb", "angel", "bullet", "shock", "banner"]:
 		var ok: bool = await vfx.play(st3, Vector3(0, 1, 0), Vector3(4.5, 0, 4.5), [Vector3(4.5, 0, 4.5), Vector3(6, 0, 4.5)], Color.ORANGE, Color.WHITE)
 		ck(ok, "lecture " + st3)
 	for el: String in ["fire", "ice", "lightning", "poison", "shadow", "holy", "nature", "earth", "water", "arcane", "physical"]:
 		vfx.impact_elem(Vector3(3, 1, 3), el, el == "fire")
 	for sid: String in ["stun", "root", "invisible", "dmg_up", "weaken"]:
 		vfx.status_fx(Vector3(3, 0, 3), sid, sid == "dmg_up", 2.0)
+	ck(await vfx.play("explosion", Vector3(0, 1, 0), Vector3(6, 0, 6), [Vector3(6, 0, 6)], Color.ORANGE, Color.WHITE, "Roquette"), "roquette : obus puis explosion")
 	vfx.summon_fx(Vector3(3, 0, 3))
+	vfx.charge_fx(Vector3(3, 1, 3), Color.ORANGE, 0.3)
+	vfx.telegraph([Vector3(3, 0, 3), Vector3(4.5, 0, 3)], Color.RED)
+	for t5: String in ["charge", "trainee", "zone_menace", "aura_impact", "flash_plein_ecran", "poussiere_impact", "coeur", "bouclier_icone", "chaine_icone"]:
+		ck(V.tex(t5) != null, "texture vague 4 : " + t5)
 	vfx.trap_fx(Vector3(3, 0, 3))
 	await create_timer(1.5).timeout
 	ck(Engine.time_scale == 1.0, "vitesse du jeu rétablie après les arrêts sur image")

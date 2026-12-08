@@ -18,6 +18,7 @@ signal hover_changed(pos: Vector2i)
 
 const STEP := 1.5                    # côté d'une case de combat (m) = une tuile de sol
 const UNIT_H := 1.85                 # hauteur des héros (m) : proportions plus justes face aux bâtiments
+const HERO_SCALE := 1.3              # combat : héros agrandis (retour de Charlie, déc. 2026)
 const MOVE_STEP := 0.26              # durée d'un pas d'une case (s)
 const GRID_2D := preload("res://scripts/GridManager.gd")   # texte d'aperçu des dégâts (fonction statique)
 
@@ -442,7 +443,9 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	var small: bool = String(e.get("entity_type", "")) == "Summon" or String(e.get("mech", "")) != ""
 	var h: float = UNIT_H * (0.7 if small else (1.25 if bool(e.get("boss", false)) else 1.0))
 	if String(e.get("team", "")) == "enemy" and not bool(e.get("boss", false)) and not small:
-		h = UNIT_H * 0.9
+		h = UNIT_H * 1.0
+	elif String(e.get("team", "")) == "player" and not small:
+		h = UNIT_H * HERO_SCALE        # héros un peu plus grands que sur la carte : lisibles au zoom de combat
 	var body: Node3D = _make_body(e, h)
 	body.name = "Body"
 	v.add_child(body)
@@ -579,6 +582,15 @@ const OVER_W := 96.0          # largeur de la barre de vie (pixels écran)
 const OVER_H := 12.0
 const OVER_PX := 0.0024       # taille d'un pixel écran (Label3D / Sprite3D en taille fixe)
 const OVER_MAX_ST := 5
+## Statut -> icône dessinée (assets/vfx_combat) ; sinon pastille colorée + code court.
+const STATUS_ICON := {
+	"regen": "coeur", "poison": "poison_icone", "bleed": "saignement", "burn": "etincelle_rage",
+	"def_up": "bouclier_icone", "mres_up": "bouclier_icone", "immune": "bouclier_icone", "immune_phys": "bouclier_icone",
+	"immune_mag": "bouclier_icone", "immune_neg": "bouclier_icone", "dmg_up": "etincelle_rage",
+	"root": "chaine_icone", "weaken": "fleche_cassee", "slow": "fleche_cassee", "curse": "fleche_cassee",
+	"stun": "etoiles_etourdi",
+}
+const STATUS_ICON_KEEP := {"regen": true, "poison": true, "bleed": true, "def_up": true, "dmg_up": true, "root": true, "stun": true}
 static var _white_tex: Texture2D = null
 static var _disc_tex: Texture2D = null
 
@@ -640,7 +652,7 @@ func _make_overhead(h: float) -> Node3D:
 	lost.name = "BarLost"      # traînée claire des PV perdus, qui rattrape la barre
 	o.add_child(lost)
 	for i: int in range(OVER_MAX_ST):
-		var x: float = -OVER_W * 0.5 + 13.0 + i * 24.0
+		var x: float = -OVER_W * 0.5 + 13.0 + i * 28.0
 		var b: Sprite3D = _over_sprite(_tex_white(), Vector2(22, 18), Vector2(x, 22.0), 7, Color.WHITE)
 		b.name = "St%d" % i
 		b.visible = false
@@ -658,6 +670,17 @@ func _make_overhead(h: float) -> Node3D:
 		l.render_priority = 9
 		l.visible = false
 		o.add_child(l)
+		var ic := Sprite3D.new()
+		ic.name = "StI%d" % i
+		ic.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		ic.no_depth_test = true
+		ic.fixed_size = true
+		ic.shaded = false
+		ic.render_priority = 9
+		ic.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		ic.visible = false
+		o.add_child(ic)
+		o.set_meta("st_x%d" % i, x)
 	return o
 
 
@@ -708,15 +731,29 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 	for i: int in range(OVER_MAX_ST):
 		var b: Sprite3D = o.get_node("St%d" % i)
 		var l: Label3D = o.get_node("StL%d" % i)
+		var ic: Sprite3D = o.get_node("StI%d" % i)
 		if i < sts.size():
-			var inf: Dictionary = Combat.status_info(String((sts[i] as Dictionary).get("id", "")))
-			b.modulate = (inf["color"] as Color).darkened(0.15)
-			l.text = String(inf.get("icon", "?"))
-			b.visible = true
-			l.visible = true
+			var sid: String = String((sts[i] as Dictionary).get("id", ""))
+			var inf: Dictionary = Combat.status_info(sid)
+			var itex: Texture2D = IsoSpellVfx.tex(String(STATUS_ICON.get(sid, ""))) if STATUS_ICON.has(sid) else null
+			if itex != null:        # icône dessinée (cœur, bouclier, chaîne, goutte…), teintée selon le statut
+				ic.texture = itex
+				ic.pixel_size = OVER_PX * 28.0 / float(itex.get_height())
+				ic.offset = Vector2(float(o.get_meta("st_x%d" % i, 0.0)), 25.0) * OVER_PX / ic.pixel_size
+				ic.modulate = Color.WHITE if bool(STATUS_ICON_KEEP.has(sid)) else (inf["color"] as Color).lightened(0.25)
+				ic.visible = true
+				b.visible = false
+				l.visible = false
+			else:
+				ic.visible = false
+				b.modulate = (inf["color"] as Color).darkened(0.15)
+				l.text = String(inf.get("icon", "?"))
+				b.visible = true
+				l.visible = true
 		else:
 			b.visible = false
 			l.visible = false
+			ic.visible = false
 
 
 func _set_preview(v: Node3D, txt: String) -> void:
@@ -942,6 +979,14 @@ func _play_cast(d: Dictionary) -> void:
 		_face_point(v, to_w)
 		var dur: float = _role(v, "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack")
 		Sfx.play("cast" if ranged else "swing", -3.0)
+		if vfx != null:
+			if ranged or String(d.get("kind", "attack")) != "attack":
+				vfx.charge_fx(from_w, col, minf(0.45, dur * 0.55) if dur > 0.0 else 0.2)
+			var tcells: Array = []
+			for tc: Vector2i in d.get("cells", []):
+				tcells.append(cell_world(tc))
+			if String(d.get("kind", "attack")) == "attack" and (tcells.size() > 1 or style in ["rock", "meteor", "hammer", "holy", "lightning"]):
+				vfx.telegraph(tcells if not tcells.is_empty() else [to_w], col)
 		await _wait(minf(0.45, dur * 0.55) if dur > 0.0 else 0.2)
 		if ranged and style == "":
 			await _projectile(from_w, to_w + Vector3(0.0, 1.0, 0.0), col)
@@ -958,7 +1003,7 @@ func _play_cast(d: Dictionary) -> void:
 		elif cw.has(to_w):
 			cw.erase(to_w)
 			cw.push_front(to_w)
-		if await vfx.play(style, from_w, to_w, cw, col, col2):
+		if await vfx.play(style, from_w, to_w, cw, col, col2, String(d.get("spell", ""))):
 			if String(d.get("kind", "attack")) == "heal" or String(d.get("kind", "")) == "buff":
 				_pillar(to_w, col2, 0.5)
 			return
