@@ -1,6 +1,6 @@
 # Effets de combat — planches d'assets (1024 × 1024)
 
-27 images carrées pour les visuels de combat. Chaque image contient **un seul élément centré
+51 images carrées pour les visuels de combat. Chaque image contient **un seul élément centré
 avec de la marge**, aucun texte, aucun décor, aucune ombre portée au sol, **aucun trait de
 mouvement ni onomatopée** (les effets de mouvement sont ajoutés par le jeu).
 
@@ -55,6 +55,42 @@ en plongée (3/4), sauf indication contraire. Image carrée **1024 × 1024**.
 | `nuage_poison.png` | nuage toxique vert acide avec bulles et spores | poisons | magenta |
 | `feuilles.png` | six feuilles vertes et deux pétales roses, formes variées, bien séparés | sorts végétaux à dégâts de zone | magenta |
 | `fissure_sol.png` | crevasse vue exactement de dessus, bords de terre brune, lueur orange au fond | failles / trappes de feu | magenta |
+
+## Vague 3
+
+### A. Formes d'impact — BLANC pur lumineux sur fond NOIR (recolorées en jeu selon l'élément)
+
+| Fichier | Forme | Fond |
+|---|---|---|
+| `impact_flamme.png` | éclat en langues de feu jaillissant du centre | noir |
+| `impact_givre.png` | flocon de givre étoilé à six branches cristallines | noir |
+| `impact_foudre.png` | étoile d'impact aux branches en zigzag électriques | noir |
+| `impact_eclaboussure.png` | éclaboussure liquide avec gouttes projetées | noir |
+| `impact_griffe.png` | trois griffures parallèles en diagonale, effilées aux extrémités | noir |
+| `impact_croix.png` | croix lumineuse à 4 branches + halo rond au centre | noir |
+| `impact_anneau.png` | onde de choc : anneau épais vu de face | noir |
+| `impact_runes.png` | étoile hexagonale arcanique avec petites runes autour | noir |
+
+### B. Effets par classe
+
+| Fichier | Élément | Classe / sort | Fond |
+|---|---|---|---|
+| `dague.png` | dague de lancer de profil, horizontale, pointe à droite | Assassin | magenta |
+| `fumee_ninja.png` | nuage de fumée violet-gris en boule compacte | Disparition (Ombre) | magenta |
+| `marteau_geant.png` | énorme marteau de guerre pierre et métal, vu de face | Marteau du colosse | magenta |
+| `banniere.png` | étendard rouge et or sur hampe, qui flotte | Cri de guerre | magenta |
+| `chaines.png` | boucle de chaînes métalliques en cercle | Entrave, immobilisation | magenta |
+| `etoiles_etourdi.png` | couronne de petites étoiles jaunes en cercle (3/4) | Étourdissement | noir |
+| `piege_loup.png` | piège à mâchoires métalliques ouvert, dents acérées (3/4) | Piège à loup | magenta |
+| `portail_invocation.png` | portail magique vertical ovale, tourbillon violet/cyan | Invocations | noir |
+| `pilier_pierre.png` | colonne de pierre taillée, runes ambrées, jaillissant du sol | Pilier, Muraille | magenta |
+| `obus.png` | petit obus métallique avec traînée de fumée, profil, pointe à droite | Tourelles | magenta |
+| `engrenages.png` | cinq engrenages et boulons métalliques, bien séparés | Artificier | magenta |
+| `plume_ange.png` | trois plumes blanches lumineuses dorées, bien séparées | Résurrection, Intervention divine | noir |
+| `tornade.png` | tornade de vent gris-bleu, fine en bas / large en haut | Tempête, Ruée | magenta |
+| `orbe_arcane.png` | sphère d'énergie arcanique violette à éclairs internes | projectiles magiques | noir |
+| `fleche_buff.png` | trois flèches lumineuses dorées pointant vers le haut | renforcements | noir |
+| `fleche_debuff.png` | trois flèches lumineuses violettes pointant vers le bas | affaiblissements | noir |
 
 ## Alignement des 3 images de la plante carnivore
 
