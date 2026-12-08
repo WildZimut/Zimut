@@ -35,7 +35,7 @@ const BONE_HEAD_MARGIN := 0.12
 ## Correction de taille à l'œil, mesurée sur un alignement des héros (tests : silhouette rendue, de la tête aux
 ## pieds) : certains modèles ont une boîte de maillage qui ne reflète pas leur taille une fois animés
 ## (Mage, Invocateur trop grands) ou une posture de repos très ramassée (Tank).
-const VISUAL_FIX := {"Mage": 0.64, "Invocateur": 0.73, "Tank": 1.2}
+const VISUAL_FIX := {"Mage": 0.64, "Invocateur": 0.73}
 ## Rapprochement (m, profondeur de vue) d'un personnage sur un pont : devant la carte du pont et ses abords.
 const BRIDGE_FRONT_BIAS := 8.0
 var _inst: Node3D = null
@@ -48,6 +48,8 @@ var _phase: float = 0.0
 var _moving: float = 0.0
 var _base_y: float = 0.0
 var _clips: Dictionary = {}          # rôle (attack, cast, hit, dead) -> nom du clip
+var _ranges: Dictionary = {}         # rôle -> [t0, t1] : portion du clip à jouer (Hero3D.MODELS)
+var _idle_pose: float = -1.0         # >= 0 : repos = pose figée à cet instant du clip (ex. Tank : Axe_Stance à 5,6 s)
 var _hold: bool = false              # clip ponctuel en cours (marche / repos suspendus)
 
 
@@ -130,9 +132,16 @@ func _load_hero(key: String) -> bool:
 	_normalize()
 	var clips: Dictionary = prof.get("clips", {})
 	for role: String in clips.keys():
-		_clips[role] = String((clips[role] as Dictionary).get("clip", ""))
+		var cd: Dictionary = clips[role]
+		_clips[role] = String(cd.get("clip", ""))
+		_ranges[role] = [float(cd.get("t0", 0.0)), float(cd.get("t1", 0.0))]
 	_idle = String((clips.get("idle", {}) as Dictionary).get("clip", "Idle"))
 	_walk = String((clips.get("walk", {}) as Dictionary).get("clip", "Walk"))
+	# Repos décrit comme une pose (t0 = t1) pris dans un autre clip (stance de combat, marche) : on le fige à cet
+	# instant, comme dans les autres modes — sinon le clip entier tourne (Tank accroupi, héros qui marchent sur place).
+	var ir: Array = _ranges.get("idle", [0.0, 0.0])
+	if is_equal_approx(float(ir[0]), float(ir[1])) and (float(ir[0]) > 0.0 or _idle == _walk):
+		_idle_pose = float(ir[0])
 	var aps: Array = _inst.find_children("*", "AnimationPlayer", true, false)
 	if not aps.is_empty():
 		_ap = aps[0] as AnimationPlayer
@@ -275,11 +284,22 @@ func play_role(role: String) -> float:
 				tw.tween_property(self, "scale", Vector3(1.0, 0.05, 1.0), 0.45)
 		return 0.3
 	var clip: String = String(_clips[role])
+	var rg: Array = _ranges.get(role, [0.0, 0.0])
+	var t0: float = float(rg[0])
+	var t1: float = float(rg[1])
+	if t1 <= t0 and role != "dead":
+		# rôle décrit comme une simple pose (ex. coup reçu du Tank) : petit recul procédural, sans changer de clip
+		var tw2: Tween = create_tween()
+		tw2.tween_property(_inst, "position:z", -0.25, 0.08)
+		tw2.tween_property(_inst, "position:z", 0.0, 0.15)
+		return 0.3
 	_hold = true
 	_ap.speed_scale = 1.0
 	_ap.play(clip, 0.08)
+	if t0 > 0.0:
+		_ap.seek(t0, true)
 	_playing = clip
-	var dur: float = _ap.get_animation(clip).length
+	var dur: float = (t1 - t0) if t1 > t0 else _ap.get_animation(clip).length - t0
 	if role != "dead":
 		get_tree().create_timer(dur).timeout.connect(func() -> void:
 			if _playing == clip:
@@ -299,6 +319,13 @@ func set_moving(amount: float) -> void:
 		if _playing != want:
 			_ap.play(want, 0.18)
 			_playing = want
+			if want == _idle and _idle_pose >= 0.0 and want != _walk:
+				_ap.seek(_idle_pose, true)
+		if want == _idle and _idle_pose >= 0.0 and (want != _walk or amount <= 0.08):
+			if want == _walk:
+				_ap.seek(_idle_pose, true)
+			_ap.speed_scale = 0.0          # pose de repos figée
+			return
 		if want == _walk:
 			_ap.speed_scale = clampf(0.6 + amount * 0.7, 0.6, 1.4)
 		else:
