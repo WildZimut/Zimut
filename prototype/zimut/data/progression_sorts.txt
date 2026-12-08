@@ -10,7 +10,7 @@ Tank,12,Cri de guerre
 Tank,15,Entaille lourde
 Tank,18,Rempart
 Tank,20,Provocation
-Tank,24,Second souffle
+Tank,24,Reprendre son souffle
 Tank,28,Balayage
 Tank,32,Coup de tête
 Tank,35,Mur de pierre
@@ -31,20 +31,20 @@ Tank,95,Fureur du titan
 Tank,100,Bouclier légendaire
 Assassin,1,Lame fatale;Poison;Soin rapide
 Assassin,3,Estoc rapide
-Assassin,5,Pas de côté
+Assassin,5,Pas de l'ombre
 Assassin,8,Lame empoisonnée
 Assassin,10,Coup bas
-Assassin,12,Marque du prédateur
+Assassin,12,Point faible
 Assassin,15,Fente
 Assassin,18,Croche-pied
 Assassin,20,Ombre
-Assassin,22,Intimidation
+Assassin,22,Menace sournoise
 Assassin,24,Disparition
-Assassin,28,Entrave
+Assassin,28,Fil d'acier
 Assassin,32,Hémorragie
 Assassin,35,Glyphe de venin
 Assassin,38,Lame jumelle
-Assassin,40,Cri de guerre
+Assassin,40,Soif de sang
 Assassin,44,Frappe sournoise
 Assassin,48,Danse des lames
 Assassin,50,Éviscération
@@ -59,16 +59,16 @@ Assassin,95,Danse macabre
 Assassin,100,Coup final
 Chasseur,1,Glyphe d'entrave;Soin de chasseur;Tir précis
 Chasseur,3,Volée de flèches
-Chasseur,8,Pas de côté
+Chasseur,8,Roulade
 Chasseur,10,Balise de chasse
 Chasseur,12,Flèche empoisonnée
-Chasseur,15,Entrave
+Chasseur,15,Filet
 Chasseur,18,Marque du prédateur
 Chasseur,20,Tir explosif
 Chasseur,22,Tir en rafale
 Chasseur,25,Piège à loup
 Chasseur,26,Nuée empoisonnée
-Chasseur,28,Cri de guerre
+Chasseur,28,Appel de la meute
 Chasseur,30,Flèche de feu
 Chasseur,32,Flèche-grappin
 Chasseur,35,Rappel de balise
@@ -101,7 +101,7 @@ Mage,18,Mur de flammes
 Mage,20,Téléportation
 Mage,24,Concentration
 Mage,28,Nova de givre
-Mage,32,Purification
+Mage,32,Dissipation
 Mage,35,Météore
 Mage,38,Rayon ardent
 Mage,42,Lance de glace
@@ -120,12 +120,12 @@ Mage,95,Maîtrise arcanique
 Mage,100,Apocalypse
 Druide,1,Attaque sacrée;Bénédiction;Soin
 Druide,3,Lueur apaisante
-Druide,5,Trait de lumière
+Druide,5,Éclat d'aurore
 Druide,8,Régénération
 Druide,10,Barrière
-Druide,12,Second souffle
+Druide,12,Souffle de la forêt
 Druide,15,Écorce protectrice
-Druide,18,Purification
+Druide,18,Rosée purifiante
 Druide,20,Inspiration
 Druide,22,Fureur de la nature
 Druide,25,Épines
@@ -149,7 +149,7 @@ Druide,100,Jugement
 Heal,1,Bénédiction de vie;Toucher guérisseur;Éclair sacré
 Heal,3,Trait de lumière
 Heal,5,Gouttes de rosée
-Heal,8,Second souffle
+Heal,8,Prière
 Heal,10,Bouclier de lumière
 Heal,12,Onde apaisante
 Heal,15,Purification
@@ -177,15 +177,15 @@ Heal,100,Soin ultime
 Invocateur,1,Frappe spectrale;Invoquer Golem de Pierre;Symbiose
 Invocateur,3,Lien d'âme
 Invocateur,5,Invoquer Archer Sylvestre
-Invocateur,8,Trait de lumière;Rappel d'invocation
+Invocateur,8,Trait spectral;Rappel d'invocation
 Invocateur,10,Invoquer Loup Spectral
 Invocateur,12,Rayon spectral
-Invocateur,15,Purification
+Invocateur,15,Exorcisme
 Invocateur,18,Frénésie du familier
 Invocateur,20,Attaque de l'invocation
 Invocateur,22,Éclat d'âme
 Invocateur,25,Offrande
-Invocateur,28,Second souffle
+Invocateur,28,Drain d'âme
 Invocateur,32,Tempête spectrale
 Invocateur,35,Invoquer Requin des Marées
 Invocateur,38,Coup de l'invocation
@@ -207,17 +207,17 @@ Sylvain,3,Épine
 Sylvain,5,Écorce
 Sylvain,8,Lierre
 Sylvain,10,Poison de ronce
-Sylvain,12,Régénération
+Sylvain,12,Sève régénératrice
 Sylvain,15,Fouet épineux
-Sylvain,18,Second souffle
+Sylvain,18,Bourgeon guérisseur
 Sylvain,20,Invoquer Arbre
-Sylvain,22,Pas de côté
+Sylvain,22,Feuille au vent
 Sylvain,26,Nuée de spores
 Sylvain,30,Étreinte végétale
 Sylvain,32,Invoquer Loup Spectral
 Sylvain,35,Racine
 Sylvain,36,Sève bienfaitrice
-Sylvain,40,Purification
+Sylvain,40,Sève purifiante
 Sylvain,45,Racines étrangleuses
 Sylvain,48,Invoquer Sarriette
 Sylvain,50,Soin de sève
@@ -232,7 +232,7 @@ Sylvain,95,Souffle de vie
 Sylvain,100,Tempête de pétales
 Géomancien,1,Glyphe de grès;Invoquer Pilier;Éclat de grès
 Géomancien,3,Caillou;Rappel de pierre
-Géomancien,8,Entrave
+Géomancien,8,Gangue de pierre
 Géomancien,10,Lance de cristal
 Géomancien,12,Armure de pierre
 Géomancien,15,Pointe de roc
@@ -240,11 +240,11 @@ Géomancien,18,Poussière aveuglante
 Géomancien,20,Invoquer Muraille
 Géomancien,22,Glyphe de roche
 Géomancien,25,Lame de grès
-Géomancien,28,Régénération
+Géomancien,28,Cœur d'ambre
 Géomancien,30,Avalanche
 Géomancien,32,Rempart de pierre
 Géomancien,35,Éboulement
-Géomancien,36,Intimidation
+Géomancien,36,Regard de pierre
 Géomancien,42,Entrave sismique
 Géomancien,45,Fracture
 Géomancien,50,Glyphe sismique
@@ -264,14 +264,14 @@ Artificier,5,Fumigène
 Artificier,6,Couplage
 Artificier,8,Poser Bombe incendiaire
 Artificier,10,Poser Mine
-Artificier,12,Pas de côté
+Artificier,12,Propulseur
 Artificier,15,Piège à ressort
-Artificier,18,Entrave
+Artificier,18,Bolas mécanique
 Artificier,20,Pistolet à silex;Poser Tourelle
-Artificier,24,Cri de guerre
+Artificier,24,Moral d'acier
 Artificier,26,Renforcement
 Artificier,30,Poser Bombe assourdissante;Transposition
-Artificier,35,Marque du prédateur;Poser Balise de transposition
+Artificier,35,Lunette de visée;Poser Balise de transposition
 Artificier,36,Grappin mécanique
 Artificier,40,Tir de précision
 Artificier,44,Mine à fragmentation

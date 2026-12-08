@@ -16,7 +16,7 @@ const STYLES: Array = [
 	["plant", ["etreinte vegetale", "ronces mortelles", "racines etrangleuses", "rage de la foret", "eveil de la foret",
 		"fureur de la nature", "plante"]],
 	["leaves", ["feuille", "petale", "graine"]],
-	["holy", ["sacre", "rayon", "jugement", "divin", "celeste", "lumiere", "solaire", "aube"]],
+	["holy", ["sacre", "rayon", "jugement", "divin", "celeste", "lumiere", "solaire", "aube", "aurore"]],
 	["meteor", ["meteor", "boule de feu", "tempete de feu", "apocalypse", "colere des elements"]],
 	["shock", ["onde de choc"]],
 	["trap", ["piege a loup", "machoire"]],
@@ -96,6 +96,9 @@ static func _style(spell_name: String, kind: String, dtype: String, ranged: bool
 	for entry: Array in STYLES:
 		for kw: String in entry[1]:
 			if n.contains(kw):
+				# un affaiblissement « de pierre » (Regard, Gangue) ne fait pas tomber de rocher
+				if kind == "debuff" and String(entry[0]) in ["rock", "hammer", "meteor", "explosion"]:
+					return ""
 				return String(entry[0])
 	if kind != "attack" and kind != "debuff":
 		return ""

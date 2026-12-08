@@ -1733,3 +1733,30 @@ Onde de choc	Shockwave
 62 dégâts en zone (3x3) + repousse de 2 cases	62 damage in area (3x3) + pushes 2 tiles
 Attire de %d case(s)	Pulls %d cell(s)
 Impressionnant, [b]{pseudo}[/b] ! Te voilà [b]niveau 12[/b] de joueur : le mode [b]Conquête[/b] est débloqué.	Impressive, [b]{pseudo}[/b]! You are now player [b]level 12[/b]: [b]Conquest[/b] mode is unlocked.
+Soif de sang	Bloodlust
+Menace sournoise	Sly Threat
+Pas de l'ombre	Shadow Step
+Point faible	Weak Spot
+Fil d'acier	Steel Wire
+Appel de la meute	Call of the Pack
+Roulade	Roll
+Filet	Net
+Moral d'acier	Iron Morale
+Propulseur	Thruster
+Lunette de visée	Scope
+Bolas mécanique	Mechanical Bolas
+Reprendre son souffle	Catch Breath
+Souffle de la forêt	Forest Breath
+Rosée purifiante	Purifying Dew
+Éclat d'aurore	Dawn Shard
+Prière	Prayer
+Drain d'âme	Soul Drain
+Exorcisme	Exorcism
+Bourgeon guérisseur	Healing Bud
+Feuille au vent	Windblown Leaf
+Sève purifiante	Purifying Sap
+Sève régénératrice	Regenerating Sap
+Regard de pierre	Stone Gaze
+Gangue de pierre	Stone Shell
+Cœur d'ambre	Amber Heart
+Dissipation	Dispel

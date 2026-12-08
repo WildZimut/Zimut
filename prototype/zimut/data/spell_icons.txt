@@ -396,3 +396,29 @@ Flèche-grappin,chain_lightning_v2
 Tir de dispersion,meteor
 Grappin mécanique,chain_lightning
 Onde de choc,earthquake
+Soif de sang,roar
+Menace sournoise,taunt_v2
+Pas de l'ombre,camouflage_v2
+Point faible,death_mark
+Fil d'acier,root
+Roulade,camouflage_v2
+Filet,root
+Moral d'acier,roar
+Propulseur,camouflage_v2
+Lunette de visée,death_mark
+Bolas mécanique,root
+Reprendre son souffle,tank_heal_v2
+Souffle de la forêt,tank_heal_v2
+Rosée purifiante,purify
+Éclat d'aurore,light
+Prière,tank_heal_v2
+Drain d'âme,tank_heal_v2
+Exorcisme,purify
+Bourgeon guérisseur,tank_heal_v2
+Feuille au vent,camouflage_v2
+Sève purifiante,purify
+Sève régénératrice,regen
+Regard de pierre,taunt_v2
+Gangue de pierre,root
+Cœur d'ambre,regen
+Dissipation,purify
