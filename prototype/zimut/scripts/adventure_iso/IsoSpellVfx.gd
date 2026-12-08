@@ -646,14 +646,14 @@ func _slash(to: Vector3) -> void:
 func _cloud(cells: Array) -> void:
 	for i: int in range(cells.size()):
 		var p: Vector3 = cells[i] + Vector3(0, 0.8, 0)
-		var c: MeshInstance3D = spr("nuage_poison", 1.8 if i == 0 else 1.4, false, 0, false, Color(1, 1, 1, 0.9))
+		var c: MeshInstance3D = spr("nuage_poison", 1.5 if i == 0 else 1.05, false, 0, false, Color(1, 1, 1, 0.6))
 		c.position = p
 		c.scale = Vector3.ONE * 0.3
 		var tw: Tween = create_tween().set_parallel(true)
 		tw.tween_property(c, "scale", Vector3.ONE * 1.2, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(c, "position:y", p.y + 0.5, 0.9)
 		_tp(tw, c, "spin", 0.0, randf_range(-0.4, 0.4), 0.9)
-		_fade_free(c, 0.45, 0.45, Color(1, 1, 1, 0.9))
+		_fade_free(c, 0.45, 0.45, Color(1, 1, 1, 0.6))
 		sparks(p, Color(0.55, 0.95, 0.25), Color(0.8, 1.0, 0.4), 6, true)
 	await _wait(0.25)
 
