@@ -1,6 +1,6 @@
 # Effets de combat — planches d'assets (1024 × 1024)
 
-51 images carrées pour les visuels de combat. Chaque image contient **un seul élément centré
+58 images carrées pour les visuels de combat. Chaque image contient **un seul élément centré
 avec de la marge**, aucun texte, aucun décor, aucune ombre portée au sol, **aucun trait de
 mouvement ni onomatopée** (les effets de mouvement sont ajoutés par le jeu).
 
@@ -92,6 +92,18 @@ en plongée (3/4), sauf indication contraire. Image carrée **1024 × 1024**.
 | `orbe_arcane.png` | sphère d'énergie arcanique violette à éclairs internes | projectiles magiques | noir |
 | `fleche_buff.png` | trois flèches lumineuses dorées pointant vers le haut | renforcements | noir |
 | `fleche_debuff.png` | trois flèches lumineuses violettes pointant vers le bas | affaiblissements | noir |
+
+## Vague 4 — Icônes de statut (au-dessus de la tête, fond NOIR, affichage additif)
+
+| Fichier | Statut | Sorts concernés | Fond |
+|---|---|---|---|
+| `coeur.png` | soin / régénération (rose-rouge lumineux) | Soin, Miracle, Régénération, Chant de vie | noir |
+| `bouclier_icone.png` | buff défense (bouclier doré lumineux) | Protection, Armure de pierre, Barrière | noir |
+| `fleche_cassee.png` | debuff attaque (flèche brisée vers le bas) | Intimidation, affaiblissements | noir |
+| `poison_icone.png` | poison (goutte vert acide lumineuse) | Poison, Venin foudroyant, Nuée empoisonnée | noir |
+| `saignement.png` | saignement (goutte de sang rouge lumineuse) | Hémorragie, Éviscération | noir |
+| `etincelle_rage.png` | buff attaque / rage (étincelle orange) | Fureur de la nature, Cri de guerre offensif | noir |
+| `chaine_icone.png` | entrave / immobilisation (maillons violets lumineux) | Entrave, Racines étrangleuses | noir |
 
 ## Alignement des 3 images de la plante carnivore
 
