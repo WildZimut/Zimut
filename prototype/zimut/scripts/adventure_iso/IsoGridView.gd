@@ -165,6 +165,29 @@ static func _frame_texture() -> Texture2D:
 	return _frame_tex
 
 
+## Case en surbrillance : bien remplie, avec un liseré sombre fin pour distinguer chaque case.
+static var _fill_tex: Texture2D = null
+static func _fill_texture() -> Texture2D:
+	if _fill_tex != null:
+		return _fill_tex
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var c: Color
+			if d < 2:
+				c = Color(0.25, 0.25, 0.25, 1.0)            # séparation entre cases
+			elif d < 6:
+				c = Color(1, 1, 1, 1.0)                     # bord lumineux
+			else:
+				c = Color(1, 1, 1, 0.70)                    # remplissage
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	_fill_tex = ImageTexture.create_from_image(img)
+	return _fill_tex
+
+
 ## Case au repos : liseré net et intérieur presque transparent (quadrillage lisible façon Dofus / Wakfu).
 static var _grid_tex: Texture2D = null
 static func _grid_texture() -> Texture2D:
@@ -230,6 +253,11 @@ func refresh_highlights() -> void:
 	if not is_busy() and game_manager.can_player_act():
 		var e: Dictionary = game_manager.active_entity
 		var spell: Variant = game_manager.selected_spell
+		var key: String = "%d|%s" % [int(e.get("uid", -1)), str((spell as Dictionary).get("name", "")) if spell is Dictionary else "-"]
+		if key != _deploy_key:
+			_deploy_key = key
+			_deploy_t0 = Time.get_ticks_msec() / 1000.0
+			_deploy_from = game_manager.pos_of(e)
 		if spell == null:
 			var reach: Dictionary = game_manager.compute_reach(e)
 			for c: Vector2i in (reach["cost"] as Dictionary).keys():
@@ -240,6 +268,13 @@ func refresh_highlights() -> void:
 					state[p] = "path"
 		else:
 			var p2: Dictionary = Combat.parse(spell)
+			var ep: Vector2i = game_manager.pos_of(e)
+			var rr: int = int((spell as Dictionary).get("range", 0))
+			if bool(p2.get("needs_los", false)) and p2["target"] != "self":
+				for c4: Vector2i in _cells.keys():
+					var dd: int = absi(c4.x - ep.x) + absi(c4.y - ep.y)
+					if dd <= rr and dd >= int(p2.get("min_range", 0)) and dd > 1 and not game_manager.obstacles.has(c4):
+						state[c4] = "nolos"
 			for c2: Vector2i in game_manager.spell_range_cells(e, spell):
 				state[c2] = "range"
 				if game_manager.validate_cast(e, spell, c2) == "":
@@ -306,11 +341,12 @@ func _paint(c: Vector2i, st: String) -> void:
 	mi.visible = obs == ""
 	var col: Color
 	match st:
-		"move": col = Color(0.45, 0.95, 0.45, 0.62)
-		"path": col = Color(0.75, 1.0, 0.55, 0.95)
-		"range": col = Color(0.45, 0.70, 1.0, 0.40)
-		"target": col = Color(0.35, 0.62, 1.0, 0.85)
-		"ally": col = Color(0.35, 0.95, 0.85, 0.80)
+		"move": col = Color(0.30, 0.92, 0.28, 0.82)          # déplacement : vert franc
+		"path": col = Color(0.80, 1.0, 0.40, 1.0)
+		"range": col = Color(0.22, 0.52, 1.0, 0.72)          # portée (ligne de vue dégagée) : bleu vif
+		"target": col = Color(0.45, 0.78, 1.0, 0.95)         # case avec une cible valable : bleu clair lumineux
+		"nolos": col = Color(0.62, 0.66, 0.78, 0.45)         # dans la portée mais sans ligne de vue : gris-bleu
+		"ally": col = Color(0.20, 0.90, 0.95, 0.85)
 		"aoe": col = Color(1.0, 0.55, 0.25, 0.95)
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)
 		"danger": col = Color(1.0, 0.16, 0.10, 0.80)
@@ -325,8 +361,15 @@ func _paint(c: Vector2i, st: String) -> void:
 		col.a = minf(1.0, col.a + 0.1)
 	elif c == hover_cell:
 		col = Color(1.0, 0.92, 0.55, 0.55)
+	# portée / déplacement qui se déploient en vague depuis le personnage actif
+	var k: float = 1.0
+	if _deploy_t0 >= 0.0 and st in ["move", "range", "target", "ally", "nolos"]:
+		var dist: float = float(absi(c.x - _deploy_from.x) + absi(c.y - _deploy_from.y))
+		k = clampf((Time.get_ticks_msec() / 1000.0 - _deploy_t0 - dist * DEPLOY_STEP) / 0.12, 0.0, 1.0)
+		col.a *= k
+	mi.scale = Vector3.ONE * lerpf(0.55, 1.0, k) if k < 1.0 else Vector3.ONE
 	mat.albedo_color = col
-	mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _frame_texture()
+	mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _fill_texture()
 
 
 func _threat_cells(e: Dictionary) -> Array[Vector2i]:
@@ -727,6 +770,10 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 	var player: bool = String(e.get("team", "")) == "player"
 	var disc: Sprite3D = o.get_node("Disc")
 	disc.modulate = Color(0.30, 0.55, 1.0) if player else Color(1.0, 0.78, 0.2)
+	# invocations et mécanismes : pas de numéro d'ordre (pas de pastille vide), bandeau réduit
+	var small: bool = String(e.get("entity_type", "")) == "Summon" or String(e.get("mech", "")) != ""
+	disc.visible = int(e.get("ord", 0)) > 0
+	o.scale = Vector3.ONE * (0.65 if small else 1.0)
 	var mx: float = maxf(1.0, float(e.get("max_pv", 1)))
 	var pv: float = float(v.get_meta("pv_shown", e.get("current_pv", 0)))
 	var r: float = pv / mx
@@ -748,7 +795,8 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 				lost.set_meta("ratio", x)
 				_bar_set(lost, x), lr, r, 0.35)
 	# statuts : pastille colorée + code court (Po, Dg, Ét…)
-	var sts: Array = e.get("statuses", [])
+	# les bonus permanents (synergies, salles de donjon : 50 tours et plus) ne sont pas affichés : ils encombrent
+	var sts: Array = (e.get("statuses", []) as Array).filter(func(st0: Dictionary) -> bool: return int(st0.get("turns", 0)) < 50)
 	for i: int in range(OVER_MAX_ST):
 		var b: Sprite3D = o.get_node("St%d" % i)
 		var l: Label3D = o.get_node("StL%d" % i)
@@ -779,11 +827,70 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 
 # ── Caméra dynamique : rapprochement sur l'action, retour au plan large ensuite ──
 
+var _deploy_key: String = ""
+var _deploy_t0: float = -1.0
+var _deploy_from: Vector2i = Vector2i.ZERO
+const DEPLOY_STEP := 0.035          # délai par case de distance (vague de déploiement)
+const DEPLOY_MAX := 0.6
+
+
+## Fait vivre la vague de déploiement (repeint les cases quelques dixièmes de seconde).
+func _deploy_tick() -> void:
+	if _deploy_t0 < 0.0:
+		return
+	if Time.get_ticks_msec() / 1000.0 - _deploy_t0 > DEPLOY_MAX:
+		_deploy_t0 = -1.0
+	refresh_highlights()
+
+
+## Bannière de tour (façon Dofus) : bandeau qui traverse l'écran, texte en grand.
+func banner(txt: String, col: Color, big: bool) -> void:
+	if not is_inside_tree():
+		return
+	var lay := CanvasLayer.new()
+	lay.layer = 40
+	add_child(lay)
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var band := ColorRect.new()
+	band.color = Color(0.03, 0.03, 0.06, 0.72 if big else 0.55)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hgt: float = vp.y * (0.13 if big else 0.08)
+	band.size = Vector2(vp.x, hgt)
+	band.position = Vector2(0, vp.y * 0.30)
+	lay.add_child(band)
+	var line := ColorRect.new()
+	line.color = col
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.size = Vector2(vp.x, 4)
+	line.position = Vector2(0, hgt - 4)
+	band.add_child(line)
+	var l := Label.new()
+	l.text = txt
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(vp.x, hgt)
+	l.add_theme_font_size_override("font_size", int(hgt * (0.55 if big else 0.5)))
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", 10)
+	band.add_child(l)
+	band.modulate.a = 0.0
+	l.position.x = -vp.x * 0.25
+	var tw: Tween = create_tween()
+	tw.tween_property(band, "modulate:a", 1.0, 0.12)
+	tw.parallel().tween_property(l, "position:x", 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.75 if big else 0.5)
+	tw.tween_property(l, "position:x", vp.x * 0.25, 0.18).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(band, "modulate:a", 0.0, 0.18)
+	tw.tween_callback(lay.queue_free)
+
+
 var _cam_home_pos: Vector3 = Vector3.ZERO
 var _cam_home_size: float = 0.0
 var _cam_tw: Tween = null
 var _cam_away: bool = false
-const CAM_ACTION_T := 0.28
+const CAM_ACTION_T := 0.4
 
 
 ## Déplace la caméra pour que `center` (au sol) passe au centre de l'écran, avec un cadrage `k` × plan large.
@@ -799,7 +906,7 @@ func cam_action(center: Vector3, k: float) -> void:
 	var target: Vector3 = _cam.position + (Vector3(center.x, 0.0, center.z) - Vector3(ground.x, 0.0, ground.z))
 	# ne pas trop s'éloigner du plan large (le plateau reste en vue)
 	var off: Vector3 = target - _cam_home_pos
-	var lim: float = _cam_home_size * 0.22
+	var lim: float = _cam_home_size * 0.08
 	if off.length() > lim:
 		target = _cam_home_pos + off.normalized() * lim
 	if _cam_tw != null and _cam_tw.is_valid():
@@ -960,6 +1067,11 @@ func _play(kind: String, d: Dictionary) -> void:
 			cam_home()
 			Sfx.play("turn")
 			var te: Dictionary = d.get("entity", {})
+			if not te.is_empty() and String(te.get("entity_type", "")) != "Summon" and String(te.get("mech", "")) == "":
+				if String(te.get("team", "")) == "player":
+					banner("À TOI DE JOUER !", Color(1.0, 0.82, 0.3), true)
+				else:
+					banner("Tour : %s" % String(te.get("name", "ennemi")), Color(1.0, 0.45, 0.4), false)
 			_sync_labels()
 			if not te.is_empty() and _view(te) != null:
 				_pulse(_view(te).position, _team_color(te), 0.5)
@@ -1079,7 +1191,7 @@ func _play_cast(d: Dictionary) -> void:
 		from_w = v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.6, 0.0)
 		_aura(v.position, col, 0.55)          # cercle lumineux sous le lanceur
 		_face_point(v, to_w)
-		cam_action((v.position + to_w) * 0.5, 0.82 if to_w.distance_to(v.position) < 9.0 else 0.92)
+		cam_action((v.position + to_w) * 0.5, 0.93 if to_w.distance_to(v.position) < 9.0 else 0.97)
 		var melee: bool = not ranged and String(d.get("kind", "attack")) == "attack" and to_w.distance_to(v.position) > 0.5
 		if melee:
 			_lunge(v, to_w)
@@ -1136,7 +1248,7 @@ func _play_damage(d: Dictionary) -> void:
 	_flash(v)
 	if not dot:
 		_knockback(v, d.get("attacker", {}), 0.45 if crit else 0.28)
-		cam_punch(0.07 if crit else 0.035)
+		cam_punch(0.03 if crit else 0.012)
 		if vfx != null:
 			vfx.hit_stop(0.11 if crit else 0.05)
 			var at: Dictionary = d.get("attacker", {})
@@ -1452,6 +1564,7 @@ var _ord_t: float = 0.0
 func _process(delta: float) -> void:
 	_bar_t += delta
 	_ord_t += delta
+	_deploy_tick()
 	if _ord_t > 0.4:          # numéros d'ordre : attribués par la timeline, mis à jour régulièrement
 		_ord_t = 0.0
 		_sync_labels()
@@ -1501,4 +1614,4 @@ func _process(delta: float) -> void:
 ## Numéro d'ordre de jeu d'un combattant (attribué par la timeline) ; « · » tant qu'il n'est pas connu.
 func _order_text(e: Dictionary) -> String:
 	var o: int = int(e.get("ord", 0))
-	return str(o) if o > 0 else "·"
+	return str(o) if o > 0 else ""
