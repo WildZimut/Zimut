@@ -7,6 +7,16 @@ extends Node3D
 ## Chaque style est une famille ; un sort y est rangé par mots-clés de son nom (style_for).
 
 const DIR := "res://assets/vfx_combat/"
+## Sorts « spectaculaires » : la scène s'assombrit un instant pour que les effets lumineux ressortent.
+const BIG_STYLES := ["meteor", "quake", "hammer", "holy", "angel", "plant", "explosion", "lightning", "rock"]
+## Son de chaque famille (synthétisés dans Sfx), joué au lancement de l'effet (l'impact a son propre son).
+const STYLE_SFX := {
+	"rock": "rumble", "meteor": "whoosh", "explosion": "boom", "quake": "rumble", "lightning": "zap", "plant": "crunch",
+	"roots": "crunch", "crystal": "ice", "ice": "ice", "shield": "whoosh", "arrow": "whoosh", "slash": "slash",
+	"poison": "splash", "leaves": "whoosh", "shadow": "magic", "holy": "chime", "wave": "splash", "heal": "chime",
+	"bubble": "buff", "glyph": "magic", "hammer": "whoosh", "tornado": "whoosh", "dagger": "whoosh", "orb": "magic",
+	"angel": "chime", "bullet": "slash", "shock": "boom", "trap": "crunch", "banner": "buff",
+}
 const FX_SCALE := 1.25         # tous les sprites d'effet un peu plus grands (lisibles au zoom de combat)
 const MAX_CELLS := 9           # au-delà, on n'anime qu'une partie des cases d'une zone (lisibilité, perf)
 
@@ -285,6 +295,10 @@ func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, c
 		cells = [to]
 	if cells.size() > MAX_CELLS:
 		cells = _pick(cells, to)
+	var big: bool = style in BIG_STYLES or cells.size() >= 5
+	if big:
+		dim(0.42, 0.9)
+	sfx(String(STYLE_SFX.get(style, "")), -2.0)
 	match style:
 		"rock": await _rock(cells)
 		"meteor": await _meteor(to, cells)
@@ -385,6 +399,7 @@ func _drop_rock(p: Vector3, size: float, delay: float) -> void:
 	tw.tween_property(r, "position", land, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tp(tw.parallel(), r, "spin", 0.0, randf_range(1.5, 3.0) * (1.0 if randf() > 0.5 else -1.0), 0.32)
 	tw.tween_callback(func() -> void:
+		sfx("thud", -2.0)
 		shake(0.32 * size / 1.9, 0.28)
 		hit_stop(0.07)
 		_debris(p, size)
@@ -434,6 +449,7 @@ func _meteor(to: Vector3, cells: Array) -> void:
 	await tw.finished
 	m.queue_free()
 	_fissure(to, 2.4)
+	sfx("boom", 0.0)
 	_boom(to, 1.6 if cells.size() > 1 else 1.2)
 	shake(0.45, 0.4)
 	hit_stop(0.1)
@@ -881,6 +897,7 @@ const ELEM_IMPACT := {
 
 ## Flash à l'impact d'un coup : forme et couleur de l'élément ; un critique ajoute une onde de choc.
 func impact_elem(p: Vector3, elem: String, crit: bool) -> void:
+	sfx("crit" if crit else ("thud" if elem in ["physical", "earth"] else ""), -3.0)
 	var e: Array = ELEM_IMPACT.get(elem, ELEM_IMPACT["physical"])
 	if tex(String(e[0])) == null:
 		return
@@ -1006,6 +1023,7 @@ func _hammer(to: Vector3, cells: Array) -> void:
 	tw.tween_property(h, "position", land, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
 	shake(0.45, 0.35)
+	sfx("thud", 0.0)
 	hit_stop(0.1)
 	_fissure(to, 2.0)
 	_debris(to, 1.2)
@@ -1250,3 +1268,49 @@ func _banner(to: Vector3) -> void:
 			_p(o as MeshInstance3D, "spin", sin(k * TAU * 2.0) * 0.05), 0.0, 1.0, 0.6)
 	tw.tween_callback(func() -> void: _fade_free(b, 0.25))
 	await _wait(0.25)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Assombrissement de la scène, sons
+# ═══════════════════════════════════════════════════════════════════════
+
+var _dim: MeshInstance3D = null
+var _dim_tw: Tween = null
+
+
+## Voile sombre devant la scène (sous les effets et le bandeau, au-dessus des décors et des unités) :
+## les flashs et les traînées lumineuses ressortent pendant les gros sorts.
+func dim(alpha: float, hold: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	if _dim == null or not is_instance_valid(_dim):
+		_dim = MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(400, 400)
+		_dim.mesh = qm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.no_depth_test = true
+		m.albedo_color = Color(0.02, 0.02, 0.06, 0.0)
+		m.render_priority = 4
+		_dim.material_override = m
+		_dim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cam.add_child(_dim)
+		_dim.position = Vector3(0, 0, -(cam.near + 0.5))
+	var mat: StandardMaterial3D = _dim.material_override
+	if _dim_tw != null and _dim_tw.is_valid():
+		_dim_tw.kill()
+	_dim_tw = create_tween()
+	_dim_tw.tween_property(mat, "albedo_color:a", alpha, 0.12)
+	_dim_tw.tween_interval(hold)
+	_dim_tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
+
+
+func sfx(name: String, db: float = 0.0) -> void:
+	if name == "" or not is_inside_tree():
+		return
+	var s: Node = get_node_or_null("/root/Sfx")
+	if s != null:
+		s.call("play", name, db)

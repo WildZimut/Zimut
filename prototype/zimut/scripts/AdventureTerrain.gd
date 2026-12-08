@@ -40,6 +40,16 @@ const VILLAGE_R := 5
 const VILLAGE_HOUSES := 12
 const VILLAGE_GRANDS := 3
 const VILLAGE_GAP := 13.0
+## Pas de monstre en ville ni à ses portes : un combat déclenché ici aurait les maisons dans l'aire de combat.
+const TOWN_SAFE_R := VILLAGE_R + 4.0
+
+
+## Case dans une ville ou à ses abords immédiats (aucun monstre n'y apparaît ni n'y flâne).
+static func in_town(zone_id: String, p: Vector2i) -> bool:
+	for v: Vector2i in (zone_terrain(zone_id).get("villages", []) as Array):
+		if Vector2(p).distance_to(Vector2(v)) <= TOWN_SAFE_R:
+			return true
+	return false
 
 
 ## Obstacles bloquants d'un biome (les nations utilisent leurs propres décors).

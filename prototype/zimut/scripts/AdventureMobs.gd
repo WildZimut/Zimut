@@ -78,6 +78,8 @@ static func _free(adv: Dictionary, zone: String, p: Vector2i, hero: Vector2i) ->
 		return false
 	if AdventureTerrain.finds_of(zone).has(p):
 		return false
+	if AdventureTerrain.in_town(zone, p):
+		return false
 	return at(adv, zone, p).is_empty()
 
 
@@ -158,6 +160,12 @@ static func ensure(adv: Dictionary, zone: String, hero: Vector2i, rng: RandomNum
 		adv["mob_next"] = {}
 	var nxt: Dictionary = adv["mob_next"]
 	var moves: int = int(adv.get("moves", 0))
+	# anciennes parties : les groupes restés en ville en sont chassés (replacés plus loin)
+	for gt: Dictionary in list.duplicate():
+		if AdventureTerrain.in_town(zone, pos_of(gt)):
+			list.erase(gt)
+			place(adv, zone, gt, hero, rng)
+	list = groups(adv, zone)
 	var normal: int = list.filter(func(g: Dictionary) -> bool: return not bool(g.get("elite", false))).size()
 	var target: int = per_zone(AdventureTerrain.zone_terrain(zone)["size"])
 	if not BoardArt.def(zone).is_empty():

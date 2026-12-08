@@ -65,6 +65,8 @@ func init(manager: Node) -> void:
 
 func set_camera(cam: Camera3D) -> void:
 	_cam = cam
+	_cam_home_pos = cam.position
+	_cam_home_size = cam.size
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -499,7 +501,8 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	lbl.pixel_size = OVER_PX
 	lbl.font_size = 24
 	lbl.outline_size = 8
-	lbl.offset = Vector2(-OVER_W * 0.5 - 16.0, 0.0)
+	lbl.offset = Vector2(-OVER_W * 0.5 - 13.0, 0.0)
+	lbl.font_size = 20
 	v.add_child(lbl)
 	v.add_child(_make_overhead(h))
 	v.set_meta("pv_shown", int(e.get("current_pv", 0)))
@@ -596,8 +599,8 @@ func _update_label(v: Node3D, e: Dictionary) -> void:
 
 # ── Au-dessus de chaque personnage : numéro d'ordre, barre de vie, buffs / debuffs (comme en Tactique) ──
 
-const OVER_W := 96.0          # largeur de la barre de vie (pixels écran)
-const OVER_H := 12.0
+const OVER_W := 84.0          # largeur de la barre de vie (pixels écran)
+const OVER_H := 8.0
 const OVER_PX := 0.0024       # taille d'un pixel écran (Label3D / Sprite3D en taille fixe)
 const OVER_MAX_ST := 5
 ## Statut -> icône dessinée (assets/vfx_combat) ; sinon pastille colorée + code court.
@@ -657,7 +660,7 @@ func _make_overhead(h: float) -> Node3D:
 	var o := Node3D.new()
 	o.name = "Over"
 	o.position = Vector3(0.0, h * 0.85 + 0.12, 0.0)
-	var disc: Sprite3D = _over_sprite(_tex_disc(), Vector2(34, 34), Vector2(-OVER_W * 0.5 - 16.0, 0.0), 8, Color.WHITE)
+	var disc: Sprite3D = _over_sprite(_tex_disc(), Vector2(28, 28), Vector2(-OVER_W * 0.5 - 13.0, 0.0), 8, Color.WHITE)
 	disc.name = "Disc"
 	o.add_child(disc)
 	var bg: Sprite3D = _over_sprite(_tex_white(), Vector2(OVER_W + 4.0, OVER_H + 4.0), Vector2.ZERO, 6, Color(0.05, 0.04, 0.03, 0.9))
@@ -774,6 +777,85 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 			ic.visible = false
 
 
+# ── Caméra dynamique : rapprochement sur l'action, retour au plan large ensuite ──
+
+var _cam_home_pos: Vector3 = Vector3.ZERO
+var _cam_home_size: float = 0.0
+var _cam_tw: Tween = null
+var _cam_away: bool = false
+const CAM_ACTION_T := 0.28
+
+
+## Déplace la caméra pour que `center` (au sol) passe au centre de l'écran, avec un cadrage `k` × plan large.
+func cam_action(center: Vector3, k: float) -> void:
+	if _cam == null or _cam_home_size <= 0.0 or not is_inside_tree():
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	var ro: Vector3 = _cam.project_ray_origin(vp)
+	var rn: Vector3 = _cam.project_ray_normal(vp)
+	if absf(rn.y) < 0.01:
+		return
+	var ground: Vector3 = ro + rn * (-ro.y / rn.y)
+	var target: Vector3 = _cam.position + (Vector3(center.x, 0.0, center.z) - Vector3(ground.x, 0.0, ground.z))
+	# ne pas trop s'éloigner du plan large (le plateau reste en vue)
+	var off: Vector3 = target - _cam_home_pos
+	var lim: float = _cam_home_size * 0.22
+	if off.length() > lim:
+		target = _cam_home_pos + off.normalized() * lim
+	if _cam_tw != null and _cam_tw.is_valid():
+		_cam_tw.kill()
+	_cam_tw = create_tween().set_parallel(true)
+	_cam_tw.tween_property(_cam, "position", target, CAM_ACTION_T).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_cam_tw.tween_property(_cam, "size", _cam_home_size * k, CAM_ACTION_T).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_cam_away = true
+
+
+## Coup de zoom bref à l'impact (la caméra « encaisse »).
+func cam_punch(strength: float = 0.05) -> void:
+	if _cam == null or _cam_home_size <= 0.0:
+		return
+	var cur: float = _cam.size
+	var tw: Tween = create_tween()
+	tw.tween_property(_cam, "size", cur * (1.0 - strength), 0.05).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_cam, "size", cur, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func cam_home() -> void:
+	if _cam == null or not _cam_away or not is_inside_tree():
+		return
+	_cam_away = false
+	if _cam_tw != null and _cam_tw.is_valid():
+		_cam_tw.kill()
+	_cam_tw = create_tween().set_parallel(true)
+	_cam_tw.tween_property(_cam, "position", _cam_home_pos, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT).set_delay(0.25)
+	_cam_tw.tween_property(_cam, "size", _cam_home_size, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT).set_delay(0.25)
+
+
+## Corps à corps : le personnage bondit vers sa cible puis revient à sa case.
+func _lunge(v: Node3D, to_w: Vector3) -> void:
+	var base: Vector3 = v.position
+	var dir: Vector3 = to_w - base
+	dir.y = 0.0
+	var reach: Vector3 = dir * 0.42
+	var tw: Tween = create_tween()
+	tw.tween_property(v, "position", base - dir.normalized() * 0.12, 0.08).set_ease(Tween.EASE_OUT)   # élan
+	tw.tween_property(v, "position", base + reach + Vector3(0.0, 0.18, 0.0), 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(v, "position", base + reach, 0.05)
+	tw.tween_interval(0.22)
+	tw.tween_property(v, "position", base, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Lancer de sort : petit saut d'élan sur place.
+func _hop(v: Node3D) -> void:
+	var b: Node3D = _body(v)
+	if b == null:
+		return
+	var y0: float = b.position.y
+	var tw: Tween = create_tween()
+	tw.tween_property(b, "position:y", y0 + 0.28, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "position:y", y0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
 func _set_preview(v: Node3D, txt: String) -> void:
 	var pv: Label3D = v.get_node_or_null("Preview")
 	if pv != null:
@@ -861,6 +943,7 @@ func _pump() -> void:
 		if not is_inside_tree() or gen != _gen:
 			return
 	_pumping = false
+	cam_home()
 	_sync_now()
 	game_manager.state_changed.emit()
 
@@ -874,6 +957,7 @@ func _wait(sec: float) -> void:
 func _play(kind: String, d: Dictionary) -> void:
 	match kind:
 		"turn":
+			cam_home()
 			Sfx.play("turn")
 			var te: Dictionary = d.get("entity", {})
 			_sync_labels()
@@ -995,6 +1079,12 @@ func _play_cast(d: Dictionary) -> void:
 		from_w = v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.6, 0.0)
 		_aura(v.position, col, 0.55)          # cercle lumineux sous le lanceur
 		_face_point(v, to_w)
+		cam_action((v.position + to_w) * 0.5, 0.82 if to_w.distance_to(v.position) < 9.0 else 0.92)
+		var melee: bool = not ranged and String(d.get("kind", "attack")) == "attack" and to_w.distance_to(v.position) > 0.5
+		if melee:
+			_lunge(v, to_w)
+		else:
+			_hop(v)
 		var dur: float = _role(v, "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack")
 		Sfx.play("cast" if ranged else "swing", -3.0)
 		if vfx != null:
@@ -1045,7 +1135,8 @@ func _play_damage(d: Dictionary) -> void:
 	_role(v, "hit")
 	_flash(v)
 	if not dot:
-		_knockback(v, d.get("attacker", {}), 0.32 if crit else 0.18)
+		_knockback(v, d.get("attacker", {}), 0.45 if crit else 0.28)
+		cam_punch(0.07 if crit else 0.035)
 		if vfx != null:
 			vfx.hit_stop(0.11 if crit else 0.05)
 			var at: Dictionary = d.get("attacker", {})
@@ -1113,22 +1204,32 @@ func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false) ->
 	l.no_depth_test = true
 	l.fixed_size = true
 	l.pixel_size = 0.0016
-	l.font_size = size
-	l.outline_size = 12
+	l.font_size = int(size * (1.35 if pop else 1.0))
+	l.outline_size = 16 if pop else 12
 	l.modulate = col
 	l.outline_modulate = Color(0.1, 0.02, 0.0, 0.95)
-	l.render_priority = 8
+	l.render_priority = 10
 	add_child(l)
 	var h: float = float(v.get_meta("height", 2.0))
-	l.position = v.position + Vector3(randf_range(-0.2, 0.2), h + 0.3, 0.0)
-	if pop:     # le nombre jaillit en grand puis se pose (coup qui « claque »)
-		l.pixel_size = 0.0034
+	# plusieurs nombres sur la même unité : ils s'empilent au lieu de se chevaucher
+	var stack: int = int(v.get_meta("float_n", 0))
+	v.set_meta("float_n", stack + 1)
+	l.position = v.position + Vector3(randf_range(-0.15, 0.15), h * 0.85 + 0.75 + stack * 0.45, 0.0)
+	var life: float = 1.0
+	if pop:     # façon Dofus : le nombre jaillit en blanc, grossit, puis prend sa couleur et reste lisible
+		l.pixel_size = 0.0036
+		l.modulate = Color(1, 1, 1)
 		var tp: Tween = create_tween()
-		tp.tween_property(l, "pixel_size", 0.0016, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tp.tween_property(l, "pixel_size", 0.0019, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tp.parallel().tween_property(l, "modulate", col, 0.18).set_delay(0.06)
+		life = 1.35
 	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y + 1.2, 0.9).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.55 if pop else 0.45)
-	tw.chain().tween_callback(l.queue_free)
+	tw.tween_property(l, "position:y", l.position.y + 0.55, life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "modulate:a", 0.0, 0.35).set_delay(life - 0.35)
+	tw.chain().tween_callback(func() -> void:
+		l.queue_free()
+		if is_instance_valid(v):
+			v.set_meta("float_n", maxi(0, int(v.get_meta("float_n", 1)) - 1)))
 
 
 ## Recul de la cible à l'impact, à l'opposé de l'attaquant, puis retour.
@@ -1323,20 +1424,20 @@ func _shake(amount: float, dur: float) -> void:
 	if _cam == null:
 		return
 	# une secousse en cours est remplacée : on repart toujours de la position de repos (pas de dérive)
+	# secousse sur le décalage d'objectif (h/v_offset) : n'interfère pas avec les travellings de la caméra
 	if _shake_tw != null and _shake_tw.is_valid():
 		_shake_tw.kill()
 		amount = maxf(amount, _shake_amt)
-	else:
-		_shake_base = _cam.position
 	_shake_amt = amount
-	var base: Vector3 = _shake_base
 	var tw: Tween = create_tween()
 	_shake_tw = tw
 	var n: int = 6
 	for i: int in range(n):
 		var k: float = amount * (1.0 - float(i) / float(n))
-		tw.tween_property(_cam, "position", base + Vector3(randf_range(-k, k), randf_range(-k, k), randf_range(-k, k)), dur / float(n))
-	tw.tween_property(_cam, "position", base, dur / float(n))
+		tw.tween_property(_cam, "h_offset", randf_range(-k, k), dur / float(n))
+		tw.parallel().tween_property(_cam, "v_offset", randf_range(-k, k), dur / float(n))
+	tw.tween_property(_cam, "h_offset", 0.0, dur / float(n))
+	tw.parallel().tween_property(_cam, "v_offset", 0.0, dur / float(n))
 
 
 ## Barrières électriques du Couplage (Artificier) : arcs crépitants d'un mécanisme à l'autre et cases de la
