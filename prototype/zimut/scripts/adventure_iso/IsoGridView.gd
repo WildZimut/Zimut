@@ -45,6 +45,7 @@ var _cam: Camera3D = null
 static var _frame_tex: Texture2D = null
 static var _ring_tex: Texture2D = null
 var vfx: IsoSpellVfx = null          # effets de sorts dessinés (rocher, éclairs, plante…)
+var _last_elem: Dictionary = {}      # uid du lanceur -> élément de son dernier sort (couleur du flash d'impact)
 
 
 func init(manager: Node) -> void:
@@ -693,6 +694,8 @@ func _play(kind: String, d: Dictionary) -> void:
 			var sv: Node3D = _view(st)
 			if sv != null:
 				_float(sv, String(d.get("text", "")), d.get("color", Color(1, 1, 0.6)) as Color, 26)
+				if vfx != null and d.has("id"):
+					vfx.status_fx(sv.position, String(d["id"]), bool(d.get("good", false)), float(sv.get_meta("height", 2.0)))
 			await _wait(0.1)
 		"death":
 			await _play_death(d)
@@ -703,9 +706,13 @@ func _play(kind: String, d: Dictionary) -> void:
 			var tw: Tween = create_tween()
 			tw.tween_property(nv, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_pulse(nv.position, Color(0.6, 1.0, 0.7), 0.6)
+			if vfx != null:
+				vfx.summon_fx(nv.position)
 			Sfx.play("summon", -3.0)
 			await _wait(0.35)
 		"trap_trigger", "beacon", "glyph_set", "trap_set":
+			if kind == "trap_set" and vfx != null and d.has("cell"):
+				vfx.trap_fx(cell_world(d["cell"]))
 			Sfx.play("trap", -4.0)
 			await _wait(0.15)
 		_:
@@ -769,7 +776,8 @@ func _play_cast(d: Dictionary) -> void:
 		col = SpellFx.ELEMENTS[elem]["col"]
 		col2 = SpellFx.ELEMENTS[elem]["col2"]
 	var ranged: bool = bool(d.get("ranged", false))
-	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), String(d.get("kind", "attack")), String(d.get("dtype", "phys")), ranged)
+	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), String(d.get("kind", "attack")), String(d.get("dtype", "phys")), ranged, String(caster.get("classe", "")))
+	_last_elem[int(caster.get("uid", -1))] = elem
 	if style != "" and IsoSpellVfx.tex(IsoSpellVfx._probe(style)) == null:
 		style = ""
 	var from_w: Vector3 = to_w + Vector3(0.0, 1.0, 0.0)
@@ -822,6 +830,9 @@ func _play_damage(d: Dictionary) -> void:
 		_knockback(v, d.get("attacker", {}), 0.32 if crit else 0.18)
 		if vfx != null:
 			vfx.hit_stop(0.11 if crit else 0.05)
+			var at: Dictionary = d.get("attacker", {})
+			var el: String = String(_last_elem.get(int(at.get("uid", -1)), "physical")) if not at.is_empty() else "physical"
+			vfx.impact_elem(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), el, crit)
 	_burst(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), Color(1.0, 0.55, 0.3), Color(1.0, 0.95, 0.7), 22 if crit else 12)
 	if crit:
 		_shake(0.22, 0.25)
