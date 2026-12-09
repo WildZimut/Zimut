@@ -62,10 +62,10 @@ Druide,aube,4,aub_grace,Grâce de l'aube,heal_pct=7|bless_def=5,
 Druide,aube,5,aub_regen,Sève de l'aube,,Régénération|mult=40
 Druide,aube,6,aub_lumiere,Lumière apaisante,heal_pct=6|def_pct=4,
 Druide,aube,7,aub_avatar,Avatar de l'aube,pa=1|heal_pct=6,
-Druide,courroux,1,cou_seve,Sève colérique,phys_pct=2|mag_pct=2,
+Druide,courroux,1,cou_seve,Sève colérique,mag_pct=4,
 Druide,courroux,2,cou_attaque,Frappe sauvage,,Attaque sacrée|mult=25|pa=-1
 Druide,courroux,3,cou_ardeur,Ardeur,crit_pct=3,
-Druide,courroux,4,cou_fureur,Fureur primitive,conv_intelligence_force=20,
+Druide,courroux,4,cou_fureur,Fureur primitive,conv_force_intelligence=20,
 Druide,courroux,5,cou_aurore,Aurore ardente,,Éclat d'aurore|mult=30|po=1
 Druide,courroux,6,cou_tempete,Tempête sauvage,dmg_pct=6,
 Druide,courroux,7,cou_gaia,Colère de Gaïa,pa=1|dmg_pct=5,

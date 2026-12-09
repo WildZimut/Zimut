@@ -1823,7 +1823,7 @@ Bénit l'équipe au départ (+%d %% de défense)	Blesses the team at start (+%d 
 %d %% de la Défense s'ajoute à la Force	%d %% of Defense is added to Strength
 %d %% de l'Agilité s'ajoute à la Force	%d %% of Agility is added to Strength
 %d %% de la Sagesse s'ajoute à la Force	%d %% of Wisdom is added to Strength
-%d %% de l'Intelligence s'ajoute à la Force	%d %% of Intelligence is added to Strength
+%d %% de la Force s'ajoute à l'Intelligence	%d %% of Strength is added to Intelligence
 %d %% de la Sagesse s'ajoute à l'Intelligence	%d %% of Wisdom is added to Intelligence
 %d %% de l'Agilité s'ajoute à l'Intelligence	%d %% of Agility is added to Intelligence
 %d %% de la Défense s'ajoute à l'Intelligence	%d %% of Defense is added to Intelligence
@@ -1858,7 +1858,7 @@ Pièges, glyphes et contrôle : la Sagesse guide ses tirs. L'Agilité rapporte m
 Canon de verre : dégâts magiques bruts. La Sagesse rapporte moins.	Glass cannon: raw magic damage. Wisdom is worth less.
 Contrôle et survie : sa Sagesse renforce aussi sa magie. L'Intelligence rapporte un peu moins.	Control and survival: Wisdom also strengthens the magic. Intelligence is worth a bit less.
 Soutien : soins et bénédictions. La Force rapporte beaucoup moins.	Support: heals and blessings. Strength is worth much less.
-Colère de la nature : son Intelligence frappe aussi au corps à corps. La Sagesse rapporte moins.	Nature's anger: Intelligence also strikes in melee. Wisdom is worth less.
+Colère de la nature : sa Force nourrit aussi sa magie. La Sagesse rapporte moins.	Nature's anger: Strength also fuels the magic. Wisdom is worth less.
 Soigneur pur : soins et robustesse. L'Agilité rapporte moins.	Pure healer: heals and toughness. Agility is worth less.
 Lumière vengeresse : sa Sagesse devient de la puissance magique. La Vitalité rapporte moins.	Avenging light: Wisdom turns into magic power. Vitality is worth less.
 Ses familiers deviennent redoutables. L'Agilité rapporte moins.	The familiars become fearsome. Agility is worth less.

@@ -165,15 +165,15 @@ Rendements : Sagesse ×1,3, Vitalité ×1,1, Force ×0,7. Affinités : Sagesse A
 
 ## Druide — Courroux
 
-Colère de la nature : son Intelligence frappe aussi au corps à corps. La Sagesse rapporte moins.
+Colère de la nature : sa Force nourrit aussi sa magie. La Sagesse rapporte moins.
 Rendements : Intelligence ×1,25, Force ×1,15, Sagesse ×0,8. Affinités : Intelligence A, Force B, Agilité B, Vitalité B, Sagesse C, Défense C.
 
 | Rang | Nom | Effet |
 |---|---|---|
-| 1 | Sève colérique | +2 % dégâts physiques · +2 % dégâts magiques |
+| 1 | Sève colérique | +4 % dégâts magiques |
 | 2 | Frappe sauvage | *Attaque sacrée* : +25 % puissance, -1 PA |
 | 3 | Ardeur | +3 % critique |
-| Maîtrise | Fureur primitive | **20 % de l'Intelligence → Force** |
+| Maîtrise | Fureur primitive | **20 % de la Force → Intelligence** |
 | 5 | Aurore ardente | *Éclat d'aurore* : +30 % puissance, +1 portée |
 | 6 | Tempête sauvage | +6 % dégâts |
 | Apogée | Colère de Gaïa | +1 PA · +5 % dégâts |
