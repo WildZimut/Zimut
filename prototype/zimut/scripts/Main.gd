@@ -14,7 +14,7 @@ var game_manager
 
 func _exit_tree() -> void:
 	# Quitter un combat en plein tour ennemi ne doit pas laisser le jeu accéléré
-	Engine.time_scale = 1.0
+	SlowMo.reset()
 
 
 func _ready() -> void:

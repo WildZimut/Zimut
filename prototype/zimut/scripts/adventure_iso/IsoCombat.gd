@@ -42,7 +42,7 @@ static var _rules_shown: bool = false
 
 
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	SlowMo.reset()
 	AdvIsoWorld.set_arena_strength(0.0)
 	if gm != null:
 		gm.grid_size = gm.GRID_SIZE
@@ -93,6 +93,15 @@ func _ready() -> void:
 	ui.set_script(load("res://scripts/UIManager.gd"))
 	ui.name = "UIManager"
 	add_child(ui)
+	if GameSettings.show_perf:   # déc. 2026 : mode Debug aussi dans les combats d'Aventure
+		var perf_layer := CanvasLayer.new()
+		perf_layer.name = "PerfLayer"
+		perf_layer.layer = 90
+		add_child(perf_layer)
+		var perf := PerfCounter.new()
+		perf.name = "PerfCounter"
+		perf.position = Vector2(16, 150)
+		perf_layer.add_child(perf)
 	turns = Node.new()
 	turns.set_script(load("res://scripts/TurnManager.gd"))
 	turns.name = "TurnManager"

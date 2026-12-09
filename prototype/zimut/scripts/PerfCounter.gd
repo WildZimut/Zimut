@@ -57,7 +57,8 @@ func _process(delta: float) -> void:
 	if gs != null and not bool(gs.get("show_perf")):
 		queue_free()
 		return
-	_acc.append(delta)
+	# Durée réelle de l'image (delta est ralenti par Engine.time_scale pendant les arrêts sur image)
+	_acc.append(delta / maxf(0.01, Engine.time_scale))
 	_clock += delta
 	if _clock < 0.5:
 		return
@@ -65,6 +66,8 @@ func _process(delta: float) -> void:
 	while _acc.size() > 240:
 		_acc.remove_at(0)
 	text = summary(_acc, _scene_max, _draw_max)
+	# Déc. 2026 : vitesse du jeu (un ralenti resté bloqué se voit tout de suite)
+	text += "\nvitesse ×%.2f (fond ×%.2f · ralentis %d)" % [Engine.time_scale, SlowMo.base(), SlowMo.active_count()]
 	for k: String in Hero3D.diag.keys():      # V164 : cadrage des personnages 3D (aide au diagnostic sur téléphone)
 		text += "\n3D %s : %s" % [k, Hero3D.diag[k]]
 	_win += 0.5
