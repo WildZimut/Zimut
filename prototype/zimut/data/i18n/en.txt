@@ -2382,3 +2382,5 @@ Effacer cet emplacement (les builds des héros sont conservés).	Clear this slot
 Équipe %d	Team %d
 Build cohérent ★ : %s — %s	Coherent build ★: %s — %s
 Bonus de style : %d/%d sorts « %s » (%s)	Style bonus: %d/%d "%s" spells (%s)
+Tu as %d sorts mais seulement %d places : les ✔ ACTIF partent au combat.	You have %d spells but only %d slots: ✔ ACTIVE spells go into battle.
+Tu as %d sorts pour %d places : les ✔ ACTIF partent au combat.	You have %d spells for %d slots: ✔ ACTIVE spells go into battle.
