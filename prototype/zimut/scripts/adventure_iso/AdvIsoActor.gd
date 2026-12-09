@@ -49,6 +49,8 @@ var _moving: float = 0.0
 var _base_y: float = 0.0
 var _clips: Dictionary = {}          # rôle (attack, cast, hit, dead) -> nom du clip
 var _ranges: Dictionary = {}         # rôle -> [t0, t1] : portion du clip à jouer (Hero3D.MODELS)
+const BLEND := 0.18                  # fondu entre clips (s)
+var _freeze_gen: int = 0             # annule un gel de pose programmé si l'animation a changé entre-temps
 var _idle_pose: float = -1.0         # >= 0 : repos = pose figée à cet instant du clip (ex. Tank : Axe_Stance à 5,6 s)
 var _hold: bool = false              # clip ponctuel en cours (marche / repos suspendus)
 
@@ -316,16 +318,29 @@ func set_moving(amount: float) -> void:
 		return
 	var want: String = _walk if amount > 0.08 or _idle == "" else _idle
 	if want != "" and _ap.has_animation(want):
-		if _playing != want:
-			_ap.play(want, 0.18)
+		var switched: bool = _playing != want
+		if switched:
+			_ap.play(want, BLEND)
 			_playing = want
 			if want == _idle and _idle_pose >= 0.0 and want != _walk:
 				_ap.seek(_idle_pose, true)
 		if want == _idle and _idle_pose >= 0.0 and (want != _walk or amount <= 0.08):
 			if want == _walk:
 				_ap.seek(_idle_pose, true)
+			if switched:
+				# Le fondu depuis le clip précédent avance avec speed_scale : figer tout de suite le laisserait
+				# bloqué au début (héros resté dans la pose du sort, ex. Ingénieur après Couplage). On fige à la fin.
+				_ap.speed_scale = 1.0
+				_freeze_gen += 1
+				var gen: int = _freeze_gen
+				get_tree().create_timer(BLEND + 0.02).timeout.connect(func() -> void:
+					if gen == _freeze_gen and _ap != null and not _hold and _playing == _idle and _moving <= 0.08:
+						_ap.seek(_idle_pose, true)
+						_ap.speed_scale = 0.0)
+				return
 			_ap.speed_scale = 0.0          # pose de repos figée
 			return
+		_freeze_gen += 1
 		if want == _walk:
 			_ap.speed_scale = clampf(0.6 + amount * 0.7, 0.6, 1.4)
 		else:
