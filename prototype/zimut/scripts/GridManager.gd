@@ -509,6 +509,37 @@ func _sync_traps() -> void:
 	for c: Vector2i in wanted.keys():
 		if not _trap_nodes.has(c):
 			_add_trap_node(c)
+	_sync_orbs()
+
+
+## Orbes bonus du plateau (combats d'Aventure) : disque lumineux + libellé.
+var _orb_nodes: Dictionary = {}
+func _sync_orbs() -> void:
+	var want: Dictionary = {}
+	for o: Dictionary in game_manager.orbs:
+		want[o["pos"] as Vector2i] = o
+	for c: Vector2i in _orb_nodes.keys():
+		if not want.has(c):
+			if is_instance_valid(_orb_nodes[c]):
+				(_orb_nodes[c] as Node).queue_free()
+			_orb_nodes.erase(c)
+	for c2: Vector2i in want.keys():
+		if _orb_nodes.has(c2):
+			continue
+		var kind: String = String((want[c2] as Dictionary).get("kind", "pa"))
+		var col: Color = Color(0.35, 0.7, 1.0) if kind == "pa" else Color(0.45, 1.0, 0.5)
+		var n := Node2D.new()
+		n.position = grid_to_screen(c2.x, c2.y)
+		n.z_index = 1
+		n.draw.connect(func() -> void:
+			n.draw_circle(Vector2(0, -14), 11.0, col)
+			n.draw_circle(Vector2(-3, -17), 4.0, Color(1, 1, 1, 0.8))
+			n.draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 24, Color(col.r, col.g, col.b, 0.6), 2.0)
+			var f: Font = ThemeDB.fallback_font
+			var txt: String = "+2 PA" if kind == "pa" else "SOIN"
+			n.draw_string(f, Vector2(-20, -30), txt, HORIZONTAL_ALIGNMENT_CENTER, 40, 12, col.lightened(0.4)))
+		_cells_layer.add_child(n)
+		_orb_nodes[c2] = n
 
 
 ## Runes des glyphes actifs (une marque par glyphe, retirée à l'expiration).

@@ -327,7 +327,7 @@ func set_moving(amount: float) -> void:
 		if want == _idle and _idle_pose >= 0.0 and (want != _walk or amount <= 0.08):
 			if want == _walk:
 				_ap.seek(_idle_pose, true)
-			if switched:
+			if switched and is_inside_tree():
 				# Le fondu depuis le clip précédent avance avec speed_scale : figer tout de suite le laisserait
 				# bloqué au début (héros resté dans la pose du sort, ex. Ingénieur après Couplage). On fige à la fin.
 				_ap.speed_scale = 1.0

@@ -301,6 +301,7 @@ func refresh_highlights() -> void:
 	if game_manager == null or _cells.is_empty():
 		return
 	_sync_traps()
+	_sync_board_fx()
 	var state: Dictionary = _clear_cells()
 	if not placement.is_empty():
 		for v0: Node3D in views.values():
@@ -343,6 +344,8 @@ func refresh_highlights() -> void:
 					var ally: bool = p2["target"] == "ally" or p2["target"] == "self" or p2["kind"] == "heal" or p2["kind"] == "buff"
 					state[c2] = "ally" if ally else "target"
 			if _valid(hover_cell) and game_manager.validate_cast(e, spell, hover_cell) == "":
+				var push_n: int = int(p2.get("push", 0)) if int(p2.get("push", 0)) > 0 else int(p2.get("pull", 0))
+				var pushes: Array = []
 				for c3: Vector2i in game_manager.get_aoe_cells(e, spell, hover_cell):
 					state[c3] = "aoe"
 					var t: Dictionary = game_manager.entity_at(c3)
@@ -350,9 +353,27 @@ func refresh_highlights() -> void:
 					if tv == null:
 						continue
 					if p2["kind"] == "attack" and t["team"] != e["team"]:
-						_set_preview(tv, GRID_2D.damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"])))
+						var ptxt: String = GRID_2D.damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"]))
+						if ptxt != "" and Combat.is_behind(ep, game_manager.pos_of(t), t.get("facing", Vector2i.ZERO)):
+							ptxt += "  DOS"
+						# poussée / attirance : trajet, choc et combo annoncés
+						if push_n > 0 and not bool(t.get("terrain", false)):
+							var dd: Dictionary = game_manager.preview_displacement(e, t, push_n, int(p2.get("push", 0)) <= 0)
+							if not dd.is_empty():
+								pushes.append(dd)
+								if bool(dd["collided"]) and int(p2.get("push", 0)) > 0:
+									ptxt += "  CHOC"
+								if not game_manager.push_combos(e, t, dd["path"]).is_empty():
+									ptxt += "  COMBO"
+						_set_preview(tv, ptxt)
 					elif p2["kind"] == "heal" and t["team"] == e["team"] and int(p2["heal"]) > 0:
 						_set_preview(tv, "+%d" % roundi(float(p2["heal"]) * (1.0 + float(e.get("intelligence", 0)) / 300.0)))
+				for dd2: Dictionary in pushes:
+					var pth: Array = dd2["path"]
+					for i: int in range(pth.size()):
+						state[pth[i]] = "push"
+					if not pth.is_empty() and bool(dd2["collided"]):
+						state[pth[pth.size() - 1]] = "push_hit"
 	if not _threat_of.is_empty():
 		for c4: Vector2i in _threat_cells(_threat_of):
 			if String(state.get(c4, "")) == "":
@@ -416,6 +437,8 @@ func _paint(c: Vector2i, st: String) -> void:
 		"nolos": col = Color(0.62, 0.66, 0.78, 0.45)         # dans la portée mais sans ligne de vue : gris-bleu
 		"ally": col = Color(0.20, 0.90, 0.95, 0.85)
 		"aoe": col = Color(1.0, 0.55, 0.25, 0.95)
+		"push": col = Color(0.85, 0.45, 1.0, 0.9)           # trajet de la cible poussée / attirée
+		"push_hit": col = Color(1.0, 0.25, 0.75, 1.0)       # arrivée avec choc
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)
 		"danger": col = Color(1.0, 0.16, 0.10, 0.80)
 		"start": col = Color(0.30, 0.62, 1.0, 0.85)
@@ -701,6 +724,260 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	holder.add_child(spr)
 	return holder
+
+
+# ── Marques persistantes du plateau : glyphes, barrières électriques, orbes, orientation ──────────────
+
+const ORB_COLORS := {"pa": Color(0.35, 0.7, 1.0), "soin": Color(0.45, 1.0, 0.5)}
+var _board_fx: Dictionary = {}       # clé ("g<id>", "b<a>-<b>", "o<x>,<y>") -> Node3D
+
+
+func _sync_board_fx() -> void:
+	if game_manager == null:
+		return
+	var want: Dictionary = {}
+	for g: Dictionary in game_manager.glyphs:
+		want["g%d" % int(g.get("id", 0))] = g
+	if game_manager.has_method("barriers"):
+		for b: Dictionary in game_manager.barriers():
+			want["b%d-%d-%s" % [int((b["a"] as Dictionary)["uid"]), int((b["b"] as Dictionary)["uid"]), str(b["cells"].size())]] = b
+	for o: Dictionary in game_manager.get("orbs") if game_manager.get("orbs") != null else []:
+		var oc: Vector2i = o["pos"]
+		want["o%d,%d" % [oc.x, oc.y]] = o
+	for k: String in _board_fx.keys():
+		if not want.has(k) or not is_instance_valid(_board_fx[k]):
+			if is_instance_valid(_board_fx[k]):
+				(_board_fx[k] as Node).queue_free()
+			_board_fx.erase(k)
+	for k2: String in want.keys():
+		if _board_fx.has(k2):
+			continue
+		var n: Node3D
+		match k2.substr(0, 1):
+			"g": n = _make_glyph_mark(want[k2])
+			"b": n = _make_barrier(want[k2])
+			_: n = _make_orb(want[k2])
+		if n != null:
+			add_child(n)
+			_board_fx[k2] = n
+	_sync_facing()
+
+
+## Glyphe : cases teintées de l'élément, liseré lumineux qui respire.
+func _make_glyph_mark(g: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var el: Dictionary = SpellFx.ELEMENTS.get(String(g.get("element", "arcane")), SpellFx.ELEMENTS["arcane"])
+	var col: Color = el["col"]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = _glyph_texture()
+	m.albedo_color = Color(col.r, col.g, col.b, 0.75)
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.render_priority = 1
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(STEP * 0.96, STEP * 0.96)
+	for c: Vector2i in g.get("cells", []):
+		var mi := MeshInstance3D.new()
+		mi.mesh = pm
+		mi.material_override = m
+		mi.position = cell_world(c) + Vector3(0.0, 0.035, 0.0)
+		root.add_child(mi)
+	var tw: Tween = root.create_tween().set_loops()
+	tw.tween_property(m, "albedo_color:a", 0.45, 0.9)
+	tw.tween_property(m, "albedo_color:a", 0.8, 0.9)
+	return root
+
+
+static var _glyph_tex: Texture2D = null
+static func _glyph_texture() -> Texture2D:
+	if _glyph_tex != null:
+		return _glyph_tex
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var r: float = Vector2(x - 31.5, y - 31.5).length()
+			var a: float = 0.22
+			if d >= 3 and d < 7:
+				a = 1.0                                   # liseré
+			elif absf(r - 17.0) < 2.2 or absf(r - 9.0) < 1.6:
+				a = 0.95                                  # cercles de rune
+			img.set_pixel(x, y, Color(1, 1, 1, a if d >= 2 else 0.0))
+	img.generate_mipmaps()
+	_glyph_tex = ImageTexture.create_from_image(img)
+	return _glyph_tex
+
+
+## Barrière électrique entre deux mécanismes couplés : arc qui crépite + cases marquées.
+func _make_barrier(b: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var a: Vector3 = cell_world(game_manager.pos_of(b["a"])) + Vector3(0.0, 0.55, 0.0)
+	var z: Vector3 = cell_world(game_manager.pos_of(b["b"])) + Vector3(0.0, 0.55, 0.0)
+	var col := Color(0.55, 0.85, 1.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(col.r, col.g, col.b, 1.0)
+	m.no_depth_test = false
+	m.render_priority = 6
+	var im := ImmediateMesh.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	var cm := StandardMaterial3D.new()
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cm.albedo_texture = _ring_texture()
+	cm.albedo_color = Color(col.r, col.g, col.b, 0.55)
+	cm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	cm.render_priority = 1
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(STEP * 0.8, STEP * 0.8)
+	for c: Vector2i in b.get("cells", []):
+		var ci := MeshInstance3D.new()
+		ci.mesh = pm
+		ci.material_override = cm
+		ci.position = cell_world(c) + Vector3(0.0, 0.04, 0.0)
+		root.add_child(ci)
+	# zigzag redessiné ~12 fois par seconde : l'arc crépite
+	_redraw_barrier(mi, a, z)
+	var timer := Timer.new()
+	timer.wait_time = 0.08
+	timer.autostart = true
+	timer.timeout.connect(_redraw_barrier.bind(mi, a, z))
+	root.add_child(timer)
+	return root
+
+
+func _redraw_barrier(mi: MeshInstance3D, a: Vector3, z: Vector3) -> void:
+	if not is_instance_valid(mi) or not mi.is_inside_tree():
+		return
+	var im: ImmediateMesh = mi.mesh
+	im.clear_surfaces()
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var side: Vector3 = (z - a).cross(Vector3.UP).normalized() * 0.05
+	if cam != null:
+		side = (z - a).cross(cam.global_transform.basis.z).normalized() * 0.07
+	for strand: int in range(2):
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		var segs: int = 10
+		for i: int in range(segs + 1):
+			var t: float = float(i) / float(segs)
+			var p: Vector3 = a.lerp(z, t)
+			if i > 0 and i < segs:
+				p += Vector3(randf_range(-0.12, 0.12), randf_range(-0.16, 0.16), randf_range(-0.12, 0.12))
+			var w: Vector3 = side * (1.0 if strand == 0 else 0.5)
+			im.surface_add_vertex(p - w)
+			im.surface_add_vertex(p + w)
+		im.surface_end()
+
+
+## Orbe bonus : sphère lumineuse qui flotte au-dessus de sa case.
+func _make_orb(o: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var col: Color = ORB_COLORS.get(String(o.get("kind", "pa")), Color.WHITE)
+	root.position = cell_world(o["pos"])
+	var sm := SphereMesh.new()
+	sm.radius = 0.3
+	sm.height = 0.6
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col.lightened(0.3)
+	m.emission_enabled = true
+	m.emission = col
+	var orb := MeshInstance3D.new()
+	orb.mesh = sm
+	orb.material_override = m
+	orb.position.y = 0.7
+	root.add_child(orb)
+	var halo := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(STEP * 0.9, STEP * 0.9)
+	halo.mesh = pm
+	var hm := StandardMaterial3D.new()
+	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hm.albedo_texture = _ring_texture()
+	hm.albedo_color = Color(col.r, col.g, col.b, 0.8)
+	hm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	hm.render_priority = 2
+	halo.material_override = hm
+	halo.position.y = 0.05
+	root.add_child(halo)
+	var lbl := Label3D.new()
+	lbl.text = "+2 PA" if String(o.get("kind", "")) == "pa" else "SOIN"
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.fixed_size = true
+	lbl.pixel_size = 0.0018
+	lbl.font_size = 30
+	lbl.outline_size = 8
+	lbl.modulate = col.lightened(0.4)
+	lbl.position.y = 1.4
+	root.add_child(lbl)
+	var tw: Tween = orb.create_tween().set_loops()
+	tw.tween_property(orb, "position:y", 0.9, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(orb, "position:y", 0.7, 0.7).set_trans(Tween.TRANS_SINE)
+	return root
+
+
+## Petite flèche au sol devant chaque combattant : on voit de quel côté est son dos.
+func _sync_facing() -> void:
+	for v: Node3D in views.values():
+		var e: Dictionary = v.get_meta("entity", {})
+		if e.is_empty() or not _is_fighter(e) or v.has_meta("dying"):
+			continue
+		var f: Vector2i = e.get("facing", Vector2i.ZERO)
+		var arrow: MeshInstance3D = v.get_node_or_null("Facing")
+		if f == Vector2i.ZERO:
+			if arrow != null:
+				arrow.visible = false
+			continue
+		if arrow == null:
+			arrow = MeshInstance3D.new()
+			arrow.name = "Facing"
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(STEP * 0.36, STEP * 0.36)
+			arrow.mesh = pm
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_texture = _arrow_texture()
+			m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			m.render_priority = 7          # au-dessus des cases colorées et des herbes au sol
+			arrow.material_override = m
+			v.add_child(arrow)
+		(arrow.material_override as StandardMaterial3D).albedo_color = _team_color(e).lightened(0.4)
+		arrow.visible = true
+		var p: Vector2i = game_manager.pos_of(e)
+		var dw: Vector3 = cell_world(p + f) - cell_world(p)
+		dw.y = 0.0
+		dw = dw.normalized()
+		arrow.position = dw * STEP * 0.44 + Vector3(0.0, 0.07, 0.0)
+		arrow.rotation = Vector3(0.0, atan2(dw.x, dw.z), 0.0)
+
+
+static var _arrow_tex: Texture2D = null
+static func _arrow_texture() -> Texture2D:
+	if _arrow_tex != null:
+		return _arrow_tex
+	var n: int = 32
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			# triangle pointant vers +V (vers l'avant du plan, +Z local)
+			var t: float = float(y) / float(n - 1)
+			var half: float = (1.0 - t) * 0.5
+			var inside: bool = absf(float(x) / float(n - 1) - 0.5) <= half * 0.9 and y < n - 4
+			img.set_pixel(x, y, Color(1, 1, 1, 1.0 if inside else 0.0))
+	img.generate_mipmaps()
+	_arrow_tex = ImageTexture.create_from_image(img)
+	return _arrow_tex
 
 
 ## Pièges posés : petit sprite debout au centre de leur case (mine, ressort, mâchoires).
@@ -1104,7 +1381,18 @@ func _set_preview(v: Node3D, txt: String) -> void:
 	var pv: Label3D = v.get_node_or_null("Preview")
 	if pv != null:
 		pv.text = txt
-		pv.modulate = Color(0.55, 1.0, 0.55) if txt.begins_with("+") else Color(1.0, 0.45, 0.35)
+		pv.font_size = 34
+		pv.outline_modulate = Color(0, 0, 0, 0.9)
+		if txt.begins_with("+"):
+			pv.modulate = Color(0.55, 1.0, 0.55)
+		elif txt.contains("KO ?"):
+			pv.modulate = Color(1.0, 0.7, 0.2)              # peut tuer
+		elif txt.contains("KO"):
+			pv.modulate = Color(1.0, 0.95, 0.35)            # coup mortel : gros, doré sur liseré rouge
+			pv.outline_modulate = Color(0.6, 0.0, 0.0, 1.0)
+			pv.font_size = 44
+		else:
+			pv.modulate = Color(1.0, 0.45, 0.35)
 
 
 func _body(v: Node3D) -> Node3D:
@@ -1257,7 +1545,43 @@ func _play(kind: String, d: Dictionary) -> void:
 			if kind == "trap_set" and vfx != null and d.has("cell"):
 				vfx.trap_fx(cell_world(d["cell"]))
 			Sfx.play("trap", -4.0)
+			_sync_board_fx()
 			await _wait(0.15)
+		"combo":
+			var ce: Dictionary = d.get("entity", {})
+			var kinds: Array = d.get("kinds", [])
+			banner("COMBO !  " + " + ".join(PackedStringArray(kinds)).to_upper(), Color(1.0, 0.85, 0.25), true)
+			Sfx.play("chime", -2.0)
+			if _view(ce) != null:
+				_pulse(_view(ce).position, Color(1.0, 0.85, 0.3), 0.6)
+			await _wait(0.35)
+		"boss_phase":
+			var be: Dictionary = d.get("entity", {})
+			var bv: Node3D = _view(be)
+			if vfx != null:
+				vfx.dim(0.5, 0.6)
+			banner("FURIE ! %s" % String(be.get("name", "")).replace("☠ BOSS ", ""), Color(1.0, 0.25, 0.2), true)
+			Sfx.play("rumble", 0.0)
+			_shake(0.3, 0.5)
+			if bv != null:
+				_pulse(bv.position, Color(1.0, 0.2, 0.15), 0.9)
+				_pillar(bv.position, Color(1.0, 0.3, 0.2), 1.0)
+				_float(bv, "FURIE", Color(1.0, 0.3, 0.2), 44, true)
+				_set_fury_aura(bv)
+			await _wait(0.8)
+		"orb_spawn", "orb_take":
+			_sync_board_fx()
+			var oc: Vector2i = (d.get("orb", {}) as Dictionary).get("pos", Vector2i(-1, -1))
+			if _valid(oc):
+				var ocol: Color = ORB_COLORS.get(String((d["orb"] as Dictionary).get("kind", "pa")), Color.WHITE)
+				_pulse(cell_world(oc), ocol, 0.6)
+				_burst(cell_world(oc) + Vector3(0.0, 0.6, 0.0), ocol, Color(1, 1, 1), 16, kind == "orb_take")
+			Sfx.play("chime" if kind == "orb_take" else "whoosh", -4.0)
+			await _wait(0.25)
+		"reinforcement":
+			banner("RENFORTS !", Color(1.0, 0.45, 0.4), true)
+			Sfx.play("thud", -2.0)
+			await _wait(0.4)
 		_:
 			await _wait(0.05)
 
@@ -1380,7 +1704,15 @@ func _play_damage(d: Dictionary) -> void:
 		return
 	var crit: bool = bool(d.get("crit", false))
 	var dot: bool = String(d.get("dtype", "")) == "dot"
+	var fatal: bool = int(d.get("pv_after", 1)) <= 0 and _is_fighter(t)
 	_float(v, ("-%d !" if crit else "-%d") % int(d.get("amount", 0)), Color(1.0, 0.85, 0.3) if crit else Color(1.0, 0.45, 0.35), 50 if crit else 40, not dot)
+	if bool(d.get("back", false)) and not dot:
+		_float(v, "DE DOS !", Color(1.0, 0.7, 0.95), 28)
+	if bool(d.get("combo", false)):
+		_float(v, "COMBO", Color(1.0, 0.85, 0.25), 30)
+	if fatal:
+		await _fatal_blow(v, t)
+		return
 	_role(v, "hit")
 	_flash(v)
 	if not dot:
@@ -1399,6 +1731,73 @@ func _play_damage(d: Dictionary) -> void:
 	await _wait(0.28 if crit else 0.18)
 
 
+## Créature qui compte (héros, monstre) : pas les mécanismes, invocations de terrain, balises.
+func _is_fighter(e: Dictionary) -> bool:
+	return not e.is_empty() and String(e.get("mech", "")) == "" and not bool(e.get("terrain", false)) \
+		and not bool(e.get("beacon", false)) and String(e.get("entity_type", "")) != "Summon"
+
+
+## Coup fatal : arrêt sur image, ralenti, écran assombri et « K.O. » qui claque au-dessus de la victime.
+## Aucun mouvement de caméra (coûteux sur mobile).
+func _fatal_blow(v: Node3D, e: Dictionary) -> void:
+	_role(v, "hit")
+	_flash(v)
+	var h: float = float(v.get_meta("height", 2.0))
+	_update_hp(v, e, 0)
+	if vfx != null:
+		vfx.dim(0.55, 0.45)
+		vfx.impact_elem(v.position + Vector3(0.0, h * 0.55, 0.0), "physical", true)
+	_burst(v.position + Vector3(0.0, h * 0.55, 0.0), Color(1.0, 0.35, 0.25), Color(1.0, 0.95, 0.7), 34)
+	_pulse(v.position, Color(1.0, 0.3, 0.2), 0.7)
+	Sfx.play("boom", -3.0)
+	var ko := Label3D.new()
+	ko.text = "K.O."
+	ko.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	ko.no_depth_test = true
+	ko.fixed_size = true
+	ko.pixel_size = 0.006
+	ko.font_size = 64
+	ko.outline_size = 22
+	ko.modulate = Color(1.0, 0.95, 0.85)
+	ko.outline_modulate = Color(0.55, 0.0, 0.0, 1.0)
+	ko.render_priority = 11
+	ko.position = v.position + Vector3(0.0, h + 0.9, 0.0)
+	add_child(ko)
+	var prev: float = Engine.time_scale
+	Engine.time_scale = prev * 0.06                     # arrêt sur image
+	await get_tree().create_timer(0.14, true, false, true).timeout
+	Engine.time_scale = prev * 0.3                      # ralenti
+	var tw: Tween = ko.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(ko, "pixel_size", 0.0026, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(ko, "modulate", Color(1.0, 0.3, 0.22), 0.25)
+	tw.tween_interval(0.55)
+	tw.tween_property(ko, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(ko.queue_free)
+	_shake(0.25, 0.3)
+	await get_tree().create_timer(0.45, true, false, true).timeout
+	Engine.time_scale = prev
+
+
+## Boss en furie : halo rouge permanent sous ses pieds.
+func _set_fury_aura(v: Node3D) -> void:
+	var ring: MeshInstance3D = v.get_node_or_null("Ring")
+	if ring == null or v.has_meta("fury"):
+		return
+	v.set_meta("fury", true)
+	var aura := MeshInstance3D.new()
+	aura.mesh = ring.mesh
+	var m := (ring.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+	m.albedo_color = Color(1.0, 0.18, 0.1, 0.9)
+	aura.material_override = m
+	aura.position.y = 0.055
+	aura.name = "Fury"
+	v.add_child(aura)
+	var tw: Tween = aura.create_tween().set_loops()
+	tw.tween_property(aura, "scale", Vector3.ONE * 1.5, 0.6)
+	tw.tween_property(aura, "scale", Vector3.ONE * 1.05, 0.6)
+
+
 func _play_death(d: Dictionary) -> void:
 	var e: Dictionary = d.get("entity", {})
 	var v: Node3D = _view(e)
@@ -1413,9 +1812,10 @@ func _play_death(d: Dictionary) -> void:
 	var over: Node3D = v.get_node_or_null("Over")
 	if over != null:
 		over.visible = false
-	var ring: Node3D = v.get_node_or_null("Ring")
-	if ring != null:
-		ring.visible = false
+	for nm: String in ["Ring", "Facing", "Fury"]:
+		var gn: Node3D = v.get_node_or_null(nm)
+		if gn != null:
+			gn.visible = false
 	await _wait(maxf(0.5, minf(dur, 1.0)))
 	var tw: Tween = create_tween()
 	tw.tween_property(v, "position:y", -0.6, 0.6)
@@ -1475,10 +1875,15 @@ func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false) ->
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(l, "position:y", l.position.y + 0.55, life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(l, "modulate:a", 0.0, 0.35).set_delay(life - 0.35)
+	var wl: WeakRef = weakref(l)
+	var wv: WeakRef = weakref(v)
 	tw.chain().tween_callback(func() -> void:
-		l.queue_free()
-		if is_instance_valid(v):
-			v.set_meta("float_n", maxi(0, int(v.get_meta("float_n", 1)) - 1)))
+		var ln: Node = wl.get_ref()
+		if ln != null:
+			ln.queue_free()
+		var vn: Node = wv.get_ref()
+		if vn != null:
+			vn.set_meta("float_n", maxi(0, int(vn.get_meta("float_n", 1)) - 1)))
 
 
 ## Recul de la cible à l'impact, à l'opposé de l'attaquant, puis retour.
