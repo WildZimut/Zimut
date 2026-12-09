@@ -300,6 +300,7 @@ var placement: Dictionary = {}
 func refresh_highlights() -> void:
 	if game_manager == null or _cells.is_empty():
 		return
+	_sync_traps()
 	var state: Dictionary = _clear_cells()
 	if not placement.is_empty():
 		for v0: Node3D in views.values():
@@ -653,7 +654,8 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 	var holder := Node3D.new()
 	var spr := Sprite3D.new()
 	spr.texture = tex
-	spr.pixel_size = h / float(tex.get_height())
+	# Hauteur visée, mais largeur bornée à une case : muraille, faille, racines restent dans leur case
+	spr.pixel_size = minf(h / float(tex.get_height()), STEP * 1.05 / float(tex.get_width()))
 	spr.centered = true
 	spr.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
 	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -662,6 +664,39 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	holder.add_child(spr)
 	return holder
+
+
+## Pièges posés : petit sprite debout au centre de leur case (mine, ressort, mâchoires).
+var _trap_nodes: Dictionary = {}    # Vector2i -> Sprite3D
+
+
+func _sync_traps() -> void:
+	var wanted: Dictionary = {}
+	for t: Dictionary in game_manager.traps:
+		wanted[t["pos"] as Vector2i] = t
+	for c: Vector2i in _trap_nodes.keys():
+		if not wanted.has(c) or not is_instance_valid(_trap_nodes[c]):
+			if is_instance_valid(_trap_nodes[c]):
+				(_trap_nodes[c] as Node).queue_free()
+			_trap_nodes.erase(c)
+	for c: Vector2i in wanted.keys():
+		if _trap_nodes.has(c):
+			continue
+		var path: String = "res://assets/sprites/summons/%s.png" % String((wanted[c] as Dictionary).get("sprite", "piege_loup"))
+		if not ResourceLoader.exists(path):
+			continue
+		var tex: Texture2D = load(path)
+		var spr := Sprite3D.new()
+		spr.texture = tex
+		spr.pixel_size = minf(STEP * 0.42 / float(tex.get_height()), STEP * 0.62 / float(tex.get_width()))
+		spr.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
+		spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		spr.shaded = false
+		spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		spr.position = cell_world(c) + Vector3(0.0, 0.02, 0.0)
+		add_child(spr)
+		_trap_nodes[c] = spr
 
 
 func _sprite_texture(e: Dictionary) -> Texture2D:

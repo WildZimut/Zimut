@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b918b81db5e91"
-path="res://.godot/imported/mine.png-918b81db5e91efeec31067ec40e66832.ctex"
+uid="uid://ca18b81db5fa1"
+path="res://.godot/imported/mine.png-bade4359cc7cffda64894911454f40c6.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/summons/mine.png"
-dest_files=["res://.godot/imported/mine.png-918b81db5e91efeec31067ec40e66832.ctex"]
+dest_files=["res://.godot/imported/mine.png-bade4359cc7cffda64894911454f40c6.ctex"]
 
 [params]
 

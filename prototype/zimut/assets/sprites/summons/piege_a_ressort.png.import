@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b9ee3f98e274a"
-path="res://.godot/imported/piege_a_ressort.png-9ee3f98e274aa14598b20b34e9241f52.ctex"
+uid="uid://caee3ga8e274a"
+path="res://.godot/imported/piege_a_ressort.png-3dc300b2ccab8d5e7007626e75378515.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/summons/piege_a_ressort.png"
-dest_files=["res://.godot/imported/piege_a_ressort.png-9ee3f98e274aa14598b20b34e9241f52.ctex"]
+dest_files=["res://.godot/imported/piege_a_ressort.png-3dc300b2ccab8d5e7007626e75378515.ctex"]
 
 [params]
 
