@@ -1,0 +1,3 @@
+V470|Équipes enregistrées : la fenêtre du bouton 👥 ÉQUIPES s'affiche maintenant au centre de l'écran (elle apparaissait vide et trop haute sur téléphone).
+V470|Le texte d'aide de la fenêtre a une largeur fixe, ce qui évitait le calcul d'une hauteur immense.
+V470|Test ajouté : la fenêtre et ses trois boutons CHARGER doivent tenir dans un écran de téléphone.

@@ -112,6 +112,8 @@ func _boot() -> void:
 		check(float(on.get("talent_def_pct", 0)) > float(off.get("talent_def_pct", 0)), "build cohérent : défense plus haute (%.2f > %.2f)" % [float(on.get("talent_def_pct", 0)), float(off.get("talent_def_pct", 0))])
 
 	print("=== Écran d'équipe")
+	root.size = Vector2i(1920, 1080)   # écran de téléphone (bandes noires comprises)
+	await process_frame
 	var gm: Node = root.get_node("GameManager")
 	gm.set("active_save", d)
 	gm.set("active_slot", 0)
@@ -125,6 +127,16 @@ func _boot() -> void:
 		await process_frame
 		check(ui.find_child("PresetsDialog", true, false) != null, "la fenêtre des équipes s'ouvre")
 		check(ui.find_child("PresetLoad_0", true, false) != null, "ligne de chargement de l'emplacement 1")
+		await process_frame
+		var vp := Rect2(Vector2.ZERO, Vector2(root.size))
+		var pan: Control = ui.find_child("PresetsPanel", true, false)
+		check(pan != null, "panneau des équipes")
+		if pan != null:
+			var r: Rect2 = pan.get_global_rect()
+			check(vp.encloses(r.grow(-1.0)), "la fenêtre tient dans l'écran (%s dans %s)" % [r, vp])
+		for i: int in TeamPresets.MAX_PRESETS:
+			var lb: Control = ui.find_child("PresetLoad_%d" % i, true, false)
+			check(lb != null and vp.encloses(lb.get_global_rect()), "bouton CHARGER %d visible à l'écran" % (i + 1))
 	ui.queue_free()
 	gm.set("active_save", {})
 	gm.set("active_slot", -1)
