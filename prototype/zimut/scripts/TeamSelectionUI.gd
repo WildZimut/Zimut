@@ -899,11 +899,15 @@ func _open_presets() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_presets_layer.add_child(dim)
+	# Déc. 2026 : CenterContainer plutôt qu'un calcul de position (la fenêtre sortait de l'écran, vide)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_presets_layer.add_child(center)
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.name = "PresetsPanel"
 	panel.custom_minimum_size = Vector2(1080, 0)
 	panel.add_theme_stylebox_override("panel", U.box(Color(0.09, 0.10, 0.16, 0.98), Color(0.70, 0.55, 0.95), 18, 3, 18))
-	_presets_layer.add_child(panel)
+	center.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	panel.add_child(v)
@@ -919,6 +923,7 @@ func _open_presets() -> void:
 	head.add_child(close)
 	var help := U.lbl("Chaque équipe retient ses héros et le build de chacun (voie, classe avancée, sorts, équipement, style). Les mêmes héros peuvent ainsi former deux équipes qui se jouent différemment.", 16, U.C_DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.custom_minimum_size = Vector2(1040, 0)   # largeur fixe : sinon le texte se calcule sur 0 px et la fenêtre devient immense
 	v.add_child(help)
 	if _presets_msg != "":
 		v.add_child(U.lbl(_presets_msg, 17, Color(1.0, 0.55, 0.45)))
@@ -972,8 +977,6 @@ func _open_presets() -> void:
 			ProgressionManager.write_save(GameManager.active_slot, data)
 			_open_presets())
 		row.add_child(del_b)
-	panel.reset_size()
-	panel.position = (_root.size - panel.size) / 2.0
 
 
 func _load_preset(slot: int) -> void:
