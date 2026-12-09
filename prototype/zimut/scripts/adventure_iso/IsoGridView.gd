@@ -1578,10 +1578,6 @@ func _play(kind: String, d: Dictionary) -> void:
 				_burst(cell_world(oc) + Vector3(0.0, 0.6, 0.0), ocol, Color(1, 1, 1), 16, kind == "orb_take")
 			Sfx.play("chime" if kind == "orb_take" else "whoosh", -4.0)
 			await _wait(0.25)
-		"reinforcement":
-			banner("RENFORTS !", Color(1.0, 0.45, 0.4), true)
-			Sfx.play("thud", -2.0)
-			await _wait(0.4)
 		_:
 			await _wait(0.05)
 
@@ -1763,10 +1759,12 @@ func _fatal_blow(v: Node3D, e: Dictionary) -> void:
 	ko.render_priority = 11
 	ko.position = v.position + Vector3(0.0, h + 0.9, 0.0)
 	add_child(ko)
-	var prev: float = Engine.time_scale
-	Engine.time_scale = prev * 0.06                     # arrêt sur image
+	# Déc. 2026 : SlowMo (plusieurs K.O. à la fois ne laissent plus le combat au ralenti)
+	SlowMo.pulse(0.06, 0.14)                            # arrêt sur image
+	SlowMo.pulse(0.3, 0.59)                             # puis ralenti
 	await get_tree().create_timer(0.14, true, false, true).timeout
-	Engine.time_scale = prev * 0.3                      # ralenti
+	if not is_instance_valid(ko):
+		return
 	var tw: Tween = ko.create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(ko, "pixel_size", 0.0026, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1775,8 +1773,6 @@ func _fatal_blow(v: Node3D, e: Dictionary) -> void:
 	tw.tween_property(ko, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(ko.queue_free)
 	_shake(0.25, 0.3)
-	await get_tree().create_timer(0.45, true, false, true).timeout
-	Engine.time_scale = prev
 
 
 ## Boss en furie : halo rouge permanent sous ses pieds.

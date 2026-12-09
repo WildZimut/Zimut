@@ -1,6 +1,6 @@
 extends SceneTree
 ## Intensité des combats : combos de placement (poussée dans un piège / une barrière / un glyphe adverses),
-## furie des boss sous 50 % de PV, orbes bonus et renfort (combats d'Aventure).
+## furie des boss sous 50 % de PV, orbes bonus (combats d'Aventure) ; plus de renfort ennemi (déc. 2026).
 ##   godot --headless --path . -s tests/test_combat_intensite.gd
 var fails: int = 0
 var events: Array = []
@@ -95,10 +95,9 @@ func _boot() -> void:
 	gm._apply_damage(h, boss, 10, "phys", false, false, true)
 	check(not _kinds().has("boss_phase"), "la furie ne se déclenche qu'une fois")
 
-	# ── orbes et renfort (combats d'Aventure) ──
+	# ── orbes (combats d'Aventure) ; plus de renfort ennemi ──
 	gm.board_events = true
 	gm.fight_is_boss = false
-	gm._reinforced = false
 	for e: Dictionary in gm.enemies:
 		e["boss"] = false
 		e["current_pv"] = maxi(1, int(e["current_pv"]))
@@ -117,12 +116,10 @@ func _boot() -> void:
 	var n_en: int = gm.enemies.size()
 	gm.turn_count = 3
 	gm._round_events()
-	check(gm.enemies.size() == n_en + 1, "tour 3 : un renfort ennemi arrive")
-	var r: Dictionary = gm.enemies[gm.enemies.size() - 1]
-	check(bool(r.get("reinforcement", false)) and gm.turn_order.has(r), "le renfort joue (dans l'ordre des tours)")
-	check(gm.entity_at(gm.pos_of(r)) == r, "le renfort est posé sur le plateau")
+	check(gm.enemies.size() == n_en, "tour 3 : aucun monstre ne revient ni n'arrive en renfort")
+	gm.turn_count = 5
 	gm._round_events()
-	check(gm.enemies.size() == n_en + 1, "un seul renfort par combat")
+	check(gm.enemies.size() == n_en, "tour 5 : toujours aucun renfort")
 	gm.board_events = false
 	gm.turn_count = 4
 	gm.orbs.clear()

@@ -249,10 +249,8 @@ func hit_stop(sec: float) -> void:
 	if _stopping or not is_inside_tree():
 		return
 	_stopping = true
-	var prev: float = Engine.time_scale
-	Engine.time_scale = prev * 0.05
+	SlowMo.pulse(0.05, sec)
 	await get_tree().create_timer(sec, true, false, true).timeout
-	Engine.time_scale = prev
 	_stopping = false
 
 

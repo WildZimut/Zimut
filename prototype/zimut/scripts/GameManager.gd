@@ -80,8 +80,7 @@ var obstacles: Dictionary        = {}   # Vector2i -> "tree" | "rock" | "void" (
 var board_shape: String          = "square"
 var traps: Array                 = []   # {pos, dmg, team, owner}
 var orbs: Array                  = []   # cases bonus du plateau : {pos, kind ("pa" | "soin")}
-var board_events: bool           = false  # orbes et renforts (combats d'Aventure)
-var _reinforced: bool            = false
+var board_events: bool           = false  # orbes bonus (combats d'Aventure)
 var _combo_mult: float           = 1.0    # bonus de dégâts pendant un combo de placement
 const COMBO_MULT := 1.25
 const BOSS_FURY_PCT := 30.0             # +30 % de dégâts en seconde phase
@@ -401,8 +400,8 @@ func init_entities() -> void:
 	glyphs = []
 	dangers = []
 	orbs = []
-	_reinforced = false
 	_combo_mult = 1.0
+	SlowMo.reset()            # pas de ralenti resté du combat précédent
 
 	var player_classes: Array = []
 	if custom_team.size() >= 1 and custom_team.size() <= 3:   # V453 : équipe de 1 à 3 héros
@@ -1297,7 +1296,7 @@ func _begin_turn(e: Dictionary) -> void:
 	var controllable: bool = (e["entity_type"] == "Player") and not auto_mode
 	current_turn = 0 if controllable else 1
 	# Tours de l'ordinateur accélérés selon le réglage « Vitesse des tours ennemis »
-	Engine.time_scale = 1.0 if controllable else GameSettings.combat_speed_mult()
+	SlowMo.set_base(1.0 if controllable else GameSettings.combat_speed_mult())
 	if e["entity_type"] == "Player":
 		current_player_index = maxi(0, players.find(e))
 
@@ -3031,15 +3030,14 @@ func _check_boss_phase(e: Dictionary) -> void:
 	message_requested.emit("☠ %s entre en furie ! (+%d %% de dégâts, +1 PA, +1 PM)" % [String(e.get("name", "")), int(BOSS_FURY_PCT)])
 
 
-## Début de chaque nouveau tour de jeu (combats d'Aventure) : orbes bonus, renforts.
+## Début de chaque nouveau tour de jeu (combats d'Aventure) : orbes bonus.
+## (Déc. 2026 : plus de renfort ennemi au tour 3 — il donnait l'impression qu'un monstre revenait
+## à la vie. Seuls les boss font apparaître des sbires, avec leurs sorts d'invocation.)
 func _round_events() -> void:
 	if not board_events or game_over:
 		return
 	if turn_count >= 2 and turn_count % 2 == 0 and orbs.size() < 2:
 		_spawn_orb("pa" if (turn_count / 2) % 2 == 1 else "soin")
-	if turn_count == 3 and not _reinforced and not fight_is_boss:
-		_reinforced = true
-		_spawn_reinforcement()
 
 
 ## Orbe sur une case libre « disputée » : à peu près à même distance des deux camps.
@@ -3109,53 +3107,6 @@ func _take_orbs(e: Dictionary, path: Array) -> void:
 			_do_heal({}, e, roundi(float(e["max_pv"]) * 0.2))
 			message_requested.emit("✦ %s ramasse un orbe de soin !" % String(e.get("name", "")))
 		return
-
-
-## Renfort (tour 3, combats d'Aventure hors boss) : un monstre de plus, copie affaiblie du plus faible,
-## sur un bord du plateau loin des héros.
-func _spawn_reinforcement() -> void:
-	var weakest: Dictionary = {}
-	for en: Dictionary in enemies:
-		if is_alive(en) and not bool(en.get("boss", false)) and String(en.get("entity_type", "")) == "Enemy":
-			if weakest.is_empty() or int(en["max_pv"]) < int(weakest["max_pv"]):
-				weakest = en
-	if weakest.is_empty():
-		return
-	var spot := Vector2i(-1, -1)
-	var far: int = -1
-	for y: int in range(grid_size):
-		for x: int in range(grid_size):
-			if x != 0 and y != 0 and x != grid_size - 1 and y != grid_size - 1:
-				continue
-			var c := Vector2i(x, y)
-			if obstacles.has(c) or grid[y][x] != null or _orb_at(c) >= 0:
-				continue
-			var d: int = _min_dist(c, players)
-			if d > far:
-				far = d
-				spot = c
-	if spot.x < 0 or far < 3:
-		return
-	var r: Dictionary = weakest.duplicate(true)
-	r["uid"] = _new_uid()
-	r["x"] = spot.x
-	r["y"] = spot.y
-	r["max_pv"] = maxi(1, roundi(float(weakest["max_pv"]) * 0.7))
-	r["current_pv"] = r["max_pv"]
-	r["statuses"] = []
-	r["casts"] = {}
-	r["chain"] = 0
-	r["dead"] = false
-	r["is_active"] = false
-	r["reinforcement"] = true
-	r["name"] = String(weakest["name"]) + " (renfort)"
-	enemies.append(r)
-	grid[spot.y][spot.x] = r
-	turn_order.append(r)
-	fx.emit("summon", {"entity": r, "caster": {}})
-	fx.emit("reinforcement", {"entity": r})
-	message_requested.emit("⚠ Renfort ennemi : %s rejoint le combat !" % String(r["name"]))
-	_refresh_grid()
 
 
 ## V109 : trajet que suivrait `tgt` s'il était poussé (ou attiré si `pull`) de `n` cases, sans rien modifier.
@@ -3321,7 +3272,7 @@ func check_game_over() -> void:
 		if not active_save.is_empty() and active_slot >= 0:
 			ProgressionManager.register_defeat(active_save, info)
 			ProgressionManager.write_save(active_slot, active_save)
-		Engine.time_scale = 1.0
+		SlowMo.reset()
 		game_ended.emit(false)
 		message_requested.emit("Tous vos personnages sont tombés. DÉFAITE !")
 	elif alive_e == 0:
@@ -3330,7 +3281,7 @@ func check_game_over() -> void:
 		if not active_save.is_empty() and active_slot >= 0:
 			ProgressionManager.register_victory(active_save, info)
 			ProgressionManager.write_save(active_slot, active_save)
-		Engine.time_scale = 1.0
+		SlowMo.reset()
 		game_ended.emit(true)
 		message_requested.emit("Tous les ennemis sont vaincus ! VICTOIRE !")
 

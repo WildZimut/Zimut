@@ -1,0 +1,3 @@
+V471|Combats : fini le ralenti qui restait bloqué. Quand plusieurs effets se chevauchaient (deux K.O. d'un sort de zone, arrêt sur image pendant le ralenti du K.O.), le combat pouvait rester au ralenti jusqu'à la fin.
+V471|Combats d'Aventure : plus de renfort ennemi au tour 3, qui donnait l'impression qu'un monstre revenait à la vie. Les boss peuvent toujours invoquer des sbires.
+V471|Mode Debug : le compteur s'affiche aussi dans les combats d'Aventure et indique la vitesse du jeu (×1,00 en temps normal).
