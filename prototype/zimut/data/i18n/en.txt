@@ -1717,7 +1717,7 @@ Poser Tourelle lourde	Place Heavy Turret
 Poser Charge à fragmentation	Place Frag Charge
 
 Couplage	Coupling
-Couple un de vos mécanismes (permanent) : deux mécanismes couplés et alignés tendent une barrière électrique : quiconque la traverse ou commence son tour dessus est électrocuté (alliés moitié moins)	Couples one of your devices (permanently): two coupled, aligned devices stretch an electric barrier; anyone crossing it or starting their turn in it is shocked (allies take half)
+Couple un de vos mécanismes (permanent) : deux mécanismes couplés et alignés tendent une barrière électrique : chaque case de barrière parcourue électrocute, de même que commencer son tour dessus (alliés moitié moins)	Couples one of your devices (permanently): two coupled, aligned devices stretch an electric barrier; every barrier cell walked through shocks, as does starting a turn in it (allies take half)
 Pose une bombe niveau 1 : elle gagne un niveau à chaque fin de tour de l'Artificier (explosion ×1.3 puis ×1.65 puis ×2) et explose (3 cases autour) à la fin du 4e tour ou dès qu'on la déclenche ou la détruit; touche ennemis et autres bombes; alliés moitié moins	Places a level 1 bomb: it gains a level at the end of each of the Engineer's turns (explosion ×1.3, then ×1.65, then ×2) and explodes (3 tiles around) at the end of its 4th turn or as soon as it is triggered or destroyed; hits enemies and other bombs; allies take half
 Ingénieur	Engineer
 Cartes 2D (Sylve et Cimes)	2D maps (Sylve and Peaks)
