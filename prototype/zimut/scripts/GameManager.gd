@@ -79,6 +79,12 @@ var grid: Array                  = []
 var obstacles: Dictionary        = {}   # Vector2i -> "tree" | "rock" | "void" (hors plateau, V43)
 var board_shape: String          = "square"
 var traps: Array                 = []   # {pos, dmg, team, owner}
+var orbs: Array                  = []   # cases bonus du plateau : {pos, kind ("pa" | "soin")}
+var board_events: bool           = false  # orbes et renforts (combats d'Aventure)
+var _reinforced: bool            = false
+var _combo_mult: float           = 1.0    # bonus de dégâts pendant un combo de placement
+const COMBO_MULT := 1.25
+const BOSS_FURY_PCT := 30.0             # +30 % de dégâts en seconde phase
 var glyphs: Array                = []   # V19 : {name, cells, team, owner, turns, foes, allies, snap, last, element}
 var players: Array               = []
 var enemies: Array               = []
@@ -361,7 +367,7 @@ func _base_entity(ename: String, etype: String, team: String, classe: String, le
 	return {
 		"uid": _new_uid(), "name": ename, "entity_type": etype, "team": team,
 		"classe": classe, "level": level, "x": pos.x, "y": pos.y,
-		"spells": [], "statuses": [], "casts": {}, "is_active": false, "dead": false,
+		"spells": [], "statuses": [], "casts": {}, "chain": 0, "is_active": false, "dead": false,
 		"facing": Vector2i(1, 0) if team == "player" else Vector2i(-1, 0),
 		"lifetime": -1, "fly": false, "fx": {},
 	}
@@ -394,6 +400,9 @@ func init_entities() -> void:
 	traps = []
 	glyphs = []
 	dangers = []
+	orbs = []
+	_reinforced = false
+	_combo_mult = 1.0
 
 	var player_classes: Array = []
 	if custom_team.size() >= 1 and custom_team.size() <= 3:   # V453 : équipe de 1 à 3 héros
@@ -1197,6 +1206,7 @@ func start_battle() -> void:
 	turn_order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["init"] > b["init"])
 	message_requested.emit("Le combat commence !")
 	_setup_objective_and_synergies()
+	board_events = not active_save.is_empty() and String(active_save.get("campaign_mode", "")) == "adventure"
 	fx.emit("banner", {"text": "Combat !"})
 	BiomeEffects.setup(fight_biome, turn_order)
 	var biome_txt: String = BiomeEffects.describe(fight_biome)
@@ -1217,6 +1227,7 @@ func advance_turn() -> void:
 		if _turn_index >= turn_order.size():
 			_turn_index = 0
 			turn_count += 1
+			_round_events()
 		var e: Dictionary = turn_order[_turn_index]
 		if is_alive(e):
 			_begin_turn(e)
@@ -1230,6 +1241,7 @@ func _begin_turn(e: Dictionary) -> void:
 	for x: Dictionary in all_entities():
 		x["is_active"] = (int(x["uid"]) == int(e["uid"]))
 	e["casts"] = {}
+	e["chain"] = 0
 	e["swapped"] = false
 	if String(e["team"]) == "enemy" and turn_count > ENRAGE_AFTER_TURN:
 		Combat.add_status(e, "dmg_up", 2, 10.0 * float(turn_count - ENRAGE_AFTER_TURN))
@@ -1337,6 +1349,11 @@ func end_current_turn() -> void:
 			kept.append(s)
 	e["statuses"] = kept
 	e["casts"] = {}
+	# Enchaînement : finir son tour après au moins 3 sorts lancés → +1 PM au tour suivant
+	if int(e.get("chain", 0)) >= 3:
+		Combat.add_status(e, "pm_up", 1, 1.0)
+		message_requested.emit("✦ Enchaînement x%d : %s gagne +1 PM au prochain tour !" % [int(e["chain"]), e["name"]])
+		fx.emit("status", {"target": e, "text": "Enchaînement x%d" % int(e["chain"]), "color": Color(1.0, 0.85, 0.30), "good": true})
 	e["is_active"] = false
 	if int(e.get("lifetime", -1)) > 0:
 		e["lifetime"] = int(e["lifetime"]) - 1
@@ -1614,6 +1631,7 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 	_glyphs_on_path(e, path)
 	_barriers_on_path(e, path)
 	_check_traps(e)
+	_take_orbs(e, path)
 	_after_action()
 	return true
 
@@ -1867,6 +1885,10 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 	caster["current_pa"] = int(caster["current_pa"]) - int(spell["cost_pa"])
 	caster["current_pm"] = int(caster["current_pm"]) - int(spell.get("cost_pm", 0))
 	caster["casts"][spell["name"]] = int(caster["casts"].get(spell["name"], 0)) + 1
+	caster["chain"] = int(caster.get("chain", 0)) + 1
+	if int(caster["chain"]) >= 2:
+		var ch_bonus: int = mini(25, (int(caster["chain"]) - 1) * 5)
+		fx.emit("status", {"target": caster, "text": "Enchaînement x%d (+%d%%)" % [int(caster["chain"]), ch_bonus], "color": Color(1.0, 0.85, 0.30), "good": true})
 	if cell != cpos:
 		caster["facing"] = Combat.dir_to(cpos, cell)
 
@@ -2051,6 +2073,8 @@ func _apply_damage(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype: Strin
 		if _rng.randf() * 100.0 < dodge_chance:
 			fx.emit("status", {"target": tgt, "text": "Esquive !", "color": Color(0.7, 0.95, 0.5)})
 			return 0
+	if _combo_mult > 1.0:
+		dmg = roundi(float(dmg) * _combo_mult)
 	var pv_before: int = int(tgt["current_pv"])
 	tgt["current_pv"] = pv_before - dmg
 	var real_dmg: int = mini(dmg, maxi(0, pv_before))
@@ -2069,8 +2093,9 @@ func _apply_damage(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype: Strin
 		st_t["taken"] = int(st_t["taken"]) + real_dmg
 	fx.emit("damage", {
 		"target": tgt, "attacker": attacker, "amount": dmg, "dtype": dtype, "crit": crit, "back": back,
-		"pv_after": maxi(0, int(tgt["current_pv"])),
+		"pv_after": maxi(0, int(tgt["current_pv"])), "combo": _combo_mult > 1.0,
 	})
+	_check_boss_phase(tgt)
 	if not attacker.is_empty():
 		entity_attacked.emit(attacker, tgt, dmg)
 		if dtype != "dot":
@@ -2126,6 +2151,16 @@ func _apply_status(src: Dictionary, tgt: Dictionary, id: String, turns: int, val
 		elif id == "stun":
 			tgt["current_pa"] = 0
 			tgt["current_pm"] = 0
+	# Réactions élémentaires : deux altérations combinées (ex. poison + brûlure → combustion)
+	if id in ["poison", "burn", "bleed", "slow"]:
+		var rx: Dictionary = Combat.elemental_reaction(tgt)
+		if not rx.is_empty():
+			for cid: String in rx["consume"]:
+				Combat.remove_status(tgt, cid)
+			_apply_damage(src, tgt, int(rx["dmg"]), "dot", false, false, true)
+			fx.emit("reaction", {"target": tgt, "id": String(rx["id"]), "label": String(rx["label"]), "dmg": int(rx["dmg"]), "color": rx["color"]})
+			message_requested.emit("🔥 %s ! %s subit %d dégâts." % [String(rx["label"]), String(tgt.get("name", "?")), int(rx["dmg"])])
+
 	var text: String = String(info["label"])
 	if id in ["def_up", "mres_up", "dmg_up"]:
 		text = "%s %d%%" % [text, int(value)]
@@ -2937,6 +2972,185 @@ func _resolve_teleport(caster: Dictionary, _spell: Dictionary, p: Dictionary, ce
 
 # ── Poussée ────────────────────────────────────────────────────────────────
 
+## Combos de placement : ce qu'une poussée / attirance de `tgt` le long de `path` lui ferait traverser
+## de la part du camp adverse (piège à l'arrivée, barrière électrique, glyphe). Vide si rien.
+func push_combos(caster: Dictionary, tgt: Dictionary, path: Array) -> Array[String]:
+	var out: Array[String] = []
+	if path.is_empty() or caster.is_empty() or String(caster.get("team", "")) == String(tgt.get("team", "")):
+		return out
+	var team: String = String(tgt.get("team", ""))
+	var dest: Vector2i = path[path.size() - 1]
+	for t: Dictionary in traps:
+		if t["pos"] == dest and String(t["team"]) != team:
+			out.append("piège")
+			break
+	if not _no_links():
+		for b: Dictionary in barriers():
+			if String(b["team"]) == team:
+				continue
+			var hit: bool = false
+			for c: Vector2i in path:
+				if (b["cells"] as Array).has(c):
+					hit = true
+					break
+			if hit:
+				out.append("barrière")
+				break
+	for g: Dictionary in glyphs:
+		if String(g["team"]) == team or (g.get("foes", {}) as Dictionary).is_empty():
+			continue
+		var gh: bool = false
+		for c2: Vector2i in path:
+			if (g["cells"] as Array).has(c2):
+				gh = true
+				break
+		if gh:
+			out.append("glyphe")
+			break
+	return out
+
+
+## Seconde phase des boss : sous 50 % de PV, une seule fois, le boss entre en furie
+## (+30 % de dégâts, +1 PA, +1 PM pour le reste du combat).
+func _check_boss_phase(e: Dictionary) -> void:
+	if not bool(e.get("boss", false)) or bool(e.get("fury", false)) or not is_alive(e):
+		return
+	if float(e["current_pv"]) > float(e["max_pv"]) * 0.5:
+		return
+	e["fury"] = true
+	e["max_pa"] = int(e["max_pa"]) + 1
+	e["max_pm"] = int(e["max_pm"]) + 1
+	Combat.add_status(e, "dmg_up", 99, BOSS_FURY_PCT)
+	fx.emit("boss_phase", {"entity": e})
+	message_requested.emit("☠ %s entre en furie ! (+%d %% de dégâts, +1 PA, +1 PM)" % [String(e.get("name", "")), int(BOSS_FURY_PCT)])
+
+
+## Début de chaque nouveau tour de jeu (combats d'Aventure) : orbes bonus, renforts.
+func _round_events() -> void:
+	if not board_events or game_over:
+		return
+	if turn_count >= 2 and turn_count % 2 == 0 and orbs.size() < 2:
+		_spawn_orb("pa" if (turn_count / 2) % 2 == 1 else "soin")
+	if turn_count == 3 and not _reinforced and not fight_is_boss:
+		_reinforced = true
+		_spawn_reinforcement()
+
+
+## Orbe sur une case libre « disputée » : à peu près à même distance des deux camps.
+func _spawn_orb(kind: String) -> void:
+	var best: Array[Vector2i] = []
+	var best_score: float = 1e9
+	for y: int in range(grid_size):
+		for x: int in range(grid_size):
+			var c := Vector2i(x, y)
+			if obstacles.has(c) or grid[y][x] != null or _orb_at(c) >= 0:
+				continue
+			var trap_here: bool = false
+			for t: Dictionary in traps:
+				if t["pos"] == c:
+					trap_here = true
+			if trap_here:
+				continue
+			var dp: int = _min_dist(c, players)
+			var de: int = _min_dist(c, enemies)
+			if dp < 2 or de < 2:
+				continue
+			var score: float = absf(float(dp - de)) * 2.0 + float(dp + de) * 0.25
+			if score < best_score - 0.01:
+				best_score = score
+				best = [c]
+			elif absf(score - best_score) <= 0.01:
+				best.append(c)
+	if best.is_empty():
+		return
+	var orb: Dictionary = {"pos": best[_rng.randi_range(0, best.size() - 1)], "kind": kind}
+	orbs.append(orb)
+	fx.emit("orb_spawn", {"orb": orb})
+	message_requested.emit("✦ Un orbe %s apparaît sur le plateau !" % ("de +2 PA" if kind == "pa" else "de soin"))
+
+
+func _min_dist(c: Vector2i, arr: Array) -> int:
+	var m: int = 99
+	for e: Dictionary in arr:
+		if is_alive(e):
+			m = mini(m, Combat.manhattan(c, pos_of(e)))
+	return m
+
+
+func _orb_at(c: Vector2i) -> int:
+	for i: int in range(orbs.size()):
+		if orbs[i]["pos"] == c:
+			return i
+	return -1
+
+
+## Ramasse le premier orbe du trajet (héros et monstres, pas les invocations).
+func _take_orbs(e: Dictionary, path: Array) -> void:
+	if orbs.is_empty() or not is_alive(e) or String(e.get("entity_type", "")) == "Summon":
+		return
+	for c: Vector2i in path:
+		var i: int = _orb_at(c)
+		if i < 0:
+			continue
+		var orb: Dictionary = orbs[i]
+		orbs.remove_at(i)
+		fx.emit("orb_take", {"orb": orb, "entity": e})
+		if String(orb["kind"]) == "pa":
+			e["current_pa"] = int(e["current_pa"]) + 2
+			fx.emit("status", {"target": e, "text": "+2 PA", "color": Color(0.45, 0.75, 1.0)})
+			message_requested.emit("✦ %s ramasse un orbe : +2 PA !" % String(e.get("name", "")))
+		else:
+			_do_heal({}, e, roundi(float(e["max_pv"]) * 0.2))
+			message_requested.emit("✦ %s ramasse un orbe de soin !" % String(e.get("name", "")))
+		return
+
+
+## Renfort (tour 3, combats d'Aventure hors boss) : un monstre de plus, copie affaiblie du plus faible,
+## sur un bord du plateau loin des héros.
+func _spawn_reinforcement() -> void:
+	var weakest: Dictionary = {}
+	for en: Dictionary in enemies:
+		if is_alive(en) and not bool(en.get("boss", false)) and String(en.get("entity_type", "")) == "Enemy":
+			if weakest.is_empty() or int(en["max_pv"]) < int(weakest["max_pv"]):
+				weakest = en
+	if weakest.is_empty():
+		return
+	var spot := Vector2i(-1, -1)
+	var far: int = -1
+	for y: int in range(grid_size):
+		for x: int in range(grid_size):
+			if x != 0 and y != 0 and x != grid_size - 1 and y != grid_size - 1:
+				continue
+			var c := Vector2i(x, y)
+			if obstacles.has(c) or grid[y][x] != null or _orb_at(c) >= 0:
+				continue
+			var d: int = _min_dist(c, players)
+			if d > far:
+				far = d
+				spot = c
+	if spot.x < 0 or far < 3:
+		return
+	var r: Dictionary = weakest.duplicate(true)
+	r["uid"] = _new_uid()
+	r["x"] = spot.x
+	r["y"] = spot.y
+	r["max_pv"] = maxi(1, roundi(float(weakest["max_pv"]) * 0.7))
+	r["current_pv"] = r["max_pv"]
+	r["statuses"] = []
+	r["casts"] = {}
+	r["dead"] = false
+	r["is_active"] = false
+	r["reinforcement"] = true
+	r["name"] = String(weakest["name"]) + " (renfort)"
+	enemies.append(r)
+	grid[spot.y][spot.x] = r
+	turn_order.append(r)
+	fx.emit("summon", {"entity": r, "caster": {}})
+	fx.emit("reinforcement", {"entity": r})
+	message_requested.emit("⚠ Renfort ennemi : %s rejoint le combat !" % String(r["name"]))
+	_refresh_grid()
+
+
 ## V109 : trajet que suivrait `tgt` s'il était poussé (ou attiré si `pull`) de `n` cases, sans rien modifier.
 ## Renvoie {path, collided, block} ({} si la direction est indéterminée). L'attirance ne « heurte » pas le lanceur.
 func preview_displacement(caster: Dictionary, tgt: Dictionary, n: int, pull: bool = false) -> Dictionary:
@@ -2979,6 +3193,7 @@ func _push(caster: Dictionary, tgt: Dictionary, n: int, pull: bool = false) -> v
 			break
 		path.append(nxt)
 	var from: Vector2i = pos_of(tgt)
+	var combos: Array[String] = push_combos(caster, tgt, path)
 	if not path.is_empty():
 		var dest: Vector2i = path[path.size() - 1]
 		grid[from.y][from.x] = null
@@ -2992,7 +3207,17 @@ func _push(caster: Dictionary, tgt: Dictionary, n: int, pull: bool = false) -> v
 		if not other.is_empty():
 			_apply_damage(caster, other, coll_dmg, "fall", false, false, true)
 	if not path.is_empty():
+		# Combo de placement : la cible est projetée dans un piège, une barrière ou un glyphe adverse
+		# → bannière et +25 % sur ce que ça déclenche.
+		if not combos.is_empty():
+			fx.emit("combo", {"entity": tgt, "caster": caster, "kinds": combos})
+			message_requested.emit("COMBO ! %s projeté dans : %s" % [String(tgt.get("name", "")), ", ".join(combos)])
+			_combo_mult = COMBO_MULT
+		_glyphs_on_path(tgt, path)
+		_barriers_on_path(tgt, path)
 		_check_traps(tgt)
+		_combo_mult = 1.0
+		_take_orbs(tgt, path)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
