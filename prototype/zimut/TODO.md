@@ -108,9 +108,16 @@ systèmes d'économie. Production par ville et défense chiffrée existent déj�
 
 ## Personnages, sorts, forge
 
-- [ ] Spécialisation par classe à certains paliers de niveau.
+- [x] Spécialisation par classe à certains paliers de niveau (V464 : voies de spécialisation, cf. `VOIES.md`).
 - [ ] Synergies d'équipe entre éléments ou Nations.
 - [ ] Forge : panoplies avec bonus de set, comparaison avant / après.
+
+- **Voies de spécialisation (V464, `VOIES.md`)** — à faire après les premiers essais :
+  - vérifier en jeu l'équilibrage de fin de partie (les voies donnent ≈ +30 à 45 % sur leur axe au niveau 100) ; ajuster `data/voies_talents.txt` ou le facteur de niveau des ennemis ;
+  - titre de la voie sous le nom du héros (fiche, écran d'équipe, fin de combat) et petit liseré de couleur de voie ;
+  - mode Cartes : une variante de carte de héros par voie ;
+  - Pierres Élémentaires et objets de forge qui favorisent une voie (bonus de panoplie « Rempart », etc.) ;
+  - IA ennemie : boss avec leur propre voie pour varier les combats.
 
 ## Équilibrage et confort
 
@@ -120,4 +127,5 @@ systèmes d'économie. Production par ville et défense chiffrée existent déj�
       fenêtre est ouverte.
 - [ ] `tests/test_adventure_world.gd` : 16 villes de Conquête ne sont révélées par aucune zone d'Aventure
       (échec antérieur à V142).
+- [ ] `tests/test_board_bake.gd` a échoué une fois sur la vague de tests complète puis passé seul (gouffres re-cuits) : à surveiller.
 - [ ] `tests/test_bomb_chain.gd` échoue par intermittence (environ 1 lancement sur 3, déjà avant V144).
