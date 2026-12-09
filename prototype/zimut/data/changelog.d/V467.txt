@@ -1,0 +1,3 @@
+V467|Classes avancées : au niveau 40, avec la Maîtrise de sa voie principale, un héros devient une classe avancée. Chaque voie en propose deux (40 au total), par exemple Paladin ou Sentinelle pour le Tank Rempart, Archimage ou Démoniste pour le Mage Pyromancien.
+V467|Chaque classe avancée apporte 3 sorts exclusifs (niveaux 40, 55 et 75), 5 nouveaux rangs payés avec les points de voie et des caractéristiques encore plus marquées. Fiche Personnages → VOIES/TALENTS → CLASSE AVANCÉE.
+V467|Chaque build garde sa classe avancée : un même héros peut être Paladin dans un build et Sentinelle dans un autre. Premier choix et premier changement gratuits.

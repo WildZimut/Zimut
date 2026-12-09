@@ -1,0 +1,41 @@
+Classe,Voie,Id,Nom,Icone,Couleur,Description,Style,Renfort,Sorts
+Tank,rempart,paladin,Paladin,✚,#ffd77a,Protège et soigne : la foi au service du mur.,protecteur,wisdom:0.15|defense:0.1,Bouclier béni|Jugement du paladin|Aura de dévotion
+Tank,rempart,sentinelle,Sentinelle,✋,#6fa8e8,"Tient la ligne : provoque, attire et ne cède jamais.",provocateur,vita:0.1|defense:0.1,Défi collectif|Mur vivant|Ancrage
+Tank,briseur,berserker,Berserker,⚔,#e8735a,"La rage pure : frapper, frapper encore.",colosse,force:0.15|agility:0.05,Frénésie sanglante|Tourbillon d'acier|Coup fatal
+Tank,briseur,fracasseur,Fracasseur,✸,#d6a35c,"Brise les rangs : ralentit, désarme et projette.",provocateur,force:0.1|vita:0.1,Onde de fracas|Brise-armure|Charge du titan
+Assassin,lame,duelliste,Duelliste,⚔,#f2c94c,"L'art du duel : un adversaire, un coup parfait.",executeur,agility:0.15|force:0.05,Botte secrète|Danse des lames|Coup de maître
+Assassin,lame,shinobi,Shinobi,☾,#9b8cff,Invisible et insaisissable : frappe et disparaît.,ombre,agility:0.1|wisdom:0.1,Voile d'ombre|Shuriken|Marque fatale
+Assassin,venin,alchimiste,Alchimiste,⚗,#7bd36b,Fioles et acides : les poisons à grande échelle.,empoisonneur,wisdom:0.15|agility:0.05,Fiole toxique|Acide corrosif|Pandémie
+Assassin,venin,faucheur,Faucheur,☠,#8a5ad6,Paralyse puis achève : la mort lente et sûre.,executeur,agility:0.1|force:0.1,Lame paralysante|Toile mortelle|Fauchage
+Chasseur,faucon,sniper,Sniper,⌖,#f0a442,"Un tir, une cible : la précision absolue.",tireur,force:0.1|agility:0.1,Tir chargé|Balle perforante|Tir mortel
+Chasseur,faucon,rodeur,Rôdeur,✸,#e08a4a,Pluie de flèches et tirs de barrage sur les groupes.,mitrailleur,force:0.1|wisdom:0.05,Salve|Flèches incendiaires|Déluge
+Chasseur,trappeur,piegeur,Maître-piégeur,☯,#8fc96a,Le terrain est son arme : pièges et glyphes partout.,pisteur,wisdom:0.15|defense:0.05,Piège à mâchoires|Collet empoisonné|Glyphe de capture
+Chasseur,trappeur,traqueur,Traqueur,➶,#c9b56a,"Attire, affaiblit et cloue sa proie au sol.",tireur,force:0.1|wisdom:0.1,Lasso renforcé|Flèche de traque|Filet d'acier
+Mage,pyro,archimage,Archimage,✦,#ff7a45,La puissance brute des arcanes en zone.,destructeur,intelligence:0.15|agility:0.05,Météore|Nova arcanique|Apocalypse ardente
+Mage,pyro,demoniste,Démoniste,☄,#c74b6b,Malédictions et pactes : brûler l'ennemi à petit feu.,incendiaire,intelligence:0.1|wisdom:0.1,Malédiction ardente|Pacte infernal|Siphon d'âme
+Mage,givre,seigneur_hiver,Seigneur de l'hiver,❄,#7fc8ff,Le froid qui fige : immobiliser puis briser.,glacial,wisdom:0.15|intelligence:0.05,Prison de glace|Blizzard|Zéro absolu
+Mage,givre,chronomancien,Chronomancien,⧗,#b4a0ff,"Maître du temps : donne des tours aux alliés, en vole aux ennemis.",glacial,intelligence:0.1|wisdom:0.1,Accélération|Distorsion|Arrêt du temps
+Druide,aube,hierophante,Hiérophante,❤,#ffd77a,Le grand guérisseur : soigne tout le groupe à la fois.,guerisseur,wisdom:0.15|vita:0.05,Floraison sacrée|Rosée de l'aube|Renouveau
+Druide,aube,oracle,Oracle,✶,#ffb86b,Voit l'issue du combat : renforce l'équipe entière.,inspirateur,wisdom:0.1|intelligence:0.1,Hymne de guerre|Don de vitalité|Prophétie
+Druide,courroux,chaman,Chaman,⚡,#c76bd9,"La tempête de la nature : foudre, épines et racines.",courroux,intelligence:0.15|force:0.05,Tempête d'épines|Foudre sauvage|Courroux de Gaïa
+Druide,courroux,metamorphe,Métamorphe,☘,#9a7b4f,Prend la forme de l'ours : encaisse et déchire au corps à corps.,courroux,force:0.15|vita:0.1,Forme d'ours|Griffes sauvages|Rugissement
+Heal,sanctuaire,pretre,Grand prêtre,❤,#9ee6a0,Le soin à son sommet : personne ne tombe.,soigneur,wisdom:0.15|intelligence:0.05,Prière de guérison|Main de lumière|Rayonnement
+Heal,sanctuaire,bastion,Bastion de lumière,⛨,#ffe9a0,Boucliers et immunités : l'équipe devient intouchable.,gardien,wisdom:0.1|vita:0.1,Égide divine|Dôme de lumière|Sacrifice
+Heal,inquisiteur,exorciste,Exorciste,✦,#ffe36b,La lumière qui brûle : purifie les groupes ennemis par le feu.,inquisiteur,intelligence:0.15|wisdom:0.05,Bûcher sacré|Sentence divine|Lumière aveuglante
+Heal,inquisiteur,croise,Croisé,⚔,#f5c46b,"Combat au premier rang, protégé par sa foi.",inquisiteur,intelligence:0.1|vita:0.1,Marteau de foi|Ferveur du croisé|Châtiment final
+Invocateur,meute,chimeriste,Maître des chimères,♣,#b58cff,Ses familiers deviennent des bêtes de guerre.,meute,intelligence:0.1|vita:0.1,Sauvagerie|Carapace|Assaut de la meute
+Invocateur,meute,necromancien,Nécromancien,☠,#7d6bb5,Draine la vie des ennemis et la rend à l'équipe par ses familiers.,lien,intelligence:0.1|wisdom:0.1,Moisson d'âmes|Peste noire|Sceau de la mort
+Invocateur,spirite,medium,Médium,✦,#6be3d9,Canalise les esprits : sorts de zone et entraves.,spirite,intelligence:0.15|agility:0.05,Possession|Vague spectrale|Tempête d'âmes
+Invocateur,spirite,spectre,Spectre,☾,#5fa0c8,À moitié dans l'au-delà : intouchable et glacial.,spirite,intelligence:0.1|agility:0.1,Pas spectral|Toucher glacé|Forme spectrale
+Sylvain,gardien,ancien,Gardien ancestral,❤,#86d36b,La forêt protège les siens : soins et écorce pour tous.,gardien,wisdom:0.15|vita:0.05,Bénédiction de la sève|Racines protectrices|Cœur de chêne
+Sylvain,gardien,esprit_bois,Esprit des bois,♣,#5bbf7a,Fait pousser la forêt sur le champ de bataille.,sylve,wisdom:0.1|intelligence:0.1,Bosquet|Lianes étrangleuses|Colère des anciens
+Sylvain,ronces,rose_noire,Rose noire,✿,#c94f7c,Beauté vénéneuse : poisons et saignements à profusion.,ronces,intelligence:0.15|wisdom:0.05,Épines vénéneuses|Saignée florale|Jardin mortel
+Sylvain,ronces,mycologue,Mycologue,⚘,#b79a5a,"Spores et champignons : endort, empoisonne et piège.",ronces,intelligence:0.1|wisdom:0.1,Spores soporifiques|Champignon explosif|Nuage pourrissant
+Géomancien,batisseur,runiste,Forgeron runique,⛨,#d6a35c,Grave des runes protectrices dans la pierre.,batisseur,defense:0.15|vita:0.05,Rune de pierre|Peau de diamant|Forteresse de pierre
+Géomancien,batisseur,gemmologue,Gemmologue,◆,#b0e0ff,"Le cristal emprisonne : cages, éclats et pétrification.",geolier,intelligence:0.1|defense:0.1,Cage de cristal|Éclats de quartz|Pétrification
+Géomancien,sismique,tellurgiste,Tellurgiste,✸,#e0884a,"Réveille la terre : failles, magma et cataclysmes.",seisme,intelligence:0.15|wisdom:0.05,Faille sismique|Magma|Cataclysme tellurique
+Géomancien,sismique,seigneur_dunes,Seigneur des dunes,☼,#e8c46b,"Le sable avale tout : enlise, aveugle et engloutit.",geolier,intelligence:0.1|wisdom:0.1,Sables mouvants|Tourbillon de sable|Engloutissement
+Artificier,demolisseur,artilleur,Artilleur,✸,#ff8a3d,Obus et frappes lourdes sur les groupes.,demolisseur,force:0.15|wisdom:0.05,Obus incendiaire|Mine paralysante|Frappe orbitale
+Artificier,demolisseur,saboteur,Saboteur,➶,#c9a0a0,"Fumée, chevrotine et IEM : désorganise l'ennemi.",flingueur,force:0.1|agility:0.1,Grenade fumigène|Chevrotine|Balle IEM
+Artificier,mecanicien,ingenieur_siege,Ingénieur de siège,⚙,#8fb4d6,Tourelles surpuissantes et blindage réactif.,mecanicien,defense:0.1|force:0.1,Surchauffe|Blindage réactif|Réparation d'urgence
+Artificier,mecanicien,tacticien,Tacticien,✶,#a6d6a0,Drones et matériel pour toute l'équipe.,mecanicien,defense:0.1|wisdom:0.1,Drone soigneur|Kit de survie|Surcharge d'équipe

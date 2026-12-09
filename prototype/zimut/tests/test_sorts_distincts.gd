@@ -33,10 +33,20 @@ static func signature(p: Dictionary, pa: int) -> String:
 	for k3: String in ["push", "pull", "ignore_def", "stun_turns", "glyph_turns"]:
 		if int(p.get(k3, 0)) > 0:
 			extra.append(k3)
-	if not (p.get("glyph_allies", {}) as Dictionary).is_empty():
-		extra.append("glyphe_alliés")
-	if not (p.get("glyph_foes", {}) as Dictionary).is_empty():
-		extra.append("glyphe_ennemis")
+	for gk: String in ["glyph_allies", "glyph_foes"]:
+		var g: Dictionary = p.get(gk, {})
+		if g.is_empty():
+			continue
+		var gi: Array[String] = []
+		if int(g.get("dmg", 0)) > 0:
+			gi.append("dégâts")
+		if int(g.get("heal", 0)) > 0:
+			gi.append("soin")
+		for gl: String in ["buffs", "debuffs", "dots"]:
+			for ge: Dictionary in g.get(gl, []):
+				gi.append(String(ge["id"]))
+		gi.sort()
+		extra.append("%s(%s)" % [gk, ",".join(gi)])
 	return ("1pa|" if pa <= 1 else "") + "%s|%s|%s|%s|pct=%s|regen=%s|cure=%s|chain=%d|zone=%d|adj=%s|%s|%s" % [
 		p["kind"], p["aoe"], p["target"], p["dtype"] if p["kind"] == "attack" else "",
 		int(p["heal_pct"]) > 0, int(p["regen"]) > 0, p["cure"], int(p["chain"]), int(p["zone_r"]),

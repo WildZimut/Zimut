@@ -2065,3 +2065,306 @@ Tourbillon de feuilles	Leaf whirlwind
 %d dégâts magiques en zone (2x2)	%d magic area damage (2x2)
 %d dégâts magiques en zone (3x3) [Combo immobilisation : bonus %d%%]	%d magic area damage (3x3) [Combo root: bonus %d%%]
 %d dégâts magiques en zone (3x3) [Combo ralentissement : bonus %d%%]	%d magic area damage (3x3) [Combo slow: bonus %d%%]
+
+# ── Classes avancées (générées par tools/gen_classes_avancees.py) ──
+CLASSE AVANCÉE	ADVANCED CLASS
+Classe avancée	Advanced class
+Technique secrète	Secret technique
+Discipline	Discipline
+Technique ultime	Ultimate technique
+Consécration	Consecration
+Paladin	Paladin
+Protège et soigne : la foi au service du mur.	Protects and heals: faith serving the wall.
+Bouclier béni	Blessed shield
+Jugement du paladin	Paladin's judgment
+%d dégâts magiques (ignore %d%% défense) + -%d%% dégâts (%d tour)	%d magic damage (ignores %d%% defense) + -%d%% damage (%d turn)
+Aura de dévotion	Devotion aura
++%d%% résistance et +%d%% dégâts pour l'équipe (%d tours)	+%d%% resistance and +%d%% damage for the team (%d turns)
+Sentinelle	Sentinel
+Tient la ligne : provoque, attire et ne cède jamais.	Holds the line: taunts, pulls and never yields.
+Défi collectif	Mass challenge
+%d dégâts à tous les ennemis adjacents + force l'ennemi à attaquer (%d tour)	%d damage to all adjacent enemies + forces the enemy to attack (%d turn)
+Mur vivant	Living wall
++%d%% défense et immunité aux effets négatifs (%d tours)	+%d%% defense and immunity to negative effects (%d turns)
+Ancrage	Anchor
+%d dégâts + attire de %d cases + étourdit %d tour (%d%%)	%d damage + pulls %d cells + stuns %d turn (%d%%)
+Berserker	Berserker
+La rage pure : frapper, frapper encore.	Pure rage: strike, strike again.
+Frénésie sanglante	Bloody frenzy
++%d%% dégâts et +%d PM (%d tours)	+%d%% damage and +%d MP (%d turns)
+Tourbillon d'acier	Steel whirlwind
+%d dégâts à tous les ennemis adjacents + saignement (%d dégâts/tour; %d tours)	%d damage to all adjacent enemies + bleeding (%d damage/turn; %d turns)
+Coup fatal	Fatal blow
+%d dégâts + tue si <%d%% PV	%d damage + kills if <%d%% HP
+Fracasseur	Crusher
+Brise les rangs : ralentit, désarme et projette.	Breaks ranks: slows, disarms and throws back.
+Onde de fracas	Crushing wave
+Brise-armure	Armor breaker
+%d dégâts (ignore %d%% défense) + -%d%% dégâts (%d tours)	%d damage (ignores %d%% defense) + -%d%% damage (%d turns)
+Charge du titan	Titan charge
+%d dégâts + repousse de %d cases + -%d%% dégâts (%d tour)	%d damage + pushes back %d cells + -%d%% damage (%d turn)
+Duelliste	Duelist
+L'art du duel : un adversaire, un coup parfait.	The art of the duel: one foe, one perfect strike.
+Botte secrète	Secret thrust
+%d dégâts (critique si dos tourné) + saignement (%d dégâts/tour; %d tours)	%d damage (critical if back turned) + bleeding (%d damage/turn; %d turns)
+Danse des lames	Dance of blades
+Coup de maître	Master stroke
+%d dégâts + -%d PA (%d tour) (critique si dos tourné)	%d damage + -%d AP (%d turn) (critical if back turned)
+Shinobi	Shinobi
+Invisible et insaisissable : frappe et disparaît.	Invisible and elusive: strikes and vanishes.
+Voile d'ombre	Shadow veil
+Invisible et +%d PM (%d tours)	Invisible and +%d MP (%d turns)
+Shuriken	Shuriken
+%d dégâts (%d cibles) + ralentit %d pm (%d tour)	%d damage (%d targets) + slows %d MP (%d turn)
+Marque fatale	Fatal mark
+Critique garanti et +%d PA (%d tour)	Guaranteed critical and +%d AP (%d turn)
+Fioles et acides : les poisons à grande échelle.	Flasks and acids: poison on a large scale.
+Fiole toxique	Toxic flask
+%d dégâts en zone (%dx%d) + poison (%d dégâts/tour; %d tours)	%d area damage (%dx%d) + poison (%d damage/turn; %d turns)
+Acide corrosif	Corrosive acid
+%d dégâts (ignore %d%% défense) + brûle (%d dégâts/tour; %d tours)	%d damage (ignores %d%% defense) + burns (%d damage/turn; %d turns)
+Pandémie	Pandemic
+%d dégâts/tour (%d tours) à tous les ennemis + ralentit %d pm	%d damage/turn (%d turns) to all enemies + slows %d MP
+Faucheur	Reaper
+Paralyse puis achève : la mort lente et sûre.	Paralyzes then finishes: slow and certain death.
+Lame paralysante	Paralyzing blade
+%d dégâts + étourdit %d tour (%d%%) [Combo poison : bonus %d%%]	%d damage + stuns %d turn (%d%%) [Combo poison: bonus %d%%]
+Toile mortelle	Deadly web
+Immobilise l'ennemi (%d tours) + poison (%d dégâts/tour; %d tours)	Roots the enemy (%d turns) + poison (%d damage/turn; %d turns)
+Fauchage	Reaping
+%d dégâts + -%d PA (%d tour) [Combo saignement : bonus %d%%]	%d damage + -%d AP (%d turn) [Combo bleeding: bonus %d%%]
+Sniper	Sniper
+Un tir, une cible : la précision absolue.	One shot, one target: absolute precision.
+Tir chargé	Charged shot
++%d%% dégâts et critique garanti (prochaine attaque)	+%d%% damage and guaranteed critical (next attack)
+Balle perforante	Piercing bullet
+%d dégâts (ignore %d%% défense) + ralentit %d pm (%d tour)	%d damage (ignores %d%% defense) + slows %d MP (%d turn)
+Tir mortel	Deadly shot
+Rôdeur	Ranger
+Pluie de flèches et tirs de barrage sur les groupes.	Arrow rain and barrage fire on groups.
+Salve	Salvo
+Flèches incendiaires	Fire arrows
+%d dégâts à tous les ennemis + brûle (%d dégâts/tour; %d tours)	%d damage to all enemies + burns (%d damage/turn; %d turns)
+Déluge	Deluge
+%d dégâts en zone (%dx%d) + ralentit %d pm (%d tour)	%d area damage (%dx%d) + slows %d MP (%d turn)
+Maître-piégeur	Trap master
+Le terrain est son arme : pièges et glyphes partout.	The ground is his weapon: traps and glyphs everywhere.
+Piège à mâchoires	Jaw trap
+Pose un piège : %d dégâts + immobilise	Sets a trap: %d damage + roots
+Collet empoisonné	Poisoned snare
+Pose un piège : %d dégâts + poison (%d dégâts/tour; %d tours)	Sets a trap: %d damage + poison (%d damage/turn; %d turns)
+Glyphe de capture	Capture glyph
+Trace un glyphe (%dx%d; %d tours) : ennemis %d dégâts + immobilisés	Draws a glyph (%dx%d; %d turns): enemies take %d damage + rooted
+Traqueur	Stalker
+Attire, affaiblit et cloue sa proie au sol.	Pulls, weakens and pins down his prey.
+Lasso renforcé	Reinforced lasso
+%d dégâts + attire de %d cases + ralentit %d pm (%d tour)	%d damage + pulls %d cells + slows %d MP (%d turn)
+Flèche de traque	Tracking arrow
+%d dégâts + -%d%% dégâts (%d tours) (critique si dos tourné)	%d damage + -%d%% damage (%d turns) (critical if back turned)
+Filet d'acier	Steel net
+%d dégâts en zone (%dx%d) + immobilise (%d tour)	%d area damage (%dx%d) + roots (%d turn)
+Archimage	Archmage
+La puissance brute des arcanes en zone.	The raw power of arcana, in areas.
+%d dégâts magiques en zone (%dx%d) + étourdit %d tour (%d%%)	%d magic area damage (%dx%d) + stuns %d turn (%d%%)
+Nova arcanique	Arcane nova
+%d dégâts magiques à tous les ennemis adjacents + repousse de %d case	%d magic damage to all adjacent enemies + pushes back %d cell
+Apocalypse ardente	Burning apocalypse
+%d dégâts magiques en zone (%dx%d) + brûle (%d dégâts/tour; %d tours)	%d magic area damage (%dx%d) + burns (%d damage/turn; %d turns)
+Démoniste	Warlock
+Malédictions et pactes : brûler l'ennemi à petit feu.	Curses and pacts: burn the enemy slowly.
+Malédiction ardente	Burning curse
+%d dégâts magiques + brûle (%d dégâts/tour; %d tours) + -%d PA (%d tour)	%d magic damage + burns (%d damage/turn; %d turns) + -%d AP (%d turn)
+Pacte infernal	Infernal pact
++%d%% dégâts et +%d PA (%d tours)	+%d%% damage and +%d AP (%d turns)
+Siphon d'âme	Soul siphon
+%d dégâts magiques (%d cibles) [Combo brûlure : bonus %d%%]	%d magic damage (%d targets) [Combo burn: bonus %d%%]
+Seigneur de l'hiver	Winter lord
+Le froid qui fige : immobiliser puis briser.	The freezing cold: root, then shatter.
+Prison de glace	Ice prison
+Immobilise l'ennemi (%d tours) + -%d%% dégâts (%d tours)	Roots the enemy (%d turns) + -%d%% damage (%d turns)
+Blizzard	Blizzard
+Zéro absolu	Absolute zero
+%d dégâts magiques + étourdit %d tour (%d%%) [Combo ralentissement : bonus %d%%]	%d magic damage + stuns %d turn (%d%%) [Combo slow: bonus %d%%]
+Chronomancien	Chronomancer
+Maître du temps : donne des tours aux alliés, en vole aux ennemis.	Master of time: gives turns to allies, steals them from foes.
+Accélération	Acceleration
++%d PM et +%d PA pour %d tours (allié)	+%d MP and +%d AP for %d turns (ally)
+Distorsion	Distortion
+%d dégâts magiques + -%d PA (%d tour)	%d magic damage + -%d AP (%d turn)
+Arrêt du temps	Time stop
+Immunité à tous les dégâts (%d tour; allié)	Immunity to all damage (%d turn; ally)
+Hiérophante	Hierophant
+Le grand guérisseur : soigne tout le groupe à la fois.	The great healer: heals the whole group at once.
+Floraison sacrée	Sacred bloom
+Rosée de l'aube	Dawn dew
+Soigne %d PV/tour pendant %d tours et +%d%% défense (%d tours; allié)	Heals %d HP/turn for %d turns and +%d%% defense (%d turns; ally)
+Renouveau	Renewal
+Oracle	Oracle
+Voit l'issue du combat : renforce l'équipe entière.	Sees the battle's outcome: empowers the whole team.
+Hymne de guerre	War hymn
++%d%% dégâts et +%d PM pour l'équipe (%d tours)	+%d%% damage and +%d MP for the team (%d turns)
+Don de vitalité	Gift of vitality
++%d PA et +%d%% défense pour %d tours (allié)	+%d AP and +%d%% defense for %d turns (ally)
+Prophétie	Prophecy
++%d PA et +%d%% résistance pour l'équipe (%d tours)	+%d AP and +%d%% resistance for the team (%d turns)
+Chaman	Shaman
+La tempête de la nature : foudre, épines et racines.	Nature's storm: lightning, thorns and roots.
+Tempête d'épines	Thorn storm
+%d dégâts magiques en zone (%dx%d) + poison (%d dégâts/tour; %d tours)	%d magic area damage (%dx%d) + poison (%d damage/turn; %d turns)
+Foudre sauvage	Wild lightning
+%d dégâts magiques (saute sur %d ennemis) + ralentit %d pm (%d tour)	%d magic damage (jumps to %d enemies) + slows %d MP (%d turn)
+Courroux de Gaïa	Gaia's fury
+%d dégâts magiques à tous les ennemis + immobilise (%d tour)	%d magic damage to all enemies + roots (%d turn)
+Métamorphe	Shapeshifter
+Prend la forme de l'ours : encaisse et déchire au corps à corps.	Takes the bear's shape: tanks and tears in melee.
+Forme d'ours	Bear form
++%d%% défense et +%d%% dégâts (%d tours)	+%d%% defense and +%d%% damage (%d turns)
+Griffes sauvages	Wild claws
+Rugissement	Roar
+%d dégâts à tous les ennemis adjacents + étourdit %d tour (%d%%)	%d damage to all adjacent enemies + stuns %d turn (%d%%)
+Grand prêtre	High priest
+Le soin à son sommet : personne ne tombe.	Healing at its peak: nobody falls.
+Prière de guérison	Healing prayer
+Soigne %d PV/tour pendant %d tours à tous les alliés et +%d%% défense (%d tours)	Heals %d HP/turn for %d turns to all allies and +%d%% defense (%d turns)
+Main de lumière	Hand of light
+Restaure %d%% PV + supprime les effets négatifs	Restores %d%% HP + removes negative effects
+Rayonnement	Radiance
+Restaure %d PV à tous les alliés + %d dégâts aux ennemis adjacents	Restores %d HP to all allies + %d damage to adjacent enemies
+Bastion de lumière	Light bastion
+Boucliers et immunités : l'équipe devient intouchable.	Shields and immunities: the team becomes untouchable.
+Égide divine	Divine aegis
++%d%% défense et immunité aux effets négatifs (%d tours; allié)	+%d%% defense and immunity to negative effects (%d turns; ally)
+Dôme de lumière	Light dome
++%d%% résistance et +%d%% esquive pour l'équipe (%d tours)	+%d%% resistance and +%d%% dodge for the team (%d turns)
+Sacrifice	Sacrifice
+Restaure %d PV et immunité (%d tour; allié)	Restores %d HP and immunity (%d turn; ally)
+Exorciste	Exorcist
+La lumière qui brûle : purifie les groupes ennemis par le feu.	The burning light: purges enemy groups with fire.
+Bûcher sacré	Sacred pyre
+%d dégâts magiques à tous les ennemis + brûle (%d dégâts/tour; %d tours)	%d magic damage to all enemies + burns (%d damage/turn; %d turns)
+Sentence divine	Divine sentence
+%d dégâts magiques (<%d%% pv)	%d magic damage (<%d%% hp)
+Lumière aveuglante	Blinding light
+Croisé	Crusader
+Combat au premier rang, protégé par sa foi.	Fights in the front line, shielded by faith.
+Marteau de foi	Hammer of faith
+Ferveur du croisé	Crusader's fervor
+Châtiment final	Final punishment
+Maître des chimères	Chimera master
+Ses familiers deviennent des bêtes de guerre.	His familiars become beasts of war.
+Sauvagerie	Savagery
+L'invocation gagne +%d%% dégâts et +%d PM (%d tours)	The summon gains +%d%% damage and +%d MP (%d turns)
+Carapace	Carapace
+L'invocation gagne +%d%% défense et immunité aux effets négatifs (%d tours)	The summon gains +%d%% defense and immunity to negative effects (%d turns)
+Assaut de la meute	Pack assault
+L'invocation attaque (dégâts = %d + niveau/%d) + saignement (%d dégâts/tour; %d tours)	The summon attacks (damage = %d + level/%d) + bleeding (%d damage/turn; %d turns)
+Nécromancien	Necromancer
+Draine la vie des ennemis et la rend à l'équipe par ses familiers.	Drains enemies' life and returns it to the team through his familiars.
+Moisson d'âmes	Soul harvest
+L'invocation restaure %d PV à tous les alliés et +%d PM (%d tours)	The summon restores %d HP to all allies and +%d MP (%d turns)
+Sceau de la mort	Death seal
+Médium	Medium
+Canalise les esprits : sorts de zone et entraves.	Channels spirits: area spells and bindings.
+Possession	Possession
+%d dégâts magiques + immobilise (%d tour)	%d magic damage + roots (%d turn)
+Vague spectrale	Spectral wave
+%d dégâts magiques en zone (%dx%d) + -%d%% dégâts (%d tour)	%d magic area damage (%dx%d) + -%d%% damage (%d turn)
+Tempête d'âmes	Soul storm
+%d dégâts magiques à tous les ennemis + étourdit %d tour (%d%%)	%d magic damage to all enemies + stuns %d turn (%d%%)
+À moitié dans l'au-delà : intouchable et glacial.	Half in the beyond: untouchable and icy.
+Pas spectral	Spectral step
+Invisible et +%d%% esquive (%d tours)	Invisible and +%d%% dodge (%d turns)
+Toucher glacé	Icy touch
+%d dégâts magiques (ignore %d%% défense) + ralentit %d pm (%d tour)	%d magic damage (ignores %d%% defense) + slows %d MP (%d turn)
+Forme spectrale	Spectral form
+Immunité aux dégâts physiques et +%d PA (%d tours)	Immunity to physical damage and +%d AP (%d turns)
+Gardien ancestral	Ancestral warden
+La forêt protège les siens : soins et écorce pour tous.	The forest protects its own: heals and bark for everyone.
+Bénédiction de la sève	Sap blessing
+Racines protectrices	Protective roots
+Cœur de chêne	Oak heart
+Restaure %d%% PV à tous les alliés + supprime les effets négatifs	Restores %d%% HP to all allies + removes negative effects
+Esprit des bois	Woodland spirit
+Fait pousser la forêt sur le champ de bataille.	Grows the forest on the battlefield.
+Bosquet	Grove
+Trace un glyphe (%dx%d; %d tours) : alliés soigne %d | ennemis immobilisés	Draws a glyph (%dx%d; %d turns): allies heal %d | enemies rooted
+Lianes étrangleuses	Strangling vines
+%d dégâts magiques en zone (%dx%d) + immobilise (%d tour)	%d magic area damage (%dx%d) + roots (%d turn)
+Colère des anciens	Wrath of the elders
+L'invocation gagne +%d%% dégâts et +%d%% défense (%d tours)	The summon gains +%d%% damage and +%d%% defense (%d turns)
+Rose noire	Black rose
+Beauté vénéneuse : poisons et saignements à profusion.	Venomous beauty: poisons and bleeding galore.
+Épines vénéneuses	Venomous thorns
+%d dégâts magiques à tous les ennemis + poison (%d dégâts/tour; %d tours)	%d magic damage to all enemies + poison (%d damage/turn; %d turns)
+Saignée florale	Floral bleed
+Jardin mortel	Deadly garden
+Trace un glyphe (%dx%d; %d tours) : ennemis %d dégâts + poison (%d dégâts/tour; %d tours)	Draws a glyph (%dx%d; %d turns): enemies take %d damage + poison (%d damage/turn; %d turns)
+Mycologue	Mycologist
+Spores et champignons : endort, empoisonne et piège.	Spores and mushrooms: puts to sleep, poisons and traps.
+Spores soporifiques	Sleeping spores
+Champignon explosif	Exploding mushroom
+Nuage pourrissant	Rotting cloud
+%d dégâts magiques en zone (%dx%d) + -%d%% dégâts (%d tours)	%d magic area damage (%dx%d) + -%d%% damage (%d turns)
+Forgeron runique	Rune smith
+Grave des runes protectrices dans la pierre.	Carves protective runes in stone.
+Rune de pierre	Stone rune
+Trace un glyphe (%dx%d; %d tours) : alliés +%d%% défense et soigne %d	Draws a glyph (%dx%d; %d turns): allies +%d%% defense and heal %d
+Peau de diamant	Diamond skin
+Immunité aux dégâts physiques et +%d%% dégâts (%d tour)	Immunity to physical damage and +%d%% damage (%d turn)
+Forteresse de pierre	Stone fortress
+Gemmologue	Gemologist
+Le cristal emprisonne : cages, éclats et pétrification.	Crystal imprisons: cages, shards and petrification.
+Cage de cristal	Crystal cage
+Immobilise l'ennemi (%d tours) + -%d%% dégâts (%d tour)	Roots the enemy (%d turns) + -%d%% damage (%d turn)
+Éclats de quartz	Quartz shards
+Pétrification	Petrification
+Tellurgiste	Tellurgist
+Réveille la terre : failles, magma et cataclysmes.	Wakes the earth: rifts, magma and cataclysms.
+Faille sismique	Seismic rift
+%d dégâts magiques en zone (%dx%d) + repousse de %d case	%d magic area damage (%dx%d) + pushes back %d cell
+Magma	Magma
+Cataclysme tellurique	Telluric cataclysm
+Seigneur des dunes	Dune lord
+Le sable avale tout : enlise, aveugle et engloutit.	Sand swallows everything: bogs down, blinds and engulfs.
+Sables mouvants	Quicksand
+Trace un glyphe (%dx%d; %d tours) : ennemis ralentis %d pm + -%d%% dégâts	Draws a glyph (%dx%d; %d turns): enemies slowed by %d MP + -%d%% damage
+Tourbillon de sable	Sand whirl
+%d dégâts magiques à tous les ennemis + -%d%% dégâts (%d tour)	%d magic damage to all enemies + -%d%% damage (%d turn)
+Engloutissement	Engulfing
+%d dégâts magiques + attire de %d cases + immobilise (%d tour)	%d magic damage + pulls %d cells + roots (%d turn)
+Artilleur	Gunner
+Obus et frappes lourdes sur les groupes.	Shells and heavy strikes on groups.
+Obus incendiaire	Incendiary shell
+Mine paralysante	Paralyzing mine
+Pose un piège (mine) : %d dégâts + immobilise; explose en croix si on la déclenche	Sets a trap (mine): %d damage + roots; explodes in a cross if triggered
+Frappe orbitale	Orbital strike
+%d dégâts en zone (%dx%d) (ignore %d%% défense)	%d area damage (%dx%d) (ignores %d%% defense)
+Saboteur	Saboteur
+Fumée, chevrotine et IEM : désorganise l'ennemi.	Smoke, buckshot and EMP: disrupts the enemy.
+Grenade fumigène	Smoke grenade
+%d dégâts en zone (%dx%d) + -%d%% dégâts (%d tours)	%d area damage (%dx%d) + -%d%% damage (%d turns)
+Chevrotine	Buckshot
+%d dégâts à tous les ennemis adjacents + repousse de %d cases	%d damage to all adjacent enemies + pushes back %d cells
+Balle IEM	EMP bullet
+Ingénieur de siège	Siege engineer
+Tourelles surpuissantes et blindage réactif.	Overpowered turrets and reactive plating.
+Surchauffe	Overheat
+Blindage réactif	Reactive plating
++%d%% défense et +%d%% résistance magie (%d tours)	+%d%% defense and +%d%% magic resistance (%d turns)
+Réparation d'urgence	Emergency repair
+Tacticien	Tactician
+Drones et matériel pour toute l'équipe.	Drones and gear for the whole team.
+Drone soigneur	Healing drone
+Soigne %d PV/tour pendant %d tours à tous les alliés	Heals %d HP/turn for %d turns to all allies
+Kit de survie	Survival kit
+Surcharge d'équipe	Team overcharge
++%d PA et +%d%% dégâts pour l'équipe (%d tour)	+%d AP and +%d%% damage for the team (%d turn)
+# ── fin des classes avancées ──
+★ Classes avancées débloquées (%s) : « Personnages » → VOIES/TALENTS → CLASSE AVANCÉE.	★ Advanced classes unlocked (%s): "Characters" → PATHS/TALENTS → ADVANCED CLASS.
+Chaque voie mène à deux classes avancées : 3 sorts exclusifs, 5 rangs (mêmes points de voie) et des caractéristiques encore plus marquées.	Each path leads to two advanced classes: 3 exclusive spells, 5 ranks (same path points) and even stronger characteristics.
+Classes avancées au niveau %d (encore %d niveaux), avec la Maîtrise de la voie principale (rang %d).	Advanced classes at level %d (%d levels to go), with the Mastery of the main path (rank %d).
+Choisissez d'abord une voie principale (vue VOIES).	Choose a main path first (PATHS view).
+★ CLASSE AVANCÉE	★ ADVANCED CLASS
+Les classes avancées se débloquent au niveau %d.	Advanced classes unlock at level %d.
+Choisissez d'abord une classe avancée.	Choose an advanced class first.
+Classe avancée complète.	Advanced class complete.

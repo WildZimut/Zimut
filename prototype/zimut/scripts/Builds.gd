@@ -134,6 +134,8 @@ static func active_spells(data: Dictionary, classe: String) -> Array:
 		out = (b.get("spells", []) as Array).duplicate()
 	else:
 		out = (ent.get("active_spells", []) as Array).duplicate()
+	# Déc. 2026 : les sorts exclusifs d'une autre classe avancée ne partent pas au combat
+	out = out.filter(func(n: Variant) -> bool: return Voies.spell_allowed(data, classe, String(n)))
 	# V63 : jamais de sélection vide (un héros sans sort actif) → sorts par défaut
 	if out.is_empty():
 		out = _default_active_spells(data, classe)
@@ -162,7 +164,7 @@ static func _default_active_spells(data: Dictionary, classe: String) -> Array:
 	var unlocked: Array = []
 	var pm: Node = _pm()
 	for s: Dictionary in pm.spells_of(classe):
-		if int(s["level"]) <= lvl:
+		if int(s["level"]) <= lvl and Voies.spell_allowed(data, classe, String(s["name"])):
 			unlocked.append(String(s["name"]))
 	unlocked.sort_custom(func(a: String, b: String) -> bool:
 		return pm.spell_unlock_level(classe, a) < pm.spell_unlock_level(classe, b))
@@ -185,7 +187,7 @@ static func unlocked_spell_names(data: Dictionary, classe: String) -> Array[Stri
 	var out: Array[String] = []
 	var pm: Node = _pm()
 	for s: Dictionary in pm.spells_of(classe):
-		if int(s["level"]) <= lvl:
+		if int(s["level"]) <= lvl and Voies.spell_allowed(data, classe, String(s["name"])):
 			out.append(String(s["name"]))
 	out.sort_custom(func(a: String, b: String) -> bool:
 		return pm.spell_unlock_level(classe, a) < pm.spell_unlock_level(classe, b))
@@ -248,7 +250,8 @@ static func toggle_spell(data: Dictionary, classe: String, spell_name: String) -
 ## Montée de niveau : les sorts nouvellement débloqués prennent les places LIBRES du build actif
 ## (jamais à la place d'un sort déjà choisi : au-delà de 10, c'est au joueur de trancher).
 static func on_level_up(data: Dictionary, classe: String, from_level: int, to_level: int) -> void:
-	var fresh: Array = _pm().spells_unlocked_between(classe, from_level, to_level)
+	var fresh: Array = _pm().spells_unlocked_between(classe, from_level, to_level).filter(
+		func(n: Variant) -> bool: return Voies.spell_allowed(data, classe, String(n)))
 	if fresh.is_empty():
 		return
 	var cur: Array = active_spells(data, classe)

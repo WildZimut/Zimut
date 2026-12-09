@@ -18,18 +18,18 @@ Coup de tête,stone_fist
 Mur de pierre,wall_v2
 Intimidation,taunt_v2
 Brise-garde,crushing
-Mêlée furieuse,fury
-Tremblement de terre,earthquake
-Égide,shield_holy
+Mêlée furieuse,fury_v2
+Tremblement de terre,earthquake_v2
+Égide,shield_holy_v2
 Marteau du colosse,colossus
-Volonté de fer,stone_skin
-Colère,fury_v2
+Volonté de fer,stone_skin_v2
+Colère,fury_v3
 Sentence,final_blow
 Ruée dévastatrice,power_strike_v2
-Coup écrasant,crushing_v2
+Coup écrasant,crushing_v3
 Bastion vivant,shield_group_v2
-Écrasement tellurique,earthquake_v2
-Fureur du titan,fury_v3
+Écrasement tellurique,earthquake_v3
+Fureur du titan,fury_v4
 Bouclier légendaire,shield_holy_t3
 Lame fatale,dagger_fatal
 Poison,poison_drop
@@ -48,13 +48,12 @@ Hémorragie,eviscerate
 Glyphe de venin,slash
 Lame jumelle,dagger_rain
 Frappe sournoise,assassinate
-Danse des lames,dagger_rain_v2
 Éviscération,eviscerate_v2
 Exécution,final_blow
 Voile mortel,curse_t2
 Glyphe d'ombre,shadow_step_v2
 Rafale de lames,blade_shadow
-Venin foudroyant,poison_mass
+Venin foudroyant,poison_mass_v2
 Lame de l'ombre,blade_shadow_v2
 Ombre mortelle,blade_shadow_v3
 Danse macabre,dagger_rain_v3
@@ -69,7 +68,7 @@ Tir explosif,arrow_explosive
 Tir en rafale,arrow_v3
 Nuée empoisonnée,arrow_poison_v2
 Gerbe de glace,arrow_ice
-Averse ardente,arrow_fire_v2
+Averse ardente,arrow_fire_v3
 Piège à loup,trap
 Flèche de feu,arrow_fire
 Rappel de balise,beacon_v2
@@ -81,13 +80,11 @@ Tir d'estoc,recoil
 Œil de faucon,haste
 Flèche de glace,arrow_ice_v2
 Tir de recul,recoil_v2
-Tir mortel,arrow_pierce_t2
-Salve,arrow_explosive_v3
-Tir légendaire,arrow_t3
+Tir légendaire,arrow_t3_v2
 Tir de grâce,final_blow
-Flèche du destin,arrow_holy
+Flèche du destin,arrow_holy_v2
 Déluge de plomb,meteor_rain
-Tir perçant ultime,arrow_pierce_t3
+Tir perçant ultime,arrow_pierce_t3_v2
 Bouclier magique,arcane_shield
 Boule de feu,fireball
 Éclair,lightning2
@@ -102,22 +99,20 @@ Téléportation,teleport
 Concentration,inspire
 Nova de givre,freeze
 Purification,purify
-Météore,meteor
 Rayon ardent,fireball_v2
 Lance de glace,arrow_ice_v2
-Maléfice,curse
-Gel,freeze_v2
+Maléfice,curse_v2
+Gel,freeze_v3
 Tempête de feu,meteor_v2
 Éclair en chaîne,chain_lightning
 Brise-esprit,disintegrate
 Chaîne de foudre,chain_lightning_v2
-Blizzard,freeze_v3
 Colère des éléments,cataclysm
 Désintégration,disintegrate_v2
 Foudroiement,lightning_v2
-Sphère d'annihilation,apocalypse
+Sphère d'annihilation,apocalypse_v2
 Maîtrise arcanique,supreme_bless
-Apocalypse,apocalypse_v2
+Apocalypse,apocalypse_v3
 Attaque sacrée,holy_attack
 Bénédiction,bless
 Soin,heal_cross
@@ -138,14 +133,14 @@ Frappe de l'aube,holy_attack_v2
 Renaissance,rebirth
 Rayon solaire,light_burst
 Étreinte de vie,heal_leaf2
-Bénédiction des anciens,bless_v2
+Bénédiction des anciens,bless_v3
 Attaque divine,holy_attack_t2
 Colère divine,judgment_t2
-Éveil de la forêt,heal_leaf
+Éveil de la forêt,heal_leaf_v2
 Résurrection,resurrection
 Foudre céleste,holy_attack2
 Grâce suprême,heal_hand_t3
-Bénédiction ultime,supreme_bless_t3
+Bénédiction ultime,supreme_bless_t3_v2
 Jugement,judgment
 Bénédiction de vie,regen
 Toucher guérisseur,heal_touch
@@ -164,14 +159,14 @@ Sceau d'espoir,heal_cross
 Rayon purificateur,purify_v2
 Sanctuaire,light_shield_v2
 Soin supérieur,heal_cross_t2
-Intervention divine,divine_t2
+Intervention divine,divine_t2_v2
 Pluie de lumière,heal_group_v2
 Renaissance sacrée,rebirth
-Soin de groupe supérieur,heal_group_t2
+Soin de groupe supérieur,heal_group_t2_v2
 Colère céleste,judgment
 Protection vitale,protect_vital_t1
 Étreinte éternelle,word_restore_v2
-Nova sacrée,light_burst_v2
+Nova sacrée,light_burst_v3
 Miracle,resurrection
 Soin ultime,heal_hand_t3
 Frappe spectrale,spectral
@@ -213,9 +208,9 @@ Nuée de spores,spores
 Étreinte végétale,root
 Racine,root_v2
 Sève bienfaitrice,sap
-Racines étrangleuses,roots_block
+Racines étrangleuses,roots_block_v2
 Invoquer Sarriette,summon_sarriette
-Soin de sève,sap_v2
+Soin de sève,sap_v3
 Floraison,heal_leaf
 Rage de la forêt,forest_roar
 Ronces mortelles,thorn_multi
@@ -223,7 +218,7 @@ Tempête de feuilles,leaf_wind
 Pluie de graines,seed_rain
 Invoquer Tronc,summon_tronc
 Souffle de vie,heal_leaf2
-Tempête de pétales,petal_storm
+Tempête de pétales,petal_storm_v2
 Glyphe de grès,slash
 Invoquer Pilier,summon_pilier
 Rappel de pierre,ing_rappel
@@ -245,13 +240,13 @@ Glyphe sismique,slash_v2
 Colonne d'ambre,amber_rain
 Glyphe de fer,stone_rage
 Éruption,explosion
-Tempête de sable,sandstorm_v2
+Tempête de sable,sandstorm_v4
 Grondement,earthquake_v2
 Écrasement,crushing
 Séisme ambré,quake_amber_v2
-Pierre vivante,stone_skin_v2
-Fracas des montagnes,cataclysm
-Cataclysme minéral,cataclysm_v2
+Pierre vivante,stone_skin_v3
+Fracas des montagnes,cataclysm_v2
+Cataclysme minéral,cataclysm_v3
 Déclencheur,ing_detonateur
 Pistolet à ressort,slash
 Poser Bombe,ing_bombe
@@ -276,8 +271,8 @@ Rafale de mitraillette,arrow_explosive
 Canon à main,power_strike
 Fusil à pompe,slash_v3
 Bombe à fragmentation,cataclysm
-Tir d'artillerie,meteor_rain
-Arsenal total,ing_detonateur_v2
+Tir d'artillerie,meteor_rain_v2
+Arsenal total,ing_detonateur_v3
 Morsure,bite
 Coup d'os,bone
 Coup de massue,club
@@ -290,7 +285,6 @@ Tir d'os,arrow
 Trait spectral,spectral_bolt
 Attaque,claw
 Bras de bois,wood_arm
-Carapace,shell
 Chant marin,sirene_song
 Flèche de centaure,arrow
 Fouet de ronce,thorn
@@ -299,7 +293,6 @@ Lumière,light
 Piqué,dive
 Spores toxiques,spores
 Sève fertilisante,sap
-Rugissement,roar
 Soin de guerre,tank_heal
 Bouclier sacré,shield_holy
 Armure renforcée,armor
@@ -346,7 +339,6 @@ Attaque de zone,summon_aoe
 Buff de vitesse,summon_speed
 Débuff de précision,summon_precision
 Bouclier groupé,shield_group
-Accélération,haste
 Attaque bénie,holy_attack
 Bénédiction suprême,supreme_bless_t3
 Attaque sacrée ultime,holy_attack_t3
@@ -423,3 +415,123 @@ Regard de pierre,taunt
 Gangue de pierre,root
 Cœur d'ambre,regen
 Dissipation,purify
+Bouclier béni,shield_holy
+Jugement du paladin,judgment
+Aura de dévotion,supreme_bless
+Défi collectif,taunt_v3
+Mur vivant,stone_skin
+Ancrage,whip
+Frénésie sanglante,fury
+Tourbillon d'acier,slash_v2
+Coup fatal,final_blow_v2
+Onde de fracas,earthquake
+Brise-armure,crushing_v2
+Charge du titan,colossus_v2
+Botte secrète,dagger_fatal_v3
+Danse des lames,dagger_rain_v2
+Coup de maître,assassinate_v2
+Voile d'ombre,invisible_v2
+Shuriken,dagger_throw
+Marque fatale,death_mark_v2
+Fiole toxique,poison_mass
+Acide corrosif,poison_drop_v3
+Pandémie,poison_mass_t2
+Lame paralysante,low_blow_v4
+Toile mortelle,trap_poison
+Fauchage,eviscerate_v3
+Tir chargé,arrow_t3
+Balle perforante,arrow_pierce_v2
+Tir mortel,arrow_pierce_t3
+Salve,arrow_v5
+Flèches incendiaires,arrow_fire_v2
+Déluge,arrow_explosive_v3
+Piège à mâchoires,trap_v2
+Collet empoisonné,trap_poison
+Glyphe de capture,glyph_snare
+Lasso renforcé,whip
+Flèche de traque,arrow_holy
+Filet d'acier,trap_para
+Météore,meteor
+Nova arcanique,explosion_v3
+Apocalypse ardente,apocalypse
+Malédiction ardente,curse
+Pacte infernal,fire_breath_v2
+Siphon d'âme,curse_t2
+Prison de glace,freeze_v2
+Blizzard,freeze_v4
+Zéro absolu,freeze_v5
+Accélération,haste
+Distorsion,regression
+Arrêt du temps,arcane_shield_v3
+Floraison sacrée,heal_group_v3
+Rosée de l'aube,heal_leaf
+Renouveau,rebirth_v2
+Hymne de guerre,inspire
+Don de vitalité,bless_v2
+Prophétie,supreme_bless_t3
+Tempête d'épines,thorn_multi
+Foudre sauvage,lightning
+Courroux de Gaïa,nature_wrath_v2
+Forme d'ours,roar
+Griffes sauvages,claw
+Rugissement,forest_roar
+Prière de guérison,heal_group_t2
+Main de lumière,heal_hand_t2
+Rayonnement,light_burst_v2
+Égide divine,shield_holy
+Dôme de lumière,shield_holy_t2
+Sacrifice,shield_holy_t3
+Bûcher sacré,glyph_flame
+Sentence divine,judgment_t2
+Lumière aveuglante,light_v2
+Marteau de foi,holy_attack_t2
+Ferveur du croisé,divine_t2
+Châtiment final,holy_attack_t3
+Sauvagerie,howl
+Carapace,shell
+Assaut de la meute,bite
+Moisson d'âmes,heal_shadow
+Peste noire,bone
+Sceau de la mort,death_mark
+Possession,spectral_v3
+Vague spectrale,spectral_bolt_v3
+Tempête d'âmes,glyph_shadow
+Pas spectral,invis_magic
+Toucher glacé,freeze
+Forme spectrale,invis_total_t2
+Bénédiction de la sève,sap_v2
+Racines protectrices,shield_roots_v2
+Cœur de chêne,heal_nature
+Bosquet,roots_block
+Lianes étrangleuses,ivy_v2
+Colère des anciens,wood_arm
+Épines vénéneuses,thorn_v4
+Saignée florale,petal_storm
+Jardin mortel,glyph_venom
+Spores soporifiques,spores_v2
+Champignon explosif,thorn_trap
+Nuage pourrissant,poison_mass
+Rune de pierre,glyph_stone
+Peau de diamant,stone_skin_v2
+Forteresse de pierre,wall_v2
+Cage de cristal,crystal_lance_v2
+Éclats de quartz,sandstone_v4
+Pétrification,stone_rage_v2
+Faille sismique,glyph_quake
+Magma,amber_rain_v2
+Cataclysme tellurique,cataclysm
+Sables mouvants,sandstorm_v2
+Tourbillon de sable,sandstorm_v3
+Engloutissement,rockslide_v4
+Obus incendiaire,explosion
+Mine paralysante,ing_mine_v3
+Frappe orbitale,meteor_rain
+Grenade fumigène,ing_bombe_assourd_v2
+Chevrotine,recoil
+Balle IEM,lightning2
+Surchauffe,ing_tourelle_v2
+Blindage réactif,armor
+Réparation d'urgence,ing_maintenance_v2
+Drone soigneur,ing_couplage_v2
+Kit de survie,tank_heal
+Surcharge d'équipe,ing_detonateur_v2

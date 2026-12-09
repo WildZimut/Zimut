@@ -110,6 +110,7 @@ class StatBar extends Control:
 var _gultur_gear_shown: bool = false
 var _gultur_stats_shown: bool = false
 var _gultur_voies_shown: bool = false
+var _gultur_adv_shown: bool = false
 
 
 func open(save_data: Dictionary, slot: int, start_class: String = "") -> void:
@@ -530,7 +531,7 @@ func _refresh_head() -> void:
 	_style_bar(bar, accent.lightened(0.15))
 	mid.add_child(bar)
 	var xp_txt: String = "XP %d / %d" % [int(ent["xp"]), nxt] if level < Edition.max_level() else ("Niveau maximum de la démo" if Edition.is_demo() else "Niveau maximum")
-	var ns: Dictionary = ProgressionManager.next_spell(_classe, level)
+	var ns: Dictionary = ProgressionManager.next_spell(_classe, level, _save)
 	if not ns.is_empty():
 		xp_txt += "   ·   prochain sort : %s (niv. %d)" % [ns["name"], int(ns["level"])]
 	mid.add_child(_lbl(xp_txt, 17, C_DIM))
@@ -813,7 +814,7 @@ func _build_overview() -> void:
 		var name_l := _lbl("%s %s" % [STAT_ICON[stat], ClassRules.STAT_LABEL[stat]], 21, C_TXT)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(name_l)
-		var ov_eff: float = Voies.efficiency(_classe, ov_voie, stat)
+		var ov_eff: float = Voies.efficiency_for(_save, _classe, stat)
 		if not is_equal_approx(ov_eff, 1.0):
 			var el := _lbl(_eff_txt(ov_eff), 16, C_GOOD if ov_eff > 1.0 else C_BAD)
 			el.tooltip_text = "Rendement d'un point investi (voie %s)" % Voies.voie_name(_classe, ov_voie)
@@ -1117,6 +1118,9 @@ func _ov_voie_line(c3: VBoxContainer) -> void:
 			var r: int = Voies.rank(_save, _classe, String(d["id"]))
 			if r > 0 or String(d["id"]) == m:
 				parts.append("%s %d/7" % [String(d["name"]), r])
+		var at: String = Voies.adv_title(_save, _classe)
+		if at != "":
+			parts.append("%s %d/%d" % [at, Voies.adv_rank(_save, _classe), Voies.ADV_MAX_RANK])
 		b.text = "Voie : " + "  ·  ".join(parts) + ("   ✦%d" % pend if pend > 0 else "")
 	b.pressed.connect(func() -> void:
 		_tab = "talents"
@@ -1176,7 +1180,7 @@ func _build_stats() -> void:
 		var gain: int = int(ClassRules.STAT_GAIN[stat])
 		var tier: String = ClassRules.affinity(_classe, stat, voie)
 		var cost: int = ClassRules.point_cost(_classe, stat, inv_pts, voie)
-		var eff: float = Voies.efficiency(_classe, voie, stat)
+		var eff: float = Voies.efficiency_for(_save, _classe, stat)
 		var total: int = int(st.get("max_pv", 0)) if stat == "vita" else int(st.get(stat, 0))
 		var chip_txt: String = "Affinité %s" % tier
 		if not is_equal_approx(eff, 1.0):
@@ -1376,18 +1380,21 @@ func _build_talents() -> void:
 	var vp: int = Voies.pending(_save, _classe)
 	var tp: int = TalentTree.points(_save, _classe)
 	for d: Array in [["voies", "VOIES" + ("  ✦%d" % vp if vp > 0 else ""), "VoiesView"],
+			["avancee", ("🔒 " if level < Voies.ADV_LEVEL else "") + "CLASSE AVANCÉE", "AdvView"],
 			["tronc", "TALENTS COMMUNS" + ("  ★%d" % tp if tp > 0 and level >= TalentTree.UNLOCK_LEVEL else ""), "TroncView"]]:
 		var vid: String = String(d[0])
 		var b := _btn(String(d[1]), C_GOLD if _talent_view == vid else C_BORDER, 18, Vector2(0, 44))
 		b.name = String(d[2])
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _talent_view != "voies" else Control.SIZE_FILL
-		b.custom_minimum_size.x = 150 if vid == "voies" else 240
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _talent_view == "tronc" else Control.SIZE_FILL
+		b.custom_minimum_size.x = 150 if vid == "voies" else 230
 		b.pressed.connect(func() -> void:
 			_talent_view = vid
 			refresh())
 		sw.add_child(b)
 	if _talent_view == "voies":
 		_build_voies(level, sw)
+	elif _talent_view == "avancee":
+		_build_adv(level, sw)
 	else:
 		_build_talents_tree()
 
@@ -1481,6 +1488,157 @@ func _build_voies(level: int, bar: HBoxContainer) -> void:
 	if unlocked and not _gultur_voies_shown:
 		_gultur_voies_shown = true
 		Gultur.say.call_deferred(self, "voies", Gultur.VOIES, null)
+
+
+## Vue CLASSE AVANCÉE (déc. 2026) : les deux classes avancées de la voie principale, côte à côte.
+func _build_adv(level: int, bar: HBoxContainer) -> void:
+	var main_v: String = Voies.main(_save, _classe)
+	var free: int = Voies.points_free(_save, _classe)
+	bar.add_child(_chip("✦ %d point%s de voie" % [free, "s" if free > 1 else ""], C_GOOD if free > 0 and Voies.adv(_save, _classe) != "" else C_DIM, 20))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(gap)
+	var shown_voie: String = main_v
+	if shown_voie == "":
+		var vl: Array = Voies.list(_classe)
+		shown_voie = String(vl[0]["id"]) if not vl.is_empty() else ""
+	var need: String = ""
+	if level < Voies.ADV_LEVEL:
+		need = "Classes avancées au niveau %d (encore %d niveaux), avec la Maîtrise de la voie principale (rang %d)." % [Voies.ADV_LEVEL, Voies.ADV_LEVEL - level, Voies.MASTERY_RANK]
+	elif main_v == "":
+		need = "Choisissez d'abord une voie principale (vue VOIES)."
+	elif Voies.rank(_save, _classe, main_v) < Voies.MASTERY_RANK:
+		need = "Atteignez la Maîtrise (rang %d) de la voie %s pour devenir l'une de ces classes." % [Voies.MASTERY_RANK, Voies.voie_name(_classe, main_v)]
+	var info := _lbl(need if need != "" else "Chaque voie mène à deux classes avancées : 3 sorts exclusifs, 5 rangs (mêmes points de voie) et des caractéristiques encore plus marquées.", 15, C_BAD if need != "" else C_DIM)
+	info.clip_text = true
+	_content.add_child(info)
+	if _voie_msg != "":
+		_content.add_child(_lbl(_voie_msg, 16, C_BAD))
+		_voie_msg = ""
+	var cols := HBoxContainer.new()
+	cols.name = "AdvColumns"
+	cols.add_theme_constant_override("separation", 14)
+	_content.add_child(cols)
+	for ad: Dictionary in Voies.adv_list(_classe, shown_voie):
+		cols.add_child(_adv_column(ad, level))
+	if level >= Voies.ADV_LEVEL and not _gultur_adv_shown:
+		_gultur_adv_shown = true
+		Gultur.say.call_deferred(self, "avancee", Gultur.AVANCEE, null)
+
+
+func _adv_column(ad: Dictionary, level: int) -> PanelContainer:
+	var aid: String = String(ad["id"])
+	var col: Color = ad.get("color", C_GOLD)
+	var mine: bool = Voies.adv(_save, _classe) == aid
+	var rank: int = Voies.adv_rank(_save, _classe) if mine else 0
+	var card := PanelContainer.new()
+	card.name = "Adv_" + aid
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", _box(C_CARD_HI if mine else C_CARD, col if mine else col.darkened(0.45), 16, 3 if mine else 2, 10))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	card.add_child(v)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	v.add_child(h)
+	h.add_child(_lbl("%s %s" % [String(ad["icon"]), String(ad["name"])], 24, col.lightened(0.15), true))
+	h.add_child(_lbl("%d/%d" % [rank, Voies.ADV_MAX_RANK], 17, col.lightened(0.25)))
+	var sd: Dictionary = Styles.def(_classe, String(ad["style"]))
+	if not sd.is_empty():
+		h.add_child(_chip("%s %s" % [String(sd["icon"]), String(sd["name"])], C_GOLD.darkened(0.1), 13))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(sp)
+	if mine:
+		h.add_child(_chip("★ CLASSE AVANCÉE", C_GOLD, 15))
+	else:
+		var why: String = Voies.adv_block(_save, _classe, aid)
+		var cost: int = Voies.adv_change_cost(_save, _classe)
+		var cb := _btn("DEVENIR " + String(ad["name"]).to_upper() + (" (%d or)" % cost if cost > 0 else ""), C_GOLD if why == "" else C_BORDER, 15, Vector2(0, 38))
+		cb.name = "AdvChoose_" + aid
+		cb.disabled = why != ""
+		cb.tooltip_text = why if why != "" else "Devenir %s : ses 3 sorts exclusifs et ses rangs. Le premier changement est gratuit." % String(ad["name"])
+		cb.pressed.connect(func() -> void:
+			var err: String = ProgressionManager.choose_adv(_save, _classe, aid)
+			if err != "":
+				_voie_msg = err
+			_persist()
+			refresh())
+		h.add_child(cb)
+	var desc := _lbl(String(ad["desc"]), 15, C_DIM)
+	desc.clip_text = true
+	desc.tooltip_text = String(ad["desc"])
+	v.add_child(desc)
+	var effs := HBoxContainer.new()
+	effs.add_theme_constant_override("separation", 6)
+	v.add_child(effs)
+	var e_map: Dictionary = ad.get("eff", {})
+	for stx: String in ClassRules.STATS:
+		if e_map.has(stx):
+			effs.add_child(_chip("%s %s +%s" % [STAT_ICON[stx], ClassRules.STAT_LABEL[stx], ("%.2f" % float(e_map[stx])).rstrip("0").replace(".", ",")], C_GOOD, 13))
+	# Sorts exclusifs
+	for sn: String in ad.get("spells", []):
+		var row: Dictionary = {}
+		for r0: Dictionary in ProgressionManager.spells_of(_classe):
+			if String(r0["name"]) == sn:
+				row = r0
+				break
+		var sl := _lbl("✦ Niv %d · %s — %s" % [int(row.get("level", 0)), sn, String(row.get("effect", ""))], 14, col.lightened(0.3) if mine else C_TXT)
+		sl.clip_text = true
+		sl.tooltip_text = "%s (niveau %d, %d PA)\n%s" % [sn, int(row.get("level", 0)), int(row.get("pa", 0)), String(row.get("effect", ""))]
+		v.add_child(sl)
+	for n: Dictionary in Voies.adv_nodes(_classe, aid):
+		v.add_child(_adv_rank_row(aid, n, rank, col, mine))
+	return card
+
+
+func _adv_rank_row(aid: String, n: Dictionary, rank: int, col: Color, mine: bool) -> PanelContainer:
+	var r: int = int(n["rank"])
+	var owned: bool = mine and r <= rank
+	var row := PanelContainer.new()
+	row.name = "AdvRank_%s_%d" % [aid, r]
+	var key: bool = r == Voies.ADV_MAX_RANK
+	row.add_theme_stylebox_override("panel", _box(col.darkened(0.62) if owned else Color(0.08, 0.10, 0.16, 1.0), col if (owned or key) else C_BORDER.darkened(0.2), 10, 2 if key else 1, 4))
+	row.tooltip_text = "%s\n%s" % [String(n["name"]), "\n".join(Voies.describe(n))]
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	row.add_child(h)
+	var badge := _lbl("Rang %d" % r, 13, C_GOLD if key else C_DIM)
+	badge.custom_minimum_size = Vector2(62, 0)
+	h.add_child(badge)
+	var txt := VBoxContainer.new()
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.add_theme_constant_override("separation", -4)
+	h.add_child(txt)
+	txt.add_child(_lbl(String(n["name"]), 16, C_TXT if owned or (mine and r == rank + 1) else C_DIM, owned))
+	var dl := _lbl(" · ".join(Voies.describe(n)), 13, col.lightened(0.35) if owned else C_DIM)
+	dl.clip_text = true
+	txt.add_child(dl)
+	if owned:
+		if r == rank:
+			var lb := _btn("\u2212", Color(0.85, 0.5, 0.4), 18, Vector2(40, 34))
+			lb.name = "AdvLower"
+			lb.tooltip_text = "Retirer ce rang (gratuit)"
+			lb.pressed.connect(func() -> void:
+				Voies.adv_lower(_save, _classe)
+				_persist()
+				refresh())
+			h.add_child(lb)
+		h.add_child(_lbl("✓", 20, C_GOOD, true))
+	elif mine and r == rank + 1:
+		var why: String = Voies.adv_raise_block(_save, _classe)
+		var b := _btn("+ %d ✦" % int(n["cost"]), C_GOLD if why == "" else C_BORDER, 15, Vector2(82, 34))
+		b.name = "AdvRaise"
+		b.disabled = why != ""
+		b.tooltip_text = why if why != "" else "Acheter ce rang"
+		b.pressed.connect(func() -> void:
+			if Voies.adv_raise(_save, _classe):
+				_persist()
+			refresh())
+		h.add_child(b)
+	else:
+		h.add_child(_lbl("%d ✦" % int(n["cost"]), 14, C_DIM))
+	return row
 
 
 func _voie_column(d: Dictionary, unlocked: bool, main_v: String) -> PanelContainer:
@@ -1791,7 +1949,8 @@ func _playstyle_bar(on_apply: Callable, compact: bool = false) -> Control:
 func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int) -> void:
 	var sname: String = String(s["name"])
 	var slvl: int = ProgressionManager.spell_level(_save, _classe, sname)
-	var locked: bool = int(s["level"]) > char_level
+	var adv_owner: String = Voies.spell_owner(_classe, sname)
+	var locked: bool = int(s["level"]) > char_level or not Voies.spell_allowed(_save, _classe, sname)
 	var pv: Dictionary = ProgressionManager.spell_preview(_classe, sname, slvl)
 	var nxt: Dictionary = ProgressionManager.spell_preview(_classe, sname, mini(slvl + 1, ProgressionManager.SPELL_LEVEL_MAX))
 	var kind: String = String(pv.get("kind", "attack"))
@@ -1841,6 +2000,8 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 	name_box.add_child(_lbl(sub, 15, col.lightened(0.35)))
 	var tg_row := HBoxContainer.new()
 	tg_row.add_theme_constant_override("separation", 6)
+	if adv_owner != "":
+		tg_row.add_child(_chip("★ %s" % Voies.adv_def(_classe, adv_owner).get("name", ""), C_GOLD if not locked else C_DIM, 13))
 	for tg: String in Styles.tags_of_row(_classe, s):
 		tg_row.add_child(_chip("%s %s" % [Styles.TAG_ICON[tg], Styles.TAG_LABEL[tg]], Styles.TAG_COLOR[tg] if not locked else C_DIM, 13))
 	name_box.add_child(tg_row)
@@ -2622,6 +2783,10 @@ func _build_slot_card(index: int, is_active: bool, level: int) -> PanelContainer
 	if b_voie != "":
 		var vdef: Dictionary = Voies.def(_classe, b_voie)
 		h.add_child(_chip("%s Voie %s" % [String(vdef.get("icon", "")), String(vdef.get("name", ""))], vdef.get("color", C_DIM), 15))
+	var b_adv: String = Voies.adv(_save, _classe) if (is_active or index < 0) else String((bd.get("voie", {}) as Dictionary).get("adv", ""))
+	if b_adv != "":
+		var adef: Dictionary = Voies.adv_def(_classe, b_adv)
+		h.add_child(_chip("%s %s" % [String(adef.get("icon", "")), String(adef.get("name", ""))], adef.get("color", C_GOLD), 15))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(sp)

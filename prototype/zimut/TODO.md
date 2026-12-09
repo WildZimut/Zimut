@@ -125,6 +125,13 @@ systèmes d'économie. Production par ville et défense chiffrée existent déj�
   - montrer le style et la voie sur l'écran de sélection d'équipe ;
   - talents communs ou objets qui renforcent un style (panoplies « Contrôle », « Zone »…).
 
+- **Classes avancées (V467, `CLASSES_AVANCEES.md`)** — à faire après les premiers essais :
+  - vérifier l'équilibrage des 120 sorts exclusifs en combat réel (niveaux 40 à 100) ;
+  - skins : une variante d'apparence par classe avancée (couleurs, accessoire), et le titre affiché en combat et sur l'écran d'équipe ;
+  - noms des rangs propres à chaque classe avancée (aujourd'hui : Éveil, Technique secrète, Discipline, Technique ultime, Consécration) ;
+  - 6 voies ont leurs deux classes avancées sur le même style (Mage Cryomancien, Druide Courroux, Heal Inquisiteur, Invocateur Spirite, Sylvain Ronces, Ingénieur Mécanicien) : envisager d'en réorienter une ;
+  - mode Cartes : une carte par classe avancée.
+
 ## Équilibrage et confort
 
 - [ ] Simulateur de combats automatiques pour caler la courbe des niveaux 1 à 94 à partir des CSV.

@@ -50,7 +50,6 @@ Assassin,Glyphe de venin,2,0,3,Trace un glyphe (croix; 3 tours) : ennemis 25 dé
 Assassin,Lame jumelle,3,0,1,49 dégâts (2 cibles),38,Attaque,49,0,0,0,0,0,0,0,0
 Assassin,Soif de sang,2,0,0,+15% dégâts pour l'équipe (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
 Assassin,Frappe sournoise,3,0,1,65 dégâts (critique si dos tourné) [Combo poison : bonus 50%],44,Attaque,65,0,0,0,0,0,0,0,0
-Assassin,Danse des lames,4,0,2,65 dégâts à tous les ennemis adjacents,48,Attaque,65,0,0,0,0,0,0,0,0
 Assassin,Éviscération,4,1,1,83 dégâts + saignement (30 dégâts/tour; 2 tours) + -1 PA (2 tours),50,Attaque,83,0,0,0,0,0,88,0,0
 Assassin,Exécution,3,0,1,117 dégâts (<30% pv),55,Attaque,117,0,0,0,0,0,0,0,0
 Assassin,Voile mortel,3,0,3,62 dégâts + -1 PA (1 tour),62,Attaque,62,0,0,0,0,0,0,0,0
@@ -89,8 +88,6 @@ Chasseur,Œil de faucon,2,0,0,+30% dégâts (2 tours),58,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Flèche de glace,3,0,6,70 dégâts + immobilise (1 tour),62,Attaque,70,0,0,0,0,0,0,0,0
 Chasseur,Tir de recul,3,0,6,44 dégâts + repousse de 2 cases + immobilise (1 tour),65,Attaque,44,0,0,0,0,0,0,0,0
 Chasseur,Averse ardente,4,0,7,98 dégâts en zone (4x4) + brûle 20 dégâts/tour (2 tours),68,Attaque,98,0,0,0,0,0,0,0,0
-Chasseur,Tir mortel,4,0,8,123 dégâts [Enchaînement après Tir précis : bonus 40%],70,Attaque,123,0,0,0,0,0,0,0,0
-Chasseur,Salve,4,0,7,72 dégâts à tous les ennemis,75,Attaque,72,0,0,0,0,0,0,0,0
 Chasseur,Tir légendaire,4,0,8,100 dégâts (critique si dos tourné),80,Attaque,100,0,0,0,0,0,0,0,0
 Chasseur,Tir de grâce,4,0,8,168 dégâts (<30% pv),85,Attaque,168,0,0,0,0,0,0,0,0
 Chasseur,Flèche du destin,4,0,9,137 dégâts (ignore 40% défense),90,Attaque,137,0,0,0,0,0,0,0,0
@@ -110,7 +107,6 @@ Mage,Téléportation,2,1,5,Téléporte à une case allié/ennemi,20,Buff,0,0,0,0
 Mage,Concentration,1,0,0,+25% dégâts (2 tours),24,Buff,0,0,0,0,0,0,0,0,0
 Mage,Nova de givre,4,0,3,49 dégâts à tous les ennemis adjacents + immobilise (1 tour),28,Attaque,0,49,0,0,0,0,0,0,0
 Mage,Dissipation,2,0,3,Supprime les effets négatifs (allié),32,Buff,0,0,0,0,0,0,0,0,0
-Mage,Météore,4,0,7,83 dégâts en zone (2x2),35,Attaque,83,0,0,0,0,0,0,0,0
 Mage,Rayon ardent,3,0,6,64 dégâts magiques [Combo brûlure : bonus 50%],38,Attaque,0,64,0,0,0,0,0,0,0
 Mage,Lance de glace,3,0,6,64 dégâts magiques [Combo immobilisation : bonus 60%],42,Attaque,0,64,0,0,0,0,0,0,0
 Mage,Maléfice,2,0,5,-1 PA (1 tour) + -20% dégâts (2 tours),45,Debuff,0,0,0,0,0,0,0,0,0
@@ -119,7 +115,6 @@ Mage,Tempête de feu,4,0,5,75 dégâts en zone (3x3) [Combo brûlure : bonus 40%
 Mage,Éclair en chaîne,3,0,6,50 dégâts magiques (saute sur 2 ennemis) + étourdit 1 tour (20%),58,Attaque,0,50,0,0,0,0,0,0,0
 Mage,Brise-esprit,4,0,6,110 dégâts magiques (ignore 40% défense),62,Attaque,0,110,0,0,0,0,0,0,0
 Mage,Chaîne de foudre,4,1,6,58 dégâts (saute sur 3 ennemis),65,Attaque,58,0,0,0,0,0,0,0,0
-Mage,Blizzard,4,0,6,64 dégâts à tous les ennemis + ralentit 1 pm (1 tour),70,Attaque,0,64,0,0,0,0,0,0,0
 Mage,Colère des éléments,4,0,7,128 dégâts magiques [Enchaînement après Boule de feu : bonus 40%],75,Attaque,0,128,0,0,0,0,0,0,0
 Mage,Désintégration,4,0,5,100 dégâts magiques + tue si <20% PV,80,Attaque,0,100,0,0,0,0,0,0,0
 Mage,Foudroiement,4,0,7,174 dégâts (<30% pv),85,Attaque,0,174,0,0,0,0,0,0,0
@@ -312,3 +307,123 @@ Artificier,Fusil à pompe,3,0,3,53 dégâts,80,Attaque,53,0,0,0,0,0,0,0,0
 Artificier,Bombe à fragmentation,4,0,6,122 dégâts en zone (4x4),88,Attaque,122,0,0,0,0,0,0,0,0
 Artificier,Tir d'artillerie,4,0,8,180 dégâts (<30% pv),95,Attaque,180,0,0,0,0,0,0,0,0
 Artificier,Arsenal total,4,0,0,Déclenche d'un coup tous vos mécanismes : bombes; mines; tourelles et glyphes,100,Buff,0,0,0,0,0,0,0,0,0
+Tank,Bouclier béni,3,0,3,Restaure 60 PV et +20% défense (2 tours; allié),40,Soin,0,0,60,0,0,0,0,0,0
+Tank,Jugement du paladin,3,0,3,85 dégâts magiques (ignore 30% défense) + -20% dégâts (1 tour),55,Attaque,0,85,0,0,0,0,0,0,0
+Tank,Aura de dévotion,3,0,0,+25% résistance et +15% dégâts pour l'équipe (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
+Tank,Défi collectif,3,0,1,30 dégâts à tous les ennemis adjacents + force l'ennemi à attaquer (1 tour),40,Attaque,30,0,0,0,0,0,0,0,0
+Tank,Mur vivant,3,0,0,+40% défense et immunité aux effets négatifs (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Tank,Ancrage,4,0,4,95 dégâts + attire de 2 cases + étourdit 1 tour (40%),75,Attaque,95,0,0,0,0,0,0,0,0
+Tank,Frénésie sanglante,2,0,0,+35% dégâts et +2 PM (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Tank,Tourbillon d'acier,4,0,1,80 dégâts à tous les ennemis adjacents + saignement (12 dégâts/tour; 2 tours),55,Attaque,80,0,0,0,0,0,0,0,0
+Tank,Coup fatal,4,0,1,150 dégâts + tue si <20% PV,75,Attaque,150,0,0,0,0,0,0,0,0
+Tank,Onde de fracas,3,0,4,60 dégâts en zone (3x3) + ralentit 1 pm (2 tours),40,Attaque,60,0,0,0,0,0,0,0,0
+Tank,Brise-armure,3,0,1,90 dégâts (ignore 50% défense) + -20% dégâts (2 tours),55,Attaque,90,0,0,0,0,0,0,0,0
+Tank,Charge du titan,4,0,4,110 dégâts + repousse de 3 cases + -20% dégâts (1 tour),75,Attaque,110,0,0,0,0,0,0,0,0
+Assassin,Botte secrète,3,0,1,70 dégâts (critique si dos tourné) + saignement (12 dégâts/tour; 2 tours),40,Attaque,70,0,0,0,0,0,0,0,0
+Assassin,Danse des lames,3,0,2,75 dégâts (saute sur 3 ennemis),55,Attaque,75,0,0,0,0,0,0,0,0
+Assassin,Coup de maître,4,0,1,140 dégâts + -1 PA (1 tour) (critique si dos tourné),75,Attaque,140,0,0,0,0,0,0,0,0
+Assassin,Voile d'ombre,2,0,0,Invisible et +2 PM (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Assassin,Shuriken,2,0,5,50 dégâts (2 cibles) + ralentit 1 pm (1 tour),55,Attaque,50,0,0,0,0,0,0,0,0
+Assassin,Marque fatale,1,0,0,Critique garanti et +1 PA (1 tour),75,Buff,0,0,0,0,0,0,0,0,0
+Assassin,Fiole toxique,3,0,4,45 dégâts en zone (3x3) + poison (20 dégâts/tour; 3 tours),40,Attaque,45,0,0,0,0,0,0,0,0
+Assassin,Acide corrosif,3,0,3,60 dégâts (ignore 40% défense) + brûle (15 dégâts/tour; 2 tours),55,Attaque,60,0,0,0,0,0,0,0,0
+Assassin,Pandémie,4,0,4,40 dégâts/tour (3 tours) à tous les ennemis + ralentit 1 pm,75,Debuff,0,0,0,0,0,0,0,0,0
+Assassin,Lame paralysante,3,0,1,55 dégâts + étourdit 1 tour (35%) [Combo poison : bonus 40%],40,Attaque,55,0,0,0,0,0,0,0,0
+Assassin,Toile mortelle,3,0,4,Immobilise l'ennemi (2 tours) + poison (25 dégâts/tour; 2 tours),55,Debuff,0,0,0,0,0,0,0,0,0
+Assassin,Fauchage,4,0,1,120 dégâts + -1 PA (1 tour) [Combo saignement : bonus 60%],75,Attaque,120,0,0,0,0,0,0,0,0
+Chasseur,Tir chargé,1,0,0,+30% dégâts et critique garanti (prochaine attaque),40,Buff,0,0,0,0,0,0,0,0,0
+Chasseur,Balle perforante,3,0,7,95 dégâts (ignore 50% défense) + ralentit 1 pm (1 tour),55,Attaque,95,0,0,0,0,0,0,0,0
+Chasseur,Tir mortel,4,0,9,150 dégâts + tue si <20% PV,75,Attaque,150,0,0,0,0,0,0,0,0
+Chasseur,Salve,3,0,6,40 dégâts (saute sur 3 ennemis),40,Attaque,40,0,0,0,0,0,0,0,0
+Chasseur,Flèches incendiaires,4,0,6,55 dégâts à tous les ennemis + brûle (10 dégâts/tour; 2 tours),55,Attaque,55,0,0,0,0,0,0,0,0
+Chasseur,Déluge,4,0,7,90 dégâts en zone (4x4) + ralentit 1 pm (1 tour),75,Attaque,90,0,0,0,0,0,0,0,0
+Chasseur,Piège à mâchoires,2,0,4,Pose un piège : 60 dégâts + immobilise,40,Attaque,60,0,0,0,0,0,0,0,0
+Chasseur,Collet empoisonné,2,0,4,Pose un piège : 40 dégâts + poison (20 dégâts/tour; 3 tours),55,Attaque,40,0,0,0,0,0,0,0,0
+Chasseur,Glyphe de capture,3,0,5,Trace un glyphe (3x3; 3 tours) : ennemis 45 dégâts + immobilisés,75,Buff,0,0,0,0,0,0,0,0,0
+Chasseur,Lasso renforcé,2,0,5,50 dégâts + attire de 3 cases + ralentit 1 pm (1 tour),40,Attaque,50,0,0,0,0,0,0,0,0
+Chasseur,Flèche de traque,3,0,7,70 dégâts + -20% dégâts (2 tours) (critique si dos tourné),55,Attaque,70,0,0,0,0,0,0,0,0
+Chasseur,Filet d'acier,4,0,5,60 dégâts en zone (3x3) + immobilise (1 tour),75,Attaque,60,0,0,0,0,0,0,0,0
+Mage,Météore,4,0,6,70 dégâts magiques en zone (3x3) + étourdit 1 tour (25%),40,Attaque,0,70,0,0,0,0,0,0,0
+Mage,Nova arcanique,3,0,1,80 dégâts magiques à tous les ennemis adjacents + repousse de 1 case,55,Attaque,0,80,0,0,0,0,0,0,0
+Mage,Apocalypse ardente,4,0,6,120 dégâts magiques en zone (4x4) + brûle (15 dégâts/tour; 2 tours),75,Attaque,0,120,0,0,0,0,0,0,0
+Mage,Malédiction ardente,3,0,5,50 dégâts magiques + brûle (15 dégâts/tour; 3 tours) + -1 PA (1 tour),40,Attaque,0,50,0,0,0,0,0,0,0
+Mage,Pacte infernal,2,0,0,+40% dégâts et +1 PA (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Mage,Siphon d'âme,4,0,5,110 dégâts magiques (2 cibles) [Combo brûlure : bonus 40%],75,Attaque,0,110,0,0,0,0,0,0,0
+Mage,Prison de glace,3,0,5,Immobilise l'ennemi (2 tours) + -20% dégâts (2 tours),40,Debuff,0,0,0,0,0,0,0,0,0
+Mage,Blizzard,4,0,5,60 dégâts magiques à tous les ennemis + ralentit 1 pm (2 tours),55,Attaque,0,60,0,0,0,0,0,0,0
+Mage,Zéro absolu,4,0,5,130 dégâts magiques + étourdit 1 tour (50%) [Combo ralentissement : bonus 40%],75,Attaque,0,130,0,0,0,0,0,0,0
+Mage,Accélération,2,0,4,+2 PM et +1 PA pour 2 tours (allié),40,Buff,0,0,0,0,0,0,0,0,0
+Mage,Distorsion,3,0,5,60 dégâts magiques + -2 PA (1 tour),55,Attaque,0,60,0,0,0,0,0,0,0
+Mage,Arrêt du temps,3,0,4,Immunité à tous les dégâts (1 tour; allié),75,Buff,0,0,0,0,0,0,0,0,0
+Druide,Floraison sacrée,4,0,0,Restaure 25% PV à tous les alliés,40,Soin,0,0,0,0,0,0,0,0,0
+Druide,Rosée de l'aube,3,0,3,Soigne 25 PV/tour pendant 3 tours et +20% défense (3 tours; allié),55,Soin,0,0,0,0,0,0,0,0,0
+Druide,Renouveau,4,0,3,Restaure 120 PV + 30 dégâts aux ennemis adjacents,75,Soin,0,0,120,0,0,0,0,0,0
+Druide,Hymne de guerre,3,0,0,+20% dégâts et +1 PM pour l'équipe (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Druide,Don de vitalité,2,0,3,+2 PA et +25% défense pour 2 tours (allié),55,Buff,0,0,0,0,0,0,0,0,0
+Druide,Prophétie,4,0,0,+1 PA et +25% résistance pour l'équipe (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
+Druide,Tempête d'épines,3,0,4,45 dégâts magiques en zone (3x3) + poison (15 dégâts/tour; 2 tours),40,Attaque,0,45,0,0,0,0,0,0,0
+Druide,Foudre sauvage,3,0,5,90 dégâts magiques (saute sur 2 ennemis) + ralentit 1 pm (1 tour),55,Attaque,0,90,0,0,0,0,0,0,0
+Druide,Courroux de Gaïa,4,0,4,130 dégâts magiques à tous les ennemis + immobilise (1 tour),75,Attaque,0,130,0,0,0,0,0,0,0
+Druide,Forme d'ours,2,0,0,+30% défense et +20% dégâts (3 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Druide,Griffes sauvages,3,0,1,85 dégâts + saignement (15 dégâts/tour; 2 tours),55,Attaque,0,85,0,0,0,0,0,0,0
+Druide,Rugissement,4,0,1,70 dégâts à tous les ennemis adjacents + étourdit 1 tour (30%),75,Attaque,0,70,0,0,0,0,0,0,0
+Heal,Prière de guérison,4,0,0,Soigne 20 PV/tour pendant 3 tours à tous les alliés et +15% défense (3 tours),40,Soin,0,0,0,0,0,0,0,0,0
+Heal,Main de lumière,3,0,3,Restaure 40% PV + supprime les effets négatifs,55,Soin,0,0,0,0,0,0,0,0,0
+Heal,Rayonnement,4,0,0,Restaure 90 PV à tous les alliés + 25 dégâts aux ennemis adjacents,75,Soin,0,0,90,0,0,0,0,0,0
+Heal,Égide divine,3,0,3,+30% défense et immunité aux effets négatifs (2 tours; allié),40,Buff,0,0,0,0,0,0,0,0,0
+Heal,Dôme de lumière,4,0,0,+20% résistance et +10% esquive pour l'équipe (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Heal,Sacrifice,4,0,3,Restaure 150 PV et immunité (1 tour; allié),75,Soin,0,0,150,0,0,0,0,0,0
+Heal,Bûcher sacré,4,0,5,60 dégâts magiques à tous les ennemis + brûle (12 dégâts/tour; 2 tours),40,Attaque,0,60,0,0,0,0,0,0,0
+Heal,Sentence divine,4,0,5,120 dégâts magiques (<30% pv),55,Attaque,0,120,0,0,0,0,0,0,0
+Heal,Lumière aveuglante,4,0,5,90 dégâts magiques en zone (3x3) + étourdit 1 tour (35%),75,Attaque,0,90,0,0,0,0,0,0,0
+Heal,Marteau de foi,3,0,2,75 dégâts magiques + -1 PA (1 tour),40,Attaque,0,75,0,0,0,0,0,0,0
+Heal,Ferveur du croisé,2,0,0,+30% dégâts et +20% défense (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Heal,Châtiment final,4,0,3,150 dégâts magiques + tue si <20% PV,75,Attaque,0,150,0,0,0,0,0,0,0
+Invocateur,Sauvagerie,2,0,1,L'invocation gagne +30% dégâts et +2 PM (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Invocateur,Carapace,2,0,1,L'invocation gagne +40% défense et immunité aux effets négatifs (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Invocateur,Assaut de la meute,3,0,5,L'invocation attaque (dégâts = 40 + niveau/2) + saignement (15 dégâts/tour; 2 tours),75,Attaque,0,0,0,0,0,0,0,0,0
+Invocateur,Moisson d'âmes,3,0,1,L'invocation restaure 30 PV à tous les alliés et +1 PM (2 tours),40,Soin,0,0,30,0,0,0,0,0,0
+Invocateur,Peste noire,3,0,5,65 dégâts magiques + poison (15 dégâts/tour; 3 tours),55,Attaque,0,65,0,0,0,0,0,0,0
+Invocateur,Sceau de la mort,4,0,5,100 dégâts magiques + -2 PA (1 tour),75,Attaque,0,100,0,0,0,0,0,0,0
+Invocateur,Possession,3,0,5,70 dégâts magiques + immobilise (1 tour),40,Attaque,0,70,0,0,0,0,0,0,0
+Invocateur,Vague spectrale,4,0,5,70 dégâts magiques en zone (3x3) + -20% dégâts (1 tour),55,Attaque,0,70,0,0,0,0,0,0,0
+Invocateur,Tempête d'âmes,4,0,5,100 dégâts magiques à tous les ennemis + étourdit 1 tour (25%),75,Attaque,0,100,0,0,0,0,0,0,0
+Invocateur,Pas spectral,1,0,0,Invisible et +30% esquive (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Invocateur,Toucher glacé,3,0,3,80 dégâts magiques (ignore 40% défense) + ralentit 1 pm (1 tour),55,Attaque,0,80,0,0,0,0,0,0,0
+Invocateur,Forme spectrale,3,0,0,Immunité aux dégâts physiques et +1 PA (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
+Sylvain,Bénédiction de la sève,3,0,3,Restaure 60 PV et +25% défense (2 tours; allié),40,Soin,0,0,60,0,0,0,0,0,0
+Sylvain,Racines protectrices,3,0,0,+30% résistance pour l'équipe (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Sylvain,Cœur de chêne,4,0,0,Restaure 25% PV à tous les alliés + supprime les effets négatifs,75,Soin,0,0,0,0,0,0,0,0,0
+Sylvain,Bosquet,3,0,4,Trace un glyphe (3x3; 3 tours) : alliés soigne 15 | ennemis immobilisés,40,Buff,0,0,0,0,0,0,0,0,0
+Sylvain,Lianes étrangleuses,3,0,4,60 dégâts magiques en zone (3x3) + immobilise (1 tour),55,Attaque,0,60,0,0,0,0,0,0,0
+Sylvain,Colère des anciens,2,0,1,L'invocation gagne +40% dégâts et +30% défense (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
+Sylvain,Épines vénéneuses,4,0,4,40 dégâts magiques à tous les ennemis + poison (15 dégâts/tour; 3 tours),40,Attaque,0,40,0,0,0,0,0,0,0
+Sylvain,Saignée florale,3,0,4,70 dégâts magiques + saignement (20 dégâts/tour; 2 tours),55,Attaque,0,70,0,0,0,0,0,0,0
+Sylvain,Jardin mortel,4,0,5,Trace un glyphe (3x3; 3 tours) : ennemis 40 dégâts + poison (20 dégâts/tour; 2 tours),75,Buff,0,0,0,0,0,0,0,0,0
+Sylvain,Spores soporifiques,3,0,4,40 dégâts magiques en zone (3x3) + étourdit 1 tour (30%),40,Attaque,0,40,0,0,0,0,0,0,0
+Sylvain,Champignon explosif,2,0,4,Pose un piège : 70 dégâts + poison (15 dégâts/tour; 2 tours),55,Attaque,70,0,0,0,0,0,0,0,0
+Sylvain,Nuage pourrissant,4,0,5,90 dégâts magiques en zone (3x3) + -20% dégâts (2 tours),75,Attaque,0,90,0,0,0,0,0,0,0
+Géomancien,Rune de pierre,3,0,4,Trace un glyphe (3x3; 3 tours) : alliés +25% défense et soigne 10,40,Buff,0,0,0,0,0,0,0,0,0
+Géomancien,Peau de diamant,2,0,0,Immunité aux dégâts physiques et +20% dégâts (1 tour),55,Buff,0,0,0,0,0,0,0,0,0
+Géomancien,Forteresse de pierre,4,0,0,+40% résistance pour l'équipe (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
+Géomancien,Cage de cristal,3,0,5,Immobilise l'ennemi (2 tours) + -20% dégâts (1 tour),40,Debuff,0,0,0,0,0,0,0,0,0
+Géomancien,Éclats de quartz,3,0,5,55 dégâts magiques (saute sur 3 ennemis) + ralentit 1 pm (1 tour),55,Attaque,0,55,0,0,0,0,0,0,0
+Géomancien,Pétrification,4,0,5,90 dégâts magiques + étourdit 1 tour (60%),75,Attaque,0,90,0,0,0,0,0,0,0
+Géomancien,Faille sismique,3,0,5,60 dégâts magiques en zone (3x3) + repousse de 1 case,40,Attaque,0,60,0,0,0,0,0,0,0
+Géomancien,Magma,4,0,5,80 dégâts magiques à tous les ennemis + brûle (12 dégâts/tour; 2 tours),55,Attaque,0,80,0,0,0,0,0,0,0
+Géomancien,Cataclysme tellurique,4,0,5,130 dégâts magiques en zone (4x4) + étourdit 1 tour (30%),75,Attaque,0,130,0,0,0,0,0,0,0
+Géomancien,Sables mouvants,3,0,5,Trace un glyphe (3x3; 3 tours) : ennemis ralentis 2 pm + -20% dégâts,40,Buff,0,0,0,0,0,0,0,0,0
+Géomancien,Tourbillon de sable,4,0,5,50 dégâts magiques à tous les ennemis + -20% dégâts (1 tour),55,Attaque,0,50,0,0,0,0,0,0,0
+Géomancien,Engloutissement,4,0,5,120 dégâts magiques + attire de 2 cases + immobilise (1 tour),75,Attaque,0,120,0,0,0,0,0,0,0
+Artificier,Obus incendiaire,4,0,6,70 dégâts en zone (3x3) + brûle (12 dégâts/tour; 2 tours),40,Attaque,70,0,0,0,0,0,0,0,0
+Artificier,Mine paralysante,3,0,4,Pose un piège (mine) : 90 dégâts + immobilise; explose en croix si on la déclenche,55,Attaque,90,0,0,0,0,0,0,0,0
+Artificier,Frappe orbitale,4,0,8,160 dégâts en zone (3x3) (ignore 30% défense),75,Attaque,160,0,0,0,0,0,0,0,0
+Artificier,Grenade fumigène,3,0,5,40 dégâts en zone (3x3) + -20% dégâts (2 tours),40,Attaque,40,0,0,0,0,0,0,0,0
+Artificier,Chevrotine,3,0,1,70 dégâts à tous les ennemis adjacents + repousse de 2 cases,55,Attaque,70,0,0,0,0,0,0,0,0
+Artificier,Balle IEM,4,0,6,100 dégâts + -2 PA (1 tour),75,Attaque,100,0,0,0,0,0,0,0,0
+Artificier,Surchauffe,2,0,4,L'invocation gagne +40% dégâts et +20% défense (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Artificier,Blindage réactif,2,0,0,+35% défense et +20% résistance magie (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Artificier,Réparation d'urgence,3,0,3,Restaure 30% PV + supprime les effets négatifs,75,Soin,0,0,0,0,0,0,0,0,0
+Artificier,Drone soigneur,3,0,0,Soigne 20 PV/tour pendant 3 tours à tous les alliés,40,Soin,0,0,0,0,0,0,0,0,0
+Artificier,Kit de survie,2,0,3,Restaure 70 PV et +20% défense (2 tours; allié),55,Soin,0,0,70,0,0,0,0,0,0
+Artificier,Surcharge d'équipe,4,0,0,+1 PA et +20% dégâts pour l'équipe (1 tour),75,Buff,0,0,0,0,0,0,0,0,0
