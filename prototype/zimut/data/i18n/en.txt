@@ -1761,6 +1761,56 @@ Gangue de pierre	Stone Shell
 Cœur d'ambre	Amber Heart
 Dissipation	Dispel
 
+# ── Heal : sorts de bas niveau distincts (déc. 2026) ──────────────────────
+%d dégâts magiques + -%d%% dégâts (%d tour)	%d magic damage + -%d%% damage (%d turn)
+Restaure %d%% PV	Restores %d%% HP
+Restaure %d PV et +%d%% dégâts (%d tours; allié)	Restores %d HP and +%d%% damage (%d turns; ally)
+Restaure %d PV et +%d PM (%d tours; allié)	Restores %d HP and +%d MP (%d turns; ally)
+Soin (% des PV max)	Heal (% of max HP)
+Restaure %d PV à tous les alliés + supprime les effets négatifs	Restores %d HP to all allies + removes negative effects
+
+# ── Sorts sans doublon, toutes classes (déc. 2026) ───────────────────────
++%d%% résistance pour l'équipe (%d tours)	+%d%% resistance for the team (%d turns)
+%d dégâts à tous les ennemis adjacents + -%d%% dégâts (%d tour)	%d damage to all adjacent enemies + -%d%% damage (%d turn)
++%d%% dégâts et +%d%% défense (%d tours)	+%d%% damage and +%d%% defense (%d turns)
+%d dégâts/tour + ralentit %d pm (%d tours)	%d damage/turn + slows %d MP (%d turns)
+%d dégâts (%d cibles) [Combo saignement : bonus %d%%]	%d damage (%d targets) [Combo bleeding: bonus %d%%]
+%d dégâts + saignement (%d dégâts/tour; %d tours) + -%d PA (%d tours)	%d damage + bleeding (%d damage/turn; %d turns) + -%d AP (%d turns)
+%d dégâts (ignore %d%% défense) + tue si <%d%% PV	%d damage (ignores %d%% defense) + kills if <%d%% HP
+%d dégâts en zone (%dx%d) + brûle (%d dégâts/tour; %d tours)	%d area damage (%dx%d) + burns (%d damage/turn; %d turns)
+%d dégâts en zone (%dx%d) + ralentit %d pm (%d tours)	%d area damage (%dx%d) + slows %d MP (%d turns)
+%d dégâts + repousse de %d cases + immobilise (%d tour)	%d damage + pushes back %d cells + roots (%d turn)
+%d dégâts (ignore %d%% défense) (%d cibles)	%d damage (ignores %d%% defense) (%d targets)
+%d dégâts magiques (ignore %d%% défense)	%d magic damage (ignores %d%% defense)
+%d dégâts magiques (saute sur %d ennemis)	%d magic damage (jumps to %d enemies)
++%d PA pour l'équipe (%d tour)	+%d AP for the team (%d turn)
+Restaure %d PV et immunité aux effets négatifs (%d tour; allié)	Restores %d HP and immunity to negative effects (%d turn; ally)
++%d%% résistance (%d tours; allié)	+%d%% resistance (%d turns; ally)
+Restaure %d PV à tous les alliés et +%d%% défense (%d tours)	Restores %d HP to all allies and +%d%% defense (%d turns)
+Restaure %d PV et +%d PA (%d tours; allié)	Restores %d HP and +%d AP (%d turns; ally)
+%d dégâts à tous les ennemis + étourdit %d tour (%d%%)	%d damage to all enemies + stuns %d turn (%d%%)
+Restaure %d PV et +%d%% défense (%d tours; allié)	Restores %d HP and +%d%% defense (%d turns; ally)
+Restaure %d PV + supprime les effets négatifs et immunité aux effets négatifs (%d tours; allié)	Restores %d HP + removes negative effects and immunity to negative effects (%d turns; ally)
+Restaure %d PV à tous les alliés et immunité aux effets négatifs (%d tour)	Restores %d HP to all allies and immunity to negative effects (%d turn)
+Restaure %d PV + %d dégâts aux ennemis adjacents + brûle (%d dégâts/tour; %d tours)	Restores %d HP + %d damage to adjacent enemies + burns (%d damage/turn; %d turns)
+Restaure %d%% PV à tous les alliés	Restores %d%% HP to all allies
+%d dégâts magiques (%d cibles)	%d magic damage (%d targets)
+L'invocation attaque (dégâts = %d + niveau/%d) + étourdit %d tour (%d%%)	The summon attacks (damage = %d + level/%d) + stuns %d turn (%d%%)
+L'invocation restaure %d PV à tous les alliés + supprime les effets négatifs	The summon restores %d HP to all allies + removes negative effects
+L'invocation restaure %d PV à tous les alliés et +%d%% défense (%d tours)	The summon restores %d HP to all allies and +%d%% defense (%d turns)
+L'invocation gagne +%d PM (%d tours)	The summon gains +%d MP (%d turns)
+L'invocation gagne +%d%% dégâts et +%d PA (%d tours)	The summon gains +%d%% damage and +%d AP (%d turns)
+L'invocation gagne +%d%% défense (%d tours)	The summon gains +%d%% defense (%d turns)
+L'invocation gagne +%d%% dégâts et +%d%% esquive (%d tours)	The summon gains +%d%% damage and +%d%% dodge (%d turns)
+%d dégâts magiques à tous les ennemis + ralentit %d pm (%d tours)	%d magic damage to all enemies + slows %d MP (%d turns)
+Trace un glyphe (%dx%d; %d tours) : alliés +%d%% défense | ennemis ralentis %d pm	Draws a glyph (%dx%d; %d turns): allies +%d%% defense | enemies slowed by %d MP
+Pose un piège (mine) : %d dégâts + saignement (%d dégâts/tour; %d tours); explose en croix si on la déclenche	Sets a trap (mine): %d damage + bleeding (%d damage/turn; %d turns); explodes in a cross if triggered
+%d dégâts + -%d%% dégâts (%d tour)	%d damage + -%d%% damage (%d turn)
+%d dégâts + -%d PA (%d tour)	%d damage + -%d AP (%d turn)
+%d dégâts en zone (%dx%d) + saignement (%d dégâts/tour; %d tours)	%d area damage (%dx%d) + bleeding (%d damage/turn; %d turns)
+%d dégâts magiques + tue si <%d%% PV	%d magic damage + kills if <%d%% HP
+%d dégâts magiques (saute sur %d ennemis) + étourdit %d tour (%d%%)	%d magic damage (jumps to %d enemies) + stuns %d turn (%d%%)
+%d dégâts magiques + saignement (%d dégâts/tour; %d tours)	%d magic damage + bleeding (%d damage/turn; %d turns)
 # ── Voies de spécialisation (déc. 2026) ───────────────────────────────────
 VOIES/TALENTS	PATHS/TALENTS
 VOIES	PATHS

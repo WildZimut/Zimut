@@ -1535,6 +1535,9 @@ func spell_preview(classe: String, spell_name: String, level: int) -> Dictionary
 		"heal":
 			base = int(p["heal"]) if int(p["heal"]) > 0 else int(p["regen"])
 			label = "Soin"
+			if int(p["heal_pct"]) > 0:
+				base = int(p["heal_pct"])
+				label = "Soin (% des PV max)"
 		"trap":
 			base = int(p["trap"])
 			label = "Dégâts du piège"
