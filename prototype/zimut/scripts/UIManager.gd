@@ -105,6 +105,25 @@ class SpellCard extends Button:
 	var dragged: bool = false
 	var _touch_on: bool = false
 	var _touch_from: Vector2 = Vector2.ZERO
+	## Appui long : affiche la description du sort (sans le sélectionner).
+	signal long_pressed
+	signal long_released
+	var long_fired: bool = false
+	var _press_id: int = 0
+
+	func _ready() -> void:
+		button_down.connect(func() -> void:
+			long_fired = false
+			_press_id += 1
+			var id: int = _press_id
+			get_tree().create_timer(0.45).timeout.connect(func() -> void:
+				if id == _press_id and is_pressed() and not dragged:
+					long_fired = true
+					long_pressed.emit()))
+		button_up.connect(func() -> void:
+			_press_id += 1
+			if long_fired:
+				long_released.emit())
 
 	func _gui_input(event: InputEvent) -> void:
 		var sc: ScrollContainer = _scroll_parent()
@@ -1863,9 +1882,16 @@ func _rebuild_spell_bar(e: Dictionary) -> void:
 			if card.dragged:   # le doigt a fait défiler la colonne : ce n'est pas un choix de sort
 				card.dragged = false
 				return
+			if card.long_fired:   # appui long : on a seulement consulté la description
+				card.long_fired = false
+				return
 			spell_selected.emit(spell))
-		card.mouse_entered.connect(func() -> void: _show_tip(spell))
-		card.mouse_exited.connect(func() -> void: _show_tip(game_manager.selected_spell))
+		# Description : appui long (tactile) ; survol à la souris sur ordinateur.
+		card.long_pressed.connect(func() -> void: _show_tip(spell))
+		card.long_released.connect(func() -> void: _show_tip(null))
+		if not DisplayServer.is_touchscreen_available():
+			card.mouse_entered.connect(func() -> void: _show_tip(spell))
+			card.mouse_exited.connect(func() -> void: _show_tip(null))
 		_spell_box.add_child(card)
 		_cards.append(card)
 	_spell_scroll.scroll_horizontal = 0
@@ -1961,8 +1987,8 @@ func _on_timer_tick() -> void:
 		_stats.queue_redraw()
 
 
-func _on_spell_state(spell) -> void:
-	_show_tip(spell)
+func _on_spell_state(_spell) -> void:
+	_show_tip(null)          # la description ne s'affiche plus à la sélection (appui long / survol seulement)
 	_refresh()
 
 

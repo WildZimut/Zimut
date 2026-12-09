@@ -219,8 +219,11 @@ static func show_arena(lay: Dictionary) -> void:
 	var obs: Dictionary = lay["obs"]
 	for y: int in range(n):
 		for x: int in range(n):
-			if String(obs.get(Vector2i(x, y), "")) != "void":
-				img.set_pixel(x + 1, y + 1, Color(1, 1, 1))
+			var o2: String = String(obs.get(Vector2i(x, y), ""))
+			if o2 == "":
+				img.set_pixel(x + 1, y + 1, Color(1, 1, 1))          # case jouable
+			elif o2 != "void":
+				img.set_pixel(x + 1, y + 1, Color(0.55, 0.55, 0.55))  # obstacle du plateau (décor retiré, dalle)
 	AdvIsoWorld.set_arena(o.x - half, o.z - half, o.x + float(n + 1) * half, o.z + float(n + 1) * half, ImageTexture.create_from_image(img))
 
 

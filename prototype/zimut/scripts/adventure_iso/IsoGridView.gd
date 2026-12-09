@@ -114,6 +114,9 @@ func _build_cells() -> void:
 	for c: Node in _cells.values():
 		c.queue_free()
 	_cells.clear()
+	for sl: Node in _slabs.values():
+		sl.queue_free()
+	_slabs.clear()
 	_mats.clear()
 	cell_nodes = []
 	var pm := PlaneMesh.new()
@@ -138,6 +141,64 @@ func _build_cells() -> void:
 			_mats[c] = mat
 			row.append(mi)
 		cell_nodes.append(row)
+
+
+# ── Obstacles du plateau : le décor posé dans l'aire de combat est retiré (plateau dégagé) ; ses cases
+#    deviennent des dalles de pierre surélevées, bien lisibles comme bloquées. ──
+
+var _slabs: Dictionary = {}
+static var _slab_mesh: Mesh = null
+const SLAB_H := 0.42
+
+
+static func _slab_mesh_get() -> Mesh:
+	if _slab_mesh != null:
+		return _slab_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w: float = STEP * 0.46
+	var wt: float = STEP * 0.40        # dessus légèrement rétréci : bloc biseauté
+	var h: float = SLAB_H
+	var top := Color(0.62, 0.58, 0.52)
+	var side_l := Color(0.44, 0.40, 0.36)
+	var side_d := Color(0.32, 0.29, 0.27)
+	var t: Array = [Vector3(-wt, h, -wt), Vector3(wt, h, -wt), Vector3(wt, h, wt), Vector3(-wt, h, wt)]
+	var b: Array = [Vector3(-w, 0, -w), Vector3(w, 0, -w), Vector3(w, 0, w), Vector3(-w, 0, w)]
+	var quads: Array = [[t[0], t[1], t[2], t[3], top]]
+	for i: int in range(4):
+		var j: int = (i + 1) % 4
+		quads.append([b[i], b[j], t[j], t[i], side_l if i % 2 == 0 else side_d])
+	for q: Array in quads:
+		st.set_color(q[4])
+		for v: Vector3 in [q[0], q[1], q[2], q[0], q[2], q[3]]:
+			st.add_vertex(v)
+	_slab_mesh = st.commit()
+	return _slab_mesh
+
+
+func _slab(c: Vector2i, on: bool, kind: String = "rock") -> void:
+	if not on:
+		if _slabs.has(c):
+			(_slabs[c] as Node3D).visible = false
+		return
+	if not _slabs.has(c):
+		var mi := MeshInstance3D.new()
+		mi.mesh = _slab_mesh_get()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# ancien arbre / bâtiment : pierre moussue ; ancien rocher : pierre nue
+		m.albedo_color = Color(0.86, 1.0, 0.78) if kind == "tree" else Color(1, 1, 1)
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = cell_world(c) + Vector3(0.0, 0.01, 0.0)
+		# petite variation : les dalles ne forment pas un mur uniforme
+		var hv: float = 0.75 + float(absi(hash(c)) % 50) / 100.0
+		mi.scale = Vector3(1.0, hv, 1.0)
+		add_child(mi)
+		_slabs[c] = mi
+	(_slabs[c] as Node3D).visible = true
 
 
 func apply_biome(b: String) -> void:
@@ -339,6 +400,7 @@ func _paint(c: Vector2i, st: String) -> void:
 	var mat: StandardMaterial3D = _mats[c]
 	var obs: String = String(game_manager.obstacles.get(c, ""))
 	mi.visible = obs == ""
+	_slab(c, obs != "" and obs != "void", obs)
 	var col: Color
 	match st:
 		"move": col = Color(0.30, 0.92, 0.28, 0.82)          # déplacement : vert franc
@@ -894,8 +956,11 @@ const CAM_ACTION_T := 0.4
 
 
 ## Déplace la caméra pour que `center` (au sol) passe au centre de l'écran, avec un cadrage `k` × plan large.
+const CAM_ACTION_ON := false        # retour de Charlie : travelling coûteux sur tablette et peu utile ; coupé
+
+
 func cam_action(center: Vector3, k: float) -> void:
-	if _cam == null or _cam_home_size <= 0.0 or not is_inside_tree():
+	if not CAM_ACTION_ON or _cam == null or _cam_home_size <= 0.0 or not is_inside_tree():
 		return
 	var vp: Vector2 = get_viewport().get_visible_rect().size * 0.5
 	var ro: Vector3 = _cam.project_ray_origin(vp)
@@ -919,7 +984,7 @@ func cam_action(center: Vector3, k: float) -> void:
 
 ## Coup de zoom bref à l'impact (la caméra « encaisse »).
 func cam_punch(strength: float = 0.05) -> void:
-	if _cam == null or _cam_home_size <= 0.0:
+	if not CAM_ACTION_ON or _cam == null or _cam_home_size <= 0.0:
 		return
 	var cur: float = _cam.size
 	var tw: Tween = create_tween()
