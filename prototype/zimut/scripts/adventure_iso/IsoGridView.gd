@@ -430,13 +430,14 @@ func _paint(c: Vector2i, st: String) -> void:
 		st = st.trim_suffix("_danger")
 	var col: Color
 	match st:
-		"move": col = Color(0.30, 0.92, 0.28, 0.82)          # déplacement : vert franc
-		"path": col = Color(0.80, 1.0, 0.40, 1.0)
-		"range": col = Color(0.22, 0.52, 1.0, 0.72)          # portée (ligne de vue dégagée) : bleu vif
-		"target": col = Color(0.45, 0.78, 1.0, 0.95)         # case avec une cible valable : bleu clair lumineux
-		"nolos": col = Color(0.62, 0.66, 0.78, 0.45)         # dans la portée mais sans ligne de vue : gris-bleu
-		"ally": col = Color(0.20, 0.90, 0.95, 0.85)
-		"aoe": col = Color(1.0, 0.55, 0.25, 0.95)
+		# Couleurs communes avec le mode Tactique (BoardColors, déc. 2026)
+		"move": col = BoardColors.with_alpha(BoardColors.MOVE, 0.82)       # déplacement : vert franc
+		"path": col = BoardColors.with_alpha(BoardColors.PATH, 1.0)
+		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 0.72)     # portée (ligne de vue dégagée) : bleu vif
+		"target": col = BoardColors.with_alpha(BoardColors.TARGET, 0.95)   # case avec une cible valable : bleu clair lumineux
+		"nolos": col = BoardColors.with_alpha(BoardColors.NOLOS, 0.45)     # dans la portée mais sans ligne de vue : gris-bleu
+		"ally": col = BoardColors.with_alpha(BoardColors.ALLY, 0.85)
+		"aoe": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
 		"push": col = Color(0.85, 0.45, 1.0, 0.9)           # trajet de la cible poussée / attirée
 		"push_hit": col = Color(1.0, 0.25, 0.75, 1.0)       # arrivée avec choc
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)

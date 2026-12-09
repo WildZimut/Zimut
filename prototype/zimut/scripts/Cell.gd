@@ -22,6 +22,7 @@ var pit_right: bool = false
 var hover: bool = false
 var in_move_range: bool = false
 var in_spell_range: bool = false
+var no_los: bool = false          # dans la portée mais sans ligne de vue (gris, comme en Aventure)
 var spell_target_ok: bool = false
 var aoe_hl: bool = false
 var ally_target: bool = false
@@ -259,24 +260,29 @@ func _draw() -> void:
 	elif threat == 1:
 		draw_colored_polygon(_diamond(0.94), Color(1.0, 0.62, 0.10, 0.46))
 		_outline(_diamond(0.94), Color(1.0, 0.78, 0.30, 0.85), 2.0)
+	# Couleurs communes avec les combats d'Aventure (BoardColors, déc. 2026) :
+	# vert = déplacement, bleu = portée du sort, bleu clair = cible valable, turquoise = allié, orange = zone.
 	if in_move_range:
-		draw_colored_polygon(_diamond(0.94), Color(0.22, 0.52, 1.0, 0.52))
-		_outline(_diamond(0.94), Color(0.60, 0.85, 1.0, 1.0), 3.0)
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.MOVE, 0.50))
+		_outline(_diamond(0.94), BoardColors.edge(BoardColors.MOVE), 3.0)
+	if no_los and not in_spell_range:
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.30))
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.6), 1.5)
 	if in_spell_range:
-		draw_colored_polygon(_diamond(0.94), Color(1.0, 0.45, 0.2, 0.38))
-		_outline(_diamond(0.94), Color(1.0, 0.6, 0.3, 0.7), 2.0)
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.RANGE, 0.42))
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.8), 2.0)
 	if ally_target:
-		draw_colored_polygon(_diamond(0.94), Color(0.3, 1.0, 0.45, 0.20 + 0.14 * pulse))
-		_outline(_diamond(0.94), Color(0.5, 1.0, 0.6, 0.95), 3.0)
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.ALLY, 0.30 + 0.16 * pulse))
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.ALLY), 0.95), 3.0)
 	if spell_target_ok and not ally_target:
-		draw_colored_polygon(_diamond(0.94), Color(1.0, 0.25, 0.15, 0.16 + 0.16 * pulse))
-		_outline(_diamond(0.94), Color(1.0, 0.35, 0.25, 0.65 + 0.3 * pulse), 3.0)
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.TARGET, 0.32 + 0.18 * pulse))
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET), 0.7 + 0.3 * pulse), 3.0)
 	if aoe_hl:
-		draw_colored_polygon(_diamond(0.9), Color(1.0, 0.7, 0.1, 0.30 + 0.15 * pulse))
-		_outline(_diamond(0.9), Color(1.0, 0.85, 0.3, 0.95), 2.5)
+		draw_colored_polygon(_diamond(0.9), BoardColors.with_alpha(BoardColors.AOE, 0.40 + 0.15 * pulse))
+		_outline(_diamond(0.9), BoardColors.with_alpha(BoardColors.edge(BoardColors.AOE), 0.95), 2.5)
 	if path_hl:
-		draw_colored_polygon(_diamond(0.38), Color(1.0, 0.95, 0.5, 0.85))
-		_outline(_diamond(0.38), Color(0.4, 0.3, 0.0, 0.6), 1.5)
+		draw_colored_polygon(_diamond(0.38), BoardColors.with_alpha(BoardColors.PATH, 0.9))
+		_outline(_diamond(0.38), Color(0.15, 0.35, 0.0, 0.6), 1.5)
 	if disp > 0:
 		var dc := Color(0.45, 0.85, 1.0) if disp_pull else Color(0.85, 0.45, 1.0)
 		if disp == 1:
