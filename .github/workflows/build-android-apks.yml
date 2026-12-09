@@ -72,6 +72,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Déc. 2026 : cache des dépendances Gradle de l'export Android. Sans lui, chaque build les
+      # retéléchargeait depuis Maven Central, qui répond parfois « 429 Too Many Requests ».
+      - name: Cache Gradle (dépendances de l'export Android)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-godot-${{ env.GODOT_VERSION }}-${{ hashFiles('prototype/zimut/export_presets.cfg') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-godot-${{ env.GODOT_VERSION }}-
+            gradle-${{ runner.os }}-
+
       - name: Import project resources and generate Godot class cache
         run: |
           cd prototype/zimut
@@ -253,6 +266,12 @@ jobs:
           godot --headless --install-android-build-template --export-debug "Android" export/Zimut-debug.apk \
             || godot --headless --export-debug "Android" export/Zimut-debug.apk \
             || true
+          # Maven Central peut refuser temporairement (429) : nouvelle tentative après une pause
+          if [ ! -s export/Zimut-debug.apk ]; then
+            echo "Export Android échoué : nouvelle tentative dans 90 s"
+            sleep 90
+            godot --headless --export-debug "Android" export/Zimut-debug.apk || true
+          fi
           test -s export/Zimut-debug.apk
           # le module de notifications doit être dans l'APK
           unzip -l export/Zimut-debug.apk | grep -q "org/godotengine/plugin/notification" \
