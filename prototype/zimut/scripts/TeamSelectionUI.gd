@@ -420,7 +420,17 @@ func _build() -> void:
 	_team_title.custom_minimum_size = Vector2(0, 0)
 	_team_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_team_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	team_box.add_child(_team_title)
+	# Déc. 2026 : équipes enregistrées (mêmes héros, builds différents) à côté du titre
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 10)
+	team_box.add_child(title_row)
+	title_row.add_child(_team_title)
+	var presets_btn := U.btn("👥  ÉQUIPES", Color(0.70, 0.55, 0.95), 18, Vector2(170, 44))
+	presets_btn.name = "PresetsButton"
+	presets_btn.tooltip_text = "Équipes enregistrées : chaque équipe retient ses héros et le build de chacun (voie, sorts, équipement, style)."
+	presets_btn.disabled = GameManager.active_save.is_empty()
+	presets_btn.pressed.connect(_open_presets)
+	title_row.add_child(presets_btn)
 	var team_row := HBoxContainer.new()
 	team_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	team_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -822,6 +832,10 @@ func refresh() -> void:
 			slot.text = "%d · %s%s" % [i + 1, c, "  ★" if c == lead_class() else ""]
 			if GameManager.active_slot >= 0 and not GameManager.active_save.is_empty():
 				slot.text += "\nNiv %d" % ProgressionManager.member_level(GameManager.active_save, c)
+				# Déc. 2026 : style du build actif, ★ si le build est cohérent (bonus de style)
+				var coh: Dictionary = Styles.coherence(GameManager.active_save, c)
+				if not coh.is_empty():
+					slot.text += " · %s %s%s" % [String(coh["icon"]), String(coh["name"]), " ★" if bool(coh["active"]) else ""]
 			var st_s: StyleBoxFlat = U.box(ccol.darkened(0.5), ccol.lightened(0.2), 14, 3, 8)
 			slot.add_theme_stylebox_override("normal", st_s)
 			slot.add_theme_stylebox_override("hover", st_s)
@@ -862,6 +876,127 @@ func refresh() -> void:
 		_goal_label.text = "\n".join(parts)
 		_goal_label.visible = not parts.is_empty()
 	_gultur_hint.call_deferred()
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  Équipes enregistrées (déc. 2026)
+# ═══════════════════════════════════════════════════════════════════════════
+
+var _presets_layer: Control = null
+var _presets_msg: String = ""
+
+
+func _open_presets() -> void:
+	if GameManager.active_save.is_empty():
+		return
+	if _presets_layer != null:
+		_presets_layer.queue_free()
+	_presets_layer = Control.new()
+	_presets_layer.name = "PresetsDialog"
+	_presets_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_presets_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_presets_layer.add_child(dim)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(1080, 0)
+	panel.add_theme_stylebox_override("panel", U.box(Color(0.09, 0.10, 0.16, 0.98), Color(0.70, 0.55, 0.95), 18, 3, 18))
+	_presets_layer.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	panel.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var t := U.lbl("👥  ÉQUIPES ENREGISTRÉES", 28, Color(0.85, 0.75, 1.0), true)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var close := U.btn("✕  FERMER", Color(0.55, 0.55, 0.65), 18, Vector2(150, 48))
+	close.pressed.connect(func() -> void:
+		_presets_layer.queue_free()
+		_presets_layer = null)
+	head.add_child(close)
+	var help := U.lbl("Chaque équipe retient ses héros et le build de chacun (voie, classe avancée, sorts, équipement, style). Les mêmes héros peuvent ainsi former deux équipes qui se jouent différemment.", 16, U.C_DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(help)
+	if _presets_msg != "":
+		v.add_child(U.lbl(_presets_msg, 17, Color(1.0, 0.55, 0.45)))
+		_presets_msg = ""
+	var data: Dictionary = GameManager.active_save
+	for slot: int in range(TeamPresets.MAX_PRESETS):
+		var p: Dictionary = TeamPresets.get_preset(data, slot)
+		var empty: bool = TeamPresets.is_empty_slot(data, slot)
+		var row_p := PanelContainer.new()
+		row_p.name = "Preset_%d" % slot
+		row_p.add_theme_stylebox_override("panel", U.box(Color(0.13, 0.14, 0.22), Color(0.45, 0.40, 0.65), 12, 2, 10))
+		v.add_child(row_p)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		row_p.add_child(row)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		var name_edit := LineEdit.new()
+		name_edit.name = "PresetName_%d" % slot
+		name_edit.text = String(p.get("name", "Équipe %d" % (slot + 1)))
+		name_edit.add_theme_font_size_override("font_size", 20)
+		name_edit.custom_minimum_size = Vector2(320, 40)
+		name_edit.text_submitted.connect(func(txt: String) -> void:
+			TeamPresets.rename(data, slot, txt)
+			ProgressionManager.write_save(GameManager.active_slot, data))
+		info.add_child(name_edit)
+		var sumy := U.lbl("(vide)" if empty else TeamPresets.summary(data, slot), 15, U.C_DIM if empty else U.C_TXT)
+		sumy.clip_text = true
+		info.add_child(sumy)
+		var load_b := U.btn("CHARGER", Color(0.45, 0.80, 0.50), 18, Vector2(140, 52))
+		load_b.name = "PresetLoad_%d" % slot
+		load_b.disabled = empty
+		load_b.pressed.connect(func() -> void: _load_preset(slot))
+		row.add_child(load_b)
+		var save_b := U.btn("ENREGISTRER ICI", Color(0.95, 0.75, 0.35), 18, Vector2(210, 52))
+		save_b.name = "PresetSave_%d" % slot
+		save_b.disabled = team.is_empty()
+		save_b.tooltip_text = "Enregistre l'équipe actuelle et le build actif de chaque héros dans cet emplacement."
+		save_b.pressed.connect(func() -> void:
+			TeamPresets.save_slot(data, slot, team.duplicate(), name_edit.text)
+			ProgressionManager.write_save(GameManager.active_slot, data)
+			_open_presets()
+			refresh())
+		row.add_child(save_b)
+		var del_b := U.btn("✕", Color(0.85, 0.45, 0.40), 18, Vector2(52, 52))
+		del_b.disabled = empty
+		del_b.tooltip_text = "Effacer cet emplacement (les builds des héros sont conservés)."
+		del_b.pressed.connect(func() -> void:
+			TeamPresets.clear(data, slot)
+			ProgressionManager.write_save(GameManager.active_slot, data)
+			_open_presets())
+		row.add_child(del_b)
+	panel.reset_size()
+	panel.position = (_root.size - panel.size) / 2.0
+
+
+func _load_preset(slot: int) -> void:
+	var data: Dictionary = GameManager.active_save
+	var heroes: Array = TeamPresets.get_preset(data, slot).get("heroes", [])
+	for c: Variant in heroes:
+		if _is_locked(String(c)) or _is_stationed(String(c)):
+			_presets_msg = "%s n'est pas disponible (verrouillé ou gouverneur d'une ville)." % Loc.class_name_of(String(c))
+			_open_presets()
+			return
+	TeamPresets.load_slot(data, slot)
+	team.clear()
+	for c2: Variant in heroes:
+		team.append(String(c2))
+	if not team.is_empty():
+		current = classes.find(team[0])
+	_save_team_if_changed()
+	ProgressionManager.write_save(GameManager.active_slot, data)
+	if _presets_layer != null:
+		_presets_layer.queue_free()
+		_presets_layer = null
+	refresh()
+
 
 func _flat(bg: Color, border: Color, radius: int = 12, bw: int = 3) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

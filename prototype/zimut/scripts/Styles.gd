@@ -30,7 +30,18 @@ const TAG_COLOR := {
 const SUMMON_KINDS: Array[String] = ["summon", "trigger", "recall_mech", "transpose", "recall_summon", "recall_build",
 	"link", "reinforce", "trigger_all", "recall", "trap", "glyph"]
 
+## BONUS DE STYLE (déc. 2026) : un build qui emporte au moins COHERENCE_MIN sorts « du style » choisi
+## (étiquette de poids ≥ 2) gagne le bonus de l'étiquette principale du style (la plus lourde).
+const COHERENCE_MIN := 5
+const TAG_BONUS := {
+	"frappe": {"crit_pct": 6}, "zone": {"dmg_pct": 6}, "controle": {"def_pct": 6, "mres": 6},
+	"alteration": {"poison_pct": 15}, "soutien": {"heal_pct": 8}, "renfort": {"bless_def": 8},
+	"protection": {"def_pct": 8}, "puissance": {"dmg_pct": 5}, "invocation": {"summon_pct": 12},
+	"mobilite": {"pm": 1},
+}
+
 static var _defs: Dictionary = {}
+static var _tag_cache: Dictionary = {}   # "classe/sort/effet" -> étiquettes
 static var _overrides: Dictionary = {}   # "classe/nom" -> {"add": [], "remove": []} (data/sorts_styles.txt)
 static var _loaded: bool = false
 
@@ -145,6 +156,9 @@ static func tags_of_parsed(p: Dictionary) -> Array[String]:
 
 ## Étiquettes d'un sort (ligne de ProgressionManager.spells_of).
 static func tags_of_row(classe: String, row: Dictionary) -> Array[String]:
+	var ck: String = "%s/%s/%s" % [classe, String(row["name"]), String(row["effect"])]
+	if _tag_cache.has(ck):
+		return (_tag_cache[ck] as Array[String]).duplicate()
 	var spell: Dictionary = {"name": String(row["name"]), "classe": classe, "cost_pa": int(row["pa"]),
 		"range": int(row["range"]), "effect": String(row["effect"]), "spell_type": String(row["type"]),
 		"Degats_physiques": int(row["phys"]), "Degats_magiques": int(row["mag"]), "Soins": int(row["heal"])}
@@ -156,6 +170,7 @@ static func tags_of_row(classe: String, row: Dictionary) -> Array[String]:
 			t.append(a)
 	for r: String in ov.get("remove", []):
 		t.erase(r)
+	_tag_cache[ck] = t.duplicate()
 	return t
 
 
@@ -240,3 +255,42 @@ static func closest(classe: String, names: Array, rows: Array) -> String:
 			best_s = s
 			best = String(st["id"])
 	return best
+
+
+## Étiquette principale d'un style (poids le plus fort ; à égalité, la première du fichier).
+static func primary_tag(style: Dictionary) -> String:
+	var best: String = ""
+	var bw: int = -1
+	for tg: String in (style.get("weights", {}) as Dictionary).keys():
+		if int(style["weights"][tg]) > bw:
+			bw = int(style["weights"][tg])
+			best = tg
+	return best
+
+
+## Cohérence du build actif d'un héros avec son style (choisi, sinon le plus proche) :
+## {"style": id, "name", "icon", "core": nb de sorts du style, "needed", "active": bool, "tag", "bonus": {clé: valeur}}.
+static func coherence(data: Dictionary, classe: String) -> Dictionary:
+	var pm: Node = Engine.get_main_loop().root.get_node_or_null("ProgressionManager") if Engine.get_main_loop() is SceneTree else null
+	if pm == null:
+		return {}
+	var rows: Array = pm.spells_of(classe)
+	var active: Array = Builds.active_spells(data, classe)
+	var sid: String = String(pm.roster_entry(data, classe).get("play_style", "")) if (data.get("roster", {}) as Dictionary).has(classe) else ""
+	if def(classe, sid).is_empty():
+		sid = closest(classe, active, rows)
+	var st: Dictionary = def(classe, sid)
+	if st.is_empty():
+		return {}
+	var core: int = 0
+	for row: Dictionary in rows:
+		if active.has(String(row["name"])) and is_core(tags_of_row(classe, row), st):
+			core += 1
+	var tag: String = primary_tag(st)
+	return {"style": sid, "name": String(st["name"]), "icon": String(st["icon"]), "core": core, "needed": COHERENCE_MIN,
+		"active": core >= COHERENCE_MIN, "tag": tag, "bonus": (TAG_BONUS.get(tag, {}) as Dictionary).duplicate()}
+
+
+## Texte du bonus de style (« +6 % de critique »…).
+static func bonus_text(bonus: Dictionary) -> String:
+	return " · ".join(Voies.describe({"bonus": bonus, "spell": {}}))

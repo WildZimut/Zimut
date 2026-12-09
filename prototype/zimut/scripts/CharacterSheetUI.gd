@@ -1943,6 +1943,18 @@ func _playstyle_bar(on_apply: Callable, compact: bool = false) -> Control:
 		for tg: String in Styles.TAGS:
 			if int(prof.get(tg, 0)) > 0:
 				fl.add_child(_chip("%s %s %d" % [Styles.TAG_ICON[tg], Styles.TAG_LABEL[tg], int(prof[tg])], Styles.TAG_COLOR[tg], 13))
+	# Déc. 2026 : bonus de style (build cohérent = assez de sorts du style choisi)
+	var coh: Dictionary = Styles.coherence(_save, _classe)
+	if not coh.is_empty():
+		var txt: String
+		if bool(coh["active"]):
+			txt = "Build cohérent ★ : %s — %s" % [String(coh["name"]), Styles.bonus_text(coh["bonus"])]
+		else:
+			txt = "Bonus de style : %d/%d sorts « %s » (%s)" % [int(coh["core"]), int(coh["needed"]), String(coh["name"]), Styles.bonus_text(coh["bonus"])]
+		var cl := _lbl(txt, 15, C_GOOD if bool(coh["active"]) else C_DIM)
+		cl.name = "StyleBonus"
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(cl)
 	return box
 
 
