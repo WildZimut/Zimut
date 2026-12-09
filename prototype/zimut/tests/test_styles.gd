@@ -32,6 +32,8 @@ func _boot() -> void:
 		var all_names: Array = []
 		var demo_names: Array = []
 		for row: Dictionary in rows:
+			if Voies.spell_owner(classe, String(row["name"])) != "":
+				continue   # sorts exclusifs d'une classe avancée : un héros n'en a qu'une
 			all_names.append(String(row["name"]))
 			if int(row["level"]) <= DEMO_LEVEL:
 				demo_names.append(String(row["name"]))

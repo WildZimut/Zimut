@@ -95,6 +95,12 @@ const VOIES := [
 	"La [b]Maîtrise[/b] (rang 4) change souvent la donne : une caractéristique en nourrit une autre. Remise à zéro gratuite, et le premier changement de voie aussi.",
 ]
 
+const AVANCEE := [
+	"Niveau 40 : ton héros peut devenir une [b]classe avancée[/b]. Chaque voie en propose deux, par exemple Paladin ou Sentinelle pour le Rempart.",
+	"Il faut la [b]Maîtrise[/b] (rang 4) de la voie principale. La classe avancée apporte [b]3 sorts exclusifs[/b], 5 nouveaux rangs payés avec tes points de voie, et des caractéristiques encore plus marquées.",
+	"Tes builds peuvent avoir chacun leur classe avancée : un même héros, plusieurs façons de jouer.",
+]
+
 const LVL3 := [
 	"Bravo, [b]{pseudo}[/b] ! [b]Toi[/b] qui viens d'atteindre le [b]niveau 3[/b] de joueur : les modes [b]Aventure[/b] et [b]Monde Ouvert 3D[/b] s'ouvrent à toi.",
 	"Explore la carte : touche une case pour y marcher, le brouillard se lève. Des [b]groupes de monstres[/b] rôdent (vert = facile, rouge = dangereux).",

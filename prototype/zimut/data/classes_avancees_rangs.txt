@@ -1,0 +1,201 @@
+Classe,Avancee,Rang,Id,Nom,Bonus,Sort
+Tank,paladin,1,paladin_r1,Éveil,heal_pct=6,
+Tank,paladin,2,paladin_r2,Technique secrète,,Bouclier béni|mult=25|po=1
+Tank,paladin,3,paladin_r3,Discipline,def_pct=5|mres=4,
+Tank,paladin,4,paladin_r4,Technique ultime,,Jugement du paladin|mult=30|po=1|pa=-1
+Tank,paladin,5,paladin_r5,Consécration,revive_pct=20|heal_pct=8,Aura de dévotion|mult=35
+Tank,sentinelle,1,sentinelle_r1,Éveil,def_pct=5,
+Tank,sentinelle,2,sentinelle_r2,Technique secrète,,Défi collectif|mult=25
+Tank,sentinelle,3,sentinelle_r3,Discipline,pv_pct=5|mres=4,
+Tank,sentinelle,4,sentinelle_r4,Technique ultime,,Mur vivant|mult=30|pa=-1
+Tank,sentinelle,5,sentinelle_r5,Consécration,def_pct=8|start_immune_neg=1,Ancrage|mult=35|po=1
+Tank,berserker,1,berserker_r1,Éveil,phys_pct=5,
+Tank,berserker,2,berserker_r2,Technique secrète,,Frénésie sanglante|mult=25
+Tank,berserker,3,berserker_r3,Discipline,crit_pct=4|lifesteal=3,
+Tank,berserker,4,berserker_r4,Technique ultime,,Tourbillon d'acier|mult=30|pa=-1
+Tank,berserker,5,berserker_r5,Consécration,dmg_pct=8|crit_pct=4,Coup fatal|mult=35
+Tank,fracasseur,1,fracasseur_r1,Éveil,phys_pct=4|def_pct=3,
+Tank,fracasseur,2,fracasseur_r2,Technique secrète,,Onde de fracas|mult=25|po=1
+Tank,fracasseur,3,fracasseur_r3,Discipline,pv_pct=5,
+Tank,fracasseur,4,fracasseur_r4,Technique ultime,,Brise-armure|mult=30|pa=-1
+Tank,fracasseur,5,fracasseur_r5,Consécration,dmg_pct=6|def_pct=6,Charge du titan|mult=35|po=1
+Assassin,duelliste,1,duelliste_r1,Éveil,crit_pct=4,
+Assassin,duelliste,2,duelliste_r2,Technique secrète,,Botte secrète|mult=25
+Assassin,duelliste,3,duelliste_r3,Discipline,phys_pct=5,
+Assassin,duelliste,4,duelliste_r4,Technique ultime,,Danse des lames|mult=30|po=1|pa=-1
+Assassin,duelliste,5,duelliste_r5,Consécration,crit_pct=6|dmg_pct=5,Coup de maître|mult=35
+Assassin,shinobi,1,shinobi_r1,Éveil,dmg_pct=4,
+Assassin,shinobi,2,shinobi_r2,Technique secrète,,Voile d'ombre|mult=25
+Assassin,shinobi,3,shinobi_r3,Discipline,crit_pct=4|pv_pct=4,
+Assassin,shinobi,4,shinobi_r4,Technique ultime,,Shuriken|mult=30|po=1
+Assassin,shinobi,5,shinobi_r5,Consécration,pm=1|dmg_pct=5,Marque fatale|mult=35
+Assassin,alchimiste,1,alchimiste_r1,Éveil,poison_pct=10,
+Assassin,alchimiste,2,alchimiste_r2,Technique secrète,,Fiole toxique|mult=25|po=1
+Assassin,alchimiste,3,alchimiste_r3,Discipline,phys_pct=4,
+Assassin,alchimiste,4,alchimiste_r4,Technique ultime,,Acide corrosif|mult=30|po=1|pa=-1
+Assassin,alchimiste,5,alchimiste_r5,Consécration,poison_pct=15|dmg_pct=5,Pandémie|mult=35|po=1
+Assassin,faucheur,1,faucheur_r1,Éveil,poison_pct=8,
+Assassin,faucheur,2,faucheur_r2,Technique secrète,,Lame paralysante|mult=25
+Assassin,faucheur,3,faucheur_r3,Discipline,crit_pct=4,
+Assassin,faucheur,4,faucheur_r4,Technique ultime,,Toile mortelle|mult=30|po=1|pa=-1
+Assassin,faucheur,5,faucheur_r5,Consécration,dmg_pct=6|lifesteal=4,Fauchage|mult=35
+Chasseur,sniper,1,sniper_r1,Éveil,crit_pct=4,
+Chasseur,sniper,2,sniper_r2,Technique secrète,,Tir chargé|mult=25
+Chasseur,sniper,3,sniper_r3,Discipline,phys_pct=5,
+Chasseur,sniper,4,sniper_r4,Technique ultime,,Balle perforante|mult=30|po=1|pa=-1
+Chasseur,sniper,5,sniper_r5,Consécration,po=1|crit_pct=5,Tir mortel|mult=35|po=1
+Chasseur,rodeur,1,rodeur_r1,Éveil,phys_pct=4,
+Chasseur,rodeur,2,rodeur_r2,Technique secrète,,Salve|mult=25|po=1
+Chasseur,rodeur,3,rodeur_r3,Discipline,dmg_pct=4,
+Chasseur,rodeur,4,rodeur_r4,Technique ultime,,Flèches incendiaires|mult=30|po=1|pa=-1
+Chasseur,rodeur,5,rodeur_r5,Consécration,dmg_pct=8,Déluge|mult=35|po=1
+Chasseur,piegeur,1,piegeur_r1,Éveil,dmg_pct=4,
+Chasseur,piegeur,2,piegeur_r2,Technique secrète,,Piège à mâchoires|mult=25
+Chasseur,piegeur,3,piegeur_r3,Discipline,poison_pct=10,
+Chasseur,piegeur,4,piegeur_r4,Technique ultime,,Collet empoisonné|mult=30
+Chasseur,piegeur,5,piegeur_r5,Consécration,dmg_pct=6|pm=1,Glyphe de capture|mult=35|po=1
+Chasseur,traqueur,1,traqueur_r1,Éveil,phys_pct=4,
+Chasseur,traqueur,2,traqueur_r2,Technique secrète,,Lasso renforcé|mult=25|po=1
+Chasseur,traqueur,3,traqueur_r3,Discipline,crit_pct=4,
+Chasseur,traqueur,4,traqueur_r4,Technique ultime,,Flèche de traque|mult=30|po=1|pa=-1
+Chasseur,traqueur,5,traqueur_r5,Consécration,dmg_pct=6|crit_pct=4,Filet d'acier|mult=35|po=1
+Mage,archimage,1,archimage_r1,Éveil,mag_pct=5,
+Mage,archimage,2,archimage_r2,Technique secrète,,Météore|mult=25|po=1
+Mage,archimage,3,archimage_r3,Discipline,crit_pct=4,
+Mage,archimage,4,archimage_r4,Technique ultime,,Nova arcanique|mult=30|pa=-1
+Mage,archimage,5,archimage_r5,Consécration,mag_pct=8|dmg_pct=4,Apocalypse ardente|mult=35|po=1
+Mage,demoniste,1,demoniste_r1,Éveil,mag_pct=4,
+Mage,demoniste,2,demoniste_r2,Technique secrète,,Malédiction ardente|mult=25|po=1
+Mage,demoniste,3,demoniste_r3,Discipline,lifesteal=4,
+Mage,demoniste,4,demoniste_r4,Technique ultime,,Pacte infernal|mult=30
+Mage,demoniste,5,demoniste_r5,Consécration,dmg_pct=8,Siphon d'âme|mult=35|po=1
+Mage,seigneur_hiver,1,seigneur_hiver_r1,Éveil,def_pct=5,
+Mage,seigneur_hiver,2,seigneur_hiver_r2,Technique secrète,,Prison de glace|mult=25|po=1
+Mage,seigneur_hiver,3,seigneur_hiver_r3,Discipline,mres=6,
+Mage,seigneur_hiver,4,seigneur_hiver_r4,Technique ultime,,Blizzard|mult=30|po=1|pa=-1
+Mage,seigneur_hiver,5,seigneur_hiver_r5,Consécration,mag_pct=6|def_pct=6,Zéro absolu|mult=35|po=1
+Mage,chronomancien,1,chronomancien_r1,Éveil,mag_pct=4,
+Mage,chronomancien,2,chronomancien_r2,Technique secrète,,Accélération|mult=25|po=1
+Mage,chronomancien,3,chronomancien_r3,Discipline,pv_pct=5,
+Mage,chronomancien,4,chronomancien_r4,Technique ultime,,Distorsion|mult=30|po=1|pa=-1
+Mage,chronomancien,5,chronomancien_r5,Consécration,pa=1|mres=5,Arrêt du temps|mult=35|po=1
+Druide,hierophante,1,hierophante_r1,Éveil,heal_pct=6,
+Druide,hierophante,2,hierophante_r2,Technique secrète,,Floraison sacrée|mult=25
+Druide,hierophante,3,hierophante_r3,Discipline,mres=5,
+Druide,hierophante,4,hierophante_r4,Technique ultime,,Rosée de l'aube|mult=30|po=1|pa=-1
+Druide,hierophante,5,hierophante_r5,Consécration,heal_pct=10|revive_pct=20,Renouveau|mult=35|po=1
+Druide,oracle,1,oracle_r1,Éveil,heal_pct=5,
+Druide,oracle,2,oracle_r2,Technique secrète,,Hymne de guerre|mult=25
+Druide,oracle,3,oracle_r3,Discipline,def_pct=5,
+Druide,oracle,4,oracle_r4,Technique ultime,,Don de vitalité|mult=30|po=1
+Druide,oracle,5,oracle_r5,Consécration,bless_def=10|heal_pct=6,Prophétie|mult=35
+Druide,chaman,1,chaman_r1,Éveil,mag_pct=5,
+Druide,chaman,2,chaman_r2,Technique secrète,,Tempête d'épines|mult=25|po=1
+Druide,chaman,3,chaman_r3,Discipline,poison_pct=10,
+Druide,chaman,4,chaman_r4,Technique ultime,,Foudre sauvage|mult=30|po=1|pa=-1
+Druide,chaman,5,chaman_r5,Consécration,mag_pct=8,Courroux de Gaïa|mult=35|po=1
+Druide,metamorphe,1,metamorphe_r1,Éveil,pv_pct=5,
+Druide,metamorphe,2,metamorphe_r2,Technique secrète,,Forme d'ours|mult=25
+Druide,metamorphe,3,metamorphe_r3,Discipline,def_pct=5|lifesteal=3,
+Druide,metamorphe,4,metamorphe_r4,Technique ultime,,Griffes sauvages|mult=30|pa=-1
+Druide,metamorphe,5,metamorphe_r5,Consécration,dmg_pct=6|pv_pct=6,Rugissement|mult=35
+Heal,pretre,1,pretre_r1,Éveil,heal_pct=6,
+Heal,pretre,2,pretre_r2,Technique secrète,,Prière de guérison|mult=25
+Heal,pretre,3,pretre_r3,Discipline,pv_pct=5,
+Heal,pretre,4,pretre_r4,Technique ultime,,Main de lumière|mult=30|po=1|pa=-1
+Heal,pretre,5,pretre_r5,Consécration,heal_pct=10|revive_pct=20,Rayonnement|mult=35
+Heal,bastion,1,bastion_r1,Éveil,def_pct=5,
+Heal,bastion,2,bastion_r2,Technique secrète,,Égide divine|mult=25|po=1
+Heal,bastion,3,bastion_r3,Discipline,mres=6,
+Heal,bastion,4,bastion_r4,Technique ultime,,Dôme de lumière|mult=30|pa=-1
+Heal,bastion,5,bastion_r5,Consécration,def_pct=8|heal_pct=6,Sacrifice|mult=35|po=1
+Heal,exorciste,1,exorciste_r1,Éveil,mag_pct=5,
+Heal,exorciste,2,exorciste_r2,Technique secrète,,Bûcher sacré|mult=25|po=1
+Heal,exorciste,3,exorciste_r3,Discipline,crit_pct=4,
+Heal,exorciste,4,exorciste_r4,Technique ultime,,Sentence divine|mult=30|po=1|pa=-1
+Heal,exorciste,5,exorciste_r5,Consécration,mag_pct=8|dmg_pct=4,Lumière aveuglante|mult=35|po=1
+Heal,croise,1,croise_r1,Éveil,def_pct=4|mag_pct=3,
+Heal,croise,2,croise_r2,Technique secrète,,Marteau de foi|mult=25|po=1
+Heal,croise,3,croise_r3,Discipline,pv_pct=5,
+Heal,croise,4,croise_r4,Technique ultime,,Ferveur du croisé|mult=30
+Heal,croise,5,croise_r5,Consécration,dmg_pct=6|lifesteal=4,Châtiment final|mult=35|po=1
+Invocateur,chimeriste,1,chimeriste_r1,Éveil,summon_pct=8,
+Invocateur,chimeriste,2,chimeriste_r2,Technique secrète,,Sauvagerie|mult=25
+Invocateur,chimeriste,3,chimeriste_r3,Discipline,summon_pct=10,
+Invocateur,chimeriste,4,chimeriste_r4,Technique ultime,,Carapace|mult=30
+Invocateur,chimeriste,5,chimeriste_r5,Consécration,summon_pct=15|pv_pct=5,Assaut de la meute|mult=35|po=1
+Invocateur,necromancien,1,necromancien_r1,Éveil,heal_pct=6,
+Invocateur,necromancien,2,necromancien_r2,Technique secrète,,Moisson d'âmes|mult=25
+Invocateur,necromancien,3,necromancien_r3,Discipline,lifesteal=4,
+Invocateur,necromancien,4,necromancien_r4,Technique ultime,,Peste noire|mult=30|po=1|pa=-1
+Invocateur,necromancien,5,necromancien_r5,Consécration,summon_pct=10|heal_pct=6,Sceau de la mort|mult=35|po=1
+Invocateur,medium,1,medium_r1,Éveil,mag_pct=5,
+Invocateur,medium,2,medium_r2,Technique secrète,,Possession|mult=25|po=1
+Invocateur,medium,3,medium_r3,Discipline,crit_pct=4,
+Invocateur,medium,4,medium_r4,Technique ultime,,Vague spectrale|mult=30|po=1|pa=-1
+Invocateur,medium,5,medium_r5,Consécration,mag_pct=8,Tempête d'âmes|mult=35|po=1
+Invocateur,spectre,1,spectre_r1,Éveil,mag_pct=4,
+Invocateur,spectre,2,spectre_r2,Technique secrète,,Pas spectral|mult=25
+Invocateur,spectre,3,spectre_r3,Discipline,pv_pct=5,
+Invocateur,spectre,4,spectre_r4,Technique ultime,,Toucher glacé|mult=30|po=1|pa=-1
+Invocateur,spectre,5,spectre_r5,Consécration,dmg_pct=6|pm=1,Forme spectrale|mult=35
+Sylvain,ancien,1,ancien_r1,Éveil,heal_pct=6,
+Sylvain,ancien,2,ancien_r2,Technique secrète,,Bénédiction de la sève|mult=25|po=1
+Sylvain,ancien,3,ancien_r3,Discipline,def_pct=5,
+Sylvain,ancien,4,ancien_r4,Technique ultime,,Racines protectrices|mult=30|pa=-1
+Sylvain,ancien,5,ancien_r5,Consécration,heal_pct=10|def_pct=5,Cœur de chêne|mult=35
+Sylvain,esprit_bois,1,esprit_bois_r1,Éveil,summon_pct=8,
+Sylvain,esprit_bois,2,esprit_bois_r2,Technique secrète,,Bosquet|mult=25|po=1
+Sylvain,esprit_bois,3,esprit_bois_r3,Discipline,mag_pct=4,
+Sylvain,esprit_bois,4,esprit_bois_r4,Technique ultime,,Lianes étrangleuses|mult=30|po=1|pa=-1
+Sylvain,esprit_bois,5,esprit_bois_r5,Consécration,summon_pct=15|mag_pct=4,Colère des anciens|mult=35
+Sylvain,rose_noire,1,rose_noire_r1,Éveil,poison_pct=10,
+Sylvain,rose_noire,2,rose_noire_r2,Technique secrète,,Épines vénéneuses|mult=25|po=1
+Sylvain,rose_noire,3,rose_noire_r3,Discipline,mag_pct=4,
+Sylvain,rose_noire,4,rose_noire_r4,Technique ultime,,Saignée florale|mult=30|po=1|pa=-1
+Sylvain,rose_noire,5,rose_noire_r5,Consécration,poison_pct=15|mag_pct=5,Jardin mortel|mult=35|po=1
+Sylvain,mycologue,1,mycologue_r1,Éveil,mag_pct=4,
+Sylvain,mycologue,2,mycologue_r2,Technique secrète,,Spores soporifiques|mult=25|po=1
+Sylvain,mycologue,3,mycologue_r3,Discipline,poison_pct=10,
+Sylvain,mycologue,4,mycologue_r4,Technique ultime,,Champignon explosif|mult=30
+Sylvain,mycologue,5,mycologue_r5,Consécration,dmg_pct=6|poison_pct=10,Nuage pourrissant|mult=35|po=1
+Géomancien,runiste,1,runiste_r1,Éveil,def_pct=5,
+Géomancien,runiste,2,runiste_r2,Technique secrète,,Rune de pierre|mult=25|po=1
+Géomancien,runiste,3,runiste_r3,Discipline,summon_pct=10,
+Géomancien,runiste,4,runiste_r4,Technique ultime,,Peau de diamant|mult=30
+Géomancien,runiste,5,runiste_r5,Consécration,def_pct=8|mech_pct=10,Forteresse de pierre|mult=35
+Géomancien,gemmologue,1,gemmologue_r1,Éveil,mag_pct=4,
+Géomancien,gemmologue,2,gemmologue_r2,Technique secrète,,Cage de cristal|mult=25|po=1
+Géomancien,gemmologue,3,gemmologue_r3,Discipline,def_pct=5,
+Géomancien,gemmologue,4,gemmologue_r4,Technique ultime,,Éclats de quartz|mult=30|po=1|pa=-1
+Géomancien,gemmologue,5,gemmologue_r5,Consécration,mag_pct=6|dmg_pct=4,Pétrification|mult=35|po=1
+Géomancien,tellurgiste,1,tellurgiste_r1,Éveil,mag_pct=5,
+Géomancien,tellurgiste,2,tellurgiste_r2,Technique secrète,,Faille sismique|mult=25|po=1
+Géomancien,tellurgiste,3,tellurgiste_r3,Discipline,crit_pct=4,
+Géomancien,tellurgiste,4,tellurgiste_r4,Technique ultime,,Magma|mult=30|po=1|pa=-1
+Géomancien,tellurgiste,5,tellurgiste_r5,Consécration,mag_pct=8|dmg_pct=4,Cataclysme tellurique|mult=35|po=1
+Géomancien,seigneur_dunes,1,seigneur_dunes_r1,Éveil,mag_pct=4,
+Géomancien,seigneur_dunes,2,seigneur_dunes_r2,Technique secrète,,Sables mouvants|mult=25|po=1
+Géomancien,seigneur_dunes,3,seigneur_dunes_r3,Discipline,def_pct=5,
+Géomancien,seigneur_dunes,4,seigneur_dunes_r4,Technique ultime,,Tourbillon de sable|mult=30|po=1|pa=-1
+Géomancien,seigneur_dunes,5,seigneur_dunes_r5,Consécration,dmg_pct=6|pm=1,Engloutissement|mult=35|po=1
+Artificier,artilleur,1,artilleur_r1,Éveil,mech_pct=10,
+Artificier,artilleur,2,artilleur_r2,Technique secrète,,Obus incendiaire|mult=25|po=1
+Artificier,artilleur,3,artilleur_r3,Discipline,phys_pct=4,
+Artificier,artilleur,4,artilleur_r4,Technique ultime,,Mine paralysante|mult=30|pa=-1
+Artificier,artilleur,5,artilleur_r5,Consécration,mech_pct=15|dmg_pct=5,Frappe orbitale|mult=35|po=1
+Artificier,saboteur,1,saboteur_r1,Éveil,phys_pct=4,
+Artificier,saboteur,2,saboteur_r2,Technique secrète,,Grenade fumigène|mult=25|po=1
+Artificier,saboteur,3,saboteur_r3,Discipline,crit_pct=4,
+Artificier,saboteur,4,saboteur_r4,Technique ultime,,Chevrotine|mult=30|pa=-1
+Artificier,saboteur,5,saboteur_r5,Consécration,dmg_pct=6|crit_pct=4,Balle IEM|mult=35|po=1
+Artificier,ingenieur_siege,1,ingenieur_siege_r1,Éveil,summon_pct=8,
+Artificier,ingenieur_siege,2,ingenieur_siege_r2,Technique secrète,,Surchauffe|mult=25|po=1
+Artificier,ingenieur_siege,3,ingenieur_siege_r3,Discipline,mech_pct=10,
+Artificier,ingenieur_siege,4,ingenieur_siege_r4,Technique ultime,,Blindage réactif|mult=30
+Artificier,ingenieur_siege,5,ingenieur_siege_r5,Consécration,summon_pct=15|mech_pct=10,Réparation d'urgence|mult=35|po=1
+Artificier,tacticien,1,tacticien_r1,Éveil,heal_pct=6,
+Artificier,tacticien,2,tacticien_r2,Technique secrète,,Drone soigneur|mult=25
+Artificier,tacticien,3,tacticien_r3,Discipline,def_pct=5,
+Artificier,tacticien,4,tacticien_r4,Technique ultime,,Kit de survie|mult=30|po=1
+Artificier,tacticien,5,tacticien_r5,Consécration,heal_pct=8|bless_def=8,Surcharge d'équipe|mult=35

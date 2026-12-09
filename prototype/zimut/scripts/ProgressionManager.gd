@@ -1066,11 +1066,14 @@ func spells_unlocked_between(classe: String, from_level: int, to_level: int) -> 
 			out.append(String(s["name"]))
 	return out
 
-## Prochain déblocage de sort : { "name", "level" } ou {}.
-func next_spell(classe: String, level: int) -> Dictionary:
+## Prochain déblocage de sort : { "name", "level" } ou {}. Avec `data`, ignore les sorts exclusifs
+## d'une autre classe avancée que celle du héros.
+func next_spell(classe: String, level: int, data: Dictionary = {}) -> Dictionary:
 	var best: Dictionary = {}
 	for s: Dictionary in spells_of(classe):
 		var lv: int = int(s["level"])
+		if not data.is_empty() and not Voies.spell_allowed(data, classe, String(s["name"])):
+			continue
 		if lv > level and (best.is_empty() or lv < int(best["level"])):
 			best = s
 	return best
@@ -2029,7 +2032,7 @@ func member_stats(data: Dictionary, member: Dictionary) -> Dictionary:
 	crit_pct += float(vt.get("crit_pct", 0))
 	var inv_eff: Dictionary = {}
 	for sk2: String in ClassRules.STATS:
-		inv_eff[sk2] = roundi(float(inv.get(sk2, 0)) * Voies.efficiency(classe, voie, sk2))
+		inv_eff[sk2] = roundi(float(inv.get(sk2, 0)) * Voies.efficiency_for(data, classe, sk2))
 	var out: Dictionary = {
 		"classe": classe, "level": level,
 		"max_pv": roundi(float(int(row["vita"]) + int(inv_eff["vita"]) * int(ClassRules.STAT_GAIN["vita"]) + int(eq["vita"])) * pv_pct),
@@ -2102,6 +2105,25 @@ func choose_voie(data: Dictionary, classe: String, voie: String) -> String:
 	if bool(e.get("auto", true)):
 		e["invested"] = {}
 	refit_capital(data, classe)
+	progression_changed.emit()
+	return ""
+
+
+## Déc. 2026 : choisit la classe avancée d'un héros ; ses sorts exclusifs déjà débloqués rejoignent
+## les sorts actifs s'il reste de la place. Retourne "" si réussi.
+func choose_adv(data: Dictionary, classe: String, adv_id: String) -> String:
+	var why: String = Voies.choose_adv(data, classe, adv_id)
+	if why != "":
+		return why
+	var e: Dictionary = roster_entry(data, classe)
+	var cur: Array = Builds.active_spells(data, classe)
+	for sn: String in Voies.adv_def(classe, adv_id).get("spells", []):
+		var lv: int = spell_unlock_level(classe, sn)
+		if lv <= int(e["level"]) and not cur.has(sn) and cur.size() < Builds.MAX_ACTIVE_SPELLS:
+			cur.append(sn)
+	Builds.set_active_spells(data, classe, cur)
+	if bool(e.get("voie_auto", false)):
+		Voies.auto_spend(data, classe)
 	progression_changed.emit()
 	return ""
 
@@ -2192,6 +2214,7 @@ func award_xp(data: Dictionary, raw_xp: int, ratio: float = 1.0, fight_level: in
 		report[classe] = {"gain": g, "from_level": from_lvl, "to_level": to_lvl, "points": pts,
 			"voie_points": Voies.points_for_level(to_lvl) - Voies.points_for_level(from_lvl),
 			"voie_unlocked": from_lvl < Voies.UNLOCK_LEVEL and to_lvl >= Voies.UNLOCK_LEVEL,
+			"adv_unlocked": from_lvl < Voies.ADV_LEVEL and to_lvl >= Voies.ADV_LEVEL,
 			"spells": spells_unlocked_between(classe, from_lvl, to_lvl), "in_team": in_team,
 			"xp": int(e["xp"]), "xp_next": xp_for_level(mini(Edition.max_level(), to_lvl + 1)),
 			"xp_cur": xp_for_level(to_lvl)}
