@@ -3131,8 +3131,7 @@ func handle_cell_selected(x: int, y: int) -> void:
 		var spell: Dictionary = selected_spell
 		var ok: bool = cast_spell(e, spell, cell)
 		if ok:
-			if not can_afford(e, spell) or casts_left(e, spell) <= 0:
-				selected_spell = null
+			selected_spell = null       # sort lancé : désélectionné (évite les relances involontaires)
 			spell_selected.emit(selected_spell)
 		return
 	if is_free(cell):
@@ -3154,8 +3153,7 @@ func handle_spell_selected(spell: Dictionary) -> void:
 		var p: Dictionary = Combat.parse(spell)
 		if p["target"] == "self" and can_afford(e, spell):
 			if cast_spell(e, spell, pos_of(e)):
-				if not can_afford(e, spell) or casts_left(e, spell) <= 0:
-					selected_spell = null
+				selected_spell = null
 				spell_selected.emit(selected_spell)
 			return
 		selected_spell = null

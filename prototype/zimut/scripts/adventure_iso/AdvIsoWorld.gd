@@ -354,6 +354,13 @@ void fragment() {
 		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
 		vec2 g = cpos.xz - fwd.xz * (cpos.y / min(fwd.y, -0.05));
 		fade = max(fade, 0.22 * iso_arena_on * (1.0 - arena_out(g)));     // léger : les bâtiments du plateau restent lisibles
+		// Décor posé DANS le plateau (bâtiments, arbres, touffes…) : retiré pendant le combat, plateau dégagé
+		// façon Dofus ; ses cases restent bloquées (dalles d'obstacle dessinées par le combat).
+		vec2 fuv = (foot.xz - iso_arena.xy) / max(iso_arena.zw - iso_arena.xy, vec2(0.001));
+		if (fuv.x > 0.0 && fuv.y > 0.0 && fuv.x < 1.0 && fuv.y < 1.0 && texture(iso_arena_mask, fuv).r > 0.3) {
+			if (iso_arena_on > 0.98) { discard; }
+			fade = max(fade, iso_arena_on * 1.3);
+		}
 	}
 	if (fade > 0.0) {
 		// trame ordonnée 4 × 4, plus dense au centre : effet de transparence sans tri des sprites
