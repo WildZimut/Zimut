@@ -1569,8 +1569,9 @@ func _adv_column(ad: Dictionary, level: int) -> PanelContainer:
 	desc.clip_text = true
 	desc.tooltip_text = String(ad["desc"])
 	v.add_child(desc)
-	var effs := HBoxContainer.new()
-	effs.add_theme_constant_override("separation", 6)
+	var effs := HFlowContainer.new()
+	effs.add_theme_constant_override("h_separation", 6)
+	effs.add_theme_constant_override("v_separation", 4)
 	v.add_child(effs)
 	var e_map: Dictionary = ad.get("eff", {})
 	for stx: String in ClassRules.STATS:
@@ -1685,12 +1686,13 @@ func _voie_column(d: Dictionary, unlocked: bool, main_v: String) -> PanelContain
 		if (st["voies"] as Array).has(vid):
 			st_names.append(String(st["name"]))
 	var desc := _lbl(("Styles : " + " · ".join(st_names) + "  —  " if not st_names.is_empty() else "") + String(d.get("desc", "")), 15, C_DIM)
-	desc.clip_text = true
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # déc. 2026 : texte entier (pas d'infobulle au doigt)
 	desc.tooltip_text = String(d.get("desc", "")) + ("\nStyles conseillés : " + ", ".join(st_names) if not st_names.is_empty() else "")
 	v.add_child(desc)
 	# Rendements des caractéristiques de la voie
-	var effs := HBoxContainer.new()
-	effs.add_theme_constant_override("separation", 6)
+	var effs := HFlowContainer.new()
+	effs.add_theme_constant_override("h_separation", 6)
+	effs.add_theme_constant_override("v_separation", 4)
 	v.add_child(effs)
 	var e_map: Dictionary = d.get("eff", {})
 	for stx: String in ClassRules.STATS:
@@ -1881,14 +1883,18 @@ func _build_spells() -> void:
 	act_b.tooltip_text = "Choisis les %d sorts emportés en combat (un jeu de sorts par build)." % Builds.MAX_ACTIVE_SPELLS
 	act_b.pressed.connect(func() -> void: _open_spell_picker())
 	act_row.add_child(act_b)
-	var act_hint := _lbl("Tu as %d sorts mais seulement %d places : les ✔ ACTIF partent au combat." % [Builds.unlocked_spell_names(_save, _classe).size(), Builds.MAX_ACTIVE_SPELLS], 16, C_DIM)
+	var n_unl: int = Builds.unlocked_spell_names(_save, _classe).size()
+	var act_hint := _lbl(("Tu as %d sorts mais seulement %d places : les ✔ ACTIF partent au combat." % [n_unl, Builds.MAX_ACTIVE_SPELLS]) if n_unl > Builds.MAX_ACTIVE_SPELLS
+		else ("Tu as %d sorts pour %d places : les ✔ ACTIF partent au combat." % [n_unl, Builds.MAX_ACTIVE_SPELLS]), 16, C_DIM)
 	act_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	act_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act_row.add_child(act_hint)
 	_content.add_child(_playstyle_bar(func() -> void: refresh()))
-	_content.add_child(_lbl("Répartition %s — %s" % [
+	var rep_l := _lbl("Répartition %s — %s" % [
 		"automatique" if bool(ent.get("spell_auto", false)) else "manuelle",
-		"les points de sort gagnés plus tard sont dépensés pour vous" if bool(ent.get("spell_auto", false)) else "améliorez vous-même vos sorts (ou RÉPARTITION AUTO)"], 16, C_DIM))
+		"les points de sort gagnés plus tard sont dépensés pour vous" if bool(ent.get("spell_auto", false)) else "améliorez vous-même vos sorts (ou RÉPARTITION AUTO)"], 16, C_DIM)
+	rep_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(rep_l)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
@@ -1997,7 +2003,10 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 	var name_box := VBoxContainer.new()
 	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(name_box)
-	name_box.add_child(_lbl(sname, 24, C_TXT if not locked else C_DIM, true))
+	# Déc. 2026 : textes qui passent à la ligne → une carte ne force plus la largeur de la grille
+	var name_l := _lbl(sname, 24, C_TXT if not locked else C_DIM, true)
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_box.add_child(name_l)
 	var sub: String = String(pv.get("type", ""))
 	if String(pv.get("aoe", "")) == "zone":
 		sub += "  ·  zone %d" % int(pv["zone"])
@@ -2009,9 +2018,12 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 		sub += "  ·  ligne de vue"
 	if not locked and Builds.active_spells(_save, _classe).has(sname):
 		sub = "✔ ACTIF  ·  " + sub
-	name_box.add_child(_lbl(sub, 15, col.lightened(0.35)))
-	var tg_row := HBoxContainer.new()
-	tg_row.add_theme_constant_override("separation", 6)
+	var sub_l := _lbl(sub, 15, col.lightened(0.35))
+	sub_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_box.add_child(sub_l)
+	var tg_row := HFlowContainer.new()
+	tg_row.add_theme_constant_override("h_separation", 6)
+	tg_row.add_theme_constant_override("v_separation", 4)
 	if adv_owner != "":
 		tg_row.add_child(_chip("★ %s" % Voies.adv_def(_classe, adv_owner).get("name", ""), C_GOLD if not locked else C_DIM, 13))
 	for tg: String in Styles.tags_of_row(_classe, s):
@@ -2039,7 +2051,9 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 		var maxed: bool = slvl >= ProgressionManager.SPELL_LEVEL_MAX
 		if not maxed:
 			txt += "   →   %d au niveau %d" % [int(nxt["value"]), slvl + 1]
-		v.add_child(_lbl(txt, 19, C_GOOD))
+		var vl: Label = _lbl(txt, 19, C_GOOD)
+		vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(vl)
 	elif not (pv.get("pct_effect", {}) as Dictionary).is_empty():
 		# Effet en % : valeur réelle à ce niveau → au suivant (la description ci-dessus donne la valeur de base)
 		var pe: Dictionary = pv["pct_effect"]
