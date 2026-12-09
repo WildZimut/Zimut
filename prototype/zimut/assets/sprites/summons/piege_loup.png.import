@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8f092266d69c"
-path="res://.godot/imported/piege_loup.png-8f092266d69c5a470e9efb6c6ce70e66.ctex"
+uid="uid://b8f1a2266d7ac"
+path="res://.godot/imported/piege_loup.png-e1123da62e3b10a10ed5ea0e03df1375.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/sprites/summons/piege_loup.png"
-dest_files=["res://.godot/imported/piege_loup.png-8f092266d69c5a470e9efb6c6ce70e66.ctex"]
+dest_files=["res://.godot/imported/piege_loup.png-e1123da62e3b10a10ed5ea0e03df1375.ctex"]
 
 [params]
 

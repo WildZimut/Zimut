@@ -547,7 +547,14 @@ func _add_trap_node(c: Vector2i) -> void:
 	var n := Node2D.new()
 	n.position = grid_to_screen(c.x, c.y)
 	n.z_index = 1
+	var tex: Texture2D = trap_texture(c)
 	n.draw.connect(func() -> void:
+		if tex != null:
+			# Sprite du piège (mine, ressort, mâchoires), posé au centre de la case
+			var sc: float = minf(58.0 / float(tex.get_width()), 46.0 / float(tex.get_height()))
+			var sz := Vector2(tex.get_width(), tex.get_height()) * sc
+			n.draw_texture_rect(tex, Rect2(Vector2(-sz.x * 0.5, 10.0 - sz.y), sz), false)
+			return
 		n.draw_circle(Vector2.ZERO, 3.0, Color(0.8, 0.2, 0.2))
 		for i: int in range(8):
 			var a: float = TAU * float(i) / 8.0
@@ -558,6 +565,16 @@ func _add_trap_node(c: Vector2i) -> void:
 	_cells_layer.add_child(n)
 	_trap_nodes[c] = n
 	n.queue_redraw()
+
+
+## Texture du piège posé sur la case `c` (null si aucun sprite : étoile dessinée à la place).
+func trap_texture(c: Vector2i) -> Texture2D:
+	for t: Dictionary in game_manager.traps:
+		if t["pos"] == c:
+			var path: String = "res://assets/sprites/summons/%s.png" % String(t.get("sprite", "piege_loup"))
+			if ResourceLoader.exists(path):
+				return load(path) as Texture2D
+	return null
 
 
 # ═══════════════════════════════════════════════════════════════════════════

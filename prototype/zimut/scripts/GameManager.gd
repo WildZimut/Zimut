@@ -908,6 +908,15 @@ func glyph_at(cell: Vector2i) -> Array:
 	return out
 
 
+## Sprite d'un piège posé (assets/sprites/summons) : mine, piège à ressort, sinon piège à loup.
+static func trap_sprite(spell_name: String, mine: bool) -> String:
+	if mine:
+		return "mine"
+	if spell_name.to_lower().contains("ressort"):
+		return "piege_a_ressort"
+	return "piege_loup"
+
+
 func _resolve_glyph(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
 	var cells: Array[Vector2i] = []
 	for c: Vector2i in Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size):
@@ -1882,7 +1891,8 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 			summary = _resolve_teleport(caster, spell, p, cell)
 		"trap":
 			traps.append({"pos": cell, "dmg": int(p["trap"]), "team": caster["team"], "owner": caster["uid"], "mine": bool(p.get("mine", false)),
-				"dots": (p["dots"] as Array).duplicate(true), "debuffs": (p["debuffs"] as Array).duplicate(true)})
+				"dots": (p["dots"] as Array).duplicate(true), "debuffs": (p["debuffs"] as Array).duplicate(true),
+				"sprite": trap_sprite(String(spell["name"]), bool(p.get("mine", false)))})
 			fx.emit("trap_set", {"cell": cell})
 			summary = "%s pose un piège." % caster["name"]
 		"revive":
