@@ -1630,6 +1630,12 @@ func _check_traps(e: Dictionary) -> void:
 			fx.emit("trap_trigger", {"cell": p})
 			message_requested.emit("%s déclenche un piège !" % e["name"])
 			_apply_damage({}, e, int(t["dmg"]), "phys", false, false, true)
+			if is_alive(e):
+				var owner: Dictionary = _entity_by_uid(int(t.get("owner", -1)))
+				for d: Dictionary in t.get("dots", []):
+					_apply_status(owner, e, String(d["id"]), int(d["turns"]), float(d["value"]))
+				for db: Dictionary in t.get("debuffs", []):
+					_apply_status(owner, e, String(db["id"]), int(db["turns"]), float(db["value"]))
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1865,7 +1871,8 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 		"teleport":
 			summary = _resolve_teleport(caster, spell, p, cell)
 		"trap":
-			traps.append({"pos": cell, "dmg": int(p["trap"]), "team": caster["team"], "owner": caster["uid"], "mine": bool(p.get("mine", false))})
+			traps.append({"pos": cell, "dmg": int(p["trap"]), "team": caster["team"], "owner": caster["uid"], "mine": bool(p.get("mine", false)),
+				"dots": (p["dots"] as Array).duplicate(true), "debuffs": (p["debuffs"] as Array).duplicate(true)})
 			fx.emit("trap_set", {"cell": cell})
 			summary = "%s pose un piège." % caster["name"]
 		"revive":

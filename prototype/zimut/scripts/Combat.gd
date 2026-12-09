@@ -375,6 +375,11 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["push"] = int(PUSH[sname])
 	if PULL.has(sname):
 		p["pull"] = int(PULL[sname])
+	# Déc. 2026 : le texte fait foi si le sort n'est pas dans les tables (ex. « Tir d'estoc » : repousse de 1 case)
+	if int(p["push"]) == 0 and t.contains("repousse de"):
+		p["push"] = _num(t, "repousse de (\\d+) case", 1, 0)
+	if int(p["pull"]) == 0 and t.contains("attire de"):
+		p["pull"] = _num(t, "attire de (\\d+) case", 1, 0)
 
 	# ── Artificier (V26) : mécanismes posés sur le terrain et Déclencheur ───────────────
 	if sname.begins_with("Poser ") and stype == "Invocation":
@@ -526,6 +531,13 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["target"] = "free_cell"
 		p["mine"] = t.contains("(mine)")
 		p["trap"] = _num(t, "(\\d+) dégâts", 1, 50)
+		# Déc. 2026 : effets du piège sur celui qui le déclenche (saignement, brûlure, poison, immobilisation)
+		var trap_dot: int = _num(t, "(\\d+) dégâts/tour", 1, 0)
+		if trap_dot > 0:
+			var tdid: String = "burn" if t.contains("brûl") else ("bleed" if t.contains("saign") else "poison")
+			p["dots"].append({"id": tdid, "value": trap_dot, "turns": _turns(t.substr(t.find("dégâts/tour")), 2)})
+		if t.contains("immobilise"):
+			p["debuffs"].append({"id": "root", "value": 1, "turns": 1})
 		p["needs_los"] = false
 		spell["_p"] = p
 		return p
