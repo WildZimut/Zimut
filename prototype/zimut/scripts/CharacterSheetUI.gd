@@ -1522,9 +1522,13 @@ func _voie_column(d: Dictionary, unlocked: bool, main_v: String) -> PanelContain
 			_persist()
 			refresh())
 		h.add_child(cb)
-	var desc := _lbl(String(d.get("desc", "")), 15, C_DIM)
+	var st_names := PackedStringArray()
+	for st: Dictionary in Styles.list(_classe):
+		if (st["voies"] as Array).has(vid):
+			st_names.append(String(st["name"]))
+	var desc := _lbl(("Styles : " + " · ".join(st_names) + "  —  " if not st_names.is_empty() else "") + String(d.get("desc", "")), 15, C_DIM)
 	desc.clip_text = true
-	desc.tooltip_text = String(d.get("desc", ""))
+	desc.tooltip_text = String(d.get("desc", "")) + ("\nStyles conseillés : " + ", ".join(st_names) if not st_names.is_empty() else "")
 	v.add_child(desc)
 	# Rendements des caractéristiques de la voie
 	var effs := HBoxContainer.new()
@@ -1723,6 +1727,7 @@ func _build_spells() -> void:
 	act_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	act_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act_row.add_child(act_hint)
+	_content.add_child(_playstyle_bar(func() -> void: refresh()))
 	_content.add_child(_lbl("Répartition %s — %s" % [
 		"automatique" if bool(ent.get("spell_auto", false)) else "manuelle",
 		"les points de sort gagnés plus tard sont dépensés pour vous" if bool(ent.get("spell_auto", false)) else "améliorez vous-même vos sorts (ou RÉPARTITION AUTO)"], 16, C_DIM))
@@ -1736,6 +1741,51 @@ func _build_spells() -> void:
 	spells.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["level"]) < int(b["level"]))
 	for s: Dictionary in spells:
 		_spell_card(grid, s, char_level, free_pts)
+
+
+## Barre des styles de jeu (déc. 2026) : profil du jeu de sorts actif et un bouton par style de la
+## classe, qui remplit les sorts actifs du build avec un jeu adapté à ce style (Styles.suggest).
+func _playstyle_bar(on_apply: Callable, compact: bool = false) -> Control:
+	var box := VBoxContainer.new()
+	box.name = "StyleBar"
+	box.add_theme_constant_override("separation", 6)
+	var rows: Array = ProgressionManager.spells_of(_classe)
+	var active: Array = Builds.active_spells(_save, _classe)
+	var ent_s: Dictionary = ProgressionManager.roster_entry(_save, _classe)
+	var cur: String = String(ent_s.get("play_style", ""))
+	if Styles.def(_classe, cur).is_empty():
+		cur = Styles.closest(_classe, active, rows)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	box.add_child(h)
+	h.add_child(_lbl("Styles de jeu :", 18, C_GOLD, true))
+	for st: Dictionary in Styles.list(_classe):
+		var sid: String = String(st["id"])
+		var b := _btn("%s %s" % [String(st["icon"]), String(st["name"])], C_GOLD if sid == cur else C_BORDER, 17, Vector2(0, 44))
+		b.name = "Style_" + sid
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var vnames := PackedStringArray()
+		for vid: String in st["voies"]:
+			vnames.append(Voies.voie_name(_classe, vid))
+		b.tooltip_text = "%s\nVoies conseillées : %s\nToucher : choisit pour ce build 10 sorts adaptés à ce style (modifiable ensuite)." % [String(st["desc"]), " ou ".join(vnames)]
+		b.pressed.connect(func() -> void:
+			Builds.set_active_spells(_save, _classe, Styles.suggest(_classe, sid, Builds.unlocked_spell_names(_save, _classe), rows, Builds.MAX_ACTIVE_SPELLS))
+			ProgressionManager.roster_entry(_save, _classe)["play_style"] = sid
+			_persist()
+			on_apply.call())
+		h.add_child(b)
+	if not compact:
+		var prof: Dictionary = Styles.profile(_classe, active, rows)
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 6)
+		fl.add_theme_constant_override("v_separation", 4)
+		box.add_child(fl)
+		var cur_def: Dictionary = Styles.def(_classe, cur)
+		fl.add_child(_lbl("Ce build : %s" % (String(cur_def.get("name", "—")) if not cur_def.is_empty() else "—"), 15, C_DIM))
+		for tg: String in Styles.TAGS:
+			if int(prof.get(tg, 0)) > 0:
+				fl.add_child(_chip("%s %s %d" % [Styles.TAG_ICON[tg], Styles.TAG_LABEL[tg], int(prof[tg])], Styles.TAG_COLOR[tg], 13))
+	return box
 
 
 func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int) -> void:
@@ -1789,6 +1839,11 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 	if not locked and Builds.active_spells(_save, _classe).has(sname):
 		sub = "✔ ACTIF  ·  " + sub
 	name_box.add_child(_lbl(sub, 15, col.lightened(0.35)))
+	var tg_row := HBoxContainer.new()
+	tg_row.add_theme_constant_override("separation", 6)
+	for tg: String in Styles.tags_of_row(_classe, s):
+		tg_row.add_child(_chip("%s %s" % [Styles.TAG_ICON[tg], Styles.TAG_LABEL[tg]], Styles.TAG_COLOR[tg] if not locked else C_DIM, 13))
+	name_box.add_child(tg_row)
 	h.add_child(_orb(str(int(pv.get("pa", 1))), "PA", Color(0.16, 0.50, 0.95), 44.0))
 	if int(pv.get("pm", 0)) > 0:
 		h.add_child(_orb(str(int(pv["pm"])), "PM", Color(0.14, 0.64, 0.32), 44.0))
@@ -2556,6 +2611,17 @@ func _build_slot_card(index: int, is_active: bool, level: int) -> PanelContainer
 		h.add_child(_lbl("✦ %s" % name, 22, C_TXT, true))
 	if is_active:
 		h.add_child(_chip("ACTIF", C_GOOD, 16))
+	# Déc. 2026 : style de jeu et voie du build (le build actif suit l'état du héros)
+	var ent_b: Dictionary = ProgressionManager.roster_entry(_save, _classe)
+	var bd: Dictionary = Builds.build_at(_save, _classe, index) if index >= 0 else {}
+	var b_style: String = String(ent_b.get("play_style", "")) if (is_active or index < 0) else String(bd.get("play_style", ""))
+	var b_voie: String = Voies.main(_save, _classe) if (is_active or index < 0) else String((bd.get("voie", {}) as Dictionary).get("main", ""))
+	var sdef: Dictionary = Styles.def(_classe, b_style)
+	if not sdef.is_empty():
+		h.add_child(_chip("%s %s" % [String(sdef["icon"]), String(sdef["name"])], C_GOLD, 15))
+	if b_voie != "":
+		var vdef: Dictionary = Voies.def(_classe, b_voie)
+		h.add_child(_chip("%s Voie %s" % [String(vdef.get("icon", "")), String(vdef.get("name", ""))], vdef.get("color", C_DIM), 15))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(sp)
@@ -2715,6 +2781,7 @@ func _open_spell_picker() -> void:
 	v.add_child(_lbl("Choisis jusqu'à %d sorts actifs. Les niveaux de sort sont ceux du héros (onglet SORTS)." % Builds.MAX_ACTIVE_SPELLS, 17, C_DIM))
 	var counter := _lbl("", 20, C_GOLD)
 	v.add_child(counter)
+	v.add_child(_playstyle_bar(func() -> void: _picker_rebuild(), true))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	TouchScroll.install(scroll)

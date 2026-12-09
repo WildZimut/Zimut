@@ -1685,7 +1685,7 @@ const CLASS_SPELL_RENAMES := {
 	"Chasseur": {"Cri de guerre": "Appel de la meute", "Pas de côté": "Roulade", "Entrave": "Filet"},
 	"Artificier": {"Cri de guerre": "Moral d'acier", "Pas de côté": "Propulseur", "Marque du prédateur": "Lunette de visée", "Entrave": "Bolas mécanique"},
 	"Tank": {"Second souffle": "Reprendre son souffle"},
-	"Druide": {"Second souffle": "Souffle de la forêt", "Purification": "Rosée purifiante", "Trait de lumière": "Éclat d'aurore"},
+	"Druide": {"Second souffle": "Souffle de la forêt", "Purification": "Rosée purifiante", "Trait de lumière": "Éclat d'aurore", "Inspiration": "Tourbillon de feuilles"},
 	"Heal": {"Second souffle": "Prière"},
 	"Invocateur": {"Second souffle": "Drain d'âme", "Purification": "Exorcisme", "Trait de lumière": "Trait spectral"},
 	"Sylvain": {"Second souffle": "Bourgeon guérisseur", "Pas de côté": "Feuille au vent", "Purification": "Sève purifiante", "Régénération": "Sève régénératrice"},
@@ -2099,24 +2099,33 @@ func choose_voie(data: Dictionary, classe: String, voie: String) -> String:
 	if why != "":
 		return why
 	var e: Dictionary = roster_entry(data, classe)
-	var total: int = ClassRules.total_points_for_level(int(e["level"]))
-	var inv: Dictionary = e["invested"]
 	if bool(e.get("auto", true)):
 		e["invested"] = {}
-		e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], total, voie)
-	else:
-		var spent: int = 0
-		for st: String in inv.keys():
-			spent += ClassRules.cost_between(classe, st, 0, int(inv[st]), voie)
-		if spent <= total:
-			e["unspent"] = total - spent
-		else:
-			e["invested"] = {}
-			e["unspent"] = total
-	if bool(e.get("voie_auto", false)):
-		Voies.auto_spend(data, classe)
+	refit_capital(data, classe)
 	progression_changed.emit()
 	return ""
+
+
+## Recalcule le capital libre d'un héros pour sa voie actuelle (les coûts dépendent de la voie) :
+## en auto, tout ce qui reste est réparti ; en manuel, la répartition est gardée si elle reste
+## payable, sinon le capital est rendu. Puis, si la répartition auto des voies est active, les
+## points de voie libres sont dépensés.
+func refit_capital(data: Dictionary, classe: String) -> void:
+	var e: Dictionary = roster_entry(data, classe)
+	var voie: String = Voies.main(data, classe)
+	var total: int = ClassRules.total_points_for_level(int(e["level"]))
+	var inv: Dictionary = e.get("invested", {})
+	var spent: int = 0
+	for st: String in inv.keys():
+		spent += ClassRules.cost_between(classe, st, 0, int(inv[st]), voie)
+	if spent > total:
+		e["invested"] = {}
+		spent = 0
+	e["unspent"] = total - spent
+	if bool(e.get("auto", true)):
+		e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], int(e["unspent"]), voie)
+	if bool(e.get("voie_auto", false)):
+		Voies.auto_spend(data, classe)
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  XP

@@ -2055,3 +2055,13 @@ Ingénierie défensive	Defensive engineering
 Tourelle améliorée	Improved turret
 Atelier mobile	Mobile workshop
 Chef-ingénieur	Chief engineer
+%d dégâts magiques en zone (3x3) + brûle (%d dégâts/tour; %d tours)	%d magic area damage (3x3) + burns (%d damage/turn; %d turns)
+%d dégâts magiques en zone (3x3) + ralentit %d pm (%d tour)	%d magic area damage (3x3) + slows %d MP (%d turn)
+%d dégâts magiques + poison (%d dégâts/tour; %d tours)	%d magic damage + poison (%d damage/turn; %d turns)
+%d dégâts magiques [Combo affaiblissement : bonus %d%%]	%d magic damage [Combo weakening: bonus %d%%]
+%d dégâts magiques [Combo brûlure : bonus %d%%]	%d magic damage [Combo burn: bonus %d%%]
+%d dégâts magiques [Combo ralentissement : bonus %d%%]	%d magic damage [Combo slow: bonus %d%%]
+Tourbillon de feuilles	Leaf whirlwind
+%d dégâts magiques en zone (2x2)	%d magic area damage (2x2)
+%d dégâts magiques en zone (3x3) [Combo immobilisation : bonus %d%%]	%d magic area damage (3x3) [Combo root: bonus %d%%]
+%d dégâts magiques en zone (3x3) [Combo ralentissement : bonus %d%%]	%d magic area damage (3x3) [Combo slow: bonus %d%%]
