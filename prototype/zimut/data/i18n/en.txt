@@ -1811,3 +1811,247 @@ Pose un piège (mine) : %d dégâts + saignement (%d dégâts/tour; %d tours); e
 %d dégâts magiques + tue si <%d%% PV	%d magic damage + kills if <%d%% HP
 %d dégâts magiques (saute sur %d ennemis) + étourdit %d tour (%d%%)	%d magic damage (jumps to %d enemies) + stuns %d turn (%d%%)
 %d dégâts magiques + saignement (%d dégâts/tour; %d tours)	%d magic damage + bleeding (%d damage/turn; %d turns)
+# ── Voies de spécialisation (déc. 2026) ───────────────────────────────────
+VOIES/TALENTS	PATHS/TALENTS
+VOIES	PATHS
+VOIES  ✦%d	PATHS  ✦%d
+TALENTS COMMUNS	SHARED TALENTS
+TALENTS COMMUNS  ★%d	SHARED TALENTS  ★%d
+✦ %d point de voie	✦ %d path point
+✦ %d points de voie	✦ %d path points
+🔒 Voies dès le niveau %d	🔒 Paths from level %d
+Choisissez la voie principale de %s	Choose %s's main path
+1 point de voie tous les %d niveaux dès le niveau %d. L'Apogée est réservée à la voie principale.	1 path point every %d levels from level %d. The Apex is reserved for the main path.
+AUTO ✓	AUTO ✓
+RÉINITIALISER	RESET
+Dépense les points de voie (voie principale d'abord), aussi aux prochains niveaux. Toucher à nouveau pour arrêter.	Spends path points (main path first), also on future levels. Tap again to stop.
+Rend tous les points de voie (gratuit). La voie principale est gardée.	Refunds all path points (free). The main path is kept.
+★ PRINCIPALE	★ MAIN
+CHOISIR	CHOOSE
+PRINCIPALE (gratuit)	MAIN (free)
+PRINCIPALE (%d or)	MAIN (%d gold)
+En faire la voie principale : change les affinités et rendements des caractéristiques. Le premier changement est gratuit.	Make it the main path: changes characteristic affinities and yields. The first change is free.
+Retirer ce rang (gratuit)	Remove this rank (free)
+Acheter ce rang	Buy this rank
+L'Apogée est réservée à la voie principale.	The Apex is reserved for the main path.
+Apogée	Apex
+Maîtrise	Mastery
+Rang %d	Rank %d
+Voie %s	%s path
+Voie : %s	Path: %s
+✦ CHOISIR UNE VOIE	✦ CHOOSE A PATH
+Rendement d'un point investi (voie %s)	Yield of an invested point (%s path)
++%d %s (conversion de voie)	+%d %s (path conversion)
+Voies de spécialisation dès le niveau %d : elles changent ce que rapporte chaque caractéristique.	Specialization paths from level %d: they change what each characteristic is worth.
+Choisissez une voie (onglet VOIES/TALENTS) : elle change ce que rapporte chaque caractéristique.	Choose a path (PATHS/TALENTS tab): it changes what each characteristic is worth.
+Les voies se débloquent au niveau %d.	Paths unlock at level %d.
+Choisissez d'abord une voie principale.	Choose a main path first.
+Voie complète.	Path complete.
+C'est déjà la voie principale.	It is already the main path.
+Il faut %d or pour changer de voie.	%d gold is needed to change path.
+Il faut %d point de voie (vous en avez %d).	%d path point needed (you have %d).
+Il faut %d points de voie (vous en avez %d).	%d path points needed (you have %d).
+★ Voies de spécialisation débloquées (%s) : choisissez une voie dans « Personnages » → VOIES/TALENTS.	★ Specialization paths unlocked (%s): choose a path in "Characters" → PATHS/TALENTS.
+★ Nouveaux points de voie à dépenser dans « Personnages » → VOIES/TALENTS.	★ New path points to spend in "Characters" → PATHS/TALENTS.
+A : 1 point de capital par point (jusqu'à 40), puis 2, puis 3.\nB : 2 puis 3.   C : 3.\nRendement : ce que vaut un point investi selon la voie principale.	A: 1 capital point per point (up to 40), then 2, then 3.\nB: 2 then 3.   C: 3.\nYield: what an invested point is worth for the main path.
++%d %% de dégâts	+%d %% damage
++%d %% de critique	+%d %% critical
++%d %% de PV max	+%d %% max HP
++%d %% de défense	+%d %% defense
++%d %% de soins	+%d %% healing
+Renaît une fois par combat avec %d %% PV	Revives once per fight with %d %% HP
++%d %% de dégâts physiques	+%d %% physical damage
++%d %% de dégâts magiques	+%d %% magic damage
++%d %% de résistance magique	+%d %% magic resistance
+%d %% de vol de vie	%d %% life steal
++%d %% de dégâts de poison	+%d %% poison damage
++%d de portée	+%d range
+Invocations : +%d %% de PV et de force	Summons: +%d %% HP and strength
+Mécanismes et constructions : +%d %% de dégâts	Mechanisms and constructs: +%d %% damage
+Insensible aux altérations au 1er tour	Immune to ailments on turn 1
+Bénit l'équipe au départ (+%d %% de défense)	Blesses the team at start (+%d %% defense)
+%d %% de la Défense s'ajoute à la Force	%d %% of Defense is added to Strength
+%d %% de l'Agilité s'ajoute à la Force	%d %% of Agility is added to Strength
+%d %% de la Sagesse s'ajoute à la Force	%d %% of Wisdom is added to Strength
+%d %% de la Force s'ajoute à l'Intelligence	%d %% of Strength is added to Intelligence
+%d %% de la Sagesse s'ajoute à l'Intelligence	%d %% of Wisdom is added to Intelligence
+%d %% de l'Agilité s'ajoute à l'Intelligence	%d %% of Agility is added to Intelligence
+%d %% de la Défense s'ajoute à l'Intelligence	%d %% of Defense is added to Intelligence
++%d %% de puissance	+%d %% power
+%d PA de coût	%d AP cost
+Rempart	Rampart
+Briseur	Breaker
+Lame	Blade
+Venin	Venom
+Œil de faucon	Hawkeye
+Trappeur	Trapper
+Pyromancien	Pyromancer
+Cryomancien	Cryomancer
+Aube	Dawn
+Courroux	Wrath
+Sanctuaire	Sanctuary
+Inquisiteur	Inquisitor
+Meneur de meute	Pack Leader
+Spirite	Spiritist
+Gardien	Warden
+Ronces	Brambles
+Bâtisseur	Builder
+Sismique	Seismic
+Démolisseur	Demolisher
+Mécanicien	Mechanic
+Le mur de l'équipe : sa Défense nourrit aussi ses coups. La Force rapporte moins.	The team's wall: Defense also fuels his blows. Strength is worth less.
+Un colosse qui frappe fort et vite. La Défense rapporte moins.	A colossus who hits hard and fast. Defense is worth less.
+Critiques et exécutions : l'Agilité est reine. La Sagesse rapporte moins.	Crits and executions: Agility rules. Wisdom is worth less.
+Poisons et altérations : la Sagesse renforce aussi ses lames. La Force rapporte moins.	Poisons and ailments: Wisdom also sharpens the blades. Strength is worth less.
+Tireur d'élite : portée et coups critiques. La Vitalité rapporte moins.	Sharpshooter: range and critical hits. Vitality is worth less.
+Pièges, glyphes et contrôle : la Sagesse guide ses tirs. L'Agilité rapporte moins.	Traps, glyphs and control: Wisdom guides the shots. Agility is worth less.
+Canon de verre : dégâts magiques bruts. La Sagesse rapporte moins.	Glass cannon: raw magic damage. Wisdom is worth less.
+Contrôle et survie : sa Sagesse renforce aussi sa magie. L'Intelligence rapporte un peu moins.	Control and survival: Wisdom also strengthens the magic. Intelligence is worth a bit less.
+Soutien : soins et bénédictions. La Force rapporte beaucoup moins.	Support: heals and blessings. Strength is worth much less.
+Colère de la nature : sa Force nourrit aussi sa magie. La Sagesse rapporte moins.	Nature's anger: Strength also fuels the magic. Wisdom is worth less.
+Soigneur pur : soins et robustesse. L'Agilité rapporte moins.	Pure healer: heals and toughness. Agility is worth less.
+Lumière vengeresse : sa Sagesse devient de la puissance magique. La Vitalité rapporte moins.	Avenging light: Wisdom turns into magic power. Vitality is worth less.
+Ses familiers deviennent redoutables. L'Agilité rapporte moins.	The familiars become fearsome. Agility is worth less.
+Magie spectrale directe : son Agilité nourrit aussi ses sorts. La Vitalité rapporte moins.	Direct spectral magic: Agility also fuels the spells. Vitality is worth less.
+Protecteur de la forêt : soins, écorce et invocations robustes. L'Agilité rapporte moins.	Forest protector: heals, bark and sturdy summons. Agility is worth less.
+Épines, poisons et zones. La Défense rapporte moins.	Thorns, poisons and areas. Defense is worth less.
+Maître des constructions : sa Défense devient de la puissance. L'Agilité rapporte moins.	Master of constructs: Defense turns into power. Agility is worth less.
+Séismes et zones dévastatrices. La Défense rapporte moins.	Earthquakes and devastating areas. Defense is worth less.
+Bombes, mines et explosions. La Défense rapporte moins.	Bombs, mines and explosions. Defense is worth less.
+Tourelles et mécanismes solides : sa Défense renforce ses tirs. L'Agilité rapporte moins.	Sturdy turrets and mechanisms: Defense strengthens the shots. Agility is worth less.
+Peau de pierre	Stone skin
+Bouclier lesté	Weighted shield
+Inébranlable	Unshakeable
+Bouclier vivant	Living shield
+Égide renforcée	Reinforced aegis
+Forteresse	Fortress
+Dernier rempart	Last bulwark
+Poigne de fer	Iron grip
+Charge brutale	Brutal charge
+Brutalité	Brutality
+Rage du colosse	Colossus rage
+Frappe dévastatrice	Devastating strike
+Carnage	Carnage
+Titan déchaîné	Unleashed titan
+Fil tranchant	Keen edge
+Lame affûtée	Honed blade
+Précision mortelle	Deadly precision
+Instinct du tueur	Killer instinct
+Coup bas perfide	Treacherous low blow
+Exécuteur	Executioner
+Danse de mort	Dance of death
+Toxines	Toxins
+Poison concentré	Concentrated poison
+Esprit vif	Quick mind
+Lames venimeuses	Venomous blades
+Lame enduite	Coated blade
+Fléau	Plague
+Peste noire	Black death
+Visée	Aim
+Tir appuyé	Steady shot
+Œil perçant	Piercing eye
+Longue-vue	Spyglass
+Volée nourrie	Heavy volley
+Prédateur	Predator
+Tireur légendaire	Legendary marksman
+Collets	Snares
+Entrave renforcée	Reinforced snare
+Patience	Patience
+Instinct du pisteur	Tracker's instinct
+Flèche vénéneuse	Venom arrow
+Maître des pièges	Trap master
+Terrain de chasse	Hunting ground
+Étincelle intérieure	Inner spark
+Boule ardente	Blazing ball
+Ferveur	Fervor
+Combustion	Combustion
+Explosion amplifiée	Amplified explosion
+Avatar du feu	Fire avatar
+Peau de givre	Frost skin
+Trait glacial	Glacial bolt
+Esprit clair	Clear mind
+Arcanes du givre	Frost arcana
+Armure polaire	Polar armor
+Hiver éternel	Eternal winter
+Cœur de glace	Ice heart
+Main douce	Gentle hand
+Soin béni	Blessed heal
+Ferveur sereine	Serene fervor
+Grâce de l'aube	Dawn's grace
+Sève de l'aube	Dawn sap
+Lumière apaisante	Soothing light
+Avatar de l'aube	Dawn avatar
+Sève colérique	Angry sap
+Frappe sauvage	Wild strike
+Ardeur	Ardor
+Fureur primitive	Primal fury
+Aurore ardente	Blazing dawn
+Tempête sauvage	Wild storm
+Colère de Gaïa	Gaia's wrath
+Prière fervente	Fervent prayer
+Toucher lointain	Distant touch
+Endurance	Endurance
+Source de vie	Wellspring of life
+Halo protecteur	Protective halo
+Miracle vivant	Living miracle
+Zèle	Zeal
+Foudre sacrée	Sacred thunder
+Ferveur ardente	Burning fervor
+Lumière vengeresse	Avenging light
+Trait purificateur	Purifying bolt
+Croisé céleste	Celestial crusader
+Lien vital	Vital bond
+Golem renforcé	Reinforced golem
+Âme robuste	Sturdy soul
+Alpha	Alpha
+Lien d'âme puissant	Mighty soul link
+Horde	Horde
+Seigneur des familiers	Lord of familiars
+Voile spectral	Spectral veil
+Frappe hantée	Haunted strike
+Esprit fuyant	Elusive spirit
+Danse des esprits	Spirit dance
+Trait des limbes	Limbo bolt
+Soif d'âmes	Soul thirst
+Ombre éternelle	Eternal shadow
+Écorce dure	Hard bark
+Sève lointaine	Distant sap
+Racines profondes	Deep roots
+Cœur de la forêt	Heart of the forest
+Écorce ancestrale	Ancestral bark
+Sylve protectrice	Protective woods
+Esprit de la Sylve	Spirit of the Sylve
+Épines acérées	Sharp thorns
+Ronce griffue	Clawing bramble
+Sève toxique	Toxic sap
+Ronces vivaces	Living brambles
+Venin de ronce	Bramble venom
+Jungle hostile	Hostile jungle
+Fléau sylvestre	Sylvan plague
+Grès compact	Dense sandstone
+Pilier renforcé	Reinforced pillar
+Fondations	Foundations
+Puissance tellurique	Telluric power
+Glyphe de granit	Granite glyph
+Citadelle	Citadel
+Architecte	Architect
+Résonance	Resonance
+Éclat tranchant	Sharp shard
+Fissures	Fissures
+Onde sismique	Seismic wave
+Lance de quartz	Quartz lance
+Cœur du séisme	Heart of the quake
+Poudre fine	Fine powder
+Bombe lestée	Weighted bomb
+Mèche courte	Short fuse
+Pyrotechnie	Pyrotechnics
+Mine améliorée	Improved mine
+Déflagration	Deflagration
+Arsenal explosif	Explosive arsenal
+Blindage	Plating
+Ressort tendu	Taut spring
+Rouages huilés	Oiled gears
+Ingénierie défensive	Defensive engineering
+Tourelle améliorée	Improved turret
+Atelier mobile	Mobile workshop
+Chef-ingénieur	Chief engineer
