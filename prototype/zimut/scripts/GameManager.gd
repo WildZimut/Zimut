@@ -367,7 +367,7 @@ func _base_entity(ename: String, etype: String, team: String, classe: String, le
 	return {
 		"uid": _new_uid(), "name": ename, "entity_type": etype, "team": team,
 		"classe": classe, "level": level, "x": pos.x, "y": pos.y,
-		"spells": [], "statuses": [], "casts": {}, "is_active": false, "dead": false,
+		"spells": [], "statuses": [], "casts": {}, "chain": 0, "is_active": false, "dead": false,
 		"facing": Vector2i(1, 0) if team == "player" else Vector2i(-1, 0),
 		"lifetime": -1, "fly": false, "fx": {},
 	}
@@ -1248,6 +1248,7 @@ func _begin_turn(e: Dictionary) -> void:
 	for x: Dictionary in all_entities():
 		x["is_active"] = (int(x["uid"]) == int(e["uid"]))
 	e["casts"] = {}
+	e["chain"] = 0
 	e["swapped"] = false
 	if String(e["team"]) == "enemy" and turn_count > ENRAGE_AFTER_TURN:
 		Combat.add_status(e, "dmg_up", 2, 10.0 * float(turn_count - ENRAGE_AFTER_TURN))
@@ -1355,6 +1356,11 @@ func end_current_turn() -> void:
 			kept.append(s)
 	e["statuses"] = kept
 	e["casts"] = {}
+	# Enchaînement : finir son tour après au moins 3 sorts lancés → +1 PM au tour suivant
+	if int(e.get("chain", 0)) >= 3:
+		Combat.add_status(e, "pm_up", 1, 1.0)
+		message_requested.emit("✦ Enchaînement x%d : %s gagne +1 PM au prochain tour !" % [int(e["chain"]), e["name"]])
+		fx.emit("status", {"target": e, "text": "Enchaînement x%d" % int(e["chain"]), "color": Color(1.0, 0.85, 0.30), "good": true})
 	e["is_active"] = false
 	if int(e.get("lifetime", -1)) > 0:
 		e["lifetime"] = int(e["lifetime"]) - 1
@@ -1886,6 +1892,10 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 	caster["current_pa"] = int(caster["current_pa"]) - int(spell["cost_pa"])
 	caster["current_pm"] = int(caster["current_pm"]) - int(spell.get("cost_pm", 0))
 	caster["casts"][spell["name"]] = int(caster["casts"].get(spell["name"], 0)) + 1
+	caster["chain"] = int(caster.get("chain", 0)) + 1
+	if int(caster["chain"]) >= 2:
+		var ch_bonus: int = mini(25, (int(caster["chain"]) - 1) * 5)
+		fx.emit("status", {"target": caster, "text": "Enchaînement x%d (+%d%%)" % [int(caster["chain"]), ch_bonus], "color": Color(1.0, 0.85, 0.30), "good": true})
 	if cell != cpos:
 		caster["facing"] = Combat.dir_to(cpos, cell)
 
@@ -2148,6 +2158,15 @@ func _apply_status(src: Dictionary, tgt: Dictionary, id: String, turns: int, val
 		elif id == "stun":
 			tgt["current_pa"] = 0
 			tgt["current_pm"] = 0
+	# Réactions élémentaires : deux altérations combinées (ex. poison + brûlure → combustion)
+	if id in ["poison", "burn", "bleed", "slow"]:
+		var rx: Dictionary = Combat.elemental_reaction(tgt)
+		if not rx.is_empty():
+			for cid: String in rx["consume"]:
+				Combat.remove_status(tgt, cid)
+			_apply_damage(src, tgt, int(rx["dmg"]), "dot", false, false, true)
+			fx.emit("reaction", {"target": tgt, "id": String(rx["id"]), "label": String(rx["label"]), "dmg": int(rx["dmg"]), "color": rx["color"]})
+			message_requested.emit("🔥 %s ! %s subit %d dégâts." % [String(rx["label"]), String(tgt.get("name", "?")), int(rx["dmg"])])
 	var text: String = String(info["label"])
 	if id in ["def_up", "mres_up", "dmg_up"]:
 		text = "%s %d%%" % [text, int(value)]
@@ -3125,6 +3144,7 @@ func _spawn_reinforcement() -> void:
 	r["current_pv"] = r["max_pv"]
 	r["statuses"] = []
 	r["casts"] = {}
+	r["chain"] = 0
 	r["dead"] = false
 	r["is_active"] = false
 	r["reinforcement"] = true

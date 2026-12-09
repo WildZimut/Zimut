@@ -141,6 +141,31 @@ static func cure_negative(e: Dictionary) -> int:
 	return removed
 
 
+
+## Paires d'altérations qui réagissent entre elles, par ordre de priorité.
+## « mult » s'applique à la somme des valeurs/tour des deux statuts (sauf base = "a" : valeur de « a » seule).
+const REACTIONS: Array = [
+	{"a": "burn", "b": "poison", "id": "combustion", "label": "Combustion", "mult": 2.0, "base": "sum", "consume": ["burn", "poison"], "color": Color(1.0, 0.55, 0.10)},
+	{"a": "burn", "b": "bleed", "id": "hemorragie", "label": "Hémorragie ardente", "mult": 1.5, "base": "sum", "consume": ["bleed"], "color": Color(1.0, 0.30, 0.20)},
+	{"a": "poison", "b": "bleed", "id": "sang_vicie", "label": "Sang vicié", "mult": 1.5, "base": "sum", "consume": ["bleed"], "color": Color(0.60, 0.30, 0.80)},
+	{"a": "burn", "b": "slow", "id": "choc_thermique", "label": "Choc thermique", "mult": 2.0, "base": "a", "consume": ["slow"], "color": Color(0.90, 0.70, 1.0)},
+]
+
+
+## Réaction élémentaire déclenchée par les altérations actuelles de « e » ({} si aucune).
+static func elemental_reaction(e: Dictionary) -> Dictionary:
+	for r in REACTIONS:
+		var rd: Dictionary = r
+		if has_status(e, String(rd["a"])) and has_status(e, String(rd["b"])):
+			var va: float = status_value(e, String(rd["a"]))
+			var vb: float = status_value(e, String(rd["b"]))
+			var base: float = va if String(rd.get("base", "sum")) == "a" else va + vb
+			return {"id": String(rd["id"]), "label": String(rd["label"]),
+				"dmg": maxi(1, roundi(base * float(rd["mult"]))),
+				"consume": rd["consume"], "color": rd["color"]}
+		return {}
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 #  Géométrie
 # ═══════════════════════════════════════════════════════════════════════════
@@ -221,6 +246,9 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	var mult: float = StatEffects.damage_stat_mult(stat)
 	mult *= 1.0 + status_value(att, "dmg_up") / 100.0
 	mult *= maxf(0.1, 1.0 - status_value(att, "weaken") / 100.0)
+
+	# Enchaînement : chaque sort lancé ce tour au-delà du premier augmente les dégâts (max +25 %)
+	mult *= 1.0 + minf(5.0, maxf(0.0, float(att.get("chain", 0)) - 1.0)) * 0.05
 
 	var back: bool = is_behind(Vector2i(int(att["x"]), int(att["y"])),
 		Vector2i(int(tgt["x"]), int(tgt["y"])), tgt.get("facing", Vector2i.ZERO))
