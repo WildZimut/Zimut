@@ -460,10 +460,12 @@ func _class_texture(classe: String) -> Texture2D:
 	return load(tex_path) as Texture2D if ResourceLoader.exists(tex_path) else null
 
 
-## Retour à la fenêtre des parties (sauvegarde déjà écrite à chaque modification).
+## Retour à la fenêtre des parties : l'équipe composée ici est enregistrée (avant, elle ne l'était
+## qu'au lancement d'un combat — un changement fait puis « Retour » était perdu).
 func _on_back() -> void:
 	back_requested.emit()
 	PlayTimer.flush()
+	_save_team_if_changed()
 	var to_world: bool = _adventure_world_back()
 	if to_world:
 		var adv: Dictionary = GameManager.active_save.get("adventure", {})
@@ -606,6 +608,28 @@ func _build_custom_team() -> Array:
 			"color": CLASS_COLORS.get(classe, Color(1, 1, 1)),
 		})
 	return out
+
+## Écrit l'équipe sélectionnée dans la partie si elle diffère de celle enregistrée (taille valide).
+## Les héros gouverneurs / retenus, absents de la sélection, ne sont pas écartés pour autant.
+func _save_team_if_changed() -> void:
+	if GameManager.active_slot < 0 or GameManager.active_save.is_empty():
+		return
+	if team.size() < MIN_TEAM_SIZE or team.size() > MAX_TEAM_SIZE:
+		return
+	var saved: Array[String] = []
+	for m: Dictionary in GameManager.active_save.get("team", []):
+		var c: String = String(m.get("classe", ""))
+		if c != "" and classes.has(c) and not _is_stationed(c) and not _is_locked(c):
+			saved.append(c)
+	if saved == team:
+		return
+	var keep: Array = team.duplicate()
+	for m2: Dictionary in GameManager.active_save.get("team", []):
+		var c2: String = String(m2.get("classe", ""))
+		if c2 != "" and not keep.has(c2) and _is_stationed(c2):
+			keep.append(c2)
+	ProgressionManager.rebuild_team(GameManager.active_save, keep)
+
 
 func _sync_save_team(classes_arr: Array) -> void:
 	# Partie active : mettre à jour l'équipe en conservant l'équipement par classe

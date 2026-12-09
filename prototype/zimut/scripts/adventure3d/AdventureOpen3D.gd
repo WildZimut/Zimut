@@ -1082,11 +1082,21 @@ func _on_playtime_updated(mode: String, _seconds: float) -> void:
 		_refresh_info()
 
 
+## Les fenêtres ouvertes depuis la carte (héros, butin) travaillent sur LE dictionnaire de sauvegarde du
+## gestionnaire d'Aventure. Avant, on rechargeait une copie depuis le disque : les changements (build, voie,
+## équipement) y étaient écrits, puis la prochaine sauvegarde de la carte réécrivait l'ancienne copie par-dessus
+## et le combat reprenait la configuration d'avant.
+func _share_save() -> void:
+	if manager != null and not (manager.get("save") as Dictionary).is_empty():
+		manager.call("persist")
+		GameManager.active_save = manager.get("save")
+
+
 ## Accès aux héros (fiches, niveaux, caractéristiques) — même sauvegarde que tous les modes.
 func _open_heroes() -> void:
 	if _overlay != null or GameManager.active_slot < 0:
 		return
-	GameManager.active_save = ProgressionManager.load_save(GameManager.active_slot)
+	_share_save()
 	var ui: CanvasLayer = (load("res://scripts/CharacterSheetUI.gd") as GDScript).new()
 	ui.layer = 20
 	add_child(ui)
@@ -1095,7 +1105,7 @@ func _open_heroes() -> void:
 	ui.closed.connect(func() -> void:
 		_overlay = null
 		ui.queue_free()
-		GameManager.active_save = ProgressionManager.load_save(GameManager.active_slot)
+		_share_save()
 		_refresh_info())
 	ui.open(GameManager.active_save, GameManager.active_slot)
 
@@ -1104,7 +1114,7 @@ func _open_heroes() -> void:
 func _open_loot() -> void:
 	if _overlay != null or GameManager.active_slot < 0:
 		return
-	GameManager.active_save = ProgressionManager.load_save(GameManager.active_slot)
+	_share_save()
 	var ui: CanvasLayer = (load("res://scripts/InventoryUI.gd") as GDScript).new()
 	ui.layer = 20
 	add_child(ui)
@@ -1113,7 +1123,7 @@ func _open_loot() -> void:
 	ui.closed.connect(func() -> void:
 		_overlay = null
 		ui.queue_free()
-		GameManager.active_save = ProgressionManager.load_save(GameManager.active_slot)
+		_share_save()
 		_refresh_info())
 	ui.fusion_requested.connect(func() -> void:
 		_overlay = null

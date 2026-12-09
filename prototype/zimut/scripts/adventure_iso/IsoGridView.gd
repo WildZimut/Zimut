@@ -402,6 +402,11 @@ func _paint(c: Vector2i, st: String) -> void:
 	var obs: String = String(game_manager.obstacles.get(c, ""))
 	mi.visible = obs == ""
 	_slab(c, obs != "" and obs != "void", obs)
+	# Zone préparée par un monstre sous une case de sort / déplacement : la couleur du sort reste
+	# lisible, le danger passe en liseré rouge hachuré (il ne masque plus la portée).
+	var danger: bool = st.ends_with("_danger")
+	if danger:
+		st = st.trim_suffix("_danger")
 	var col: Color
 	match st:
 		"move": col = Color(0.30, 0.92, 0.28, 0.82)          # déplacement : vert franc
@@ -417,7 +422,6 @@ func _paint(c: Vector2i, st: String) -> void:
 		"hero": col = Color(0.30, 0.62, 1.0, 0.40)
 		"hero_sel": col = Color(1.0, 0.85, 0.25, 0.95)
 		"move_danger", "path_danger": col = Color(1.0, 0.28, 0.14, 0.90)
-		"range_danger", "target_danger", "ally_danger", "aoe_danger": col = Color(1.0, 0.35, 0.45, 0.90)
 		_: col = Color(0.10, 0.16, 0.05, 0.62) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.50)
 	if c == hover_cell and st != "":
 		col = col.lightened(0.25)
@@ -431,8 +435,41 @@ func _paint(c: Vector2i, st: String) -> void:
 		k = clampf((Time.get_ticks_msec() / 1000.0 - _deploy_t0 - dist * DEPLOY_STEP) / 0.12, 0.0, 1.0)
 		col.a *= k
 	mi.scale = Vector3.ONE * lerpf(0.55, 1.0, k) if k < 1.0 else Vector3.ONE
+	if danger:
+		mat.albedo_color = Color(1, 1, 1, col.a)
+		mat.albedo_texture = _danger_texture(Color(col.r, col.g, col.b))
+		return
 	mat.albedo_color = col
 	mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _fill_texture()
+
+
+## Case de sort / déplacement qui chevauche une zone préparée : remplissage à la couleur du sort,
+## bord rouge épais et fines hachures rouges.
+static var _danger_texs: Dictionary = {}
+static func _danger_texture(base: Color) -> Texture2D:
+	var key: String = base.to_html(false)
+	if _danger_texs.has(key):
+		return _danger_texs[key]
+	var n: int = 64
+	var red := Color(1.0, 0.18, 0.12, 1.0)
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var c: Color
+			if d < 2:
+				c = Color(0.25, 0.25, 0.25, 1.0)
+			elif d < 7:
+				c = red
+			elif (x + y) % 16 < 3:
+				c = Color(red.r, red.g, red.b, 0.85)
+			else:
+				c = Color(base.r, base.g, base.b, 0.85)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_danger_texs[key] = t
+	return t
 
 
 func _threat_cells(e: Dictionary) -> Array[Vector2i]:
