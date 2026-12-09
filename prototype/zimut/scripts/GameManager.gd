@@ -437,6 +437,13 @@ func init_entities() -> void:
 			var member: Dictionary = {"classe": classe, "equipment": {}}
 			if use_save:
 				member = active_save["team"][i]
+			else:
+				# équipe du combat ≠ équipe enregistrée (ordre, héros retenu ailleurs…) : on retrouve
+				# le héros par sa classe pour garder son équipement
+				for m: Dictionary in active_save.get("team", []):
+					if String(m.get("classe", "")) == String(classe):
+						member = m
+						break
 			st = ProgressionManager.member_stats(active_save, member)
 			if not st.is_empty():
 				plevel = int(st["level"])
