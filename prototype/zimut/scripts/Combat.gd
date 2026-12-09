@@ -163,7 +163,7 @@ static func elemental_reaction(e: Dictionary) -> Dictionary:
 			return {"id": String(rd["id"]), "label": String(rd["label"]),
 				"dmg": maxi(1, roundi(base * float(rd["mult"]))),
 				"consume": rd["consume"], "color": rd["color"]}
-		return {}
+	return {}
 
 
 # ═══════════════════════════════════════════════════════════════════════════
