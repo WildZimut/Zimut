@@ -750,7 +750,7 @@ static func _apply_spell_level(spell: Dictionary, p: Dictionary) -> void:
 	var smult: float = float(spell.get("mult", 1.0))
 	var slvl: int = int(spell.get("spell_level", 1))
 	if smult != 1.0 and smult > 0.0:
-		for key: String in ["dmg", "heal", "regen", "adj_dmg", "summon_dmg_base", "trap"]:
+		for key: String in ["dmg", "heal", "heal_pct", "regen", "adj_dmg", "summon_dmg_base", "trap"]:
 			p[key] = scale_value(int(p[key]), smult)
 		for d: Dictionary in p["dots"]:
 			d["value"] = float(d["value"]) * smult

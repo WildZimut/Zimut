@@ -158,18 +158,18 @@ Druide,Bénédiction ultime,3,0,0,+30% dégâts pour l'équipe (2 tours),95,Buff
 Druide,Jugement,4,0,3,133 dégâts à tous les ennemis,100,Attaque,133,0,0,0,0,0,0,0,0
 Heal,Bénédiction de vie,2,0,3,Soigne 7 PV/tour pendant 3 tours,1,Soin,0,0,0,0,0,0,0,0,0
 Heal,Toucher guérisseur,3,0,1,Restaure 31 PV,1,Soin,0,0,31,0,0,0,0,0,0
-Heal,Éclair sacré,3,0,4,20 dégâts magiques,1,Attaque,0,20,0,0,0,0,0,0,0
-Heal,Trait de lumière,3,0,4,37 dégâts magiques,3,Attaque,0,37,0,0,0,0,0,0,0
-Heal,Gouttes de rosée,1,0,3,Restaure 12 PV,5,Soin,0,0,12,0,0,0,0,0,0
-Heal,Prière,3,0,1,Restaure 34 PV,8,Soin,0,0,34,0,0,0,0,0,0
+Heal,Éclair sacré,3,0,4,20 dégâts magiques + -20% dégâts (1 tour),1,Attaque,0,20,0,0,0,0,20,0,0
+Heal,Trait de lumière,3,0,5,24 dégâts magiques (2 cibles),3,Attaque,0,24,0,0,0,0,0,0,0
+Heal,Gouttes de rosée,1,0,4,Restaure 12 PV,5,Soin,0,0,12,0,0,0,0,0,0
+Heal,Prière,3,0,2,Restaure 20% PV,8,Soin,0,0,0,0,0,0,0,0,0
 Heal,Bouclier de lumière,3,0,3,+25% défense (2 tours; allié),10,Buff,0,0,0,25,0,0,0,0,0
 Heal,Onde apaisante,3,0,0,Restaure 19 PV à tous les alliés,12,Soin,0,0,19,0,0,0,0,0,0
 Heal,Purification,2,0,3,Supprime les effets négatifs (allié),15,Buff,0,0,0,0,0,0,0,0,0
-Heal,Lumière bénie,2,0,3,Soigne 10 PV/tour pendant 4 tours,18,Soin,0,0,0,0,0,0,0,0,0
-Heal,Mot de restauration,4,0,2,Restaure 50 PV à tous les alliés,20,Soin,0,0,50,0,0,0,0,0,0
+Heal,Lumière bénie,2,0,3,Restaure 16 PV et +15% dégâts (2 tours; allié),18,Soin,0,0,16,0,0,0,0,15,15
+Heal,Mot de restauration,4,0,2,Restaure 38 PV à tous les alliés + supprime les effets négatifs,20,Soin,0,0,38,0,0,0,0,0,0
 Heal,Aura de courage,2,0,0,+15% dégâts pour l'équipe (2 tours),22,Buff,0,0,0,0,0,0,0,0,0
 Heal,Châtiment sacré,3,0,4,52 dégâts magiques [Combo malédiction : bonus 40%],25,Attaque,0,52,0,0,0,0,0,0,0
-Heal,Prière rapide,1,0,3,Restaure 26 PV,28,Soin,0,0,26,0,0,0,0,0,0
+Heal,Prière rapide,2,0,4,Restaure 20 PV et +1 PM (2 tours; allié),28,Soin,0,0,20,0,0,0,0,0,0
 Heal,Voile de lumière,2,0,3,+30% résistance magie (2 tours; allié),32,Buff,0,0,0,0,0,0,0,0,0
 Heal,Éclat de lumière,4,0,3,Restaure 83 PV + 17 dégâts aux ennemis adjacents,35,Attaque,17,0,83,0,0,0,0,0,0
 Heal,Sceau d'espoir,3,0,3,Restaure 63 PV + supprime les effets négatifs,38,Soin,0,0,63,0,0,0,0,0,0

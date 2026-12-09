@@ -1,0 +1,2 @@
+V465|Heal : sorts de bas niveau sans doublon. Éclair sacré affaiblit la cible (−20 % dégâts), Trait de lumière touche 2 cibles, Prière soigne 20 % des PV max (idéale sur le Tank), Lumière bénie soigne et donne +15 % de dégâts à l'allié, Prière rapide soigne et donne +1 PM, Mot de restauration soigne le groupe et le purifie. Gouttes de rosée reste le petit soin à 1 PA (portée 4).
+V465|Les sorts qui soignent un pourcentage des PV progressent maintenant avec le niveau du sort.

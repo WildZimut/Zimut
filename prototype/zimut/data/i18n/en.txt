@@ -1760,3 +1760,11 @@ Regard de pierre	Stone Gaze
 Gangue de pierre	Stone Shell
 Cœur d'ambre	Amber Heart
 Dissipation	Dispel
+
+# ── Heal : sorts de bas niveau distincts (déc. 2026) ──────────────────────
+%d dégâts magiques + -%d%% dégâts (%d tour)	%d magic damage + -%d%% damage (%d turn)
+Restaure %d%% PV	Restores %d%% HP
+Restaure %d PV et +%d%% dégâts (%d tours; allié)	Restores %d HP and +%d%% damage (%d turns; ally)
+Restaure %d PV et +%d PM (%d tours; allié)	Restores %d HP and +%d MP (%d turns; ally)
+Soin (% des PV max)	Heal (% of max HP)
+Restaure %d PV à tous les alliés + supprime les effets négatifs	Restores %d HP to all allies + removes negative effects
