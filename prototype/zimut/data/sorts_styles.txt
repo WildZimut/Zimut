@@ -1,0 +1,7 @@
+Classe,Nom,Etiquettes
+Artificier,Poser Bombe,+zone|-invocation
+Artificier,Poser Bombe incendiaire,+zone|+alteration|-invocation
+Artificier,Poser Bombe assourdissante,+zone|+controle|-invocation
+Artificier,Poser Charge à fragmentation,+zone|-invocation
+Artificier,Poser Mine,+zone|-invocation|-frappe
+Artificier,Mine à fragmentation,+zone|-invocation|-frappe

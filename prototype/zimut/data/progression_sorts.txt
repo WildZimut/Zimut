@@ -126,7 +126,7 @@ Druide,10,Barrière
 Druide,12,Souffle de la forêt
 Druide,15,Écorce protectrice
 Druide,18,Rosée purifiante
-Druide,20,Inspiration
+Druide,20,Tourbillon de feuilles
 Druide,22,Fureur de la nature
 Druide,25,Épines
 Druide,30,Chant de vie
@@ -237,8 +237,8 @@ Géomancien,10,Lance de cristal
 Géomancien,12,Armure de pierre
 Géomancien,15,Pointe de roc
 Géomancien,18,Poussière aveuglante
-Géomancien,20,Invoquer Muraille
-Géomancien,22,Glyphe de roche
+Géomancien,20,Glyphe de roche
+Géomancien,22,Invoquer Muraille
 Géomancien,25,Lame de grès
 Géomancien,28,Cœur d'ambre
 Géomancien,30,Avalanche

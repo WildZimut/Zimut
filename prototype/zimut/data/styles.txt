@@ -1,0 +1,31 @@
+Classe,Id,Nom,Icone,Description,Tags,Voies
+Tank,protecteur,Protecteur,⛨,"Encaisser, soigner et protéger l'équipe.",protection:3|soutien:2|renfort:2|controle:1,rempart
+Tank,colosse,Colosse,⚔,"Gros coups au corps à corps et frappes de zone.",frappe:3|puissance:2|zone:2,briseur|rempart
+Tank,provocateur,Provocateur,✋,"Tenir les ennemis : repousser, ralentir, provoquer, affaiblir.",controle:3|frappe:1|protection:1,rempart|briseur
+Assassin,executeur,Exécuteur,⚔,"Coups critiques et achèvements sur une cible.",frappe:3|puissance:2,lame
+Assassin,empoisonneur,Empoisonneur,☠,"Poisons et saignements qui usent l'ennemi.",alteration:3|controle:1,venin|lame
+Assassin,ombre,Ombre,☾,"Harceler : se déplacer, désorienter, frapper puis disparaître.",controle:3|mobilite:3|protection:1|frappe:1,lame|venin
+Chasseur,tireur,Tireur d'élite,➶,"Tirs puissants de très loin sur une cible.",frappe:3|puissance:2,faucon
+Chasseur,mitrailleur,Mitrailleur,✸,"Volées et tirs de zone sur les groupes.",zone:3|alteration:2,faucon|trappeur
+Chasseur,pisteur,Pisteur,☯,"Pièges, balises et entraves : le terrain travaille pour lui.",controle:3|invocation:3|alteration:1,trappeur
+Mage,destructeur,Destructeur,✦,"Sorts de zone dévastateurs.",zone:3|frappe:1|alteration:1,pyro
+Mage,incendiaire,Incendiaire,☄,"Brûlures et sorts ciblés qui enchaînent les combos.",frappe:3|alteration:3,pyro|givre
+Mage,glacial,Maître du givre,❄,"Ralentir, immobiliser, affaiblir et tenir.",controle:3|protection:2|zone:1,givre
+Druide,guerisseur,Guérisseur,❤,"Soins directs, soins sur la durée et purification.",soutien:3|renfort:1,aube
+Druide,inspirateur,Inspirateur,✶,"Renforcer les alliés : PA, dégâts, défense.",renfort:3|soutien:1,aube|courroux
+Druide,courroux,Colère de la nature,⚔,"Frapper, ralentir et empoisonner avec la nature.",frappe:3|zone:2|alteration:2|controle:2,courroux
+Heal,soigneur,Soigneur,❤,"Garder tout le monde debout : soins, purifications, résurrection.",soutien:3,sanctuaire
+Heal,gardien,Gardien de lumière,⛨,"Boucliers, résistances et immunités pour l'équipe.",renfort:3|protection:3|soutien:1,sanctuaire|inquisiteur
+Heal,inquisiteur,Inquisiteur,✦,"Lumière offensive : brûler, affaiblir, étourdir.",frappe:3|zone:2|controle:2|alteration:2,inquisiteur
+Invocateur,meute,Meneur de meute,❤,"Invoquer et renforcer ses familiers.",invocation:3|renfort:1,meute
+Invocateur,spirite,Spirite,✦,"Magie spectrale directe.",frappe:3|zone:2|controle:2,spirite
+Invocateur,lien,Lien vital,☯,"Soigner l'équipe à travers ses familiers.",soutien:3|invocation:2|renfort:1,meute|spirite
+Sylvain,gardien,Gardien de la Sylve,❤,"Soins, écorce et protection de la forêt.",soutien:3|renfort:2|protection:1,gardien
+Sylvain,ronces,Ronces,✦,"Épines, poisons et zones.",alteration:3|zone:3|frappe:1,ronces
+Sylvain,sylve,Esprit de la Sylve,♣,"Arbres et invocations qui tiennent le terrain.",invocation:3|controle:2,gardien|ronces
+Géomancien,batisseur,Bâtisseur,⛨,"Piliers, murailles et glyphes protecteurs.",invocation:3|protection:2|renfort:1,batisseur
+Géomancien,seisme,Séisme,✸,"Zones qui frappent et bousculent.",zone:3|frappe:1|alteration:1,sismique|batisseur
+Géomancien,geolier,Geôlier,⛓,"Immobiliser, repousser et enfermer l'ennemi.",controle:3|invocation:1|protection:1,sismique|batisseur
+Artificier,demolisseur,Démolisseur,✸,"Bombes, mines et explosions.",zone:3|alteration:1|controle:1,demolisseur|mecanicien
+Artificier,mecanicien,Mécanicien,⚙,"Tourelles et mécanismes solides.",invocation:3|protection:2|renfort:1,mecanicien
+Artificier,flingueur,Flingueur,➶,"Armes à feu : tirs directs, recul et contrôle.",frappe:3|controle:2|puissance:1,demolisseur|mecanicien

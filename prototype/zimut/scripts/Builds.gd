@@ -7,6 +7,8 @@ extends RefCounted
 ##   · une sélection de sorts actifs (jusqu'à 10, parmi tous les sorts débloqués
 ##     par niveau — les niveaux de sort restent ceux du héros, partagés)
 ##   · un arbre de talents dédié (mêmes règles que l'arbre actif, copie libre)
+##   · (déc. 2026) sa voie de spécialisation (principale + rangs) et la répartition du capital :
+##     trois builds = jusqu'à trois façons de jouer le même héros (cf. Styles.gd)
 ##
 ## Le build ACTIF est celui du membre d'équipe (data["team"][i]) : son équipement
 ## est hero_equipment(), ses talents sont lus via TalentTree, et ses sorts actifs
@@ -77,11 +79,17 @@ static func create_build(data: Dictionary, classe: String, name: String = "", sn
 		"talents": {"unlocked": {}, "points": 0},
 		"spells_ok": true,
 	}
+	var ent0: Dictionary = _entry(data, classe)
+	_store_voie(b, ent0)
 	if not snapshot.is_empty():
 		if snapshot.has("equipment"):
 			b["equipment"] = (snapshot["equipment"] as Dictionary).duplicate(true)
 		if snapshot.has("spells"):
 			b["spells"] = (snapshot["spells"] as Array).duplicate()
+		if snapshot.has("voie"):
+			b["voie"] = (snapshot["voie"] as Dictionary).duplicate(true)
+		if snapshot.has("capital"):
+			b["capital"] = (snapshot["capital"] as Dictionary).duplicate(true)
 		if snapshot.has("talents"):
 			b["talents"] = (snapshot["talents"] as Dictionary).duplicate(true)
 			if name == "":
@@ -321,6 +329,7 @@ static func activate(data: Dictionary, classe: String, index: int, from_index: i
 			src["equipment"] = _pm().hero_equipment(data, classe).duplicate(true)
 			src["spells"] = active_spells(data, classe)
 			src["talents"] = _current_talents(data, classe).duplicate(true)
+			_store_voie(src, ent)
 	# Applique le build cible
 	var b: Dictionary = build_at(data, classe, index)
 	_pm().set_hero_equipment(data, classe, (b.get("equipment", {}) as Dictionary).duplicate(true))
@@ -329,7 +338,37 @@ static func activate(data: Dictionary, classe: String, index: int, from_index: i
 	ent["active_spells"] = (b.get("spells", []) as Array).duplicate()
 	ent["talents"] = (b.get("talents", {"unlocked": {}, "points": 0}) as Dictionary).duplicate(true)
 	ent["build_index"] = index
+	_apply_voie(data, classe, b, ent)
 
+
+## Copie dans le build la voie du héros et la répartition de son capital.
+static func _store_voie(b: Dictionary, ent: Dictionary) -> void:
+	if ent.is_empty():
+		return
+	if ent.has("voie"):
+		b["voie"] = (ent["voie"] as Dictionary).duplicate(true)
+	b["capital"] = {"invested": (ent.get("invested", {}) as Dictionary).duplicate(true), "auto": bool(ent.get("auto", true)),
+		"voie_auto": bool(ent.get("voie_auto", false))}
+	b["play_style"] = String(ent.get("play_style", ""))
+
+
+## Rend au héros la voie et le capital du build (anciens builds sans voie : rien ne change).
+## Le compteur de changements de voie reste celui du héros (changer de build est gratuit, mais
+## ne remet pas à zéro le prix des changements de voie).
+static func _apply_voie(data: Dictionary, classe: String, b: Dictionary, ent: Dictionary) -> void:
+	ent["play_style"] = String(b.get("play_style", ""))
+	if not b.has("voie"):
+		return
+	var changes: int = int((ent.get("voie", {}) as Dictionary).get("changes", 0))
+	ent["voie"] = (b["voie"] as Dictionary).duplicate(true)
+	ent["voie"]["changes"] = maxi(changes, int(ent["voie"].get("changes", 0)))
+	var cap: Dictionary = b.get("capital", {})
+	if not cap.is_empty():
+		ent["invested"] = (cap.get("invested", {}) as Dictionary).duplicate(true)
+		ent["auto"] = bool(cap.get("auto", true))
+		ent["voie_auto"] = bool(cap.get("voie_auto", false))
+	Voies.ensure(data, classe)
+	_pm().refit_capital(data, classe)
 
 ## Désactive les builds : l'équipement/sorts/talents actuels restent en place
 ## (état « libre »), build_index = -1.

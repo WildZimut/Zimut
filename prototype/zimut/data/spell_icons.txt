@@ -127,6 +127,7 @@ Régénération,regen
 Barrière,wall
 Écorce protectrice,shield_roots
 Inspiration,inspire
+Tourbillon de feuilles,petal_storm
 Fureur de la nature,nature_wrath
 Épines,thorn
 Chant de vie,heal_group

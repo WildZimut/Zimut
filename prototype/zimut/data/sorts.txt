@@ -136,7 +136,7 @@ Druide,Barrière,4,0,2,+25% résistance (2 tours; allié),10,Buff,0,0,0,30,0,0,0
 Druide,Souffle de la forêt,3,0,1,Restaure 30 PV et +15% dégâts (2 tours; allié),12,Soin,0,0,30,0,0,0,0,0,0
 Druide,Écorce protectrice,2,0,3,+20% défense (2 tours; allié),15,Buff,0,0,0,0,0,0,0,0,0
 Druide,Rosée purifiante,2,0,3,Supprime les effets négatifs (allié),18,Buff,0,0,0,0,0,0,0,0,0
-Druide,Inspiration,2,0,3,+20% dégâts (2 tours; allié),20,Buff,0,0,0,0,0,0,0,20,0
+Druide,Tourbillon de feuilles,3,0,4,24 dégâts magiques en zone (3x3) + ralentit 1 pm (1 tour),20,Attaque,0,24,0,0,0,0,0,0,0
 Druide,Fureur de la nature,3,0,3,50 dégâts magiques [Combo poison : bonus 40%],22,Attaque,0,50,0,0,0,0,0,0,0
 Druide,Épines,2,0,3,15 dégâts/tour (3 tours),25,Debuff,0,0,0,0,0,0,0,0,0
 Druide,Chant de vie,3,0,0,Restaure 25 PV à tous les alliés,30,Soin,0,0,25,0,0,0,0,0,0
@@ -149,7 +149,7 @@ Druide,Rayon solaire,4,0,4,65 dégâts à tous les ennemis,55,Attaque,0,65,0,0,0
 Druide,Étreinte de vie,3,0,2,Restaure 65 PV et +1 PA (2 tours; allié),58,Soin,0,0,65,0,0,0,0,0,0
 Druide,Bénédiction des anciens,3,0,0,+25% défense pour l'équipe (2 tours),62,Buff,0,0,0,0,0,0,0,0,0
 Druide,Attaque divine,4,0,1,58 dégâts à tous les ennemis adjacents,65,Attaque,58,0,0,0,0,0,0,0,0
-Druide,Colère divine,4,0,4,123 dégâts magiques [Combo malédiction : bonus 50%],70,Attaque,0,123,0,0,0,0,0,0,0
+Druide,Colère divine,4,0,4,123 dégâts magiques [Combo ralentissement : bonus 50%],70,Attaque,0,123,0,0,0,0,0,0,0
 Druide,Éveil de la forêt,4,0,0,Soigne 35 PV/tour pendant 3 tours à tous les alliés,75,Soin,0,0,0,0,0,0,0,0,0
 Druide,Résurrection,4,0,1,Restaure 167 PV à un allié KO,80,Soin,0,0,167,0,0,0,0,0,0
 Druide,Foudre céleste,4,0,5,168 dégâts (<30% pv),85,Attaque,0,168,0,0,0,0,0,0,0
@@ -164,11 +164,11 @@ Heal,Gouttes de rosée,1,0,4,Restaure 12 PV,5,Soin,0,0,12,0,0,0,0,0,0
 Heal,Prière,3,0,2,Restaure 20% PV,8,Soin,0,0,0,0,0,0,0,0,0
 Heal,Bouclier de lumière,3,0,3,+25% défense (2 tours; allié),10,Buff,0,0,0,25,0,0,0,0,0
 Heal,Onde apaisante,3,0,0,Restaure 19 PV à tous les alliés,12,Soin,0,0,19,0,0,0,0,0,0
-Heal,Purification,2,0,3,Supprime les effets négatifs (allié),15,Buff,0,0,0,0,0,0,0,0,0
+Heal,Purification,3,0,4,26 dégâts magiques en zone (3x3) + brûle (6 dégâts/tour; 2 tours),15,Attaque,0,26,0,0,0,0,0,0,0
 Heal,Lumière bénie,2,0,3,Restaure 16 PV et +15% dégâts (2 tours; allié),18,Soin,0,0,16,0,0,0,0,15,15
 Heal,Mot de restauration,4,0,2,Restaure 38 PV à tous les alliés + supprime les effets négatifs,20,Soin,0,0,38,0,0,0,0,0,0
 Heal,Aura de courage,2,0,0,+15% dégâts pour l'équipe (2 tours),22,Buff,0,0,0,0,0,0,0,0,0
-Heal,Châtiment sacré,3,0,4,52 dégâts magiques [Combo malédiction : bonus 40%],25,Attaque,0,52,0,0,0,0,0,0,0
+Heal,Châtiment sacré,3,0,4,52 dégâts magiques [Combo affaiblissement : bonus 40%],25,Attaque,0,52,0,0,0,0,0,0,0
 Heal,Prière rapide,2,0,4,Restaure 20 PV et +1 PM (2 tours; allié),28,Soin,0,0,20,0,0,0,0,0,0
 Heal,Voile de lumière,2,0,3,+30% résistance magie (2 tours; allié),32,Buff,0,0,0,0,0,0,0,0,0
 Heal,Éclat de lumière,4,0,3,Restaure 83 PV + 17 dégâts aux ennemis adjacents,35,Attaque,17,0,83,0,0,0,0,0,0
@@ -180,7 +180,7 @@ Heal,Intervention divine,3,0,3,Immunité à tous les dégâts (1 tour),55,Buff,0
 Heal,Pluie de lumière,4,0,0,Soigne 28 PV/tour pendant 3 tours à tous les alliés,58,Soin,0,0,0,0,0,0,0,0,0
 Heal,Renaissance sacrée,4,0,2,Restaure 30% PV à tous les alliés,62,Soin,0,0,0,0,0,0,0,0,0
 Heal,Soin de groupe supérieur,4,0,2,Restaure 55 PV à tous les alliés et +15% défense (2 tours),65,Soin,0,0,55,0,0,0,0,0,0
-Heal,Colère céleste,4,0,5,117 dégâts magiques [Combo affaiblissement : bonus 40%],70,Attaque,0,117,0,0,0,0,0,0,0
+Heal,Colère céleste,4,0,5,117 dégâts magiques [Combo brûlure : bonus 40%],70,Attaque,0,117,0,0,0,0,0,0,0
 Heal,Protection vitale,2,0,1,+25% résistance (2 tours),80,Buff,0,0,0,0,25,0,0,0,0
 Heal,Étreinte éternelle,4,0,0,Restaure 75 PV à tous les alliés et immunité aux effets négatifs (1 tour),85,Soin,0,0,75,0,0,0,0,0,0
 Heal,Nova sacrée,4,0,3,Restaure 100 PV + 30 dégâts aux ennemis adjacents + brûle (15 dégâts/tour; 2 tours),90,Soin,0,0,100,0,0,0,0,0,0
@@ -220,7 +220,7 @@ Invocateur,Invoquer Esprit de la Forêt,4,0,1,Invoque un Esprit de la Forêt (co
 Sylvain,Invoquer Archer Sylvestre,2,0,1,Invoque un Archer Sylvestre (contrôlable; 3PM/4PA),1,Invocation,0,0,0,0,0,0,0,0,0
 Sylvain,Ronce,2,0,3,22 dégâts magiques,1,Attaque,0,22,0,0,0,0,0,0,0
 Sylvain,Sève vitale,2,0,1,Restaure 25 PV,1,Soin,0,0,25,0,0,0,0,0,0
-Sylvain,Épine,1,0,3,14 dégâts magiques,3,Attaque,0,14,0,0,0,0,0,0,0
+Sylvain,Épine,1,0,3,10 dégâts magiques + poison (5 dégâts/tour; 2 tours),3,Attaque,0,10,0,0,0,0,0,0,0
 Sylvain,Écorce,2,0,0,+15% défense (2 tours),5,Buff,0,0,0,0,0,0,0,0,0
 Sylvain,Lierre,2,0,4,23 dégâts magiques + ralentit 1 pm (2 tours),8,Attaque,0,23,0,0,0,0,0,0,0
 Sylvain,Poison de ronce,2,0,3,33 dégâts/tour (2 tours),10,Debuff,0,0,0,0,0,60,0,0,0
@@ -250,15 +250,15 @@ Sylvain,Tempête de pétales,4,0,5,83 dégâts magiques à tous les ennemis + ra
 Géomancien,Glyphe de grès,2,0,3,Trace un glyphe (3x3; 3 tours) : alliés +25% défense,1,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Invoquer Pilier,2,0,4,Fait surgir un pilier de grès robuste : bloque le passage et la vue; attaque l'ennemi le plus proche dans un rayon de 4 cases (permanent jusqu'à destruction ou rappel; 3 constructions max),1,Invocation,0,0,0,0,0,0,0,0,0
 Géomancien,Éclat de grès,2,0,4,24 dégâts magiques,1,Attaque,24,0,0,0,0,0,0,0,0
-Géomancien,Caillou,1,0,4,14 dégâts magiques,3,Attaque,0,14,0,0,0,0,0,0,0
+Géomancien,Caillou,1,0,4,10 dégâts magiques en zone (2x2),3,Attaque,0,10,0,0,0,0,0,0,0
 Géomancien,Rappel de pierre,1,0,6,Fait rentrer sous terre une de vos constructions (pilier ou muraille entière) : libère sa place,3,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Gangue de pierre,2,0,4,Immobilise l'ennemi (1 tour),8,Debuff,0,0,0,0,0,0,0,0,0
 Géomancien,Lance de cristal,3,0,5,34 dégâts magiques (2 cibles),10,Attaque,0,34,0,0,0,0,0,0,0
 Géomancien,Armure de pierre,2,0,0,+20% défense (3 tours),12,Buff,0,0,0,0,0,0,0,0,0
-Géomancien,Pointe de roc,2,0,4,32 dégâts magiques [Combo immobilisation : bonus 50%],15,Attaque,0,32,0,0,0,0,0,0,0
+Géomancien,Pointe de roc,2,0,4,26 dégâts magiques en zone (3x3) [Combo ralentissement : bonus 50%],15,Attaque,0,26,0,0,0,0,0,0,0
 Géomancien,Poussière aveuglante,2,0,4,-20% dégâts (2 tours) + ralentit 1 pm (1 tour),18,Debuff,0,0,0,0,0,0,0,0,0
-Géomancien,Invoquer Muraille,3,0,4,Érige une muraille robuste de 3 cases : bloque le passage et la vue (permanente jusqu'à destruction ou rappel; compte pour 1 construction),20,Invocation,0,0,0,0,0,0,0,0,0
-Géomancien,Glyphe de roche,3,0,4,Trace un glyphe (3x3; 3 tours) : alliés +15% défense | ennemis ralentis 1 pm,22,Buff,0,0,0,0,0,0,0,0,0
+Géomancien,Invoquer Muraille,3,0,4,Érige une muraille robuste de 3 cases : bloque le passage et la vue (permanente jusqu'à destruction ou rappel; compte pour 1 construction),22,Invocation,0,0,0,0,0,0,0,0,0
+Géomancien,Glyphe de roche,3,0,4,Trace un glyphe (3x3; 3 tours) : alliés +15% défense | ennemis ralentis 1 pm,20,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Lame de grès,3,0,5,47 dégâts magiques + saignement (9 dégâts/tour; 2 tours),25,Attaque,0,47,0,0,0,0,0,0,0
 Géomancien,Cœur d'ambre,2,0,3,Soigne 10 PV/tour pendant 3 tours,28,Soin,0,0,0,0,0,0,0,0,0
 Géomancien,Avalanche,3,0,5,47 dégâts en zone (2x2),30,Attaque,0,47,0,0,0,0,0,0,0

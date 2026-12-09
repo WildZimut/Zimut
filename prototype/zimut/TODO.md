@@ -119,6 +119,12 @@ systèmes d'économie. Production par ville et défense chiffrée existent déj�
   - Pierres Élémentaires et objets de forge qui favorisent une voie (bonus de panoplie « Rempart », etc.) ;
   - IA ennemie : boss avec leur propre voie pour varier les combats.
 
+- **Styles de jeu (V466, `STYLES.md`)** — à faire après les premiers essais :
+  - vérifier en combat que chaque style tient la route (surtout Inquisiteur, Colère de la nature, Ombre, Pisteur) ;
+  - IA des alliés en combat automatique : jouer selon le style du build (ex. Provocateur provoque d'abord) ;
+  - montrer le style et la voie sur l'écran de sélection d'équipe ;
+  - talents communs ou objets qui renforcent un style (panoplies « Contrôle », « Zone »…).
+
 ## Équilibrage et confort
 
 - [ ] Simulateur de combats automatiques pour caler la courbe des niveaux 1 à 94 à partir des CSV.
