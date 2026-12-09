@@ -56,8 +56,13 @@ func _boot() -> void:
 	check(String(rx.get("id", "")) == "combustion", "poison + brûlure → combustion")
 	check(int(rx.get("dmg", 0)) == 60, "combustion : (10 + 20) × 2 = 60 (%d)" % int(rx.get("dmg", 0)))
 	check((rx.get("consume", []) as Array).has("burn") and (rx.get("consume", []) as Array).has("poison"), "combustion consomme poison et brûlure")
+	# En jeu, la combustion consomme poison et brûlure : on repart d'une cible brûlée qui saigne.
+	var eb: Dictionary = {"statuses": []}
+	Combat.add_status(eb, "burn", 2, 20.0)
+	Combat.add_status(eb, "bleed", 2, 8.0)
+	check(String(Combat.elemental_reaction(eb).get("id", "")) == "hemorragie", "brûlure + saignement → hémorragie ardente")
 	Combat.add_status(e, "bleed", 2, 8.0)
-	check(String(Combat.elemental_reaction(e).get("id", "")) == "hemorragie", "brûlure + saignement → hémorragie ardente (priorité)")
+	check(String(Combat.elemental_reaction(e).get("id", "")) == "combustion", "poison + brûlure + saignement : la combustion passe en premier (ordre de priorité)")
 	var e2: Dictionary = {"statuses": []}
 	Combat.add_status(e2, "slow", 2, 2.0)
 	Combat.add_status(e2, "burn", 2, 15.0)
