@@ -137,6 +137,23 @@ func _boot() -> void:
 	var ally_loss: int = 5000 - int(geo["current_pv"])
 	check(ally_loss > 0, "l'allié est électrocuté lui aussi (%d)" % ally_loss)
 	print("   électrocution ennemi %d · allié %d" % [foe_loss, ally_loss])
+	# une électrocution par case de barrière parcourue
+	var shocks: Array = [0]
+	var on_fx := func(k: String, d: Dictionary) -> void:
+		if k == "status" and String(d.get("text", "")) == "Électrocuté":
+			shocks[0] += 1
+	gm.fx.connect(on_fx)
+	_put(gm, foe, Vector2i(8, 8))
+	foe["current_pv"] = 5000
+	var bcells: Array[Vector2i] = []
+	bcells.assign(gm.barriers()[0]["cells"])
+	gm._barriers_on_path(foe, bcells)
+	check(shocks[0] == bcells.size(), "le long de la chaîne : %d électrocutions pour %d cases" % [shocks[0], bcells.size()])
+	shocks[0] = 0
+	var one: Array[Vector2i] = [bcells[0], Vector2i(bcells[0].x, bcells[0].y + 1)]
+	gm._barriers_on_path(foe, one)
+	check(shocks[0] == 1, "simple franchissement : 1 électrocution (%d)" % shocks[0])
+	gm.fx.disconnect(on_fx)
 	# la barrière tombe quand le couplage expire
 	for m: Dictionary in gm.mechs_of(art):
 		m["link_turns"] = 0

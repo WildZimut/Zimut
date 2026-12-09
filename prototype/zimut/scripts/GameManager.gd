@@ -2628,17 +2628,17 @@ func _barrier_shock(owner: Dictionary, t: Dictionary) -> int:
 
 
 ## Traverser une barrière (ou s'arrêter dedans) électrocute : ennemis plein pot, alliés moitié.
-## Une fois par barrière et par déplacement.
+## Une électrocution par case de barrière parcourue (marcher le long de la chaîne fait mal à chaque pas).
 func _barriers_on_path(e: Dictionary, path: Array[Vector2i]) -> void:
 	if _no_links() or path.is_empty() or bool(e.get("terrain", false)):
 		return
-	for b: Dictionary in barriers():
-		if not is_alive(e):
-			return
-		for c: Vector2i in path:
+	var bars: Array = barriers()
+	for c: Vector2i in path:
+		for b: Dictionary in bars:
+			if not is_alive(e):
+				return
 			if (b["cells"] as Array).has(c):
 				_barrier_shock(_entity_by_uid(int(b["owner"])), e)
-				break
 
 
 ## V110 : un tour qui commence dans une barrière électrique électrocute la créature
