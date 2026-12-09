@@ -1,0 +1,3 @@
+V464|Voies de spécialisation : chaque héros choisit dès le niveau 4 sa voie principale parmi deux (Tank Rempart ou Briseur, Mage Pyromancien ou Cryomancien…). Onglet VOIES/TALENTS de la fiche Personnages.
+V464|Les caractéristiques dépendent de la voie : affinités (coût du capital) et rendements propres (un point de Défense vaut ×1,25 en Rempart, ×0,8 en Briseur). La Maîtrise (rang 4) convertit souvent une caractéristique en une autre (ex. 30 % de la Défense s'ajoute à la Force).
+V464|7 rangs par voie (bonus et variantes de sorts : puissance, portée, coût en PA), 1 point de voie tous les 2 niveaux. Les deux voies peuvent être mélangées ; l'Apogée (rang 7) reste réservée à la voie principale. Remise à zéro gratuite, premier changement de voie gratuit.

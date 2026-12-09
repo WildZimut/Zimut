@@ -1761,6 +1761,8 @@ func ensure_roster(data: Dictionary) -> void:
 			ent["spell_levels"] = {}
 		# V42 : builds par personnage (rétroactif : liste vide, sorts actifs par défaut)
 		Builds.ensure(data, classe)
+		# Déc. 2026 : voies de spécialisation (voie principale + rangs)
+		Voies.ensure(data, classe)
 	data["roster"] = roster
 	data["balance_v"] = BALANCE_VERSION
 	_migrate_xp_curve(data)
@@ -2012,19 +2014,35 @@ func member_stats(data: Dictionary, member: Dictionary) -> Dictionary:
 	var dmg_pct: float = 1.0 + float(tb.get("dmg_pct", 0)) / 100.0
 	var heal_pct: float = 1.0 + float(tb.get("heal_pct", 0)) / 100.0
 	var crit_pct: float = float(tb.get("crit_pct", 0))
+	# Déc. 2026 : voie principale (rendements des points investis) et rangs de voie (bonus + conversions)
+	var voie: String = Voies.main(data, classe)
+	var vb: Dictionary = Voies.total_bonus(data, classe)
+	var vt: Dictionary = vb["talent"]
+	ItemRules.merge_fx(fx, vb["fx"])
+	pv_pct += float(vt.get("pv_pct", 0)) / 100.0
+	def_pct += float(vt.get("def_pct", 0)) / 100.0
+	dmg_pct += float(vt.get("dmg_pct", 0)) / 100.0
+	heal_pct += float(vt.get("heal_pct", 0)) / 100.0
+	crit_pct += float(vt.get("crit_pct", 0))
+	var inv_eff: Dictionary = {}
+	for sk2: String in ClassRules.STATS:
+		inv_eff[sk2] = roundi(float(inv.get(sk2, 0)) * Voies.efficiency(classe, voie, sk2))
 	var out: Dictionary = {
 		"classe": classe, "level": level,
-		"max_pv": roundi(float(int(row["vita"]) + int(inv.get("vita", 0)) * int(ClassRules.STAT_GAIN["vita"]) + int(eq["vita"])) * pv_pct),
-		"pa": mini(ClassRules.PA_CAP, int(row["pa"]) + int(ms["pa"]) + int(inv.get("pa", 0)) + int(fx.get("pa", 0)) + int(tb.get("pa", 0))),
-		"pm": mini(ClassRules.PM_CAP, int(row["pm"]) + int(ms["pm"]) + int(inv.get("pm", 0)) + int(fx.get("pm", 0)) + int(tb.get("pm", 0))),
+		"max_pv": roundi(float(int(row["vita"]) + int(inv_eff["vita"]) * int(ClassRules.STAT_GAIN["vita"]) + int(eq["vita"])) * pv_pct),
+		"pa": mini(ClassRules.PA_CAP, int(row["pa"]) + int(ms["pa"]) + int(inv.get("pa", 0)) + int(fx.get("pa", 0)) + int(tb.get("pa", 0)) + int(vt.get("pa", 0))),
+		"pm": mini(ClassRules.PM_CAP, int(row["pm"]) + int(ms["pm"]) + int(inv.get("pm", 0)) + int(fx.get("pm", 0)) + int(tb.get("pm", 0)) + int(vt.get("pm", 0))),
 		"po": mini(ClassRules.PO_CAP, int(inv.get("po", 0)) + int(fx.get("po", 0))),
 		"fx": fx, "sets": agg["sets"],
 		"talent_dmg_pct": dmg_pct, "talent_heal_pct": heal_pct, "talent_crit_pct": crit_pct,
-		"talent_def_pct": def_pct, "talent_revive_pct": int(tb.get("revive_pct", 0)),
+		"talent_def_pct": def_pct, "talent_revive_pct": int(tb.get("revive_pct", 0)) + int(vt.get("revive_pct", 0)),
+		"voie": voie,
 	}
 	for k: String in ["force", "intelligence", "agility", "wisdom"]:
-		out[k] = int(row[k]) + int(inv.get(k, 0)) + int(eq[k])
-	out["defense"] = roundi(float(int(row["defense"]) + int(inv.get("defense", 0)) + int(eq["defense"])) * def_pct)
+		out[k] = int(row[k]) + int(inv_eff[k]) + int(eq[k])
+	out["defense"] = roundi(float(int(row["defense"]) + int(inv_eff["defense"]) + int(eq["defense"])) * def_pct)
+	# Conversions de voie (ex. 30 % de la Défense s'ajoute à la Force) : après tout le reste, sans enchaînement.
+	out["voie_conv"] = Voies.apply_conversions(out, vb["conv"])
 	return out
 
 ## Investit 1 point de capital dans `stat`. Retourne "" si OK, sinon la raison.
@@ -2034,7 +2052,7 @@ func invest_point(data: Dictionary, classe: String, stat: String) -> String:
 		return "Statistique inconnue."
 	if ClassRules.BONUS_STATS.has(stat) and int(e["invested"].get(stat, 0)) >= ClassRules.BONUS_MAX_LEVELS:
 		return "Maximum %d niveaux de %s." % [ClassRules.BONUS_MAX_LEVELS, ClassRules.BONUS_STAT_LABEL[stat]]
-	var cost: int = ClassRules.point_cost(classe, stat, int(e["invested"].get(stat, 0)))
+	var cost: int = ClassRules.point_cost(classe, stat, int(e["invested"].get(stat, 0)), Voies.main(data, classe))
 	if int(e["unspent"]) < cost:
 		return "Capital insuffisant (%d requis)." % cost
 	e["invested"][stat] = int(e["invested"].get(stat, 0)) + 1
@@ -2048,7 +2066,7 @@ func refund_point(data: Dictionary, classe: String, stat: String) -> String:
 	if e.is_empty() or int(e["invested"].get(stat, 0)) <= 0:
 		return "Rien à retirer."
 	var n: int = int(e["invested"][stat])
-	e["unspent"] = int(e["unspent"]) + ClassRules.point_cost(classe, stat, n - 1)
+	e["unspent"] = int(e["unspent"]) + ClassRules.point_cost(classe, stat, n - 1, Voies.main(data, classe))
 	e["invested"][stat] = n - 1
 	e["auto"] = false
 	return ""
@@ -2067,8 +2085,35 @@ func auto_points(data: Dictionary, classe: String) -> void:
 	var e: Dictionary = roster_entry(data, classe)
 	if e.is_empty():
 		return
-	e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], int(e["unspent"]))
+	e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], int(e["unspent"]), Voies.main(data, classe))
 	e["auto"] = true
+
+## Déc. 2026 : choisit (ou change) la voie principale d'un héros. Les coûts du capital changent avec la
+## voie : en répartition auto, tout le capital est re-réparti selon la nouvelle recette ; en manuel, la
+## répartition est gardée si elle reste payable, sinon le capital est rendu. Retourne "" si réussi.
+func choose_voie(data: Dictionary, classe: String, voie: String) -> String:
+	var why: String = Voies.choose_main(data, classe, voie)
+	if why != "":
+		return why
+	var e: Dictionary = roster_entry(data, classe)
+	var total: int = ClassRules.total_points_for_level(int(e["level"]))
+	var inv: Dictionary = e["invested"]
+	if bool(e.get("auto", true)):
+		e["invested"] = {}
+		e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], total, voie)
+	else:
+		var spent: int = 0
+		for st: String in inv.keys():
+			spent += ClassRules.cost_between(classe, st, 0, int(inv[st]), voie)
+		if spent <= total:
+			e["unspent"] = total - spent
+		else:
+			e["invested"] = {}
+			e["unspent"] = total
+	if bool(e.get("voie_auto", false)):
+		Voies.auto_spend(data, classe)
+	progression_changed.emit()
+	return ""
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  XP
@@ -2127,10 +2172,14 @@ func award_xp(data: Dictionary, raw_xp: int, ratio: float = 1.0, fight_level: in
 			# V43 : les sorts qui se débloquent comblent les places libres du build actif
 			Builds.on_level_up(data, classe, from_lvl, to_lvl)
 			if bool(e.get("auto", true)):
-				e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], int(e["unspent"]))
+				e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], int(e["unspent"]), Voies.main(data, classe))
+			if bool(e.get("voie_auto", false)):
+				Voies.auto_spend(data, classe)
 			if bool(e.get("spell_auto", false)):
 				auto_spells(data, classe)
 		report[classe] = {"gain": g, "from_level": from_lvl, "to_level": to_lvl, "points": pts,
+			"voie_points": Voies.points_for_level(to_lvl) - Voies.points_for_level(from_lvl),
+			"voie_unlocked": from_lvl < Voies.UNLOCK_LEVEL and to_lvl >= Voies.UNLOCK_LEVEL,
 			"spells": spells_unlocked_between(classe, from_lvl, to_lvl), "in_team": in_team,
 			"xp": int(e["xp"]), "xp_next": xp_for_level(mini(Edition.max_level(), to_lvl + 1)),
 			"xp_cur": xp_for_level(to_lvl)}
