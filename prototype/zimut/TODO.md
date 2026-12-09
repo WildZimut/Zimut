@@ -109,7 +109,8 @@ systèmes d'économie. Production par ville et défense chiffrée existent déj�
 ## Personnages, sorts, forge
 
 - [x] Spécialisation par classe à certains paliers de niveau (V464 : voies de spécialisation, cf. `VOIES.md`).
-- [ ] Synergies d'équipe entre éléments ou Nations.
+- [ ] Synergies d'équipe entre éléments ou Nations — **à garder pour le contenu haut niveau** (déc. 2026) : déjà beaucoup à apprendre en début de partie. Pistes : éléments liés aux Nations, synergies entre héros précis, bonus de groupe selon les styles de l'équipe.
+- [x] Équipes enregistrées et bonus de style (V468).
 - [ ] Forge : panoplies avec bonus de set, comparaison avant / après.
 
 - **Voies de spécialisation (V464, `VOIES.md`)** — à faire après les premiers essais :
@@ -122,7 +123,8 @@ systèmes d'économie. Production par ville et défense chiffrée existent déj�
 - **Styles de jeu (V466, `STYLES.md`)** — à faire après les premiers essais :
   - vérifier en combat que chaque style tient la route (surtout Inquisiteur, Colère de la nature, Ombre, Pisteur) ;
   - IA des alliés en combat automatique : jouer selon le style du build (ex. Provocateur provoque d'abord) ;
-  - montrer le style et la voie sur l'écran de sélection d'équipe ;
+  - ~~montrer le style sur l'écran de sélection d'équipe~~ (V468) ; y ajouter la voie ;
+  - régler les valeurs du bonus de style (`Styles.TAG_BONUS`) après les essais ;
   - talents communs ou objets qui renforcent un style (panoplies « Contrôle », « Zone »…).
 
 - **Classes avancées (V467, `CLASSES_AVANCEES.md`)** — à faire après les premiers essais :

@@ -2368,3 +2368,17 @@ Choisissez d'abord une voie principale (vue VOIES).	Choose a main path first (PA
 Les classes avancées se débloquent au niveau %d.	Advanced classes unlock at level %d.
 Choisissez d'abord une classe avancée.	Choose an advanced class first.
 Classe avancée complète.	Advanced class complete.
+👥  ÉQUIPES	👥  TEAMS
+👥  ÉQUIPES ENREGISTRÉES	👥  SAVED TEAMS
+Équipes enregistrées : chaque équipe retient ses héros et le build de chacun (voie, sorts, équipement, style).	Saved teams: each team remembers its heroes and each hero's build (path, spells, equipment, style).
+Chaque équipe retient ses héros et le build de chacun (voie, classe avancée, sorts, équipement, style). Les mêmes héros peuvent ainsi former deux équipes qui se jouent différemment.	Each team remembers its heroes and each hero's build (path, advanced class, spells, equipment, style). The same heroes can form two teams that play differently.
+CHARGER	LOAD
+ENREGISTRER ICI	SAVE HERE
+✕  FERMER	✕  CLOSE
+(vide)	(empty)
+Enregistre l'équipe actuelle et le build actif de chaque héros dans cet emplacement.	Saves the current team and each hero's active build in this slot.
+Effacer cet emplacement (les builds des héros sont conservés).	Clear this slot (heroes' builds are kept).
+%s n'est pas disponible (verrouillé ou gouverneur d'une ville).	%s is not available (locked or governing a city).
+Équipe %d	Team %d
+Build cohérent ★ : %s — %s	Coherent build ★: %s — %s
+Bonus de style : %d/%d sorts « %s » (%s)	Style bonus: %d/%d "%s" spells (%s)

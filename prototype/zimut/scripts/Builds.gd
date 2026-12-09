@@ -327,12 +327,7 @@ static func activate(data: Dictionary, classe: String, index: int, from_index: i
 		return
 	# Sauvegarde l'état courant dans le build d'où l'on vient
 	if from_index >= 0 and from_index != index:
-		var src: Dictionary = build_at(data, classe, from_index)
-		if not src.is_empty():
-			src["equipment"] = _pm().hero_equipment(data, classe).duplicate(true)
-			src["spells"] = active_spells(data, classe)
-			src["talents"] = _current_talents(data, classe).duplicate(true)
-			_store_voie(src, ent)
+		store_current(data, classe, from_index)
 	# Applique le build cible
 	var b: Dictionary = build_at(data, classe, index)
 	_pm().set_hero_equipment(data, classe, (b.get("equipment", {}) as Dictionary).duplicate(true))
@@ -342,6 +337,18 @@ static func activate(data: Dictionary, classe: String, index: int, from_index: i
 	ent["talents"] = (b.get("talents", {"unlocked": {}, "points": 0}) as Dictionary).duplicate(true)
 	ent["build_index"] = index
 	_apply_voie(data, classe, b, ent)
+
+
+## Range l'état actuel du héros (équipement, sorts, talents, voie, style) dans le build `index`.
+static func store_current(data: Dictionary, classe: String, index: int) -> void:
+	var ent: Dictionary = _entry(data, classe)
+	var src: Dictionary = build_at(data, classe, index)
+	if ent.is_empty() or src.is_empty():
+		return
+	src["equipment"] = _pm().hero_equipment(data, classe).duplicate(true)
+	src["spells"] = active_spells(data, classe)
+	src["talents"] = _current_talents(data, classe).duplicate(true)
+	_store_voie(src, ent)
 
 
 ## Copie dans le build la voie du héros et la répartition de son capital.

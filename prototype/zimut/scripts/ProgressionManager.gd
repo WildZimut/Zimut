@@ -2023,6 +2023,12 @@ func member_stats(data: Dictionary, member: Dictionary) -> Dictionary:
 	# Déc. 2026 : voie principale (rendements des points investis) et rangs de voie (bonus + conversions)
 	var voie: String = Voies.main(data, classe)
 	var vb: Dictionary = Voies.total_bonus(data, classe)
+	# Déc. 2026 : bonus de style (build cohérent avec son style) — mêmes clés que les rangs de voie
+	var coh: Dictionary = Styles.coherence(data, classe)
+	if bool(coh.get("active", false)):
+		for bk: String in (coh["bonus"] as Dictionary).keys():
+			var dest: String = "talent" if Voies.TALENT_KEYS.has(bk) else "fx"
+			vb[dest][bk] = int(vb[dest].get(bk, 0)) + int(coh["bonus"][bk])
 	var vt: Dictionary = vb["talent"]
 	ItemRules.merge_fx(fx, vb["fx"])
 	pv_pct += float(vt.get("pv_pct", 0)) / 100.0

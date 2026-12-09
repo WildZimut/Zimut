@@ -1,0 +1,3 @@
+V468|Équipes enregistrées : bouton 👥 ÉQUIPES sur l'écran d'équipe. Jusqu'à 3 équipes, chacune retient ses héros et le build de chaque héros (voie, classe avancée, sorts, équipement, style).
+V468|Les mêmes héros peuvent ainsi former deux équipes qui se jouent différemment, et passer de l'une à l'autre en un geste avant le combat.
+V468|Bonus de style : un build qui compte au moins 5 sorts de son style reçoit un petit bonus lié au style (ex. +8 % de défense pour un style Protection, +6 % de critique pour un style Frappe). Il est affiché dans la fiche et marqué ★ sur l'écran d'équipe.
