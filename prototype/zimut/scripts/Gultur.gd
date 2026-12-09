@@ -89,6 +89,12 @@ const STATS_RESULTATS := [
 	"Les [b]règles de calcul[/b] sont rappelées tout en bas de la page.",
 ]
 
+const VOIES := [
+	"Chaque héros peut suivre [b]deux voies[/b]. Choisis sa [b]voie principale[/b] : elle change ce que rapporte chaque caractéristique (rendement ×1,25, ×0,8…) et ce qu'elle coûte.",
+	"Tes [b]points de voie[/b] (1 tous les 2 niveaux) achètent les rangs. Tu peux mélanger les deux voies, mais l'[b]Apogée[/b] reste réservée à la voie principale.",
+	"La [b]Maîtrise[/b] (rang 4) change souvent la donne : une caractéristique en nourrit une autre. Remise à zéro gratuite, et le premier changement de voie aussi.",
+]
+
 const LVL3 := [
 	"Bravo, [b]{pseudo}[/b] ! [b]Toi[/b] qui viens d'atteindre le [b]niveau 3[/b] de joueur : les modes [b]Aventure[/b] et [b]Monde Ouvert 3D[/b] s'ouvrent à toi.",
 	"Explore la carte : touche une case pour y marcher, le brouillard se lève. Des [b]groupes de monstres[/b] rôdent (vert = facile, rouge = dangereux).",

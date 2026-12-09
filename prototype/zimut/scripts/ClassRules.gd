@@ -172,7 +172,11 @@ static func xp_mult(classe: String) -> float:
 	return float(rules(classe).get("xp", 1.0))
 
 
-static func affinity(classe: String, stat: String) -> String:
+## Affinité de la classe pour une stat ; la voie principale (`voie`, cf. Voies.gd) peut la changer.
+static func affinity(classe: String, stat: String, voie: String = "") -> String:
+	var va: String = Voies.affinity(classe, voie, stat)
+	if va != "":
+		return va
 	return String(rules(classe).get("aff", {}).get(stat, "C"))
 
 
@@ -182,20 +186,20 @@ static func total_points_for_level(level: int) -> int:
 
 
 ## Coût du PROCHAIN point pour une stat déjà investie de `invested` points.
-static func point_cost(classe: String, stat: String, invested: int) -> int:
+static func point_cost(classe: String, stat: String, invested: int, voie: String = "") -> int:
 	if BONUS_STATS.has(stat):
 		return BONUS_POINT_COST
-	for tier: Array in TIER_COST[affinity(classe, stat)]:
+	for tier: Array in TIER_COST[affinity(classe, stat, voie)]:
 		if invested < int(tier[0]):
 			return int(tier[1])
 	return 3
 
 
 ## Coût cumulé pour passer de `from_inv` à `to_inv` points investis.
-static func cost_between(classe: String, stat: String, from_inv: int, to_inv: int) -> int:
+static func cost_between(classe: String, stat: String, from_inv: int, to_inv: int, voie: String = "") -> int:
 	var total: int = 0
 	for i: int in range(from_inv, to_inv):
-		total += point_cost(classe, stat, i)
+		total += point_cost(classe, stat, i, voie)
 	return total
 
 
@@ -214,8 +218,11 @@ static func milestone_bonus(classe: String, level: int) -> Dictionary:
 ## plus faible (parmi celles que le capital restant permet d'acheter). Marche aussi
 ## avec 2 points par niveau (l'ancienne boucle donnait tout à la 1re stat).
 ## invested : { stat: points investis } (modifié) ; retourne le capital restant.
-static func auto_allocate(classe: String, invested: Dictionary, unspent: int) -> int:
-	var recipe: Dictionary = rules(classe).get("auto", {})
+## `voie` : voie principale du héros (sa recette et ses affinités remplacent celles de la classe).
+static func auto_allocate(classe: String, invested: Dictionary, unspent: int, voie: String = "") -> int:
+	var recipe: Dictionary = Voies.auto_recipe(classe, voie)
+	if recipe.is_empty():
+		recipe = rules(classe).get("auto", {})
 	if recipe.is_empty():
 		return unspent
 	var guard: int = 0
@@ -224,7 +231,7 @@ static func auto_allocate(classe: String, invested: Dictionary, unspent: int) ->
 		var best: String = ""
 		var best_ratio: float = 1e18
 		for stat in recipe.keys():
-			var cost: int = point_cost(classe, String(stat), int(invested.get(stat, 0)))
+			var cost: int = point_cost(classe, String(stat), int(invested.get(stat, 0)), voie)
 			if cost > unspent:
 				continue
 			var ratio: float = float(invested.get(stat, 0) + 1) / float(maxi(1, int(recipe[stat])))
@@ -233,6 +240,6 @@ static func auto_allocate(classe: String, invested: Dictionary, unspent: int) ->
 				best = String(stat)
 		if best == "":
 			break
-		unspent -= point_cost(classe, best, int(invested.get(best, 0)))
+		unspent -= point_cost(classe, best, int(invested.get(best, 0)), voie)
 		invested[best] = int(invested.get(best, 0)) + 1
 	return unspent

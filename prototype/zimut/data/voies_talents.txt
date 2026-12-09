@@ -1,0 +1,141 @@
+Classe,Voie,Rang,Id,Nom,Bonus,Sort
+Tank,rempart,1,rem_peau,Peau de pierre,def_pct=3,
+Tank,rempart,2,rem_bouclier,Bouclier lesté,,Coup de bouclier|mult=25|po=1
+Tank,rempart,3,rem_inebranlable,Inébranlable,pv_pct=4|mres=3,
+Tank,rempart,4,rem_vivant,Bouclier vivant,conv_defense_force=15,
+Tank,rempart,5,rem_egide,Égide renforcée,,Protection|mult=30|pa=-1
+Tank,rempart,6,rem_forteresse,Forteresse,def_pct=6|pv_pct=5,
+Tank,rempart,7,rem_dernier,Dernier rempart,revive_pct=35|start_immune_neg=1,
+Tank,briseur,1,bri_poigne,Poigne de fer,phys_pct=3,
+Tank,briseur,2,bri_charge,Charge brutale,,Charge|mult=25|po=1
+Tank,briseur,3,bri_brutalite,Brutalité,crit_pct=3|phys_pct=3,
+Tank,briseur,4,bri_colosse,Rage du colosse,conv_agility_force=20,
+Tank,briseur,5,bri_frappe,Frappe dévastatrice,,Frappe puissante|mult=35
+Tank,briseur,6,bri_carnage,Carnage,dmg_pct=6|lifesteal=3,
+Tank,briseur,7,bri_titan,Titan déchaîné,pa=1|phys_pct=6,
+Assassin,lame,1,lam_fil,Fil tranchant,crit_pct=2,
+Assassin,lame,2,lam_affutee,Lame affûtée,,Lame fatale|mult=20|pa=-1
+Assassin,lame,3,lam_precision,Précision mortelle,phys_pct=4,
+Assassin,lame,4,lam_instinct,Instinct du tueur,crit_pct=5|conv_agility_force=10,
+Assassin,lame,5,lam_coupbas,Coup bas perfide,,Coup bas|mult=30|po=1
+Assassin,lame,6,lam_executeur,Exécuteur,dmg_pct=6,
+Assassin,lame,7,lam_danse,Danse de mort,pa=1|crit_pct=4,
+Assassin,venin,1,ven_toxines,Toxines,poison_pct=6,
+Assassin,venin,2,ven_concentre,Poison concentré,,Poison|mult=25|po=1
+Assassin,venin,3,ven_esprit,Esprit vif,mres=3|pv_pct=2,
+Assassin,venin,4,ven_lames,Lames venimeuses,conv_wisdom_force=15,
+Assassin,venin,5,ven_enduite,Lame enduite,,Lame empoisonnée|mult=35|po=1
+Assassin,venin,6,ven_fleau,Fléau,poison_pct=12|lifesteal=2,
+Assassin,venin,7,ven_peste,Peste noire,poison_pct=15|pm=1,
+Chasseur,faucon,1,fau_visee,Visée,phys_pct=2,
+Chasseur,faucon,2,fau_appuye,Tir appuyé,,Tir précis|mult=20|po=1
+Chasseur,faucon,3,fau_oeil,Œil perçant,crit_pct=3,
+Chasseur,faucon,4,fau_longuevue,Longue-vue,po=1|crit_pct=3,
+Chasseur,faucon,5,fau_volee,Volée nourrie,,Volée de flèches|mult=30
+Chasseur,faucon,6,fau_predateur,Prédateur,phys_pct=6|crit_pct=2,
+Chasseur,faucon,7,fau_legende,Tireur légendaire,pa=1|po=1,
+Chasseur,trappeur,1,tra_collets,Collets,def_pct=2|pv_pct=2,
+Chasseur,trappeur,2,tra_entrave,Entrave renforcée,,Glyphe d'entrave|mult=30|pa=-1
+Chasseur,trappeur,3,tra_patience,Patience,mres=3|phys_pct=2,
+Chasseur,trappeur,4,tra_pisteur,Instinct du pisteur,conv_wisdom_force=15,
+Chasseur,trappeur,5,tra_fleche,Flèche vénéneuse,,Flèche empoisonnée|mult=30|po=1
+Chasseur,trappeur,6,tra_maitre,Maître des pièges,dmg_pct=5|poison_pct=9,
+Chasseur,trappeur,7,tra_terrain,Terrain de chasse,pm=1|dmg_pct=5,
+Mage,pyro,1,pyr_etincelle,Étincelle intérieure,mag_pct=3,
+Mage,pyro,2,pyr_ardente,Boule ardente,,Boule de feu|mult=25|po=1
+Mage,pyro,3,pyr_ferveur,Ferveur,crit_pct=3,
+Mage,pyro,4,pyr_combustion,Combustion,mag_pct=6|conv_agility_intelligence=10,
+Mage,pyro,5,pyr_explosion,Explosion amplifiée,,Explosion|mult=30
+Mage,pyro,6,pyr_brasier,Brasier,dmg_pct=6,
+Mage,pyro,7,pyr_avatar,Avatar du feu,pa=1|mag_pct=6,
+Mage,givre,1,giv_peau,Peau de givre,def_pct=3,
+Mage,givre,2,giv_trait,Trait glacial,,Trait de glace|mult=25|po=1
+Mage,givre,3,giv_esprit,Esprit clair,mres=5,
+Mage,givre,4,giv_arcanes,Arcanes du givre,conv_wisdom_intelligence=15,
+Mage,givre,5,giv_armure,Armure polaire,,Armure de givre|mult=30|pa=-1
+Mage,givre,6,giv_hiver,Hiver éternel,pv_pct=5|mag_pct=5,
+Mage,givre,7,giv_coeur,Cœur de glace,revive_pct=30|pm=1,
+Druide,aube,1,aub_main,Main douce,heal_pct=4,
+Druide,aube,2,aub_soin,Soin béni,,Soin|mult=25|po=1
+Druide,aube,3,aub_serein,Ferveur sereine,mres=4|pv_pct=2,
+Druide,aube,4,aub_grace,Grâce de l'aube,heal_pct=7|bless_def=5,
+Druide,aube,5,aub_regen,Sève de l'aube,,Régénération|mult=40
+Druide,aube,6,aub_lumiere,Lumière apaisante,heal_pct=6|def_pct=4,
+Druide,aube,7,aub_avatar,Avatar de l'aube,pa=1|heal_pct=6,
+Druide,courroux,1,cou_seve,Sève colérique,phys_pct=2|mag_pct=2,
+Druide,courroux,2,cou_attaque,Frappe sauvage,,Attaque sacrée|mult=25|pa=-1
+Druide,courroux,3,cou_ardeur,Ardeur,crit_pct=3,
+Druide,courroux,4,cou_fureur,Fureur primitive,conv_intelligence_force=20,
+Druide,courroux,5,cou_aurore,Aurore ardente,,Éclat d'aurore|mult=30|po=1
+Druide,courroux,6,cou_tempete,Tempête sauvage,dmg_pct=6,
+Druide,courroux,7,cou_gaia,Colère de Gaïa,pa=1|dmg_pct=5,
+Heal,sanctuaire,1,san_priere,Prière fervente,heal_pct=4,
+Heal,sanctuaire,2,san_toucher,Toucher lointain,,Toucher guérisseur|mult=25|po=2
+Heal,sanctuaire,3,san_endurance,Endurance,pv_pct=4|mres=2,
+Heal,sanctuaire,4,san_sanctuaire,Sanctuaire,heal_pct=7|bless_def=6,
+Heal,sanctuaire,5,san_vie,Source de vie,,Bénédiction de vie|mult=40
+Heal,sanctuaire,6,san_halo,Halo protecteur,def_pct=5|heal_pct=5,
+Heal,sanctuaire,7,san_miracle,Miracle vivant,revive_pct=40|pa=1,
+Heal,inquisiteur,1,inq_ferveur,Zèle,mag_pct=3,
+Heal,inquisiteur,2,inq_eclair,Foudre sacrée,,Éclair sacré|mult=40|po=1
+Heal,inquisiteur,3,inq_zele,Ferveur ardente,crit_pct=3,
+Heal,inquisiteur,4,inq_lumiere,Lumière vengeresse,conv_wisdom_intelligence=15,
+Heal,inquisiteur,5,inq_trait,Trait purificateur,,Trait de lumière|mult=30
+Heal,inquisiteur,6,inq_jugement,Jugement,dmg_pct=6|lifesteal=2,
+Heal,inquisiteur,7,inq_croise,Croisé céleste,pa=1|mag_pct=6,
+Invocateur,meute,1,meu_lien,Lien vital,summon_pct=5,
+Invocateur,meute,2,meu_golem,Golem renforcé,,Invoquer Golem de Pierre|mult=30
+Invocateur,meute,3,meu_ame,Âme robuste,pv_pct=4,
+Invocateur,meute,4,meu_alpha,Alpha,summon_pct=12,
+Invocateur,meute,5,meu_lien_ame,Lien d'âme puissant,,Lien d'âme|mult=40
+Invocateur,meute,6,meu_horde,Horde,summon_pct=9|def_pct=4,
+Invocateur,meute,7,meu_seigneur,Seigneur des familiers,pa=1|summon_pct=9,
+Invocateur,spirite,1,spi_voile,Voile spectral,mag_pct=3,
+Invocateur,spirite,2,spi_frappe,Frappe hantée,,Frappe spectrale|mult=30|po=1
+Invocateur,spirite,3,spi_fuyant,Esprit fuyant,crit_pct=3,
+Invocateur,spirite,4,spi_danse,Danse des esprits,conv_agility_intelligence=15,
+Invocateur,spirite,5,spi_trait,Trait des limbes,,Trait spectral|mult=30
+Invocateur,spirite,6,spi_drain,Soif d'âmes,lifesteal=4|mag_pct=5,
+Invocateur,spirite,7,spi_ombre,Ombre éternelle,pa=1|dmg_pct=5,
+Sylvain,gardien,1,gar_ecorce,Écorce dure,def_pct=3,
+Sylvain,gardien,2,gar_seve,Sève lointaine,,Sève vitale|mult=30|po=2
+Sylvain,gardien,3,gar_racines,Racines profondes,pv_pct=4|mres=3,
+Sylvain,gardien,4,gar_coeur,Cœur de la forêt,heal_pct=7|summon_pct=7,
+Sylvain,gardien,5,gar_ecorce2,Écorce ancestrale,,Écorce|mult=40|pa=-1
+Sylvain,gardien,6,gar_sylve,Sylve protectrice,heal_pct=5|def_pct=5,
+Sylvain,gardien,7,gar_esprit,Esprit de la Sylve,revive_pct=35|pa=1,
+Sylvain,ronces,1,ron_epines,Épines acérées,mag_pct=3,
+Sylvain,ronces,2,ron_ronce,Ronce griffue,,Ronce|mult=30|po=1
+Sylvain,ronces,3,ron_seve,Sève toxique,poison_pct=7,
+Sylvain,ronces,4,ron_vivaces,Ronces vivaces,mag_pct=6|conv_agility_intelligence=12,
+Sylvain,ronces,5,ron_poison,Venin de ronce,,Poison de ronce|mult=35
+Sylvain,ronces,6,ron_jungle,Jungle hostile,dmg_pct=5|poison_pct=9,
+Sylvain,ronces,7,ron_fleau,Fléau sylvestre,pa=1|mag_pct=5,
+Géomancien,batisseur,1,bat_gres,Grès compact,def_pct=3,
+Géomancien,batisseur,2,bat_pilier,Pilier renforcé,,Invoquer Pilier|mult=30
+Géomancien,batisseur,3,bat_fondations,Fondations,pv_pct=4|mech_pct=6,
+Géomancien,batisseur,4,bat_tellurique,Puissance tellurique,conv_defense_intelligence=15,
+Géomancien,batisseur,5,bat_glyphe,Glyphe de granit,,Glyphe de grès|mult=35
+Géomancien,batisseur,6,bat_citadelle,Citadelle,summon_pct=9|def_pct=5,
+Géomancien,batisseur,7,bat_architecte,Architecte,pa=1|mech_pct=12,
+Géomancien,sismique,1,sis_resonance,Résonance,mag_pct=3,
+Géomancien,sismique,2,sis_eclat,Éclat tranchant,,Éclat de grès|mult=30|po=1
+Géomancien,sismique,3,sis_fissures,Fissures,crit_pct=3,
+Géomancien,sismique,4,sis_onde,Onde sismique,mag_pct=6|conv_wisdom_intelligence=10,
+Géomancien,sismique,5,sis_lance,Lance de quartz,,Lance de cristal|mult=30
+Géomancien,sismique,6,sis_faille,Faille,dmg_pct=6,
+Géomancien,sismique,7,sis_cataclysme,Cœur du séisme,pa=1|mag_pct=6,
+Artificier,demolisseur,1,dem_poudre,Poudre fine,mech_pct=6,
+Artificier,demolisseur,2,dem_bombe,Bombe lestée,,Poser Bombe|mult=30
+Artificier,demolisseur,3,dem_meche,Mèche courte,crit_pct=3|phys_pct=2,
+Artificier,demolisseur,4,dem_pyro,Pyrotechnie,mech_pct=12|conv_wisdom_force=10,
+Artificier,demolisseur,5,dem_mine,Mine améliorée,,Poser Mine|mult=35
+Artificier,demolisseur,6,dem_deflagration,Déflagration,dmg_pct=6,
+Artificier,demolisseur,7,dem_arsenal,Arsenal explosif,pa=1|mech_pct=12,
+Artificier,mecanicien,1,mec_blindage,Blindage,def_pct=3,
+Artificier,mecanicien,2,mec_pistolet,Ressort tendu,,Pistolet à ressort|mult=40|po=1
+Artificier,mecanicien,3,mec_rouages,Rouages huilés,summon_pct=6|pv_pct=2,
+Artificier,mecanicien,4,mec_ingenierie,Ingénierie défensive,conv_defense_force=12,
+Artificier,mecanicien,5,mec_tourelle,Tourelle améliorée,,Poser Tourelle|mult=30
+Artificier,mecanicien,6,mec_atelier,Atelier mobile,mech_pct=9|def_pct=4,
+Artificier,mecanicien,7,mec_chef,Chef-ingénieur,pa=1|mech_pct=9,

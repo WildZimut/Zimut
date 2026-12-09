@@ -48,6 +48,8 @@ var _gear_msg_good: bool = false  # message de succès (vert) plutôt que d'erre
 var _gear_detail: String = ""    # emplacement dont on consulte l'objet porté ("" = aucun)
 var _ov_side: String = "stats"     # vue HÉROS : panneau de droite (stats / spells / talents)
 var _talent_sel: String = ""       # talent sélectionné dans l'arbre
+var _talent_view: String = "voies"  # onglet VOIES / TALENTS : "voies" ou "tronc" (arbre commun)
+var _voie_msg: String = ""
 var _stone_pick: int = -1       # emplacement Pierre (0 ou 1) dont on choisit la Pierre (-1 = aucun)
 
 
@@ -107,6 +109,7 @@ class StatBar extends Control:
 
 var _gultur_gear_shown: bool = false
 var _gultur_stats_shown: bool = false
+var _gultur_voies_shown: bool = false
 
 
 func open(save_data: Dictionary, slot: int, start_class: String = "") -> void:
@@ -204,7 +207,7 @@ func _pending_points(classe: String) -> Dictionary:
 	return {
 		"stats": int(ent.get("unspent", 0)),
 		"spells": ProgressionManager.spell_points_free(_save, classe),
-		"talents": TalentTree.points(_save, classe),
+		"talents": TalentTree.points(_save, classe) + Voies.pending(_save, classe),
 	}
 
 
@@ -556,7 +559,7 @@ func _refresh_tabs() -> void:
 		["stats", "CARACTÉRISTIQUES", "StatsTab", 3.0],
 		["spells", "SORTS", "SpellsTab", 1.6],
 		["gear", "ÉQUIPEMENT" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 2.2],
-		["talents", "TALENTS", "TalentsTab", 2.0],
+		["talents", "VOIES/TALENTS", "TalentsTab", 2.4],
 		["builds", "BUILDS" + ("  ×%d" % n_b if n_b > 0 else ""), "BuildsTab", 1.8],
 	]
 	for d: Array in defs:
@@ -794,9 +797,10 @@ func _build_overview() -> void:
 	sgrid.name = "HeroStatList"
 	sgrid.add_theme_constant_override("separation", 6)
 	c3.add_child(sgrid)
+	var ov_voie: String = Voies.main(_save, _classe)
 	for stat: String in ClassRules.STATS:
 		var inv_pts: int = int(ent["invested"].get(stat, 0))
-		var cost: int = ClassRules.point_cost(_classe, stat, inv_pts)
+		var cost: int = ClassRules.point_cost(_classe, stat, inv_pts, ov_voie)
 		var total: int = int(st.get("max_pv", 0)) if stat == "vita" else int(st.get(stat, 0))
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
@@ -809,6 +813,11 @@ func _build_overview() -> void:
 		var name_l := _lbl("%s %s" % [STAT_ICON[stat], ClassRules.STAT_LABEL[stat]], 21, C_TXT)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(name_l)
+		var ov_eff: float = Voies.efficiency(_classe, ov_voie, stat)
+		if not is_equal_approx(ov_eff, 1.0):
+			var el := _lbl(_eff_txt(ov_eff), 16, C_GOOD if ov_eff > 1.0 else C_BAD)
+			el.tooltip_text = "Rendement d'un point investi (voie %s)" % Voies.voie_name(_classe, ov_voie)
+			line.add_child(el)
 		line.add_child(_lbl(str(total), 24, C_GOLD, true))
 		var minus := _btn("\u2212", Color(0.85, 0.5, 0.4), 24, Vector2(46, 42))
 		minus.name = "HeroStatMinus_" + stat
@@ -1054,6 +1063,7 @@ func _ov_spells(c3: VBoxContainer, level: int) -> void:
 
 ## Sous-onglet TALENTS : points de pouvoir, talents par branche avec −/+, réinitialiser.
 func _ov_talents(c3: VBoxContainer, level: int) -> void:
+	_ov_voie_line(c3)
 	if level < TalentTree.UNLOCK_LEVEL:
 		_ov_head(c3, "TALENTS", "", C_DIM)
 		var lk := _lbl("🔒 L'arbre de talents se débloque au niveau %d." % TalentTree.UNLOCK_LEVEL, 19, C_DIM)
@@ -1087,6 +1097,32 @@ func _ov_talents(c3: VBoxContainer, level: int) -> void:
 			"%s — %s" % [String(row[2]), "débloqué" if on else (why if why != "" else "prêt")])
 	_ov_actions(c3, "HeroTalentReset", TalentTree.unlocked_count(_save, _classe) > 0,
 		func() -> void: TalentTree.reset(_save, _classe), "talents")
+
+
+## Vue HÉROS, panneau talents : résumé de la voie (nom, rangs) avec accès à l'onglet VOIES.
+func _ov_voie_line(c3: VBoxContainer) -> void:
+	var b := _btn("", C_BORDER, 18, Vector2(0, 50))
+	b.name = "HeroVoieLine"
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var m: String = Voies.main(_save, _classe)
+	var pend: int = Voies.pending(_save, _classe)
+	if not Voies.is_unlocked(_save, _classe):
+		b.text = "🔒 Voies dès le niveau %d" % Voies.UNLOCK_LEVEL
+	elif m == "":
+		b.text = "✦ CHOISIR UNE VOIE"
+		b.add_theme_color_override("font_color", C_GOLD)
+	else:
+		var parts := PackedStringArray()
+		for d: Dictionary in Voies.list(_classe):
+			var r: int = Voies.rank(_save, _classe, String(d["id"]))
+			if r > 0 or String(d["id"]) == m:
+				parts.append("%s %d/7" % [String(d["name"]), r])
+		b.text = "Voie : " + "  ·  ".join(parts) + ("   ✦%d" % pend if pend > 0 else "")
+	b.pressed.connect(func() -> void:
+		_tab = "talents"
+		_talent_view = "voies"
+		refresh())
+	c3.add_child(b)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1133,17 +1169,23 @@ func _build_stats() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_child(grid)
+	var voie: String = Voies.main(_save, _classe)
+	var conv: Dictionary = st.get("voie_conv", {})
 	for stat: String in ClassRules.STATS:
 		var inv_pts: int = int(ent["invested"].get(stat, 0))
 		var gain: int = int(ClassRules.STAT_GAIN[stat])
-		var tier: String = ClassRules.affinity(_classe, stat)
-		var cost: int = ClassRules.point_cost(_classe, stat, inv_pts)
+		var tier: String = ClassRules.affinity(_classe, stat, voie)
+		var cost: int = ClassRules.point_cost(_classe, stat, inv_pts, voie)
+		var eff: float = Voies.efficiency(_classe, voie, stat)
 		var total: int = int(st.get("max_pv", 0)) if stat == "vita" else int(st.get(stat, 0))
+		var chip_txt: String = "Affinité %s" % tier
+		if not is_equal_approx(eff, 1.0):
+			chip_txt += "  ·  " + _eff_txt(eff)
 		grid.add_child(_stat_card(stat, "%s %s" % [STAT_ICON[stat], ClassRules.STAT_LABEL[stat]], STAT_COLOR[stat],
-			"Affinité %s" % tier, TIER_COLOR[tier],
-			"A : 1 point de capital par point (jusqu'à 40), puis 2, puis 3.\nB : 2 puis 3.   C : 3.",
+			chip_txt, TIER_COLOR[tier],
+			"A : 1 point de capital par point (jusqu'à 40), puis 2, puis 3.\nB : 2 puis 3.   C : 3.\nRendement : ce que vaut un point investi selon la voie principale.",
 			str(total), 320.0 if stat == "vita" else 140.0,
-			int(base.get("vita" if stat == "vita" else stat, 0)), inv_pts * gain, int(eq.get(stat, 0)),
+			int(base.get("vita" if stat == "vita" else stat, 0)), roundi(float(inv_pts) * eff) * gain + int(conv.get(stat, 0)), int(eq.get(stat, 0)),
 			cost, unspent >= cost, inv_pts > 0, unspent >= cost, String(ClassRules.STAT_HELP[stat])))
 	# Bonus PA / PM / Portée : 3 niveaux max, 4 points par niveau
 	var fx_all: Dictionary = ItemRules.aggregate(member.get("equipment", {}))["fx"]
@@ -1184,6 +1226,7 @@ func _build_stats() -> void:
 		for e in extras:
 			fl.add_child(_chip(e, Color(0.65, 0.55, 0.95), 16))
 		_content.add_child(fl)
+	_content.add_child(_voie_stat_line(voie, conv))
 	_build_stat_results(st)
 	_build_stat_rules()
 	if not _gultur_stats_shown:
@@ -1322,7 +1365,241 @@ func _stat_card(stat: String, title: String, col: Color, chip_txt: String, chip_
 #  Onglet TALENTS (V42 : arbre propre au héros, débloqué au niveau 15)
 # ══════════════════════════════════════════════════════════════════════════
 
+## Onglet VOIES / TALENTS : deux vues, les voies de spécialisation (par défaut) et l'arbre commun.
 func _build_talents() -> void:
+	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
+	var level: int = int(ent.get("level", 1))
+	var sw := HBoxContainer.new()
+	sw.name = "TalentViewSwitch"
+	sw.add_theme_constant_override("separation", 10)
+	_content.add_child(sw)
+	var vp: int = Voies.pending(_save, _classe)
+	var tp: int = TalentTree.points(_save, _classe)
+	for d: Array in [["voies", "VOIES" + ("  ✦%d" % vp if vp > 0 else ""), "VoiesView"],
+			["tronc", "TALENTS COMMUNS" + ("  ★%d" % tp if tp > 0 and level >= TalentTree.UNLOCK_LEVEL else ""), "TroncView"]]:
+		var vid: String = String(d[0])
+		var b := _btn(String(d[1]), C_GOLD if _talent_view == vid else C_BORDER, 18, Vector2(0, 44))
+		b.name = String(d[2])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _talent_view != "voies" else Control.SIZE_FILL
+		b.custom_minimum_size.x = 150 if vid == "voies" else 240
+		b.pressed.connect(func() -> void:
+			_talent_view = vid
+			refresh())
+		sw.add_child(b)
+	if _talent_view == "voies":
+		_build_voies(level, sw)
+	else:
+		_build_talents_tree()
+
+
+## Texte d'un rendement : « ×1,25 ».
+func _eff_txt(eff: float) -> String:
+	var t: String = ("%.2f" % eff).rstrip("0").rstrip(".").replace(".", ",")
+	return "×" + t
+
+
+## Ligne « Voie … : rendements et conversions » de l'onglet CARACTÉRISTIQUES.
+func _voie_stat_line(voie: String, conv: Dictionary) -> Control:
+	var fl := HFlowContainer.new()
+	fl.name = "VoieStatLine"
+	fl.add_theme_constant_override("h_separation", 8)
+	fl.add_theme_constant_override("v_separation", 6)
+	if voie == "":
+		var msg: String = "Voies de spécialisation dès le niveau %d : elles changent ce que rapporte chaque caractéristique." % Voies.UNLOCK_LEVEL
+		if Voies.is_unlocked(_save, _classe):
+			msg = "Choisissez une voie (onglet VOIES/TALENTS) : elle change ce que rapporte chaque caractéristique."
+		fl.add_child(_chip(msg, C_DIM, 15))
+		return fl
+	var d: Dictionary = Voies.def(_classe, voie)
+	var col: Color = d.get("color", C_GOLD)
+	fl.add_child(_chip("%s Voie %s" % [String(d.get("icon", "")), String(d.get("name", ""))], col, 17))
+	var effs: Dictionary = d.get("eff", {})
+	for stx: String in ClassRules.STATS:
+		if effs.has(stx):
+			var e: float = float(effs[stx])
+			fl.add_child(_chip("%s %s" % [ClassRules.STAT_LABEL[stx], _eff_txt(e)], C_GOOD if e > 1.0 else C_BAD, 15))
+	for k: String in conv.keys():
+		if int(conv[k]) != 0:
+			fl.add_child(_chip("+%d %s (conversion de voie)" % [int(conv[k]), ClassRules.STAT_LABEL.get(k, k)], Color(0.85, 0.65, 1.0), 15))
+	return fl
+
+
+## Vue VOIES : les deux voies côte à côte, 7 rangs chacune, tout tient à l'écran.
+func _build_voies(level: int, bar: HBoxContainer) -> void:
+	var voies: Array = Voies.list(_classe)
+	if voies.is_empty():
+		_content.add_child(_lbl("Pas de voie pour cette classe.", 19, C_DIM))
+		return
+	var unlocked: bool = Voies.is_unlocked(_save, _classe)
+	var main_v: String = Voies.main(_save, _classe)
+	var free: int = Voies.points_free(_save, _classe)
+	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
+	# Bandeau (même ligne que le sélecteur VOIES / TALENTS) : points, actions
+	if not unlocked:
+		bar.add_child(_chip("🔒 Voies dès le niveau %d" % Voies.UNLOCK_LEVEL, C_DIM, 20))
+	elif main_v == "":
+		bar.add_child(_chip("Choisissez la voie principale de %s" % Loc.class_name_of(_classe), C_GOLD, 20))
+	else:
+		bar.add_child(_chip("✦ %d point%s de voie" % [free, "s" if free > 1 else ""], C_GOOD if free > 0 else C_DIM, 20))
+	var chip_p: Control = bar.get_child(bar.get_child_count() - 1)
+	chip_p.tooltip_text = "1 point de voie tous les %d niveaux dès le niveau %d. L'Apogée est réservée à la voie principale." % [Voies.POINTS_EVERY, Voies.UNLOCK_LEVEL]
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(gap)
+	if unlocked and main_v != "":
+		var auto_on: bool = bool(ent.get("voie_auto", false))
+		var ab := _btn("AUTO ✓" if auto_on else "AUTO", Color(0.45, 0.80, 0.50), 18, Vector2(120, 44))
+		ab.name = "VoieAuto"
+		ab.tooltip_text = "Dépense les points de voie (voie principale d'abord), aussi aux prochains niveaux. Toucher à nouveau pour arrêter."
+		ab.pressed.connect(func() -> void:
+			ent["voie_auto"] = not bool(ent.get("voie_auto", false))
+			if bool(ent["voie_auto"]):
+				Voies.auto_spend(_save, _classe)
+			_persist()
+			refresh())
+		bar.add_child(ab)
+		var rb := _btn("RÉINITIALISER", Color(0.95, 0.60, 0.40), 18, Vector2(180, 44))
+		rb.name = "VoieReset"
+		rb.tooltip_text = "Rend tous les points de voie (gratuit). La voie principale est gardée."
+		rb.disabled = Voies.points_spent(_save, _classe) <= 0
+		rb.pressed.connect(func() -> void:
+			Voies.reset(_save, _classe)
+			ent["voie_auto"] = false
+			_persist()
+			refresh())
+		bar.add_child(rb)
+	if _voie_msg != "":
+		_content.add_child(_lbl(_voie_msg, 16, C_BAD))
+		_voie_msg = ""
+	var cols := HBoxContainer.new()
+	cols.name = "VoiesColumns"
+	cols.add_theme_constant_override("separation", 14)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_content.add_child(cols)
+	for d: Dictionary in voies:
+		cols.add_child(_voie_column(d, unlocked, main_v))
+	if unlocked and not _gultur_voies_shown:
+		_gultur_voies_shown = true
+		Gultur.say.call_deferred(self, "voies", Gultur.VOIES, null)
+
+
+func _voie_column(d: Dictionary, unlocked: bool, main_v: String) -> PanelContainer:
+	var vid: String = String(d["id"])
+	var col: Color = d.get("color", C_GOLD)
+	var is_main: bool = main_v == vid
+	var rank: int = Voies.rank(_save, _classe, vid)
+	var card := PanelContainer.new()
+	card.name = "Voie_" + vid
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", _box(C_CARD_HI if is_main else C_CARD, col if is_main else col.darkened(0.45), 16, 3 if is_main else 2, 10))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	card.add_child(v)
+	# En-tête : nom, rang, statut / bouton de choix
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	v.add_child(h)
+	h.add_child(_lbl("%s %s" % [String(d.get("icon", "")), String(d["name"])], 24, col.lightened(0.15), true))
+	var max_r: int = Voies.max_rank_for(_save, _classe, vid)
+	h.add_child(_lbl("%d/%d" % [rank, max_r if main_v != "" else Voies.MAX_RANK], 17, col.lightened(0.25)))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(sp)
+	if is_main:
+		h.add_child(_chip("★ PRINCIPALE", C_GOLD, 15))
+	elif unlocked:
+		var cost: int = Voies.change_cost(_save, _classe)
+		var why: String = Voies.choose_block(_save, _classe, vid)
+		var label: String = "CHOISIR" if main_v == "" else ("PRINCIPALE" + (" (%d or)" % cost if cost > 0 else " (gratuit)"))
+		var cb := _btn(label, C_GOLD if why == "" else C_BORDER, 16, Vector2(0, 38))
+		cb.name = "VoieChoose_" + vid
+		cb.disabled = why != ""
+		cb.tooltip_text = why if why != "" else "En faire la voie principale : change les affinités et rendements des caractéristiques. Le premier changement est gratuit."
+		cb.pressed.connect(func() -> void:
+			var err: String = ProgressionManager.choose_voie(_save, _classe, vid)
+			if err != "":
+				_voie_msg = err
+			_persist()
+			refresh())
+		h.add_child(cb)
+	var desc := _lbl(String(d.get("desc", "")), 15, C_DIM)
+	desc.clip_text = true
+	desc.tooltip_text = String(d.get("desc", ""))
+	v.add_child(desc)
+	# Rendements des caractéristiques de la voie
+	var effs := HBoxContainer.new()
+	effs.add_theme_constant_override("separation", 6)
+	v.add_child(effs)
+	var e_map: Dictionary = d.get("eff", {})
+	for stx: String in ClassRules.STATS:
+		if e_map.has(stx):
+			var e: float = float(e_map[stx])
+			effs.add_child(_chip("%s %s %s" % [STAT_ICON[stx], ClassRules.STAT_LABEL[stx], _eff_txt(e)], C_GOOD if e > 1.0 else C_BAD, 13))
+	# Les 7 rangs
+	for n: Dictionary in Voies.nodes(_classe, vid):
+		v.add_child(_voie_rank_row(vid, n, rank, max_r, col, unlocked and main_v != ""))
+	return card
+
+
+func _voie_rank_row(vid: String, n: Dictionary, rank: int, max_r: int, col: Color, can_buy: bool) -> PanelContainer:
+	var r: int = int(n["rank"])
+	var owned: bool = r <= rank
+	var is_next: bool = r == rank + 1
+	var locked_apex: bool = r > max_r
+	var row := PanelContainer.new()
+	row.name = "VoieRank_%s_%d" % [vid, r]
+	var key: bool = r == Voies.MASTERY_RANK or r == Voies.MAX_RANK
+	var bg: Color = col.darkened(0.62) if owned else Color(0.08, 0.10, 0.16, 1.0)
+	row.add_theme_stylebox_override("panel", _box(bg, col if (owned or key) else C_BORDER.darkened(0.2), 10, 2 if key else 1, 4))
+	row.tooltip_text = "%s — %s\n%s" % [Voies.rank_title(r), String(n["name"]), "\n".join(Voies.describe(n))]
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	row.add_child(h)
+	var badge := _lbl(Voies.rank_title(r), 13, C_GOLD if key else C_DIM)
+	badge.custom_minimum_size = Vector2(70, 0)
+	h.add_child(badge)
+	var txt := VBoxContainer.new()
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.add_theme_constant_override("separation", -4)
+	h.add_child(txt)
+	var nm := _lbl(String(n["name"]), 16, C_TXT if (owned or is_next) else C_DIM, owned)
+	nm.clip_text = true
+	txt.add_child(nm)
+	var dl := _lbl(" · ".join(Voies.describe(n)), 13, col.lightened(0.35) if owned else C_DIM)
+	dl.clip_text = true
+	txt.add_child(dl)
+	if owned:
+		if r == rank:
+			var lb := _btn("\u2212", Color(0.85, 0.5, 0.4), 18, Vector2(40, 34))
+			lb.name = "VoieLower_" + vid
+			lb.tooltip_text = "Retirer ce rang (gratuit)"
+			lb.pressed.connect(func() -> void:
+				Voies.lower(_save, _classe, vid)
+				_persist()
+				refresh())
+			h.add_child(lb)
+		h.add_child(_lbl("✓", 20, C_GOOD, true))
+	elif locked_apex:
+		var ll := _lbl("🔒", 16, C_DIM)
+		ll.tooltip_text = "L'Apogée est réservée à la voie principale."
+		h.add_child(ll)
+	elif is_next and can_buy:
+		var why: String = Voies.raise_block(_save, _classe, vid)
+		var b := _btn("+ %d ✦" % int(n["cost"]), C_GOLD if why == "" else C_BORDER, 15, Vector2(82, 34))
+		b.name = "VoieRaise_" + vid
+		b.disabled = why != ""
+		b.tooltip_text = why if why != "" else "Acheter ce rang"
+		b.pressed.connect(func() -> void:
+			if Voies.raise(_save, _classe, vid):
+				_persist()
+			refresh())
+		h.add_child(b)
+	else:
+		h.add_child(_lbl("%d ✦" % int(n["cost"]), 14, C_DIM))
+	return row
+
+
+func _build_talents_tree() -> void:
 	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
 	var level: int = int(ent.get("level", 1))
 	# Verrouillé avant le niveau 15
@@ -1349,7 +1626,7 @@ func _build_talents() -> void:
 	bar.add_child(_lbl("%d / %d talents  ·  1 point tous les %d niveaux dès le niveau %d" % [unlocked_n, TalentTree.LIST.size(), TalentTree.POWER_PER_LEVEL, TalentTree.UNLOCK_LEVEL], 16, C_DIM))
 	var tree := TalentTreeView.new()
 	tree.name = "TalentTreeView"
-	tree.custom_minimum_size = Vector2(0, 372)
+	tree.custom_minimum_size = Vector2(0, 330)
 	tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tree.clip_contents = true
 	tree.setup(_save, _classe, _talent_sel)

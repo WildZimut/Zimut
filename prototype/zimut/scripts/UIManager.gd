@@ -2280,6 +2280,8 @@ func _show_result_window(victory: bool) -> void:
 	content.add_child(heroes)
 	var bench: Array[String] = []
 	var total_pts: int = 0
+	var voie_open: Array[String] = []
+	var voie_pts: int = 0
 	for classe: String in ProgressionManager.class_names():
 		if not xp_rep.has(classe):
 			continue
@@ -2288,11 +2290,18 @@ func _show_result_window(victory: bool) -> void:
 			bench.append("%s +%d" % [classe, int(r["gain"])])
 			continue
 		total_pts += int(r.get("points", 0))
+		voie_pts += int(r.get("voie_points", 0))
+		if bool(r.get("voie_unlocked", false)):
+			voie_open.append(Loc.class_name_of(classe))
 		heroes.add_child(_result_hero_card(classe, r, stats_by_class.get(classe, {}), classe == mvp and victory))
 	if not bench.is_empty():
 		content.add_child(UK.lbl("Hors équipe (XP partagée) : %s" % " · ".join(PackedStringArray(bench)), 16, UK.C_DIM))
 	if total_pts > 0:
 		content.add_child(UK.lbl("✦ Nouveaux points de caractéristiques — répartis automatiquement, modifiables dans « Personnages ».", 16, Color(0.55, 0.80, 1.0)))
+	if not voie_open.is_empty():
+		content.add_child(UK.lbl("★ Voies de spécialisation débloquées (%s) : choisissez une voie dans « Personnages » → VOIES/TALENTS." % ", ".join(PackedStringArray(voie_open)), 16, Color(1.0, 0.82, 0.35)))
+	elif voie_pts > 0:
+		content.add_child(UK.lbl("★ Nouveaux points de voie à dépenser dans « Personnages » → VOIES/TALENTS.", 16, Color(0.85, 0.65, 1.0)))
 
 	# ── Butin ───────────────────────────────────────────────────────────
 	if victory:

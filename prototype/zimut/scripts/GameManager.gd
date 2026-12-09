@@ -476,6 +476,8 @@ func init_entities() -> void:
 				if slvl > 1:
 					s["spell_level"] = slvl
 					s["mult"] = 1.0 + (float(slvl) - 1.0) * ProgressionManager.SPELL_LEVEL_BONUS_PCT / 100.0
+			# Déc. 2026 : variantes de sorts des voies (puissance, portée, coût en PA) — avant Combat.parse aussi.
+			Voies.apply_spell_mods(active_save, classe, player["spells"])
 		# Portée bonus du perso (points de caractéristiques + objets, plafonnée à 3) et paliers de portée
 		# des sorts utilitaires (niveau de sort 4 et 8)
 		var po_bonus: int = int(st.get("po", 0))
@@ -785,6 +787,14 @@ func _stats_from_csv(classes_data: Array, classe: String, level: int = DEFAULT_P
 		"pm": _csv_int(ci, "PM", 3),
 		"color": COLORS.get(classe, Color(1, 1, 1)),
 	}
+
+
+## Multiplicateur d'un bonus en % porté par les effets (fx) d'une entité : 1 + fx[key] / 100.
+func _fx_mult(ent: Dictionary, key: String) -> float:
+	var f: Variant = ent.get("fx", {})
+	if typeof(f) != TYPE_DICTIONARY:
+		return 1.0
+	return 1.0 + float((f as Dictionary).get(key, 0)) / 100.0
 
 
 func _build_spells(classe: String, level: int = DEFAULT_PLAYER_LEVEL) -> Array:
@@ -2255,7 +2265,8 @@ func _resolve_summon(caster: Dictionary, _spell: Dictionary, p: Dictionary, cell
 				remove_entity_from_grid(old_m)
 	var s: Dictionary = _base_entity("%s (inv.)" % sname, "Summon", String(caster["team"]), sname,
 		int(caster["level"]), cell)
-	var scale: float = (0.7 + float(caster["level"]) / 400.0) * (1.0 + float(caster.get("intelligence", 0)) / 400.0) * float(p.get("summon_mult", 1.0))
+	var scale: float = (0.7 + float(caster["level"]) / 400.0) * (1.0 + float(caster.get("intelligence", 0)) / 400.0) * float(p.get("summon_mult", 1.0)) \
+			* _fx_mult(caster, "summon_pct")   # Déc. 2026 : voies (Meneur de meute, Gardien, Bâtisseur…)
 	s.merge({
 		"max_pv": int(float(info["pv"]) * scale), "current_pv": int(float(info["pv"]) * scale),
 		"force": int(float(info["force"]) * scale), "intelligence": int(float(info["force"]) * scale),
@@ -2391,7 +2402,7 @@ func _tower_attacks(owner: Dictionary) -> void:
 		if best.is_empty():
 			continue
 		# V17/V19 : aligné sur les sorts des héros (/1,7)
-		var base: float = (36.0 + float(owner["level"]) * 1.1) / 2.0   # V73 : piliers plus puissants
+		var base: float = (36.0 + float(owner["level"]) * 1.1) / 2.0 * _fx_mult(owner, "mech_pct")   # V73 : piliers plus puissants
 		var r: Dictionary = Combat.calc_damage(owner, best, base, "mag", 0.0, false, false)
 		fx.emit("cast", {"caster": tw, "spell": "Éclat du pilier", "kind": "attack", "dtype": "mag",
 			"from": tpos, "to": pos_of(best), "ranged": true, "cells": [pos_of(best)] as Array[Vector2i]})
@@ -2479,7 +2490,7 @@ func _turret_fire(owner: Dictionary, tw: Dictionary) -> bool:
 	var best: Dictionary = _turret_target(tw)
 	if best.is_empty():
 		return false
-	var base: float = (26.0 + float(owner["level"]) * 0.8) / 1.8 * float(tw.get("turret_mult", 1.0)) * BOMB_LEVEL_MULT[clampi(int(tw.get("bomb_level", 1)), 1, BOMB_LEVEL_MULT.size()) - 1]
+	var base: float = (26.0 + float(owner["level"]) * 0.8) / 1.8 * _fx_mult(owner, "mech_pct") * float(tw.get("turret_mult", 1.0)) * BOMB_LEVEL_MULT[clampi(int(tw.get("bomb_level", 1)), 1, BOMB_LEVEL_MULT.size()) - 1]
 	var r: Dictionary = Combat.calc_damage(owner, best, base, "phys", 0.0, false, false)
 	fx.emit("cast", {"caster": tw, "spell": "Tir de tourelle", "kind": "attack", "dtype": "phys",
 		"from": pos_of(tw), "to": pos_of(best), "ranged": true, "cells": [pos_of(best)] as Array[Vector2i]})
@@ -2663,7 +2674,7 @@ func _mech_explode(owner: Dictionary, bomb: Dictionary) -> void:
 		return
 	var center: Vector2i = pos_of(bomb)
 	var blv: int = clampi(int(bomb.get("bomb_level", 1)), 1, BOMB_LEVEL_MULT.size())
-	var base: float = (34.0 + float(owner["level"]) * 1.0) / 1.8 * float(bomb.get("bomb_mult", 1.0)) * BOMB_LEVEL_MULT[blv - 1]
+	var base: float = (34.0 + float(owner["level"]) * 1.0) / 1.8 * _fx_mult(owner, "mech_pct") * float(bomb.get("bomb_mult", 1.0)) * BOMB_LEVEL_MULT[blv - 1]
 	var radius: int = int(bomb.get("bomb_radius", BOMB_RADIUS))
 	var st_id: String = String(bomb.get("bomb_status", ""))
 	var cells: Array[Vector2i] = Combat.zone_cells(center, radius, "diamond", grid_size)
