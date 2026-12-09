@@ -617,6 +617,7 @@ func _clear_highlights() -> void:
 		for c: Cell in row:
 			c.in_move_range = false
 			c.in_spell_range = false
+			c.no_los = false
 			c.spell_target_ok = false
 			c.aoe_hl = false
 			c.ally_target = false
@@ -647,6 +648,16 @@ func refresh_highlights() -> void:
 				_cell(hover_cell).path_cost = path.size()
 		else:
 			var p: Dictionary = Combat.parse(spell)
+			# Déc. 2026 (comme en Aventure) : cases à portée mais sans ligne de vue en gris
+			var ep: Vector2i = game_manager.pos_of(e)
+			var rr: int = int(spell.get("range", 0))
+			if bool(p.get("needs_los", false)) and p["target"] != "self":
+				for row2: Array in cell_nodes:
+					for cl: Cell in row2:
+						var c4: Vector2i = cl.grid_position
+						var dd: int = absi(c4.x - ep.x) + absi(c4.y - ep.y)
+						if dd <= rr and dd >= int(p.get("min_range", 0)) and dd > 1 and not game_manager.obstacles.has(c4):
+							cl.no_los = true
 			var cells: Array[Vector2i] = game_manager.spell_range_cells(e, spell)
 			for c: Vector2i in cells:
 				var cn: Cell = _cell(c)
