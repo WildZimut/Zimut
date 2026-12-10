@@ -1,0 +1,3 @@
+V489|Glyphes de soutien : trois nouveaux sorts. Cercle de sève (Heal) régénère les alliés et les purifie ; Cercle d'élan (Invocateur) rend 2 PM ; Glyphe de ralliement (Tank) donne défense et résistance.
+V489|Deux glyphes redondants sont revus : Glyphe de grès passe de la défense à la résistance magique (la défense était déjà couverte par Glyphe de roche et Rune de pierre), et Glyphe sismique échange son ralentissement contre Défense −25 %, qui manquait à la famille.
+V489|Détails et valeurs de réglage : docs/GLYPHES.md.

@@ -1041,6 +1041,11 @@ func _glyph_apply(g: Dictionary, e: Dictionary) -> void:
 		_do_heal(src, e, int(fx_def["heal"]))
 	if not is_alive(e):
 		return
+	# V488 : glyphe de purification — les alliés perdent leurs altérations en entrant dans la zone.
+	if bool(fx_def.get("cure", false)) and String(e["team"]) == String(g["team"]):
+		var purged: int = Combat.cure_negative(e)
+		if purged > 0:
+			fx.emit("status", {"target": e, "text": "Purifié", "color": Color(0.70, 1.0, 0.80)})
 	for d: Dictionary in fx_def["dots"]:
 		_apply_status(src, e, String(d["id"]), int(d["turns"]), float(d["value"]))
 	for d2: Dictionary in fx_def["debuffs"]:

@@ -1,0 +1,3 @@
+V490|Les monstres tracent des glyphes : Totem de venin (Gobelin) empoisonne le sol, Cercle de mort (Squelette) frappe et entame la défense, Glyphe de cendres (boss Dragonnet) brûle la zone, Glyphe de brume (Liche des Brumes) ralentit et affaiblit.
+V490|L'IA les joue et les évalue : elle compte les dégâts, les altérations et les bonus, et désormais les soins, la régénération et la purge d'un glyphe de soutien. Marcher dans un glyphe ennemi devient un vrai danger.
+V490|Détails et valeurs de réglage : docs/GLYPHES.md.

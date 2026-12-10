@@ -1,0 +1,3 @@
+V488|Glyphes : le vocabulaire s'ouvre au soutien. Un glyphe peut maintenant régénérer (soigne N au début de chaque tour), purifier les altérations des alliés, rendre des PM ou des PA, donner de la résistance magique, garantir un critique — en plus des dégâts (poison, brûlure, saignement), des soins et des bonus déjà reconnus.
+V488|Nouveau statut Défense − : un glyphe peut entamer la défense d'une cible de 25 % (plafond 60 %). Elle encaisse alors plus lourd, physiquement comme magiquement, et l'aperçu de dégâts le montre.
+V488|Détails et vocabulaire complet : docs/GLYPHES.md.

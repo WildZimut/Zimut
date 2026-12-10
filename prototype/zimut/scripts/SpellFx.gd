@@ -40,6 +40,7 @@ const KEYWORDS: Array = [
 const STATUS_VFX := {
 	"poison": "drip", "bleed": "drip", "burn": "embers",
 	"stun": "stars", "root": "roots", "slow": "down", "curse": "swirl", "weaken": "down", "taunted": "target",
+	"def_down": "down",   # V488 : défense entamée par un glyphe (sismique, cercle de mort)
 	"def_up": "dome", "mres_up": "dome", "immune": "dome", "immune_phys": "dome", "immune_mag": "dome", "immune_neg": "dome",
 	"dmg_up": "up", "pa_up": "up", "pm_up": "up", "dodge": "ghost", "invisible": "ghost",
 	"regen": "cross", "mark": "target", "chief": "crown",

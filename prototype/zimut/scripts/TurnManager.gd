@@ -326,6 +326,11 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 						for b: Dictionary in allies_fx["buffs"]:
 							if not Combat.has_status(x, String(b["id"])):
 								gs += 16.0
+						# V488 : glyphes de soutien (soin, régénération, purge) — utiles même sans buff.
+						var missing_hp: float = float(x["max_pv"]) - float(x["current_pv"])
+						gs += minf(missing_hp, float(allies_fx.get("heal", 0)) * 2.0) * 0.5
+						if bool(allies_fx.get("cure", false)) and _has_negative(x):
+							gs += 22.0
 					else:
 						gs -= 10.0
 				elif not foes_fx.is_empty():

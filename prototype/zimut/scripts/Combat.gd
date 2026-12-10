@@ -57,7 +57,7 @@ static func synergy_pct(p: Dictionary, target: Dictionary, casts: Dictionary) ->
 				break
 	return pct
 
-const NEGATIVE: Array = ["poison", "bleed", "burn", "stun", "root", "slow", "curse", "weaken", "taunted", "demoralise"]
+const NEGATIVE: Array = ["poison", "bleed", "burn", "stun", "root", "slow", "curse", "weaken", "taunted", "demoralise", "def_down"]
 
 const STATUS_INFO := {
 	"poison":      {"label": "Poison",         "color": Color(0.66, 0.36, 0.86), "icon": "Po"},
@@ -70,6 +70,7 @@ const STATUS_INFO := {
 	"weaken":      {"label": "Affaibli",       "color": Color(0.60, 0.60, 0.60), "icon": "Af"},
 	"taunted":     {"label": "Provoqué",       "color": Color(0.95, 0.30, 0.30), "icon": "Pr"},
 	"def_up":      {"label": "Défense +",      "color": Color(0.30, 0.55, 1.00), "icon": "Df"},
+	"def_down":     {"label": "Défense −",      "color": Color(0.95, 0.45, 0.25), "icon": "Df−"},
 	"mres_up":     {"label": "Rés. magie +",   "color": Color(0.55, 0.45, 1.00), "icon": "Rm"},
 	"dmg_up":      {"label": "Dégâts +",       "color": Color(1.00, 0.60, 0.15), "icon": "Dg"},
 	"pa_up":       {"label": "PA +",           "color": Color(0.30, 0.75, 1.00), "icon": "PA"},
@@ -409,12 +410,14 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	if crit:
 		mult *= StatEffects.CRIT_MULT
 
+	# V488 : « Défense − » (glyphe sismique, cercle de mort) entame la défense avant résistance.
+	var def_part: float = float(tgt.get("defense", 0)) * (1.0 - clampf(status_value(tgt, "def_down") / 100.0, 0.0, 0.6))
 	var res: float
 	if dtype == "phys":
-		var d: float = float(tgt.get("defense", 0)) * (1.0 - ignore_def / 100.0)
+		var d: float = def_part * (1.0 - ignore_def / 100.0)
 		res = StatEffects.phys_resistance(d, status_value(tgt, "def_up"))
 	else:
-		res = StatEffects.mag_resistance(float(tgt.get("defense", 0)), float(tgt.get("fx", {}).get("mres", 0)), status_value(tgt, "mres_up"))
+		res = StatEffects.mag_resistance(def_part, float(tgt.get("fx", {}).get("mres", 0)), status_value(tgt, "mres_up"))
 	res = clampf(res, 0.0, 0.85)
 
 	var dmg: float = base * mult * (1.0 - res)
@@ -446,10 +449,13 @@ static func _turns(t: String, default: int) -> int:
 	return _num(t, "(\\d+) tours?", 1, default)
 
 
-## Effets d'un glyphe pour un camp : {dmg, dtype, dots, debuffs, buffs, heal} (valeurs x niveau de sort).
+## Effets d'un glyphe pour un camp : {dmg, dtype, dots, debuffs, buffs, heal, cure} (valeurs x niveau de sort).
+## Vocabulaire (V488) : « N dégâts », « N dégâts/tour » (poison / brûlure / saignement), « ralentis N pm »,
+## « immobilisés », « -N% dégâts », « -N% défense », « +N% défense », « +N% résistance », « +N% dégâts »,
+## « +N PM », « +N PA », « régénération N », « soigne N », « critique garanti », « purifie », « invisible ».
 static func _glyph_effects(txt: String, default_dtype: String, mult: float) -> Dictionary:
 	var out: Dictionary = {"dmg": 0, "dtype": "mag" if (txt.contains("magique") or default_dtype == "mag") else "phys",
-		"dots": [], "debuffs": [], "buffs": [], "heal": 0}
+		"dots": [], "debuffs": [], "buffs": [], "heal": 0, "cure": false}
 	out["dmg"] = roundi(float(_num(txt, "(\\d+) dégâts(?!/)", 1, 0)) * mult)
 	var dv: int = _num(txt, "(\\d+) dégâts/tour", 1, 0)
 	if dv > 0:
@@ -472,6 +478,22 @@ static func _glyph_effects(txt: String, default_dtype: String, mult: float) -> D
 		out["buffs"].append({"id": "dmg_up", "value": float(_num(txt, "\\+(\\d+)% dégâts", 1, 20)) * mult, "turns": 2})
 	if txt.contains("invisible"):
 		out["buffs"].append({"id": "invisible", "value": 1.0, "turns": _turns(txt, 2)})
+	# V488 : buffs de soutien qui manquaient aux glyphes (régénération, PM/PA, résistance, critique).
+	if _has(txt, "régénération \\d+"):
+		out["buffs"].append({"id": "regen", "value": float(_num(txt, "régénération (\\d+)", 1, 10)) * mult, "turns": _turns(txt, 2)})
+	if _has(txt, "\\+\\d+ pm"):
+		out["buffs"].append({"id": "pm_up", "value": float(_num(txt, "\\+(\\d+) pm", 1, 1)), "turns": _turns(txt, 1)})
+	if _has(txt, "\\+\\d+ pa"):
+		out["buffs"].append({"id": "pa_up", "value": float(_num(txt, "\\+(\\d+) pa", 1, 1)), "turns": _turns(txt, 1)})
+	if _has(txt, "\\+\\d+% résistance"):
+		out["buffs"].append({"id": "mres_up", "value": float(_num(txt, "\\+(\\d+)% résistance", 1, 20)), "turns": _turns(txt, 2)})
+	if txt.contains("critique garanti"):
+		out["buffs"].append({"id": "mark", "value": 1.0, "turns": 1})
+	# V488 : debuff de défense (les autres glyphes ne touchaient que les dégâts ou les PM).
+	if _has(txt, "-\\d+% défense"):
+		out["debuffs"].append({"id": "def_down", "value": float(_num(txt, "-(\\d+)% défense", 1, 20)), "turns": _turns(txt, 2)})
+	if txt.contains("purifie"):
+		out["cure"] = true
 	if _has(txt, "soigne \\d+"):
 		out["heal"] = roundi(float(_num(txt, "soigne (\\d+)", 1, 0)) * mult)
 	return out
@@ -1210,11 +1232,14 @@ static func enemy_spells(etype: String, force: int) -> Array:
 			s.append(_mk("Jet de dague", 2, 3, "%d dégâts [ligne]" % int(force * 0.85)))
 			s.append(_mk("Lasso", 2, 4, "%d dégâts" % int(force * 0.5)))
 			s.append(_mk("Potion de gobelin", 3, 3, "Restaure %d PV" % int(force * 1.6), "Soin"))
+			# V489 : les monstres tracent aussi des glyphes — ici un totem de venin qui pourrit le sol.
+			s.append(_mk("Totem de venin", 2, 3, "Trace un glyphe (croix; 3 tours) : ennemis %d dégâts/tour (2 tours)" % int(force * 0.75), "Debuff"))
 		"Squelette":
 			# tireur : repousse ceux qui l'approchent puis tire de loin
 			s.append(_mk("Tir d'os", 2, 4, "%d dégâts [min 2]" % int(force * 1.1)))
 			s.append(_mk("Coup d'os", 2, 1, "%d dégâts" % int(force * 1.15)))
 			s.append(_mk("Coup d'épaule", 2, 1, "%d dégâts" % int(force * 0.6)))
+			s.append(_mk("Cercle de mort", 3, 4, "Trace un glyphe (3x3; 3 tours) : ennemis %d dégâts magiques + -25%% défense" % int(force * 0.55), "Debuff"))
 		"Loup":
 			s.append(_mk("Morsure", 2, 1, "%d dégâts + saignement (%d dégâts/tour; 2 tours)" % [int(force * 1.0), int(force * 0.3)]))
 			s.append(_mk("Hurlement", 2, 4, "%d dégâts magiques + ralentit 1 pm (2 tours)" % int(force * 0.5)))
@@ -1244,6 +1269,7 @@ static func boss_spells(base_type: String, force: int) -> Array:
 			s.append(_mk("Jet de rocher", 3, 6, "%d dégâts [min 2]" % int(force * 0.9)))
 		"Dragonnet":
 			s.append(_mk("Boule de feu", 3, 7, "%d dégâts en losange + brûle (%d dégâts/tour; 2 tours) [zone losange 2] [annonce]" % [int(force * 0.95), int(force * 0.25)]))
+			s.append(_mk("Glyphe de cendres", 3, 5, "Trace un glyphe (3x3; 3 tours) : ennemis %d dégâts + brûle %d dégâts/tour (2 tours)" % [int(force * 0.5), int(force * 0.3)]))
 		_:
 			s.append(_mk("Frappe à distance", 3, 6, "%d dégâts [min 2]" % int(force * 0.85)))
 	return s
@@ -1263,6 +1289,7 @@ static func nation_boss_spells(boss_name: String, force: int) -> Array:
 			s.append(_mk("Coulée de lave", 3, 6, "%d dégâts en ligne + brûle (%d dégâts/tour; 3 tours) [zone ligne 5] [annonce]" % [int(force * 1.1), int(force * 0.3)]))
 		"Liche des Brumes":
 			s.append(_mk("Brume d'affaiblissement", 3, 6, "%d dégâts magiques + affaiblit (-%d dégâts; 3 tours) [min 2]" % [int(force * 0.6), int(force * 0.2)]))
+			s.append(_mk("Glyphe de brume", 3, 5, "Trace un glyphe (croix; 3 tours) : ennemis ralentis 2 pm (2 tours) + -20% dégâts", "Debuff"))
 		"Colosse d'Engrenages":
 			s.append(_mk("Salve de pistons", 3, 5, "%d dégâts en croix + étourdit 1 tour (30%%) [zone croix 2]" % int(force * 0.7)))
 		"Liche Éternelle":
