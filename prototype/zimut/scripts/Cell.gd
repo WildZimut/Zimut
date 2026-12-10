@@ -38,6 +38,8 @@ var flash: float = 0.0
 var aura_hl: bool = false
 ## V480 : rune d'objectif à tenir (losange violet au centre du plateau).
 var rune_hl: bool = false
+## V484 : case d'une zone annoncée (sort [annonce] ou attaque préparée) — frappe au tour suivant.
+var blast_hl: bool = false
 ## V65 : case de départ d'une équipe (1 = alliés, 2 = ennemis), affichée au début du combat puis estompée.
 var team_mark: int = 0
 var mark_a: float = 0.0
@@ -313,6 +315,13 @@ func _draw() -> void:
 		var font_r: Font = ThemeDB.fallback_font
 		draw_string_outline(font_r, Vector2(-20, 6), "◆", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, 4, Color(0, 0, 0, 0.7))
 		draw_string(font_r, Vector2(-20, 6), "◆", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, Color(0.92, 0.78, 1.0))
+	# Zone annoncée (V484) : rouge pulsant, lisible sous les surbrillances de jeu.
+	if blast_hl:
+		draw_colored_polygon(_diamond(0.9), Color(0.95, 0.16, 0.12, 0.26 + 0.16 * pulse))
+		_outline(_diamond(0.9), Color(1.0, 0.42, 0.30, 0.75 + 0.25 * pulse), 2.5)
+		var font_b: Font = ThemeDB.fallback_font
+		draw_string_outline(font_b, Vector2(-20, 4), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, 4, Color(0, 0, 0, 0.65))
+		draw_string(font_b, Vector2(-20, 4), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, Color(1.0, 0.86, 0.80))
 	# Aura de chef : halo doré très discret, sous toutes les autres surbrillances.
 	if aura_hl:
 		draw_colored_polygon(_diamond(0.92), Color(1.0, 0.84, 0.30, 0.10))

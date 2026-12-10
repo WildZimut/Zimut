@@ -1,0 +1,3 @@
+V485|Combat : ligne de front. Deux alliés au contact se couvrent mutuellement : ils subissent 8 % de dégâts en moins. Un combattant isolé (aucun allié au contact) inflige 8 % de dégâts en plus, mais n'a personne pour amortir les coups.
+V485|Les murs, piliers et balises ne comptent pas comme des camarades de ligne : se coller à un mur n'a jamais protégé personne. Les deux effets sont lisibles dans l'aperçu de dégâts.
+V485|Détails et valeurs de réglage : docs/POSITIONNEMENT_V484.md.

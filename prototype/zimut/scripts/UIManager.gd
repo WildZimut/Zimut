@@ -9,6 +9,7 @@ extends CanvasLayer
 
 signal end_turn_requested
 signal wait_requested          # V478 : « Attendre » (céder sa place une fois par round)
+signal pivot_requested         # V484 : « Pivoter » (quart de tour, 1 PM)
 signal restart_requested
 signal spell_selected(spell)
 
@@ -36,6 +37,7 @@ var _tip_panel: PanelContainer
 var _tip_label: Label
 var _end_btn: Button
 var _wait_btn: Button
+var _pivot_btn: Button
 var _quit_btn: Button
 var _log_box: VBoxContainer
 var _log_panel: PanelContainer
@@ -1103,7 +1105,7 @@ func _restore_hud_visibility() -> void:
 	layer = 20
 	visible = true
 	_root.visible = true
-	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _wait_btn, _quit_btn]:
+	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _wait_btn, _pivot_btn, _quit_btn]:
 		if is_instance_valid(control):
 			control.visible = true
 	_root.queue_redraw()
@@ -1383,6 +1385,30 @@ func _build_ui() -> void:
 		Sfx.play("click")
 		wait_requested.emit())
 	_root.add_child(_wait_btn)
+
+	# V484 : « PIVOTER » — un quart de tour coûte 1 PM (le dos et les flancs deviennent un choix).
+	_pivot_btn = Button.new()
+	_pivot_btn.text = "PIVOTER"
+	_pivot_btn.add_theme_font_size_override("font_size", 18)
+	_pivot_btn.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+	_pivot_btn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	_pivot_btn.add_theme_stylebox_override("normal", _flat(Color(0.26, 0.56, 0.62), Color(0.16, 0.34, 0.40), 16, 3))
+	_pivot_btn.add_theme_stylebox_override("hover", _flat(Color(0.34, 0.68, 0.74), Color(0.20, 0.42, 0.48), 16, 3))
+	_pivot_btn.add_theme_stylebox_override("pressed", _flat(Color(0.20, 0.46, 0.52), Color(0.12, 0.26, 0.32), 16, 3))
+	_pivot_btn.add_theme_stylebox_override("disabled", _flat(Color(0.12, 0.14, 0.2), Color(0.3, 0.35, 0.45), 16, 3))
+	_pivot_btn.tooltip_text = "Pivoter d'un quart de tour (1 PM) : orienter son dos, choisir qui encaisse."
+	_pivot_btn.anchor_left = 0.0
+	_pivot_btn.anchor_right = 0.0
+	_pivot_btn.anchor_top = 0.0
+	_pivot_btn.anchor_bottom = 0.0
+	_pivot_btn.offset_left = 450.0
+	_pivot_btn.offset_right = 584.0
+	_pivot_btn.offset_top = 168.0
+	_pivot_btn.offset_bottom = 220.0
+	_pivot_btn.pressed.connect(func() -> void:
+		Sfx.play("click")
+		pivot_requested.emit())
+	_root.add_child(_pivot_btn)
 
 	# Bouton de sortie centré horizontalement en bas de l'écran.
 	_quit_btn = _small_button("Quitter le combat", false)
@@ -1993,6 +2019,8 @@ func _refresh() -> void:
 	var can_wait: bool = my_turn and game_manager != null and game_manager.has_method("can_wait") and game_manager.can_wait()
 	if is_instance_valid(_wait_btn):
 		_wait_btn.disabled = not can_wait
+	if is_instance_valid(_pivot_btn):
+		_pivot_btn.disabled = not (my_turn and game_manager != null and game_manager.has_method("can_pivot") and game_manager.can_pivot())
 	_refresh_objectives()
 	_refresh_turn_badge()
 	# Réaffirmer la visibilité des couches de combat après chaque changement d'état.
@@ -2686,6 +2714,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		end_turn_requested.emit()
 	elif k == KEY_A:
 		wait_requested.emit()
+	elif k == KEY_R:
+		pivot_requested.emit()
 	elif k == KEY_ESCAPE:
 		if game_manager.selected_spell != null:
 			game_manager.selected_spell = null

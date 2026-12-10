@@ -88,10 +88,38 @@ func _run(e: Dictionary) -> void:
 		await _idle()
 		await _sleep(0.12)
 	if _still_active(e):
+		_pivot_toward_foe(e)
+	if _still_active(e):
 		_maybe_prepare(e)
 		await _idle()
 		if _still_active(e):
 			game_manager.end_current_turn()
+
+
+## V484 : l'IA oriente son dos comme le joueur. Avec des PM restants, elle fait face au héros le plus
+## proche (pivoter coûte StatEffects.ROTATE_PM par quart de tour, la première orientation est offerte).
+func _pivot_toward_foe(e: Dictionary) -> void:
+	if not _still_active(e) or bool(e.get("terrain", false)) or bool(e.get("beacon", false)):
+		return
+	if int(e.get("current_pm", 0)) < StatEffects.ROTATE_PM and Vector2i(e.get("facing", Vector2i.ZERO)) != Vector2i.ZERO:
+		return
+	var best: Dictionary = {}
+	var best_d: int = 999
+	for f: Dictionary in game_manager.enemies_of(e):
+		if not game_manager.is_alive(f) or bool(f.get("terrain", false)):
+			continue
+		var d: int = Combat.manhattan(game_manager.pos_of(e), game_manager.pos_of(f))
+		if d < best_d:
+			best_d = d
+			best = f
+	if best.is_empty():
+		return
+	var want: Vector2i = Combat.dir_to(game_manager.pos_of(e), game_manager.pos_of(best))
+	var guard: int = 0
+	while guard < 4 and Vector2i(e.get("facing", Vector2i.ZERO)) != want:
+		guard += 1
+		if not game_manager.pivot_unit(e):
+			return
 
 
 ## Règles dynamiques : un monstre prépare de temps en temps une attaque de zone (3 × 3) sur le groupe de héros

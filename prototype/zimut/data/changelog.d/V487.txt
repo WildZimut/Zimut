@@ -1,0 +1,3 @@
+V487|Combat : constructions destructibles. Un tir qui traverse un mur, un pilier ou une muraille l'use : la construction perd 40 % des dégâts infligés à la cible, et tombe quand ses PV sont épuisés. Le couvert lourd disparaît alors et la ligne de tir s'ouvre.
+V487|Les constructions du Géomancien deviennent un vrai champ de bataille : les abris s'usent, se percent et finissent par s'effondrer. La Faille reste indestructible.
+V487|Détails et valeurs de réglage : docs/POSITIONNEMENT_V484.md.

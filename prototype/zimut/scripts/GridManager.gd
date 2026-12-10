@@ -631,6 +631,7 @@ func _clear_highlights() -> void:
 			c.threat = 0
 			c.aura_hl = false
 			c.rune_hl = false
+			c.blast_hl = false
 	for v: EntityView in views.values():
 		v.preview_text = ""
 
@@ -646,6 +647,22 @@ func _show_objective_rune() -> void:
 		for c: Cell in row:
 			if is_instance_valid(c) and c.grid_position == rc:
 				c.rune_hl = true
+
+
+## V484 : zones annoncées (sorts [annonce] et attaques préparées) — un tour pour en sortir.
+func _show_dangers() -> void:
+	if not ("dangers" in game_manager):
+		return
+	for dz: Dictionary in game_manager.dangers:
+		for c: Vector2i in (dz.get("cells", []) as Array):
+			if c.y < 0 or c.y >= cell_nodes.size():
+				continue
+			var row: Array = cell_nodes[c.y]
+			if c.x < 0 or c.x >= row.size():
+				continue
+			var cell: Cell = row[c.x]
+			if is_instance_valid(cell):
+				cell.blast_hl = true
 
 
 ## V479 : halo discret autour du chef ennemi — l'aura qui renforce ses troupes proches.
@@ -696,6 +713,7 @@ func refresh_highlights() -> void:
 	_clear_highlights()
 	_show_chief_aura()
 	_show_objective_rune()
+	_show_dangers()
 	if not is_busy() and game_manager.can_player_act():
 		var e: Dictionary = game_manager.active_entity
 		var spell = game_manager.selected_spell

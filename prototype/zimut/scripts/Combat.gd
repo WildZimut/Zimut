@@ -369,6 +369,13 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	if has_status(att, "demoralise"):
 		mult *= StatEffects.DEMORALIZED_MULT
 
+	# V484 : ligne de front. Deux alliés au contact se couvrent (dégâts subis −8 %) ;
+	# un combattant isolé frappe plus fort (+8 %) mais n'a personne pour le couvrir.
+	if bool(tgt.get("bond", false)):
+		mult *= StatEffects.BOND_DEF
+	if bool(att.get("lonely", false)):
+		mult *= StatEffects.LONELY_DMG
+
 	# Aura de chef (V479) : le chef galvanise ses troupes proches (et les protège un peu).
 	if bool(att.get("aura", false)):
 		mult *= StatEffects.CHIEF_AURA_DMG
@@ -495,6 +502,7 @@ static func parse(spell: Dictionary) -> Dictionary:
 ##   [guet]           le lanceur se met en garde : riposte sur le premier ennemi qui vient au contact
 ##   [terrain glace]  transforme l'eau de la zone en glace (praticable, non conductrice)
 ##   [terrain brule]  brûle les hautes herbes de la zone (le couvert disparaît)
+##   [annonce]        le sort est annoncé : la zone s'affiche en rouge et frappe au tour suivant du lanceur
 static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 	var t: String = String(spell.get("effect", "")).to_lower()
 	if not t.contains("["):
@@ -515,6 +523,8 @@ static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 				p["terrain"] = tk
 	if t.contains("[guet"):
 		p["guet"] = maxi(1, _num(t, "\\[guet (\\d+)\\]", 1, 1))
+	if t.contains("[annonce]"):
+		p["annonce"] = true
 	if t.contains("[ligne]"):
 		p["cast_shape"] = "line"
 	elif t.contains("[croix]"):
@@ -581,7 +591,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		"summon_dmg_base": 0, "summon_dmg_lvl": 0.0, "needs_summon": false,
 		"buff_summons": false,
 		"glyph_turns": 0, "glyph_allies": {}, "glyph_foes": {},
-		"guet": 0, "terrain": "",
+		"guet": 0, "terrain": "", "annonce": false,
 		"mine": false,
 		"combo_status": combo_status, "combo_pct": combo_pct,
 		"chain_spell": chain_spell, "chain_pct": chain_pct,
@@ -1141,7 +1151,7 @@ static func describe(spell: Dictionary) -> String:
 	var rx_b := RegEx.new()
 	rx_b.compile("\\s*\\[(?:Combo|Enchaînement)[^\\]]*\\]")
 	var rx_tag := RegEx.new()
-	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?)\\]")
+	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?)\\]")
 	parts.append(rx_tag.sub(rx_b.sub(String(spell.get("effect", "")), "", true), "", true))
 	match String(p.get("cast_shape", "")):
 		"line":
@@ -1158,6 +1168,8 @@ static func describe(spell: Dictionary) -> String:
 		parts.append("Touche aussi les alliés")
 	if int(p.get("guet", 0)) > 0:
 		parts.append("Riposte sur le premier ennemi qui vient au contact")
+	if bool(p.get("annonce", false)):
+		parts.append("Annoncé : la zone s'affiche en rouge et frappe au tour suivant")
 	if String(p.get("terrain", "")) != "":
 		var tinfo: Dictionary = terrain_info(String(p["terrain"]))
 		if String(p["terrain"]) == "glace":
@@ -1209,7 +1221,7 @@ static func enemy_spells(etype: String, force: int) -> Array:
 		"Troll":
 			# brute : repousse et frappe autour de lui
 			s.append(_mk("Poing de pierre", 3, 1, "%d dégâts" % int(force * 1.5)))
-			s.append(_mk("Onde de choc", 3, 2, "%d dégâts en croix + étourdit 1 tour (25%%) [zone croix 2] [tir ami]" % int(force * 0.8)))
+			s.append(_mk("Onde de choc", 3, 2, "%d dégâts en croix + étourdit 1 tour (25%%) [zone croix 2] [tir ami] [annonce]" % int(force * 1.0)))
 		"Dragonnet":
 			s.append(_mk("Souffle de feu", 3, 3, "%d dégâts en ligne + brûle (%d dégâts/tour; 2 tours) [zone ligne 4]" % [int(force * 1.05), int(force * 0.25)]))
 			s.append(_mk("Morsure", 2, 1, "%d dégâts" % int(force * 1.1)))
@@ -1231,7 +1243,7 @@ static func boss_spells(base_type: String, force: int) -> Array:
 		"Troll":
 			s.append(_mk("Jet de rocher", 3, 6, "%d dégâts [min 2]" % int(force * 0.9)))
 		"Dragonnet":
-			s.append(_mk("Boule de feu", 3, 7, "%d dégâts en losange + brûle (%d dégâts/tour; 2 tours) [zone losange 2]" % [int(force * 0.75), int(force * 0.25)]))
+			s.append(_mk("Boule de feu", 3, 7, "%d dégâts en losange + brûle (%d dégâts/tour; 2 tours) [zone losange 2] [annonce]" % [int(force * 0.95), int(force * 0.25)]))
 		_:
 			s.append(_mk("Frappe à distance", 3, 6, "%d dégâts [min 2]" % int(force * 0.85)))
 	return s
@@ -1248,7 +1260,7 @@ static func nation_boss_spells(boss_name: String, force: int) -> Array:
 		"Seigneur des Tempêtes":
 			s.append(_mk("Foudre céleste", 3, 7, "%d dégâts magiques en croix + étourdit 1 tour (30%%) [zone croix 2]" % int(force * 0.75)))
 		"Seigneur de Lave":
-			s.append(_mk("Coulée de lave", 3, 6, "%d dégâts en ligne + brûle (%d dégâts/tour; 3 tours) [zone ligne 5]" % [int(force * 0.9), int(force * 0.3)]))
+			s.append(_mk("Coulée de lave", 3, 6, "%d dégâts en ligne + brûle (%d dégâts/tour; 3 tours) [zone ligne 5] [annonce]" % [int(force * 1.1), int(force * 0.3)]))
 		"Liche des Brumes":
 			s.append(_mk("Brume d'affaiblissement", 3, 6, "%d dégâts magiques + affaiblit (-%d dégâts; 3 tours) [min 2]" % [int(force * 0.6), int(force * 0.2)]))
 		"Colosse d'Engrenages":

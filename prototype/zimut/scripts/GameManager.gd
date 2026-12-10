@@ -1589,6 +1589,43 @@ func can_player_act() -> bool:
 	return not game_over and current_turn == 0 and not active_entity.is_empty() and not _grid_busy()
 
 
+## V484 : pivoter d'un quart de tour. La première orientation (aucune direction encore) est offerte,
+## chaque quart suivant coûte StatEffects.ROTATE_PM : tourner le dos à un ennemi n'est plus gratuit.
+func pivot_unit(e: Dictionary) -> bool:
+	if not is_alive(e) or game_over or bool(e.get("terrain", false)) or bool(e.get("beacon", false)):
+		return false
+	var cw: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+	var cur: Vector2i = e.get("facing", Vector2i.ZERO)
+	var cost: int = 0 if cur == Vector2i.ZERO else StatEffects.ROTATE_PM
+	if cost > 0 and int(e.get("current_pm", 0)) < cost:
+		if String(e.get("team", "")) == "player":
+			message_requested.emit("%s n'a plus de PM pour pivoter." % String(e.get("name", "L'unité")))
+		return false
+	var idx: int = cw.find(cur)
+	e["facing"] = cw[(idx + 1) % cw.size()]
+	if cost > 0:
+		e["current_pm"] = int(e["current_pm"]) - cost
+	fx.emit("status", {"target": e, "text": "Pivote", "color": Color(0.72, 0.90, 1.0)})
+	_refresh_board_markers()
+	state_changed.emit()
+	return true
+
+
+## Pivot demandé par le joueur sur l'unité active (bouton PIVOTER / touche R).
+func pivot_active() -> bool:
+	if active_entity.is_empty() or String(active_entity["team"]) != "player" or not can_player_act():
+		return false
+	return pivot_unit(active_entity)
+
+
+## Le bouton PIVOTER est-il utilisable ?
+func can_pivot() -> bool:
+	if active_entity.is_empty() or String(active_entity["team"]) != "player" or not can_player_act():
+		return false
+	var cur: Vector2i = active_entity.get("facing", Vector2i.ZERO)
+	return cur == Vector2i.ZERO or int(active_entity.get("current_pm", 0)) >= StatEffects.ROTATE_PM
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 #  Déplacement
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1664,7 +1701,7 @@ func danger_at(c: Vector2i, team: String) -> bool:
 
 ## Un monstre prépare une attaque de zone (3 × 3 autour de [center]) : elle frappe au début de son prochain
 ## tour tout adversaire resté dedans. Les joueurs voient la zone et ont un tour pour en sortir.
-func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1) -> void:
+func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1, dtype: String = "phys") -> void:
 	var cells: Array[Vector2i] = []
 	for dy: int in range(-radius, radius + 1):
 		for dx: int in range(-radius, radius + 1):
@@ -1672,10 +1709,28 @@ func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1) -> voi
 			if _in_bounds(c) and String(obstacles.get(c, "")) == "":
 				cells.append(c)
 	var base: float = float(owner.get("force", owner.get("atk", 10))) * DANGER_MULT
-	dangers.append({"owner": int(owner["uid"]), "team": String(owner["team"]), "cells": cells, "base": base, "name": String(owner["name"])})
+	dangers.append({"owner": int(owner["uid"]), "team": String(owner["team"]), "cells": cells, "base": base,
+		"name": String(owner["name"]), "dtype": dtype})
 	message_requested.emit("⚠ %s prépare une attaque : sortez de la zone rouge !" % owner["name"])
 	fx.emit("status", {"target": owner, "text": "Prépare…", "color": Color(1.0, 0.35, 0.25)})
 	state_changed.emit()
+
+
+## V484 : sort marqué [annonce] — la zone visée est peinte en rouge (comme les zones préparées) et
+## frappe au début du prochain tour du lanceur : la cible a un tour pour en sortir.
+func _announce_spell(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
+	var cells: Array[Vector2i] = get_aoe_cells(caster, spell, cell)
+	if cells.is_empty():
+		cells.append(cell)
+	var base: float = float(p["dmg"])
+	if p["needs_summon"]:
+		base = float(p["summon_dmg_base"]) + float(caster["level"]) * 0.5 * float(p["summon_dmg_lvl"])
+	dangers.append({"owner": int(caster["uid"]), "team": String(caster["team"]), "cells": cells,
+		"base": base * DANGER_MULT, "name": String(caster["name"]), "dtype": String(p["dtype"]),
+		"label": String(spell["name"])})
+	fx.emit("status", {"target": caster, "text": "Prépare…", "color": Color(1.0, 0.35, 0.25)})
+	state_changed.emit()
+	return "%s annonce %s : la zone rouge frappe à son prochain tour !" % [caster["name"], String(spell["name"])]
 
 
 ## Début de tour du lanceur : ses zones préparées frappent.
@@ -1692,8 +1747,9 @@ func _resolve_dangers(e: Dictionary) -> void:
 			var t: Dictionary = entity_at(c)
 			if t.is_empty() or String(t["team"]) == String(dz["team"]) or not is_alive(t):
 				continue
-			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), "phys", 0.0, false, false)
-			_apply_damage(e, t, int(r["dmg"]), "phys", bool(r["crit"]), false, true)
+			var dt: String = String(dz.get("dtype", "phys"))
+			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), dt, 0.0, false, false)
+			_apply_damage(e, t, int(r["dmg"]), dt, bool(r["crit"]), false, true)
 			hit += 1
 		fx.emit("status", {"target": e, "text": "💥 Déchaîne !" if hit > 0 else "Raté !", "color": Color(1.0, 0.45, 0.2)})
 	dangers = kept
@@ -1811,12 +1867,18 @@ func _refresh_board_markers() -> void:
 			continue
 		var tp: Vector2i = pos_of(t)
 		var sides: int = 0
+		var allies_adj: int = 0
 		for d: Vector2i in Combat.DIRS:
 			var c: Vector2i = tp + d
 			if not _in_bounds(c):
 				continue
 			var n: Dictionary = entity_at(c)
-			if n.is_empty() or not is_alive(n) or String(n["team"]) == String(t["team"]):
+			if n.is_empty() or not is_alive(n):
+				continue
+			if String(n["team"]) == String(t["team"]):
+				# V484 : une construction (mur, pilier) n'est pas un camarade de ligne.
+				if not bool(n.get("terrain", false)) and not bool(n.get("beacon", false)):
+					allies_adj += 1
 				continue
 			sides += 1
 		t["flanked"] = sides
@@ -1827,6 +1889,10 @@ func _refresh_board_markers() -> void:
 				aura = true
 				break
 		t["aura"] = aura
+		# V484 : ligne de front (au moins un allié au contact) ou isolement.
+		var creature: bool = not bool(t.get("terrain", false))
+		t["bond"] = creature and allies_adj > 0
+		t["lonely"] = creature and allies_adj == 0
 
 
 ## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
@@ -1941,6 +2007,9 @@ func validate_cast(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Str
 	if p["needs_summon"] or p["buff_summons"]:
 		if summons_of(caster).is_empty():
 			return "Aucun familier actif."
+	# V484 : une seule zone annoncée à la fois (sinon le lanceur empile les frappes différées).
+	if bool(p.get("annonce", false)) and pending_danger_of(caster):
+		return "%s prépare déjà une attaque : attendez qu'elle frappe." % String(spell["name"])
 	var terr: bool = bool(Combat.SUMMONS.get(String(p["summon"]), {}).get("terrain", false))
 	var is_beacon: bool = bool(Combat.SUMMONS.get(String(p["summon"]), {}).get("beacon", false))
 	if p["kind"] == "summon" and not terr and not is_beacon and summons_of(caster).size() >= 3:
@@ -2103,6 +2172,12 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 
 	var target: Dictionary = entity_at(cell)
 	var summary: String = ""
+	if bool(p.get("annonce", false)) and String(p["kind"]) == "attack":
+		var announced: String = _announce_spell(caster, spell, p, cell)
+		message_requested.emit(announced)
+		spell_casted.emit(caster, spell, target, announced)
+		_after_action()
+		return true
 	match String(p["kind"]):
 		"attack":
 			summary = _resolve_attack(caster, spell, p, cell)
@@ -2267,6 +2342,57 @@ func _transform_terrain(caster: Dictionary, cell: Vector2i, spell: Dictionary, p
 	return changed
 
 
+## V484 : le lanceur a-t-il déjà une zone annoncée en attente ?
+func pending_danger_of(e: Dictionary) -> bool:
+	for dz: Dictionary in dangers:
+		if int(dz.get("owner", -1)) == int(e.get("uid", -2)):
+			return true
+	return false
+
+
+## V484 : première construction (mur, pilier, muraille) traversée par la ligne de tir, {} sinon.
+func _crossed_construction(caster: Dictionary, tgt: Dictionary) -> Dictionary:
+	var a: Vector2i = pos_of(caster)
+	var b: Vector2i = pos_of(tgt)
+	if Combat.manhattan(a, b) <= 1:
+		return {}
+	var cur: Vector2i = a
+	var guard: int = 0
+	while cur != b and guard < 64:
+		guard += 1
+		var dx: int = b.x - cur.x
+		var dy: int = b.y - cur.y
+		if absi(dx) >= absi(dy) and dx != 0:
+			cur = cur + Vector2i(signi(dx), 0)
+		elif dy != 0:
+			cur = cur + Vector2i(0, signi(dy))
+		if cur == b:
+			break
+		var mid: Dictionary = entity_at(cur)
+		if mid.is_empty() or not is_alive(mid) or bool(mid.get("beacon", false)):
+			continue
+		if bool(mid.get("terrain", false)):
+			return mid
+	return {}
+
+
+## V484 : un tir qui traverse une construction l'use. Une muraille tombe donc à force d'encaisser,
+## et le couvert lourd disparaît avec elle.
+const WALL_CHIP_PCT := 0.40
+
+func _chip_construction(caster: Dictionary, tgt: Dictionary, dmg: int) -> void:
+	if dmg <= 0 or bool(tgt.get("terrain", false)) or bool(tgt.get("beacon", false)):
+		return
+	var wall: Dictionary = _crossed_construction(caster, tgt)
+	if wall.is_empty() or bool(wall.get("indestructible", false)):
+		return
+	var amount: int = maxi(1, roundi(float(dmg) * WALL_CHIP_PCT))
+	_apply_damage({}, wall, amount, "phys", false, false, true)
+	fx.emit("status", {"target": wall, "text": "Fissure", "color": Color(0.86, 0.76, 0.56)})
+	if int(wall["current_pv"]) <= 0:
+		message_requested.emit("🧱 %s se fissure et s'effondre !" % String(wall.get("name", "La construction")))
+
+
 ## V479 : couvert partiel — un tir qui traverse une case occupée (créature vivante) perd 20 %.
 ## S'applique aussi aux aperçus de dégâts, donc l'IA et la fiche lisent la même valeur.
 func cover_factor(caster: Dictionary, tgt: Dictionary) -> float:
@@ -2347,6 +2473,7 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 				if bool(caster.get("is_active", false)):
 					fx.emit("status", {"target": t, "text": "Couvert −20 %", "color": Color(0.80, 0.86, 0.95)})
 			dealt = _apply_damage(caster, t, dmg_out, String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
+			_chip_construction(caster, t, dmg_out)
 			_register_focus(caster, t)
 		if Combat.has_status(caster, "mark"):
 			Combat.remove_status(caster, "mark")
