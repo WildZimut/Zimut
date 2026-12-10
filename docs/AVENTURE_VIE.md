@@ -59,3 +59,43 @@ Le test construit une volée et vérifie qu'elle s'anime hors du sol, pose une e
 s'effacer, contrôle que les deux vues 3D appellent `Adv3DBirds.build`, et que la barre de vie du combat
 d'Aventure porte bien le segment des altérations et l'alerte rouge — en s'appuyant sur la même prévision
 de dégâts que le mode Tactique (`dot_damage_preview` / `dot_will_kill`).
+
+## Particules d'ambiance des deux modes Aventure (V498, `Adv3DAmbient`)
+
+Le plateau tactique avait déjà ses particules (`SceneryAmbient`) ; les deux modes Aventure n'avaient rien.
+`Adv3DAmbient` reprend le même vocabulaire de biomes, transposé en volume.
+
+- Une famille par biome, choisie par `Nations.ambient` : `leaves` (Forêt, Ombres), `snow` (Montagne),
+  `sand` (Désert), `ember` (Donjon, Brasier), `sparkle` (Cristaux), `bubble` (Marées), `wind` (Vents),
+  `fog` (Brumes), `motes`. Un biome inconnu retombe sur les feuilles.
+- Chaque particule est un quad doux (pastille à dégradé radial générée une fois, `_dot_texture`) en
+  `BILLBOARD_ENABLED`, non éclairé et translucide : elle reste lisible sur toutes les lumières de biome
+  et sur le diorama peint de la vue ISO.
+- Elle vit dans une colonne d'air de 9 m posée sur l'île (`Y_MIN` = 0,45 m, jamais sous le sol) et se
+  recycle : par le haut pour ce qui monte (braises, bulles, cristaux), par le bas pour ce qui tombe
+  (feuilles, neige, sable), d'un bord à l'autre pour ce qui file (vent, sable).
+- Forêt et Brumes reçoivent en plus des lucioles (ou des feux follets bleu-vert aux Brumes), près du sol :
+  elles flottent, oscillent et battent de l'aile lumineuse.
+- Budget identique au reste du jeu : 26 particules (12 en Économie) et 9 lucioles (4), le tout multiplié
+  par `GfxQuality.density()`, avec un plancher de 8 : en qualité Économie, l'ambiance s'allège sans jamais
+disparaître.
+- Graine déterministe par zone : la même île a toujours la même ambiance.
+
+### Où c'est appliqué
+
+- `Adventure3D._ready` et `AdventureOpen3D._ready` (vue 3D), juste après la volée d'oiseaux.
+- `AdventureIso._ready` (vue ISO beta), juste après le diorama : les particules partagent les coordonnées
+  du monde 3D (`Adv3DWorld.CELL`), donc la même colonne d'air couvre les deux vues.
+- Les empreintes de pas de V496 sont héritées par la vue ISO (`AdvIsoExplorer` étend `Adv3DExplorer` et
+  appelle `super._physics_process`) : la marche laisse donc des traces dans les deux modes.
+
+### Vérifications
+
+```bash
+cd prototype/zimut
+godot --headless --path . -s tests/test_aventure_ambiance_v498.gd
+```
+
+Le test contrôle la famille de chaque biome, l'unicité de la pastille douce, la présence des lucioles en
+forêt, la colonne d'air, le matériau des particules (non éclairé, facturé écran, translucide), le
+déplacement dans le temps et le fait que les trois vues d'Aventure posent bien l'ambiance.

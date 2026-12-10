@@ -1,0 +1,3 @@
+V498|Les deux modes Aventure gagnent une ambiance de particules propre au biome : feuilles qui tombent et lucioles en forêt, neige aux Cimes, sable au Désert, braises au Donjon, brume aux Brumes.
+V498|Chaque particule est une pastille douce toujours tournée vers la caméra : elle flotte, oscille, scintille et se recycle en haut ou en bas de sa colonne d'air.
+V498|Même vocabulaire que le plateau tactique, et même budget : deux fois moins de particules en qualité Économie, aucune en dessous de huit.
