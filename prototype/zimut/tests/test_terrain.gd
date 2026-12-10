@@ -125,11 +125,11 @@ func _boot() -> void:
 	reach = gm.compute_reach(tank)
 	check(int(reach["cost"].get(Vector2i(4, 5), 99)) == 2, "zone de contrôle : quitter le contact coûte 2 PM")
 
-	# 5. Zone en cône : éventail ouvert depuis le lanceur (3r − 2 cases).
+	# 5. Zone en cône : éventail plein ouvert depuis le lanceur (7 cases à r = 3, 12 à r = 4).
 	var cone3: Array[Vector2i] = Combat.zone_cells(Vector2i(20, 20), 3, "cone", 41, Vector2i(20, 23))
 	check(cone3.size() == 7, "cône 3 : 7 cases (%d)" % cone3.size())
 	var cone4: Array[Vector2i] = Combat.zone_cells(Vector2i(20, 20), 4, "cone", 41, Vector2i(20, 24))
-	check(cone4.size() == 10, "cône 4 : 10 cases (%d)" % cone4.size())
+	check(cone4.size() == 12, "cône 4 : 12 cases (%d)" % cone4.size())
 	var devant: bool = true
 	for c: Vector2i in cone3:
 		if c.y >= 20:

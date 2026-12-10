@@ -21,7 +21,7 @@ simple `split(",")`.
 | `[zone anneau 2]` | Couronne à 2 cases du centre, soit 8 cases (n'inclut pas le centre). |
 | `[zone losange 2]` | Losange (« rond » du plateau), soit 13 cases. |
 | `[zone carre 4]` | Carré de 4 × 4, soit 16 cases. |
-| `[zone cone 4]` | Cône de 4 cases de portée, ouvert depuis le lanceur, soit `3r − 2` = 10 cases. |
+| `[zone cone 4]` | Cône de 4 cases de portée, ouvert depuis le lanceur, soit 12 cases. |
 | `[tir ami]` | La zone touche aussi les alliés (et les invocations alliées), jamais le lanceur. |
 | `[guet]` | Le lanceur se met en garde : le premier adversaire qui **termine un déplacement** à son contact encaisse une riposte (60 % de son meilleur sort d'attaque). `[guet 2]` garde deux tours. |
 
@@ -36,7 +36,7 @@ Les formes historiques restent valables : `en zone (3x3)` = carré de 9 cases.
 | `croix r` | `1 + 4r` |
 | `losange r` | `1 + 2r(r+1)` |
 | `carre r` | `r²` |
-| `cone r` | `3r − 2` (cône 4 = 10 cases ≈ un 3x3, cône 5 = 13 = un losange 2) |
+| `cone r` | éventail plein : 4 cases à r = 2, 7 à r = 3, 12 à r = 4, 17 à r = 5 |
 
 Repères utiles pour rester équilibré : une croix 2 = 9 cases (même surface qu'un 3x3, sans les
 angles), un losange 2 = 13 cases (≈ +45 % de surface, à compenser par −10 à −15 % de dégâts), une

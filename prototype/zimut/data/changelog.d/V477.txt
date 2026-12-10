@@ -1,5 +1,5 @@
 V477|Combats : le terrain compte. Une mare d'eau conductrice et des taches de hautes herbes apparaissent sur le plateau à chaque combat, en Tactique comme en Aventure. Peintes sur le sol (bleu à reflets, vert touffu), elles ne bloquent pas le passage.
 V477|Eau conductrice : entrer dans l'eau coûte 2 PM, et une cible qui s'y tient subit 25 % de dégâts magiques en plus. Hautes herbes : couvert qui réduit de 20 % les dégâts physiques subis à distance (le corps à corps n'est pas couvert).
 V477|Zone de contrôle : sortir d'une case collée à un ennemi coûte maintenant 1 PM de plus dans les deux modes, plus seulement en règles dynamiques. L'engagement devient collant et se désengager est une décision.
-V477|Zones en cône : nouvelle forme [zone cone N] qui ouvre un éventail de 3N-2 cases devant le lanceur. Tir de dispersion (Chasseur) et Vague spectrale (Invocateur) l'utilisent, avec les dégâts rééquilibrés pour la surface.
+V477|Zones en cône : nouvelle forme [zone cone N] qui ouvre un éventail de cases devant le lanceur (12 cases pour [zone cone 4], 7 pour [zone cone 3]). Tir de dispersion (Chasseur) et Vague spectrale (Invocateur) l'utilisent, avec les dégâts rééquilibrés pour la surface.
 V477|Ennemis : l'IA cherche le couvert des hautes herbes pour ses tireurs et évite de camper dans l'eau. Tests : test_terrain (terrain, zone de contrôle, cônes).

@@ -52,8 +52,11 @@ static func _expected_cells(shape: String, r: int) -> int:
 			return 1 + 2 * r * (r + 1)
 		"square_side":
 			return r * r
-		"cone":                 # éventail de 3r − 2 cases ouvert depuis le lanceur
-			return 3 * r - 2
+		"cone":                 # éventail plein : largeur 2.min(d, r − d) + 1 à la distance d
+			var total: int = 0
+			for d: int in range(1, r + 1):
+				total += 2 * mini(d, r - d) + 1
+			return total
 	return (2 * r + 1) * (2 * r + 1)
 
 

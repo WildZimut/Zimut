@@ -111,6 +111,7 @@ func _boot() -> void:
 	gm.objective_cell = gm._pick_rune_cell()
 	gm._rune_lost = false
 	check(gm.objective_cell.x >= 0, "la rune est placée (%s)" % str(gm.objective_cell))
+	check(gm.is_free(gm.objective_cell), "la rune se pose sur une case libre, jamais sous un héros")
 	check(not gm._rune_held(), "rune libre au départ")
 	gm._teleport_entity(tank, gm.objective_cell)
 	check(gm._rune_held(), "un héros sur la rune la tient")

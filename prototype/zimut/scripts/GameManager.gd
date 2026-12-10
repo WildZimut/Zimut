@@ -3338,7 +3338,8 @@ func _check_boss_phase(e: Dictionary) -> void:
 ## Début de chaque nouveau tour de jeu (combats d'Aventure) : orbes bonus.
 ## (Déc. 2026 : plus de renfort ennemi au tour 3 — il donnait l'impression qu'un monstre revenait
 ## à la vie. Seuls les boss font apparaître des sbires, avec leurs sorts d'invocation.)
-## V480 : case de la rune — la plus proche du centre, libre d'obstacle.
+## V480 : case de la rune — la plus proche du centre, libre d'obstacle et sans occupant
+## (sinon le héros posé dessus la tiendrait sans avoir à se déplacer).
 func _pick_rune_cell() -> Vector2i:
 	var mid: int = grid_size / 2
 	var best: Vector2i = Vector2i(-1, -1)
@@ -3346,7 +3347,7 @@ func _pick_rune_cell() -> Vector2i:
 	for y: int in range(grid_size):
 		for x: int in range(grid_size):
 			var c := Vector2i(x, y)
-			if obstacles.has(c):
+			if not is_free(c):
 				continue
 			var d: int = absi(x - mid) + absi(y - mid)
 			if d < best_d:

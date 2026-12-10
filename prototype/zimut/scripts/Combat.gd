@@ -253,12 +253,13 @@ static func has_los(a: Vector2i, b: Vector2i, obstacles: Dictionary) -> bool:
 ## Formes : `diamond` (losange, le « rond » du plateau), `square` (carré plein, côté 2r+1),
 ## `square_side` (carré de côté r), `cross` (croix de bras r), `ring` (couronne à distance r),
 ## `line` (segment de r cases partant de `center` à l'opposé de `origin`) et `cone` (éventail
-## de 3r − 2 cases ouvert depuis le lanceur).
+## plein ouvert depuis le lanceur : 7 cases à r = 3, 12 à r = 4).
 ## `origin` = case du lanceur : elle oriente les formes directionnelles (ligne, cône).
 static func zone_cells(center: Vector2i, r: int, shape: String, grid_size: int,
 		origin: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	# Cône : 3r − 2 cases en éventail depuis le lanceur (r = 4 → 10 cases, ≈ un 3x3).
+	# Cône : éventail plein depuis le lanceur — 1 case, puis 3, 5, … ; 7 cases à r = 3,
+	# 12 à r = 4, 17 à r = 5.
 	if shape == "cone":
 		var cdir: Vector2i = Vector2i(1, 0)
 		if origin.x >= 0 and origin.y >= 0 and origin != center:
@@ -489,7 +490,7 @@ static func parse(spell: Dictionary) -> Dictionary:
 ##   [zone anneau 2]  couronne à 2 cases du centre
 ##   [zone losange 2] losange (le « rond » du plateau)
 ##   [zone carre 4]   carré de 4 × 4
-##   [zone cone 4]    éventail de 10 cases ouvert depuis le lanceur (3r − 2)
+##   [zone cone 4]    éventail de 12 cases ouvert depuis le lanceur (7 à r = 3, 17 à r = 5)
 ##   [tir ami]        la zone touche aussi les alliés
 ##   [guet]           le lanceur se met en garde : riposte sur le premier ennemi qui vient au contact
 ##   [terrain glace]  transforme l'eau de la zone en glace (praticable, non conductrice)

@@ -58,8 +58,8 @@ Le coût du terrain s'ajoute : entrer dans l'eau coûte 2 PM, plus le tacle éve
 
 ## Zones en cône
 
-`Combat.zone_cells(center, r, "cone", grid_size, origin)` ouvre un éventail de `3r − 2` cases devant le
-lanceur (voir `docs/SORTS_PLACEMENT.md`, étiquette `[zone cone N]`). Deux sorts l'utilisent :
+`Combat.zone_cells(center, r, "cone", grid_size, origin)` ouvre un éventail plein devant le lanceur —
+7 cases à r = 3, 12 à r = 4 (voir `docs/SORTS_PLACEMENT.md`, étiquette `[zone cone N]`). Deux sorts l'utilisent :
 `Tir de dispersion` (Chasseur) et `Vague spectrale` (Invocateur).
 
 ## Intelligence artificielle
