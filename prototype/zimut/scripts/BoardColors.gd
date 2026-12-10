@@ -33,6 +33,10 @@ const _READ := {
 	"aoe": Color(1.0, 0.48, 0.05),
 }
 
+## Déc. 2026 : dans les combats d'Aventure (herbe claire sous les cases), le vert #7db81b se confond
+## avec le sol : les cases de déplacement y prennent ce vert foncé, en couleur pleine.
+const MOVE_DEEP := Color(0.07, 0.42, 0.08)          # #126b14
+
 static var MOVE: Color = _STD["move"]
 static var PATH: Color = _STD["path"]
 static var RANGE: Color = _STD["range"]

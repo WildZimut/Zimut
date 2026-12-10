@@ -102,8 +102,11 @@ func _boot() -> void:
 	check(cell_src.contains("rim = BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET)"),
 		"Tactique : la cible valable se signale par le contour")
 	var iso_src: String = FileAccess.get_file_as_string("res://scripts/adventure_iso/IsoGridView.gd")
-	check(iso_src.contains("with_alpha(BoardColors.MOVE, 0.82)"), "Aventure : le déplacement prend le même vert")
-	check(iso_src.contains("with_alpha(BoardColors.RANGE, 0.85)"), "Aventure : la portée prend le même bleu")
+	# Déc. 2026 : en Aventure, vert foncé plein (le #7db81b se perdait dans l'herbe) et bleu imposé opaque.
+	check(iso_src.contains("with_alpha(BoardColors.MOVE_DEEP, 1.0)"), "Aventure : le déplacement en vert foncé plein")
+	check(BoardColors.MOVE_DEEP.get_luminance() < BoardColors.MOVE.get_luminance() * 0.6 and BoardColors.MOVE_DEEP.g > BoardColors.MOVE_DEEP.r * 3.0,
+		"Aventure : vert nettement plus foncé que #7db81b, et bien vert")
+	check(iso_src.contains("with_alpha(BoardColors.RANGE, 1.0)"), "Aventure : la portée prend le bleu imposé, opaque")
 	check(not iso_src.contains("with_alpha(BoardColors.TARGET, 0.95)"),
 		"Aventure : plus de bleu clair imposé pour la cible valable")
 

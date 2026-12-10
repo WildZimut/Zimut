@@ -228,6 +228,54 @@ static func _frame_texture() -> Texture2D:
 
 ## Case en surbrillance : bien remplie, avec un liseré sombre fin pour distinguer chaque case.
 static var _fill_tex: Texture2D = null
+## Cases de déplacement et de sort : couleur pleine et opaque, joint sombre entre cases pour que chaque
+## case reste distincte même dans une grande zone foncée. Opaque car le mélange se fait en espace
+## linéaire : 10 % d'herbe claire suffisaient à éclaircir le bleu foncé en gris-bleu (78,113,147).
+const STRONG_STATES := ["move", "range", "target", "ally"]
+static var _strong_tex: Texture2D = null
+static func _strong_fill_texture() -> Texture2D:
+	if _strong_tex != null:
+		return _strong_tex
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var c: Color
+			if d < 2:
+				c = Color(0.0, 0.0, 0.0, 0.9)               # joint sombre entre deux cases
+			else:
+				c = Color(1, 1, 1, 1.0)                     # remplissage opaque
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	_strong_tex = ImageTexture.create_from_image(img)
+	return _strong_tex
+
+
+static var _lit_texs: Dictionary = {}
+static func _lit_texture(fill: Color, rim: Color) -> Texture2D:
+	var key: String = fill.to_html(false) + rim.to_html(false)
+	if _lit_texs.has(key):
+		return _lit_texs[key]
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var c: Color
+			if d < 2:
+				c = Color(0.0, 0.0, 0.0, 0.9)
+			elif d < 8:
+				c = Color(rim.r, rim.g, rim.b, 1.0)       # contour allumé
+			else:
+				c = Color(fill.r, fill.g, fill.b, 1.0)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_lit_texs[key] = t
+	return t
+
+
 static func _fill_texture() -> Texture2D:
 	if _fill_tex != null:
 		return _fill_tex
@@ -436,12 +484,17 @@ func _paint(c: Vector2i, st: String) -> void:
 		# Couleurs communes avec le mode Tactique (BoardColors, déc. 2026)
 		# V494 : les deux codes imposés (#7db81b déplacement, #080f70 portée) valent aussi ici ; la cible
 		# valable et la cible alliée sont des nuances de ce même bleu, pas d'autres teintes.
-		"move": col = BoardColors.with_alpha(BoardColors.MOVE, 0.82)       # déplacement : vert franc
+		# Déc. 2026 : sur l'herbe claire de l'Aventure, le vert #7db81b à 57 % d'opacité disparaissait et le
+		# bleu #080f70 virait au gris-bleu pâle. Cases de déplacement en vert foncé, cases de sort dans le
+		# bleu foncé imposé, quasi opaques (_strong_fill_texture) : on les repère au premier coup d'œil.
+		"move": col = BoardColors.with_alpha(BoardColors.MOVE_DEEP, 1.0)   # déplacement : vert foncé plein
 		"path": col = BoardColors.with_alpha(BoardColors.PATH, 1.0)
-		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 0.85)     # portée (ligne de vue dégagée) : bleu foncé imposé
-		"target": col = BoardColors.with_alpha(BoardColors.RANGE.lerp(BoardColors.TARGET, 0.35), 0.95)   # cible valable : le même bleu, éclairci
+		# Toute la portée en bleu foncé plein ; la case où le sort peut effectivement partir allume son
+		# contour en bleu clair (cible alliée : contour cyan) — V494, le remplissage reste le bleu imposé.
+		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
+		"target": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
 		"nolos": col = BoardColors.with_alpha(BoardColors.NOLOS, 0.45)     # dans la portée mais sans ligne de vue : gris-bleu
-		"ally": col = BoardColors.with_alpha(BoardColors.RANGE.lerp(BoardColors.ALLY, 0.45), 0.95)
+		"ally": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
 		"aoe": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
 		"push": col = Color(0.85, 0.45, 1.0, 0.9)           # trajet de la cible poussée / attirée
 		"push_hit": col = Color(1.0, 0.25, 0.75, 1.0)       # arrivée avec choc
@@ -477,7 +530,16 @@ func _paint(c: Vector2i, st: String) -> void:
 		mat.albedo_texture = _danger_texture(Color(col.r, col.g, col.b))
 		return
 	mat.albedo_color = col
-	mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _fill_texture()
+	if st in STRONG_STATES:
+		if st == "target" or st == "ally":
+			# contour allumé, cuit dans la texture (la couleur du matériau ne multiplie plus rien)
+			var lit: Color = col.lightened(0.25) if c == hover_cell else col
+			mat.albedo_color = Color(1, 1, 1, col.a)
+			mat.albedo_texture = _lit_texture(Color(lit.r, lit.g, lit.b), BoardColors.TARGET if st == "target" else BoardColors.ALLY)
+		else:
+			mat.albedo_texture = _strong_fill_texture()
+	else:
+		mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _fill_texture()
 
 
 ## Case de sort / déplacement qui chevauche une zone préparée : remplissage à la couleur du sort,
