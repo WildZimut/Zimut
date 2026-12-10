@@ -52,6 +52,9 @@ func _boot() -> void:
 	gm.init_grid()
 	gm.init_entities()
 	gm.obstacles.clear()
+	# Plateau nu : le terrain aléatoire (V477) coûterait des PM et fausserait les déplacements testés.
+	gm.terrain = {}
+	gm._refresh_board_markers()
 	gm.message_requested.connect(func(txt: String) -> void: _messages.append(txt))
 
 	var by_class: Dictionary = {}
