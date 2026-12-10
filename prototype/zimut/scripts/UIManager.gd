@@ -36,7 +36,6 @@ var _spell_box: Container
 var _tip_panel: PanelContainer
 var _tip_label: Label
 var _end_btn: Button
-var _wait_btn: Button
 var _pivot_btn: Button
 var _quit_btn: Button
 var _log_box: VBoxContainer
@@ -1105,7 +1104,7 @@ func _restore_hud_visibility() -> void:
 	layer = 20
 	visible = true
 	_root.visible = true
-	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _wait_btn, _pivot_btn, _quit_btn]:
+	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _pivot_btn, _quit_btn]:
 		if is_instance_valid(control):
 			control.visible = true
 	_root.queue_redraw()
@@ -1386,47 +1385,24 @@ func _build_ui() -> void:
 		end_turn_requested.emit())
 	_root.add_child(_end_btn)
 
-	# V478 : « ATTENDRE » — céder sa place à la prochaine unité de la frise (une fois par round).
-	_wait_btn = Button.new()
-	_wait_btn.text = "ATTENDRE"
-	_wait_btn.add_theme_font_size_override("font_size", 18)
-	_wait_btn.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
-	_wait_btn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
-	_wait_btn.add_theme_stylebox_override("normal", _flat(Color(0.30, 0.48, 0.78), Color(0.18, 0.30, 0.55), 16, 3))
-	_wait_btn.add_theme_stylebox_override("hover", _flat(Color(0.38, 0.58, 0.9), Color(0.22, 0.36, 0.62), 16, 3))
-	_wait_btn.add_theme_stylebox_override("pressed", _flat(Color(0.24, 0.40, 0.68), Color(0.14, 0.24, 0.46), 16, 3))
-	_wait_btn.add_theme_stylebox_override("disabled", _flat(Color(0.12, 0.14, 0.2), Color(0.3, 0.35, 0.45), 16, 3))
-	_wait_btn.tooltip_text = "Attendre : passer après la prochaine unité (une fois par round)."
-	_wait_btn.anchor_left = 0.0
-	_wait_btn.anchor_right = 0.0
-	_wait_btn.anchor_top = 0.0
-	_wait_btn.anchor_bottom = 0.0
-	_wait_btn.offset_left = 308.0
-	_wait_btn.offset_right = 442.0
-	_wait_btn.offset_top = 168.0
-	_wait_btn.offset_bottom = 220.0
-	_wait_btn.pressed.connect(func() -> void:
-		Sfx.play("click")
-		wait_requested.emit())
-	_root.add_child(_wait_btn)
-
+	# V494 : le bouton « ATTENDRE » a été retiré (passer son tour suffit) ; PIVOTER prend sa place.
 	# V484 : « PIVOTER » — un quart de tour coûte 1 PM (le dos et les flancs deviennent un choix).
 	_pivot_btn = Button.new()
 	_pivot_btn.text = "PIVOTER"
-	_pivot_btn.add_theme_font_size_override("font_size", 18)
+	_pivot_btn.add_theme_font_size_override("font_size", 20)
 	_pivot_btn.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
 	_pivot_btn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
 	_pivot_btn.add_theme_stylebox_override("normal", _flat(Color(0.26, 0.56, 0.62), Color(0.16, 0.34, 0.40), 16, 3))
 	_pivot_btn.add_theme_stylebox_override("hover", _flat(Color(0.34, 0.68, 0.74), Color(0.20, 0.42, 0.48), 16, 3))
 	_pivot_btn.add_theme_stylebox_override("pressed", _flat(Color(0.20, 0.46, 0.52), Color(0.12, 0.26, 0.32), 16, 3))
 	_pivot_btn.add_theme_stylebox_override("disabled", _flat(Color(0.12, 0.14, 0.2), Color(0.3, 0.35, 0.45), 16, 3))
-	_pivot_btn.tooltip_text = "Pivoter d'un quart de tour (1 PM) : orienter son dos, choisir qui encaisse."
+	_pivot_btn.tooltip_text = "Pivoter d'un quart de tour (1 PM) : orienter son dos, choisir qui encaisse. La flèche au sol indique la direction."
 	_pivot_btn.anchor_left = 0.0
 	_pivot_btn.anchor_right = 0.0
 	_pivot_btn.anchor_top = 0.0
 	_pivot_btn.anchor_bottom = 0.0
-	_pivot_btn.offset_left = 450.0
-	_pivot_btn.offset_right = 584.0
+	_pivot_btn.offset_left = 308.0
+	_pivot_btn.offset_right = 470.0
 	_pivot_btn.offset_top = 168.0
 	_pivot_btn.offset_bottom = 220.0
 	_pivot_btn.pressed.connect(func() -> void:
@@ -1449,8 +1425,8 @@ func _build_ui() -> void:
 	_quit_btn.tooltip_text = "Quitter ce combat et revenir à la sélection d'équipe."
 	_quit_btn.pressed.connect(_on_quit_combat_pressed)
 	_root.add_child(_quit_btn)
-	# V491 : les quatre boutons de combat suivent eux aussi la zone sûre de l'écran.
-	for b: Control in [_end_btn, _wait_btn, _pivot_btn, _quit_btn]:
+	# V491 : les boutons de combat suivent eux aussi la zone sûre de l'écran (trois depuis V494).
+	for b: Control in [_end_btn, _pivot_btn, _quit_btn]:
 		_hud_layout[b] = [b.anchor_left, b.anchor_top, b.anchor_right, b.anchor_bottom,
 			b.offset_left, b.offset_top, b.offset_right, b.offset_bottom]
 	_build_objectives_panel()
@@ -2044,11 +2020,12 @@ func _refresh() -> void:
 		card.modulate = Color(1, 1, 1, 1.0 if my_turn else 0.5)
 		card.queue_redraw()
 	_end_btn.disabled = not my_turn
-	var can_wait: bool = my_turn and game_manager != null and game_manager.has_method("can_wait") and game_manager.can_wait()
-	if is_instance_valid(_wait_btn):
-		_wait_btn.disabled = not can_wait
 	if is_instance_valid(_pivot_btn):
-		_pivot_btn.disabled = not (my_turn and game_manager != null and game_manager.has_method("can_pivot") and game_manager.can_pivot())
+		# V494 : on ne grise plus PIVOTER faute de PM (le bouton semblait alors ne pas fonctionner) :
+		# le clic pivote ou annonce le manque de PM. Hors de son tour, il reste bloqué.
+		_pivot_btn.disabled = not my_turn
+		var pivot_ok: bool = my_turn and game_manager != null and game_manager.has_method("can_pivot") and game_manager.can_pivot()
+		_pivot_btn.modulate = Color(1, 1, 1, 1.0) if pivot_ok else Color(0.85, 0.88, 0.95, 0.75)
 	_refresh_objectives()
 	_refresh_turn_badge()
 	# Réaffirmer la visibilité des couches de combat après chaque changement d'état.

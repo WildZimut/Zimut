@@ -63,7 +63,7 @@ Assassin,Coup final,4,0,1,133 dégâts (tue si <20% PV ennemi),100,Attaque,133,0
 Chasseur,Glyphe d'entrave,2,0,5,Trace un glyphe (croix; 3 tours) : ennemis ralentis 2 pm (1 tour),1,Debuff,0,0,0,0,0,0,0,0,0
 Chasseur,Soin de chasseur,3,0,1,Restaure 20 PV,1,Soin,0,0,20,0,0,0,0,0,0
 Chasseur,Tir précis,2,0,6,41 dégâts,1,Attaque,41,0,0,0,0,0,0,0,0
-Chasseur,Volée de flèches,2,0,5,24 dégâts en croix [zone croix 2],3,Attaque,24,0,0,0,0,0,0,0,0
+Chasseur,Volée de flèches,2,0,5,24 dégâts en carré 3x3 [zone carre 3] [ligne],3,Attaque,24,0,0,0,0,0,0,0,0
 Chasseur,Roulade,1,0,0,+30% esquive (2 tours),8,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Balise de chasse,2,0,5,Plante une balise (3 max; la plus ancienne disparaît) : un sort de zone du Chasseur qui touche une balise se réplique autour de toutes les autres,10,Invocation,0,0,0,0,0,0,0,0,0
 Chasseur,Flèche empoisonnée,2,0,6,26 dégâts + (10 dégâts/tour; 2 tours) [ligne],12,Attaque,26,0,0,0,0,0,0,0,0
@@ -76,6 +76,7 @@ Chasseur,Piège à loup,2,0,6,Pose un piège : 44 dégâts,25,Attaque,44,0,0,0,0
 Chasseur,Appel de la meute,2,0,0,+15% dégâts pour l'équipe (2 tours),28,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Flèche de feu,3,0,6,50 dégâts + brûle 13 dégâts/tour (2 tours),30,Attaque,50,0,0,0,0,0,0,0,0
 Chasseur,Flèche-grappin,3,0,6,40 dégâts + attire de 2 cases,32,Attaque,40,0,0,0,0,0,0,0,0
+Chasseur,Flèche enflammée,3,0,6,34 dégâts en croix + brûle (8 dégâts/tour; 2 tours) [zone croix 2],34,Attaque,34,0,0,0,0,0,0,0,0
 Chasseur,Rappel de balise,1,0,8,Rappelle une de vos balises (elle disparaît du terrain),35,Invocation,0,0,0,0,0,0,0,0,0
 Chasseur,Tir du chasseur,3,0,7,61 dégâts [Combo ralentissement : bonus 40%],38,Attaque,61,0,0,0,0,0,0,0,0
 Chasseur,Pluie de flèches,4,0,7,66 dégâts en croix + saignement (10 dégâts/tour; 2 tours) [zone croix 2],42,Attaque,66,0,0,0,0,0,0,0,0

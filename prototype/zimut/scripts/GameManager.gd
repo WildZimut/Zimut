@@ -1601,12 +1601,14 @@ func pivot_unit(e: Dictionary) -> bool:
 		return false
 	var cw: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 	var cur: Vector2i = e.get("facing", Vector2i.ZERO)
-	var cost: int = 0 if cur == Vector2i.ZERO else StatEffects.ROTATE_PM
+	var idx: int = cw.find(cur)
+	# V494 : une orientation hors des quatre quarts (diagonale héritée d'une poussée) est traitée comme
+	# une première orientation : gratuite, et on repart de l'est au lieu de tourner au hasard.
+	var cost: int = StatEffects.ROTATE_PM if idx >= 0 else 0
 	if cost > 0 and int(e.get("current_pm", 0)) < cost:
 		if String(e.get("team", "")) == "player":
 			message_requested.emit("%s n'a plus de PM pour pivoter." % String(e.get("name", "L'unité")))
 		return false
-	var idx: int = cw.find(cur)
 	e["facing"] = cw[(idx + 1) % cw.size()]
 	if cost > 0:
 		e["current_pm"] = int(e["current_pm"]) - cost
@@ -1617,8 +1619,10 @@ func pivot_unit(e: Dictionary) -> bool:
 
 
 ## Pivot demandé par le joueur sur l'unité active (bouton PIVOTER / touche R).
+## V494 : on ne dépend plus de can_player_act() (donc plus de la file d'effets) — un clic juste après
+## un déplacement était sinon ignoré sans rien dire. Seul compte le tour du joueur.
 func pivot_active() -> bool:
-	if active_entity.is_empty() or String(active_entity["team"]) != "player" or not can_player_act():
+	if game_over or active_entity.is_empty() or String(active_entity["team"]) != "player":
 		return false
 	return pivot_unit(active_entity)
 

@@ -1,0 +1,3 @@
+V494|Volée de flèches du Chasseur ne touche plus en croix : c'est un carré 3x3, et il ne se lance que sur la même ligne ou la même colonne que le tireur.
+V494|Nouveau sort pour le Chasseur : Flèche enflammée (niveau 34, 3 PA), qui reprend la zone en croix avec une brûlure.
+V494|Couleurs des cases imposées et identiques partout (tous les sorts, tous les personnages, Tactique comme Aventure) : bleu #080f70 pour la portée, vert #7db81b pour le déplacement. La cible valable allume son contour au lieu d'éclaircir la case.

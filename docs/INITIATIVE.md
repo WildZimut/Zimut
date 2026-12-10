@@ -26,8 +26,12 @@ l'avance. La frise du haut (`UIManager`) affiche cet ordre.
 
 ## Action « Attendre »
 
-Une fois par round, l'unité active peut **attendre** (`GameManager.wait_turn`, bouton *ATTENDRE* de la
-fiche du personnage, raccourci `A`) :
+Une fois par round, l'unité active peut **attendre** (`GameManager.wait_turn`, raccourci `A`).
+
+> **V494** — le bouton *ATTENDRE* a été retiré de l'interface : il faisait doublon avec la fin de tour.
+> La mécanique reste dans le moteur (raccourci `A`, `can_wait()`), mais elle n'occupe plus la fiche.
+
+Ce que fait l'attente :
 
 - elle cède sa place à la prochaine unité vivante de la frise ;
 - son tour revient juste après elle, avec ses PA/PM intacts (le tour n'est pas « terminé », il est
@@ -39,7 +43,7 @@ frapper, ou faire agir un héros après un allié qui vient d'ouvrir une ligne. 
 manquait à la frise.
 
 `GameManager.can_wait()` répond à la question (unité active, pas encore attendu ce round, une unité
-vivante derrière soi) et pilote l'état du bouton.
+vivante derrière soi).
 
 ## Vérifications
 

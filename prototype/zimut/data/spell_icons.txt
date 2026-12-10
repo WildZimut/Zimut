@@ -71,6 +71,7 @@ Gerbe de glace,arrow_ice
 Averse ardente,arrow_fire_v3
 Piège à loup,trap
 Flèche de feu,arrow_fire
+Flèche enflammée,arrow_fire_v4
 Rappel de balise,beacon_v2
 Tir du chasseur,arrow_v4
 Pluie de flèches,arrow_explosive_v2
