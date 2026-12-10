@@ -41,6 +41,9 @@ var mark_a: float = 0.0
 ## V360 : la partie statique est figée dans la texture du plateau (BoardBake) ; la case ne dessine plus que ses surbrillances.
 var baked: bool = false
 
+## V477 : terrain jouable de la case (« eau » / « herbe »), peint avec le sol (Combat.TERRAIN_TILES).
+var terrain_kind: String = ""
+
 var _base: Color = Color(0.43, 0.68, 0.27)
 var _forest_tile_texture: Texture2D = null
 var _tufts: Array = []
@@ -173,6 +176,37 @@ func _veil_col() -> Color:
 	return _veil_cache
 
 
+## V477 : terrain jouable — eau (mare bleue avec reflets) et hautes herbes (touffes drues).
+## Déterministe par case (aucun aléa par image) : le plateau reste identique d'une session à l'autre.
+func _paint_terrain(ci: CanvasItem) -> void:
+	if terrain_kind == "":
+		return
+	var info: Dictionary = Combat.terrain_info(terrain_kind)
+	if info.is_empty():
+		return
+	var col: Color = info["color"]
+	var seedv: int = grid_position.x * 37 + grid_position.y * 91
+	if terrain_kind == "eau":
+		ci.draw_colored_polygon(_diamond(0.94), Color(col.r, col.g, col.b, 0.66))
+		ci.draw_colored_polygon(_diamond(0.74), Color(0.58, 0.82, 1.0, 0.16))
+		for i: int in range(3):
+			var y: float = -HH * 0.30 + float(i) * HH * 0.32 + float((seedv + i * 7) % 5) * 0.6
+			var w: float = HW * (0.34 + 0.10 * float((seedv + i) % 3))
+			ci.draw_arc(Vector2(0, y), w, PI * 1.12, PI * 1.88, 12, Color(0.78, 0.94, 1.0, 0.55), 1.6)
+		ci.draw_line(Vector2(-HW * 0.52, HH * 0.36), Vector2(-HW * 0.26, HH * 0.27), Color(0.88, 0.96, 1.0, 0.35), 1.4)
+		return
+	ci.draw_colored_polygon(_diamond(0.94), Color(col.r, col.g, col.b, 0.50))
+	for i: int in range(7):
+		var px: float = -HW * 0.62 + float((seedv + i * 53) % 121) / 120.0 * HW * 1.24
+		var py: float = -HH * 0.32 + float((seedv + i * 29) % 67) / 66.0 * HH * 0.64
+		if absf(px) / HW + absf(py) / HH > 0.84:
+			continue
+		var h: float = 9.0 + float((seedv + i * 17) % 7)
+		var sway: float = -3.0 + float((seedv + i * 11) % 7)
+		ci.draw_line(Vector2(px, py), Vector2(px + sway, py - h), Color(0.24, 0.54, 0.20, 0.95), 1.8)
+		ci.draw_line(Vector2(px + 2.0, py), Vector2(px + 2.0 + sway * 0.6, py - h * 0.7), Color(0.40, 0.70, 0.30, 0.9), 1.4)
+
+
 ## V360 : partie STATIQUE de la case (falaises, sol, voile, contour) — dessinée sur le CanvasItem `ci`,
 ## décalée de `off`. Le plateau la fige en une seule texture (BoardBake) : 100 cases ≈ 750 appels de dessin
 ## par image en moins. Tant que `baked` est faux, la case se dessine elle-même (même rendu).
@@ -238,6 +272,8 @@ func paint_static(ci: CanvasItem, off: Vector2) -> void:
 	var veil: Color = _veil_col()
 	# V144 : voile allégé sur la neige des Cimes (à 0,26 il la rendait grise)
 	ci.draw_colored_polygon(_diamond(0.99), Color(veil.r, veil.g, veil.b, 0.13 if biome == "Montagne" else 0.26))
+	# V477 : terrain jouable (mare, hautes herbes) — posé sous le contour, au-dessus du voile.
+	_paint_terrain(ci)
 	# V386 : grille plus fine et plus claire (façon Dofus), pour que les personnages dominent le plateau
 	_outline(top, Color(veil.r * 0.55, veil.g * 0.55, veil.b * 0.55, 0.42), 1.5, ci)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

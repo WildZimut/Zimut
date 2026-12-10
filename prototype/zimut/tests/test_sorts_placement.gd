@@ -12,10 +12,11 @@ extends SceneTree
 var fails: int = 0
 var Combat = load("res://scripts/Combat.gd")
 
-const TAG_RX := "^(?:combo .+ : bonus \\d+%|enchaînement après .+ : bonus \\d+%|min \\d+|guet(?: \\d+)?|ligne|croix|diagonale|tir ami|zone (?:ligne|croix|anneau|losange|carre|carré)(?: \\d+)?)$"
+const TAG_RX := "^(?:combo .+ : bonus \\d+%|enchaînement après .+ : bonus \\d+%|min \\d+|guet(?: \\d+)?|ligne|croix|diagonale|tir ami|zone (?:ligne|croix|anneau|losange|carre|carré|cone|cône)(?: \\d+)?)$"
 const ZONE_SHAPES := {
 	"ligne": "line", "croix": "cross", "anneau": "ring",
 	"losange": "diamond", "carre": "square_side", "carré": "square_side",
+	"cone": "cone", "cône": "cone",
 }
 
 var _tag_rx := RegEx.new()
@@ -51,6 +52,8 @@ static func _expected_cells(shape: String, r: int) -> int:
 			return 1 + 2 * r * (r + 1)
 		"square_side":
 			return r * r
+		"cone":                 # éventail de 3r − 2 cases ouvert depuis le lanceur
+			return 3 * r - 2
 	return (2 * r + 1) * (2 * r + 1)
 
 
@@ -64,7 +67,7 @@ func _boot() -> void:
 	check(not gm.get_spells_data().is_empty(), "données de sorts chargées (%d lignes)" % gm.get_spells_data().size())
 
 	var tagged := {"min": 0, "shape": 0, "ff": 0}
-	var zone_used := {"line": 0, "cross": 0, "ring": 0, "diamond": 0, "square_side": 0}
+	var zone_used := {"line": 0, "cross": 0, "ring": 0, "diamond": 0, "square_side": 0, "cone": 0}
 	var bad: Array[String] = []
 	var nb_spells: int = 0
 	for classe: String in pm.class_names():

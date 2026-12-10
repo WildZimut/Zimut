@@ -21,6 +21,7 @@ simple `split(",")`.
 | `[zone anneau 2]` | Couronne à 2 cases du centre, soit 8 cases (n'inclut pas le centre). |
 | `[zone losange 2]` | Losange (« rond » du plateau), soit 13 cases. |
 | `[zone carre 4]` | Carré de 4 × 4, soit 16 cases. |
+| `[zone cone 4]` | Cône de 4 cases de portée, ouvert depuis le lanceur, soit `3r − 2` = 10 cases. |
 | `[tir ami]` | La zone touche aussi les alliés (et les invocations alliées), jamais le lanceur. |
 | `[guet]` | Le lanceur se met en garde : le premier adversaire qui **termine un déplacement** à son contact encaisse une riposte (60 % de son meilleur sort d'attaque). `[guet 2]` garde deux tours. |
 
@@ -35,6 +36,7 @@ Les formes historiques restent valables : `en zone (3x3)` = carré de 9 cases.
 | `croix r` | `1 + 4r` |
 | `losange r` | `1 + 2r(r+1)` |
 | `carre r` | `r²` |
+| `cone r` | `3r − 2` (cône 4 = 10 cases ≈ un 3x3, cône 5 = 13 = un losange 2) |
 
 Repères utiles pour rester équilibré : une croix 2 = 9 cases (même surface qu'un 3x3, sans les
 angles), un losange 2 = 13 cases (≈ +45 % de surface, à compenser par −10 à −15 % de dégâts), une
@@ -57,7 +59,7 @@ Deux règles de positionnement s'ajoutent aux étiquettes :
   statut. Le riposte n'est ni un sort ni une action : il ne coûte ni PA ni PM, ne déclenche pas
   d'enchaînement, et se contente de 60 % du meilleur sort d'attaque du gardien. L'IA évite de
   venir se coller à une unité en garde (`TurnManager._cell_score`).
-- **Encerclement** — `GameManager._refresh_flanked` compte, pour chaque unité, le nombre de côtés
+- **Encerclement** — `GameManager._refresh_board_markers` compte, pour chaque unité, le nombre de côtés
   (4 directions) occupés par un adversaire vivant (`flanked`). `Combat.calc_damage` applique
   `StatEffects.FLANK_MULT` (×1,12) dès que la cible est prise sur **deux** côtés ou plus — jamais
   cumulé avec le bonus de dos (×1,25), qui reste le meilleur coup. L'état est rafraîchi après
@@ -79,6 +81,7 @@ cd prototype/zimut
 godot --headless --path . -s tests/test_combat.gd            # formes, étiquettes, croissance
 godot --headless --path . -s tests/test_sorts_placement.gd   # contrôle des données réelles
 godot --headless --path . -s tests/test_encerclement_guet.gd  # riposte de guet et bonus d'encerclement
+godot --headless --path . -s tests/test_terrain.gd            # terrain, zone de contrôle, cônes
 ```
 
 `test_sorts_placement.gd` échoue si une étiquette est mal orthographiée, ignorée, si une portée

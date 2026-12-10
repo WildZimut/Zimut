@@ -42,6 +42,7 @@ var _trap_nodes: Dictionary = {}    # Vector2i -> Node2D
 var _glyph_nodes: Dictionary = {}   # glyphe (Dictionary, par identité) -> SpellFx.GlyphMark
 var _prop_nodes: Array = []
 var _obstacle_sig: int = -1
+var _terrain_sig: int = -1
 var _void_layer: Node2D
 var _queue: Array = []
 var _pumping: bool = false
@@ -189,6 +190,8 @@ func _configure_scenery(biome: String) -> void:
 
 ## Applique le biome courant aux cases existantes (palette/touffes/fleurs).
 func apply_biome(biome: String) -> void:
+	# V477 : le terrain jouable suit la génération du plateau (init_grid), même sans changement de biome.
+	refresh_terrain()
 	if biome == _biome:
 		return
 	_biome = biome
@@ -213,6 +216,7 @@ func _build_cells() -> void:
 			var cell := Cell.new()
 			cell.biome = game_manager.fight_biome
 			cell.setup(Vector2i(x, y))
+			cell.terrain_kind = String(game_manager.terrain.get(Vector2i(x, y), ""))
 			cell.position = grid_to_screen(x, y)
 			cell.edge_left = (y == n - 1)
 			cell.edge_right = (x == n - 1)
@@ -629,9 +633,31 @@ func _clear_highlights() -> void:
 		v.preview_text = ""
 
 
+## V477 : applique le terrain jouable (eau, hautes herbes) aux cases et refait le sol figé si besoin.
+## Appelé au fil des rafraîchissements : le hash évite de re-cuire le plateau à chaque image.
+func refresh_terrain() -> void:
+	if game_manager == null or cell_nodes.is_empty():
+		return
+	var sig: int = game_manager.terrain.hash()
+	if sig == _terrain_sig:
+		return
+	_terrain_sig = sig
+	for y: int in range(cell_nodes.size()):
+		for x: int in range((cell_nodes[y] as Array).size()):
+			var c: Cell = cell_nodes[y][x]
+			if not is_instance_valid(c):
+				continue
+			var kind: String = String(game_manager.terrain.get(Vector2i(x, y), ""))
+			if c.terrain_kind != kind:
+				c.terrain_kind = kind
+				c.queue_redraw()
+	_request_board_bake()
+
+
 func refresh_highlights() -> void:
 	if game_manager == null or cell_nodes.is_empty():
 		return
+	refresh_terrain()
 	_clear_highlights()
 	if not is_busy() and game_manager.can_player_act():
 		var e: Dictionary = game_manager.active_entity

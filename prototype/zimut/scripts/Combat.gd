@@ -88,6 +88,27 @@ const STATUS_INFO := {
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+#  Terrain de combat (V477)
+# ═══════════════════════════════════════════════════════════════════════════
+## Terrain jouable posé sur le plateau (GameManager.terrain). Le terrain de la case de la cible est
+## recopié dans `tgt["tile"]` (GameManager._refresh_board_markers) : calc_damage le lit sans avoir
+## besoin de la grille.
+##   move_cost : PM pour entrer sur la case (1 = normal)
+##   mag       : multiplicateur des dégâts MAGIQUES subis (eau conductrice)
+##   phys_ranged : multiplicateur des dégâts PHYSIQUES subis à distance (couvert des herbes)
+const TERRAIN_TILES := {
+	"eau":   {"label": "Eau",           "icon": "≈", "color": Color(0.24, 0.55, 0.88), "move_cost": 2,
+		"mag": 1.25, "phys_ranged": 1.0},
+	"herbe": {"label": "Hautes herbes", "icon": "♣", "color": Color(0.32, 0.62, 0.26), "move_cost": 1,
+		"mag": 1.0, "phys_ranged": 0.80},
+}
+
+
+static func terrain_info(kind: String) -> Dictionary:
+	return TERRAIN_TILES.get(kind, {})
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 #  Statuts
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -218,12 +239,29 @@ static func has_los(a: Vector2i, b: Vector2i, obstacles: Dictionary) -> bool:
 
 ## Cases touchées par une zone centrée sur `center`.
 ## Formes : `diamond` (losange, le « rond » du plateau), `square` (carré plein, côté 2r+1),
-## `square_side` (carré de côté r), `cross` (croix de bras r), `ring` (couronne à distance r)
-## et `line` (segment de r cases partant de `center` à l'opposé de `origin`).
-## `origin` = case du lanceur : elle oriente les formes directionnelles (ligne).
+## `square_side` (carré de côté r), `cross` (croix de bras r), `ring` (couronne à distance r),
+## `line` (segment de r cases partant de `center` à l'opposé de `origin`) et `cone` (éventail
+## de 3r − 2 cases ouvert depuis le lanceur).
+## `origin` = case du lanceur : elle oriente les formes directionnelles (ligne, cône).
 static func zone_cells(center: Vector2i, r: int, shape: String, grid_size: int,
 		origin: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	# Cône : 3r − 2 cases en éventail depuis le lanceur (r = 4 → 10 cases, ≈ un 3x3).
+	if shape == "cone":
+		var cdir: Vector2i = Vector2i(1, 0)
+		if origin.x >= 0 and origin.y >= 0 and origin != center:
+			cdir = dir_to(origin, center)
+		var perp: Vector2i = Vector2i(cdir.y, cdir.x)
+		for dy: int in range(-r, r + 1):
+			for dx: int in range(-r, r + 1):
+				var fwd: int = dx * cdir.x + dy * cdir.y
+				var lat: int = absi(dx * perp.x + dy * perp.y)
+				if fwd < 1 or lat > fwd or fwd + lat > r:
+					continue
+				var cc: Vector2i = Vector2i(center.x + dx, center.y + dy)
+				if _in_grid(cc, grid_size):
+					out.append(cc)
+		return out
 	if shape == "square_side":
 		var k: int = (r - 1) / 2
 		for dy: int in range(-k, r - k):
@@ -313,6 +351,15 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	elif int(tgt.get("flanked", 0)) >= 2:
 		# Encerclement : la cible est déjà au contact de deux adversaires sur deux côtés.
 		mult *= StatEffects.FLANK_MULT
+
+	# Terrain : l'eau amplifie la magie, les hautes herbes couvrent les tirs.
+	var tile: String = String(tgt.get("tile", ""))
+	if tile != "":
+		var tf: Dictionary = TERRAIN_TILES.get(tile, {})
+		if dtype == "mag":
+			mult *= float(tf.get("mag", 1.0))
+		elif manhattan(Vector2i(int(att["x"]), int(att["y"])), Vector2i(int(tgt["x"]), int(tgt["y"]))) > 1:
+			mult *= float(tf.get("phys_ranged", 1.0))
 
 	# Effets d'objets : dégâts magiques +%, critique +%
 	var afx: Dictionary = att.get("fx", {})
@@ -420,6 +467,7 @@ static func parse(spell: Dictionary) -> Dictionary:
 ##   [zone anneau 2]  couronne à 2 cases du centre
 ##   [zone losange 2] losange (le « rond » du plateau)
 ##   [zone carre 4]   carré de 4 × 4
+##   [zone cone 4]    éventail de 10 cases ouvert depuis le lanceur (3r − 2)
 ##   [tir ami]        la zone touche aussi les alliés
 ##   [guet]           le lanceur se met en garde : riposte sur le premier ennemi qui vient au contact
 static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
@@ -446,7 +494,8 @@ static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 	m = rx.search(t)
 	if m != null:
 		var shapes := {"ligne": "line", "croix": "cross", "anneau": "ring",
-			"losange": "diamond", "carre": "square_side", "carré": "square_side"}
+			"losange": "diamond", "carre": "square_side", "carré": "square_side",
+			"cone": "cone", "cône": "cone"}
 		var sh: String = String(shapes.get(m.get_string(1), ""))
 		if sh != "":
 			p["aoe"] = "zone"
@@ -972,7 +1021,7 @@ static func level_perks(spell_level: int) -> Dictionary:
 
 ## Taille maximale d'une zone selon sa forme (la croissance de niveau ne dépasse pas ce plafond).
 const ZONE_CAP := {
-	"diamond": 3, "square": 3, "square_side": 5, "cross": 3, "ring": 3, "line": 7,
+	"diamond": 3, "square": 3, "square_side": 5, "cross": 3, "ring": 3, "line": 7, "cone": 5,
 }
 
 
@@ -1049,6 +1098,8 @@ static func zone_label(p: Dictionary) -> String:
 			return "anneau %d" % r
 		"square_side":
 			return "carré %dx%d" % [r, r]
+		"cone":
+			return "cône %d" % r
 	return "losange %d" % r
 
 

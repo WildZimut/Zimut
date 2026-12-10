@@ -862,6 +862,13 @@ func _cell_score(e: Dictionary, c: Vector2i, tpos: Vector2i, dmap: Dictionary, d
 		# Prise en tenaille : un allié déjà au contact de la cible appelle un second assaillant.
 		if man <= 1 and Combat.manhattan(fpos, tpos) == 1:
 			sc += 4.0
+	# Terrain (V477) : les fragiles cherchent le couvert des hautes herbes, l'eau coûte cher à traverser.
+	var tile: String = String(gm.terrain.get(c, ""))
+	if tile == "herbe":
+		if _fragile(e):
+			sc += 6.0
+	elif tile == "eau":
+		sc -= 4.0
 	# Ne pas offrir une riposte : se coller à une unité en garde coûte cher.
 	for w: Dictionary in gm.enemies_of(e):
 		if Combat.has_status(w, "guet") and Combat.manhattan(c, gm.pos_of(w)) <= 1:

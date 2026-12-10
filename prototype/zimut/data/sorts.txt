@@ -82,7 +82,7 @@ Chasseur,Pluie de flèches,4,0,7,66 dégâts en croix + saignement (10 dégâts/
 Chasseur,Tir ciblé,3,0,7,69 dégâts [Combo immobilisation : bonus 50%],45,Attaque,69,0,0,0,0,0,0,0,0
 Chasseur,Gerbe de glace,4,0,7,62 dégâts en zone (3x3) + ralentit 2 pm (2 tours),48,Attaque,62,0,0,0,0,0,0,0,0
 Chasseur,Glyphe de flammes,3,0,6,Trace un glyphe (3x3; 3 tours) : ennemis 25 dégâts + brûle 20 dégâts/tour (2 tours),50,Attaque,25,0,0,0,0,0,0,0,0
-Chasseur,Tir de dispersion,3,0,6,55 dégâts en croix + repousse de 1 case [zone croix 2],52,Attaque,55,0,0,0,0,0,0,0,0
+Chasseur,Tir de dispersion,3,0,6,55 dégâts en cône + repousse de 1 case [zone cone 4],52,Attaque,55,0,0,0,0,0,0,0,0
 Chasseur,Tir d'estoc,3,0,6,66 dégâts + repousse de 1 case,55,Attaque,66,0,0,0,0,0,0,0,0
 Chasseur,Œil de faucon,2,0,0,+30% dégâts (2 tours),58,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Flèche de glace,3,0,6,70 dégâts + immobilise (1 tour),62,Attaque,70,0,0,0,0,0,0,0,0
@@ -386,7 +386,7 @@ Invocateur,Moisson d'âmes,3,0,1,L'invocation restaure 30 PV à tous les alliés
 Invocateur,Peste noire,3,0,5,65 dégâts magiques + poison (15 dégâts/tour; 3 tours),55,Attaque,0,65,0,0,0,0,0,0,0
 Invocateur,Sceau de la mort,4,0,5,107 dégâts magiques + -2 PA (1 tour) [min 2],75,Attaque,0,107,0,0,0,0,0,0,0
 Invocateur,Possession,3,0,5,70 dégâts magiques + immobilise (1 tour),40,Attaque,0,70,0,0,0,0,0,0,0
-Invocateur,Vague spectrale,4,0,5,80 dégâts magiques en ligne + -20% dégâts (1 tour) [zone ligne 4],55,Attaque,0,80,0,0,0,0,0,0,0
+Invocateur,Vague spectrale,4,0,5,72 dégâts magiques en cône + -20% dégâts (1 tour) [zone cone 3],55,Attaque,0,72,0,0,0,0,0,0,0
 Invocateur,Tempête d'âmes,4,0,5,100 dégâts magiques à tous les ennemis + étourdit 1 tour (25%),75,Attaque,0,100,0,0,0,0,0,0,0
 Invocateur,Pas spectral,1,0,0,Invisible et +30% esquive (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
 Invocateur,Toucher glacé,3,0,3,80 dégâts magiques (ignore 40% défense) + ralentit 1 pm (1 tour),55,Attaque,0,80,0,0,0,0,0,0,0

@@ -77,6 +77,9 @@ const ENRAGE_AFTER_TURN := 14
 
 var grid: Array                  = []
 var obstacles: Dictionary        = {}   # Vector2i -> "tree" | "rock" | "void" (hors plateau, V43)
+## V477 : terrain de combat jouable, Vector2i -> "eau" | "herbe" (cf. Combat.TERRAIN_TILES).
+## L'eau amplifie la magie mais coûte 2 PM à traverser, les hautes herbes couvrent des tirs.
+var terrain: Dictionary          = {}
 var board_shape: String          = "square"
 var traps: Array                 = []   # {pos, dmg, team, owner}
 var orbs: Array                  = []   # cases bonus du plateau : {pos, kind ("pa" | "soin")}
@@ -187,6 +190,7 @@ func init_grid() -> void:
 			row.append(null)
 		grid.append(row)
 	_generate_obstacles()
+	_generate_terrain()
 
 
 ## V43 : formes de plateau. Les cases « hors plateau » sont des obstacles de type "void" :
@@ -298,6 +302,51 @@ func _generate_obstacles() -> void:
 		obstacles[c] = "tree" if _rng.randf() < tree_chance else "rock"
 		if not _all_free_connected():
 			obstacles.erase(c)
+
+
+## Terrain de combat (V477) : une mare et une zone de hautes herbes, en taches de 2 à 4 cases,
+## tirées au hasard à chaque combat loin du bord du plateau. Jamais sur un obstacle.
+func _generate_terrain() -> void:
+	terrain = {}
+	var specs: Array = [["eau", 2], ["herbe", 3]]
+	for spec: Array in specs:
+		var kind: String = String(spec[0])
+		var size: int = int(spec[1]) + _rng.randi_range(0, 1)
+		var start: Vector2i = Vector2i(-1, -1)
+		for _try: int in range(40):
+			var c := Vector2i(_rng.randi_range(1, grid_size - 2), _rng.randi_range(1, grid_size - 2))
+			if obstacles.has(c) or terrain.has(c):
+				continue
+			start = c
+			break
+		if start.x < 0:
+			continue
+		var cells: Array[Vector2i] = [start]
+		var frontier: Array[Vector2i] = [start]
+		var guard: int = 0
+		while cells.size() < size and not frontier.is_empty() and guard < 60:
+			guard += 1
+			var from: Vector2i = frontier[_rng.randi() % frontier.size()]
+			var n: Vector2i = from + Combat.DIRS[_rng.randi() % Combat.DIRS.size()]
+			if n.x < 1 or n.y < 1 or n.x > grid_size - 2 or n.y > grid_size - 2:
+				continue
+			if obstacles.has(n) or terrain.has(n) or cells.has(n):
+				continue
+			cells.append(n)
+			frontier.append(n)
+		for c2: Vector2i in cells:
+			terrain[c2] = kind
+
+
+## Terrain d'une case ("" si sol normal).
+func terrain_at(c: Vector2i) -> String:
+	return String(terrain.get(c, ""))
+
+
+## Coût de déplacement supplémentaire pour entrer sur [c] (1 PM de base + terrain).
+func terrain_move_extra(c: Vector2i) -> int:
+	var info: Dictionary = Combat.TERRAIN_TILES.get(terrain_at(c), {})
+	return maxi(0, int(info.get("move_cost", 1)) - 1)
 
 
 ## Arbres / rochers bloquants posés sur le plateau (0 depuis la V73).
@@ -660,7 +709,7 @@ func init_entities() -> void:
 		fight_enemies.append({"type": etype, "level": minion_lvl, "boss": false})
 		enemies.append(enemy)
 		grid[pos.y][pos.x] = enemy
-	_refresh_flanked()
+	_refresh_board_markers()
 
 ## Boss de fin de cycle : le boss nommé du biome (ennemies.txt, lignes « Boss »).
 ## PV x3, attaques x1.5, +1 PA/PM, vole (comme un Dragonnet), régénère.
@@ -1492,7 +1541,8 @@ func compute_reach(e: Dictionary, max_cost: int = -1) -> Dictionary:
 	var prev: Dictionary = {}
 	var queue: Array[Vector2i] = [start]
 	var flies: bool = bool(e.get("fly", false))
-	var tackle: bool = dynamic_rules and not flies
+	# V477 : la zone de contrôle (un ennemi au contact) coûte des PM dans les deux modes de combat.
+	var tackle: bool = not flies
 	var foes: Array[Vector2i] = []
 	if tackle:
 		for f: Dictionary in enemies_of(e):
@@ -1522,7 +1572,7 @@ func compute_reach(e: Dictionary, max_cost: int = -1) -> Dictionary:
 				continue
 			if obstacles.has(n) and (not flies or String(obstacles[n]) == "void"):
 				continue
-			var nc: int = int(cost[cur]) + step
+			var nc: int = int(cost[cur]) + step + terrain_move_extra(n)
 			if nc > limit or (cost.has(n) and int(cost[n]) <= nc):
 				continue
 			cost[n] = nc
@@ -1531,9 +1581,10 @@ func compute_reach(e: Dictionary, max_cost: int = -1) -> Dictionary:
 	return {"cost": cost, "prev": prev}
 
 
-## PM de tacle pour quitter la case [c] (ennemis au contact), règles dynamiques seulement.
+## PM de tacle pour quitter la case [c] : +1 par ennemi au contact (plafonné par TACKLE_MAX).
+## Zone de contrôle permanente depuis la V477, dans les deux modes de combat.
 func tackle_at(e: Dictionary, c: Vector2i) -> int:
-	if not dynamic_rules or bool(e.get("fly", false)):
+	if bool(e.get("fly", false)):
 		return 0
 	var adj: int = 0
 	for f: Dictionary in enemies_of(e):
@@ -1683,9 +1734,9 @@ func _check_traps(e: Dictionary) -> void:
 					_apply_status(owner, e, String(db["id"]), int(db["turns"]), float(db["value"]))
 
 
-## Encerclement : met à jour, pour chaque unité, le nombre de côtés (4 directions) occupés par un
-## adversaire vivant. Lu par Combat.calc_damage (bonus de flanc) et par l'IA. O(unités × 4).
-func _refresh_flanked() -> void:
+## Entretien des marqueurs de plateau lus par Combat.calc_damage : encerclement (nombre de côtés
+## occupés par un adversaire) et terrain de la case (« eau » / « herbe »). O(unités × 4).
+func _refresh_board_markers() -> void:
 	for t: Dictionary in all_entities():
 		if not is_alive(t):
 			continue
@@ -1700,6 +1751,7 @@ func _refresh_flanked() -> void:
 				continue
 			sides += 1
 		t["flanked"] = sides
+		t["tile"] = terrain_at(tp)
 
 
 ## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
@@ -3030,7 +3082,7 @@ func _teleport_entity(e: Dictionary, to: Vector2i) -> void:
 	fx.emit("teleport", {"entity": e, "from": from, "to": to})
 	entity_moved.emit(e, from, to)
 	_check_traps(e)
-	_refresh_flanked()
+	_refresh_board_markers()
 
 
 func _resolve_teleport(caster: Dictionary, _spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
@@ -3368,7 +3420,7 @@ func check_game_over() -> void:
 
 func _after_action() -> void:
 	_check_deaths()
-	_refresh_flanked()
+	_refresh_board_markers()
 	_refresh_grid()
 	state_changed.emit()
 	# Si l'entité active est morte (piège, collision...), on enchaîne

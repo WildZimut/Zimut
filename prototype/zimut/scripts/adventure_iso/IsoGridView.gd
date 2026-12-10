@@ -450,6 +450,14 @@ func _paint(c: Vector2i, st: String) -> void:
 		"hero_sel": col = Color(1.0, 0.85, 0.25, 0.95)
 		"move_danger", "path_danger": col = Color(1.0, 0.28, 0.14, 0.90)
 		_: col = Color(0.10, 0.16, 0.05, 0.62) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.50)
+	# V477 : terrain jouable visible même sans surbrillance (mare bleue, hautes herbes vertes).
+	if st == "" and game_manager != null:
+		var tkind: String = String(game_manager.terrain.get(c, ""))
+		if tkind != "":
+			var ti: Dictionary = Combat.terrain_info(tkind)
+			if not ti.is_empty():
+				var tc: Color = ti["color"]
+				col = Color(tc.r, tc.g, tc.b, 0.55)
 	if c == hover_cell and st != "":
 		col = col.lightened(0.25)
 		col.a = minf(1.0, col.a + 0.1)
