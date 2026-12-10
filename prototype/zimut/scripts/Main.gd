@@ -67,6 +67,8 @@ func _connect_signals() -> void:
 	# UIManager → GameManager
 	if not ui_manager.end_turn_requested.is_connected(game_manager.next_player):
 		ui_manager.end_turn_requested.connect(game_manager.next_player)
+	if ui_manager.has_signal("wait_requested") and not ui_manager.wait_requested.is_connected(game_manager.wait_turn):
+		ui_manager.wait_requested.connect(game_manager.wait_turn)
 
 	if not ui_manager.restart_requested.is_connected(game_manager.reset_game):
 		ui_manager.restart_requested.connect(game_manager.reset_game)

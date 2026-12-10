@@ -1254,7 +1254,9 @@ func start_battle() -> void:
 	active_entity = {}
 	turn_order = all_entities()
 	for e: Dictionary in turn_order:
-		e["init"] = float(e.get("agility", 0)) + _rng.randf_range(-StatEffects.INIT_RANDOM, StatEffects.INIT_RANDOM)
+		# V478 : l'initiative vient de la Sagesse (tempo) et de la moitié de l'Agilité.
+		e["init"] = Combat.initiative(e) + _rng.randf_range(-StatEffects.INIT_RANDOM, StatEffects.INIT_RANDOM)
+		e["waited_round"] = -1
 	# Bestiaire (V18) : chaque ennemi présent est inscrit
 	if not active_save.is_empty():
 		for en: Dictionary in enemies:
@@ -1269,6 +1271,50 @@ func start_battle() -> void:
 	if biome_txt != "":
 		message_requested.emit("✦ " + biome_txt)
 	advance_turn()
+
+
+## V478 : « Attendre » possible ? Il faut être l'unité active, ne pas avoir déjà attendu ce round,
+## et qu'une unité vivante joue après soi dans la frise.
+func can_wait() -> bool:
+	if game_over or active_entity.is_empty():
+		return false
+	var e: Dictionary = active_entity
+	if int(e.get("waited_round", -1)) == turn_count:
+		return false
+	var idx: int = _turn_index
+	if idx < 0 or idx >= turn_order.size() or int(turn_order[idx].get("uid", -1)) != int(e.get("uid", -2)):
+		return false
+	for k: int in range(idx + 1, turn_order.size()):
+		if is_alive(turn_order[k]):
+			return true
+	return false
+
+
+## V478 : le combattant actif cède sa place à la prochaine unité vivante de la frise. Son tour revient
+## juste après elle, avec ses PA/PM intacts : c'est le levier « laisse l'ennemi s'avancer ».
+func wait_turn() -> bool:
+	if not can_wait() or _grid_busy():
+		return false
+	var e: Dictionary = active_entity
+	var idx: int = _turn_index
+	var nxt: int = -1
+	for k: int in range(idx + 1, turn_order.size()):
+		if is_alive(turn_order[k]):
+			nxt = k
+			break
+	if nxt < 0:
+		return false
+	e["waited_round"] = turn_count
+	turn_order[idx] = turn_order[nxt]
+	turn_order[nxt] = e
+	_stop_turn_timer()
+	active_entity = {}
+	message_requested.emit("%s attend son heure." % e["name"])
+	fx.emit("status", {"target": e, "text": "Attend", "color": Color(0.78, 0.86, 1.0), "good": true})
+	_turn_index = idx - 1
+	state_changed.emit()
+	advance_turn()
+	return true
 
 
 func advance_turn() -> void:

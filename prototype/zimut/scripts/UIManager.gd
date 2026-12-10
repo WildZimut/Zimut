@@ -8,6 +8,7 @@ extends CanvasLayer
 ## Toute l'interface est construite par code (les anciens nœuds de la scène sont masqués).
 
 signal end_turn_requested
+signal wait_requested          # V478 : « Attendre » (céder sa place une fois par round)
 signal restart_requested
 signal spell_selected(spell)
 
@@ -34,6 +35,7 @@ var _spell_box: Container
 var _tip_panel: PanelContainer
 var _tip_label: Label
 var _end_btn: Button
+var _wait_btn: Button
 var _quit_btn: Button
 var _log_box: VBoxContainer
 var _log_panel: PanelContainer
@@ -1101,7 +1103,7 @@ func _restore_hud_visibility() -> void:
 	layer = 20
 	visible = true
 	_root.visible = true
-	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _quit_btn]:
+	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _wait_btn, _quit_btn]:
 		if is_instance_valid(control):
 			control.visible = true
 	_root.queue_redraw()
@@ -1350,13 +1352,37 @@ func _build_ui() -> void:
 	_end_btn.anchor_bottom = 0.0
 	# Bouton rentré dans la vignette (marge ≥ 14 px) pour ne plus chevaucher la jauge de temps.
 	_end_btn.offset_left = 34.0
-	_end_btn.offset_right = 442.0
+	_end_btn.offset_right = 300.0
 	_end_btn.offset_top = 168.0
 	_end_btn.offset_bottom = 220.0
 	_end_btn.pressed.connect(func() -> void:
 		Sfx.play("click")
 		end_turn_requested.emit())
 	_root.add_child(_end_btn)
+
+	# V478 : « ATTENDRE » — céder sa place à la prochaine unité de la frise (une fois par round).
+	_wait_btn = Button.new()
+	_wait_btn.text = "ATTENDRE"
+	_wait_btn.add_theme_font_size_override("font_size", 18)
+	_wait_btn.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	_wait_btn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	_wait_btn.add_theme_stylebox_override("normal", _flat(Color(0.30, 0.48, 0.78), Color(0.18, 0.30, 0.55), 16, 3))
+	_wait_btn.add_theme_stylebox_override("hover", _flat(Color(0.38, 0.58, 0.9), Color(0.22, 0.36, 0.62), 16, 3))
+	_wait_btn.add_theme_stylebox_override("pressed", _flat(Color(0.24, 0.40, 0.68), Color(0.14, 0.24, 0.46), 16, 3))
+	_wait_btn.add_theme_stylebox_override("disabled", _flat(Color(0.12, 0.14, 0.2), Color(0.3, 0.35, 0.45), 16, 3))
+	_wait_btn.tooltip_text = "Attendre : passer après la prochaine unité (une fois par round)."
+	_wait_btn.anchor_left = 0.0
+	_wait_btn.anchor_right = 0.0
+	_wait_btn.anchor_top = 0.0
+	_wait_btn.anchor_bottom = 0.0
+	_wait_btn.offset_left = 308.0
+	_wait_btn.offset_right = 442.0
+	_wait_btn.offset_top = 168.0
+	_wait_btn.offset_bottom = 220.0
+	_wait_btn.pressed.connect(func() -> void:
+		Sfx.play("click")
+		wait_requested.emit())
+	_root.add_child(_wait_btn)
 
 	# Bouton de sortie centré horizontalement en bas de l'écran.
 	_quit_btn = _small_button("Quitter le combat", false)
@@ -1964,6 +1990,9 @@ func _refresh() -> void:
 		card.modulate = Color(1, 1, 1, 1.0 if my_turn else 0.5)
 		card.queue_redraw()
 	_end_btn.disabled = not my_turn
+	var can_wait: bool = my_turn and game_manager != null and game_manager.has_method("can_wait") and game_manager.can_wait()
+	if is_instance_valid(_wait_btn):
+		_wait_btn.disabled = not can_wait
 	_refresh_objectives()
 	_refresh_turn_badge()
 	# Réaffirmer la visibilité des couches de combat après chaque changement d'état.
@@ -2655,6 +2684,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var k: int = (event as InputEventKey).keycode
 	if k == KEY_SPACE or k == KEY_ENTER or k == KEY_KP_ENTER:
 		end_turn_requested.emit()
+	elif k == KEY_A:
+		wait_requested.emit()
 	elif k == KEY_ESCAPE:
 		if game_manager.selected_spell != null:
 			game_manager.selected_spell = null

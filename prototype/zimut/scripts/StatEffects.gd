@@ -24,7 +24,7 @@ const ALTER_BASE := 0.90        # chance d'imposer une altération de contrôle 
 const ALTER_WIS_DIV := 250.0
 const ALTER_MIN := 0.50
 const ALTER_MAX := 1.00
-const INIT_RANDOM := 25.0       # initiative : Agilité ± 25
+const INIT_RANDOM := 10.0       # initiative : Sagesse + Agilité/2, ± 10 au tirage (V478)
 const DMG_VARIANCE := 0.07      # dégâts : ± 7 %
 const PV_PER_VITA := 3
 
@@ -119,7 +119,7 @@ static func results(st: Dictionary) -> Array[Dictionary]:
 	out.append({"id": "heal", "title": "Soins prodigués", "value": "+" + _pct((float(v["heal"]) - 1.0) * 100.0),
 		"detail": "Intelligence %d · Sagesse %d · objets +%d %%" % [int(st.get("intelligence", 0)), int(st.get("wisdom", 0)), int(fx.get("heal_pct", 0))]})
 	out.append({"id": "init", "title": "Initiative", "value": str(int(v["init"])),
-		"detail": "Agilité (± %d au tirage) : qui joue en premier" % int(INIT_RANDOM)})
+		"detail": "Sagesse + Agilité/2 (± %d au tirage) : qui joue en premier" % int(INIT_RANDOM)})
 	out.append({"id": "anti_dodge", "title": "Précision", "value": "−" + _fmt(float(v["anti_dodge"]), 1).replace(".", ",") + " pts",
 		"detail": "d'esquive retirés à la cible (Sagesse %d × %s)" % [int(st.get("wisdom", 0)), _fmt(DODGE_PER_WIS, 2).replace(".", ",")]})
 	out.append({"id": "alter", "title": "Altérations", "value": _pct(float(v["alter"]) * 100.0),
@@ -142,7 +142,7 @@ static func rules_bbcode() -> String:
 		"[b]Coup critique[/b] : chance = 5 %% + Agilité / %d (en %%) + objets + talents, entre 5 %% et %d %% ; un critique inflige × %s." % [int(CRIT_AGI_DIV), roundi(CRIT_MAX * 100.0), _fmt(CRIT_MULT, 1).replace(".", ",")],
 		"[b]Résistance physique[/b] = Défense / (Défense + %d). [b]Résistance magique[/b] = (Défense / 2) / (Défense / 2 + %d) + résistance magie des objets. Plafond %d %%." % [int(RES_DIV), int(RES_DIV), roundi(RES_MAX * 100.0)],
 		"[b]Soins[/b] = soin du sort × (1 + Intelligence / %d) × (1 + Sagesse / %d) × (1 + soins des objets) × talents." % [int(HEAL_INT_DIV), int(HEAL_WIS_DIV)],
-		"[b]Initiative[/b] : Agilité ± %d au début du combat ; le plus haut joue en premier." % int(INIT_RANDOM),
+		"[b]Initiative[/b] = Sagesse + Agilité / 2 ± %d au début du combat ; le plus haut joue en premier, et cet ordre ne change plus jusqu'à la fin." % int(INIT_RANDOM),
 		"[b]Précision[/b] : chaque point de Sagesse retire %s point d'esquive à une cible qui esquive (attaques physiques)." % _fmt(DODGE_PER_WIS, 2).replace(".", ","),
 		"[b]Altérations de contrôle[/b] (étourdissement, immobilisation, ralentissement, malédiction, affaiblissement) : chance de réussite = %d %% + (Sagesse du lanceur − Sagesse de la cible) / %d, entre %d %% et %d %%." % [roundi(ALTER_BASE * 100.0), int(ALTER_WIS_DIV), roundi(ALTER_MIN * 100.0), roundi(ALTER_MAX * 100.0)],
 		"[b]Vitalité[/b] : +%d PV par point. [b]Vol de vie[/b] : un pourcentage des dégâts infligés revient en PV. [b]Poisons +%%[/b] : multiplie les dégâts de poison." % PV_PER_VITA,

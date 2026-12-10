@@ -108,6 +108,12 @@ static func terrain_info(kind: String) -> Dictionary:
 	return TERRAIN_TILES.get(kind, {})
 
 
+## Initiative d'un combattant (V478) : la Sagesse donne le tempo, l'Agilité compte à moitié.
+## Le tirage de début de combat ajoute ± StatEffects.INIT_RANDOM (GameManager.start_battle).
+static func initiative(e: Dictionary) -> float:
+	return float(e.get("wisdom", 0)) + float(e.get("agility", 0)) * 0.5
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 #  Statuts
 # ═══════════════════════════════════════════════════════════════════════════
