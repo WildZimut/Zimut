@@ -34,6 +34,10 @@ var disp_pull: bool = false
 ## Menace d'un ennemi (appui long) : 1 = il peut y aller, 2 = il peut y frapper
 var threat: int = 0
 var flash: float = 0.0
+## V479 : halo discret de l'aura de chef (2 cases autour du chef ennemi).
+var aura_hl: bool = false
+## V480 : rune d'objectif à tenir (losange violet au centre du plateau).
+var rune_hl: bool = false
 ## V65 : case de départ d'une équipe (1 = alliés, 2 = ennemis), affichée au début du combat puis estompée.
 var team_mark: int = 0
 var mark_a: float = 0.0
@@ -286,6 +290,17 @@ func _draw() -> void:
 	var t_ms: float = float(Time.get_ticks_msec()) / 1000.0
 	var pulse: float = 0.5 + 0.5 * sin(t_ms * 5.0 + _pulse_phase)
 
+	# Rune d'objectif : losange violet, sous les surbrillances de jeu.
+	if rune_hl:
+		draw_colored_polygon(_diamond(0.86), Color(0.72, 0.36, 0.95, 0.22))
+		_outline(_diamond(0.86), Color(0.85, 0.55, 1.0, 0.55), 2.0)
+		var font_r: Font = ThemeDB.fallback_font
+		draw_string_outline(font_r, Vector2(-20, 6), "◆", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, 4, Color(0, 0, 0, 0.7))
+		draw_string(font_r, Vector2(-20, 6), "◆", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, Color(0.92, 0.78, 1.0))
+	# Aura de chef : halo doré très discret, sous toutes les autres surbrillances.
+	if aura_hl:
+		draw_colored_polygon(_diamond(0.92), Color(1.0, 0.84, 0.30, 0.10))
+		_outline(_diamond(0.92), Color(1.0, 0.86, 0.40, 0.28), 1.5)
 	if team_mark > 0 and mark_a > 0.01:
 		var mc: Color = Color(0.22, 0.52, 1.0) if team_mark == 1 else Color(0.95, 0.20, 0.16)
 		draw_colored_polygon(_diamond(0.94), Color(mc.r, mc.g, mc.b, 0.50 * mark_a))

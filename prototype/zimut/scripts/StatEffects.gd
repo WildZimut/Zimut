@@ -16,6 +16,10 @@ const CRIT_MAX := 0.60
 const CRIT_MULT := 1.5
 const BACK_MULT := 1.25         # attaque dans le dos
 const FLANK_MULT := 1.12        # cible encerclée (deux adversaires ou plus au contact)
+const COVER_MULT := 0.80        # tir qui traverse une case occupée : couvert partiel
+const CHIEF_AURA_RANGE := 2     # aura de chef : portée en cases
+const CHIEF_AURA_DMG := 1.15    # … dégâts des troupes à portée
+const CHIEF_AURA_DEF := 0.90    # … dégâts subis par les troupes à portée
 const RES_DIV := 100.0          # résistance : D / (D + 100)
 const MAG_DEF_FACTOR := 0.5     # la Défense ne compte qu'à moitié contre la magie
 const RES_MAX := 0.85
@@ -138,7 +142,7 @@ static func rules_bbcode() -> String:
 	var lines: PackedStringArray = [
 		"[b]Dégâts d'un sort[/b] = dégâts de base du sort × (1 + stat / %d) × bonus × (1 − résistance de la cible), puis ± %d %% au hasard." % [int(DMG_DIV), roundi(DMG_VARIANCE * 100.0)],
 		"[b]Force[/b] : stat des dégâts physiques. [b]Intelligence[/b] : stat des dégâts magiques. Exemple : 100 points = +50 %.",
-		"[b]Bonus[/b] qui se multiplient : objets (dégâts physiques / magiques +%%), talents, affaiblissements ou renforts en combat, attaque dans le dos × %s, cible encerclée (deux adversaires au contact) × %s." % [_fmt(BACK_MULT, 2).replace(".", ","), _fmt(FLANK_MULT, 2).replace(".", ",")],
+		"[b]Bonus[/b] qui se multiplient : objets (dégâts physiques / magiques +%%), talents, affaiblissements ou renforts en combat, attaque dans le dos × %s, cible encerclée (deux adversaires au contact) × %s, tir à travers une case occupée × %s, aura de chef × %s." % [_fmt(BACK_MULT, 2).replace(".", ","), _fmt(FLANK_MULT, 2).replace(".", ","), _fmt(COVER_MULT, 2).replace(".", ","), _fmt(CHIEF_AURA_DMG, 2).replace(".", ",")],
 		"[b]Coup critique[/b] : chance = 5 %% + Agilité / %d (en %%) + objets + talents, entre 5 %% et %d %% ; un critique inflige × %s." % [int(CRIT_AGI_DIV), roundi(CRIT_MAX * 100.0), _fmt(CRIT_MULT, 1).replace(".", ",")],
 		"[b]Résistance physique[/b] = Défense / (Défense + %d). [b]Résistance magique[/b] = (Défense / 2) / (Défense / 2 + %d) + résistance magie des objets. Plafond %d %%." % [int(RES_DIV), int(RES_DIV), roundi(RES_MAX * 100.0)],
 		"[b]Soins[/b] = soin du sort × (1 + Intelligence / %d) × (1 + Sagesse / %d) × (1 + soins des objets) × talents." % [int(HEAL_INT_DIV), int(HEAL_WIS_DIV)],

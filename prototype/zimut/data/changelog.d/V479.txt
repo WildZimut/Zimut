@@ -1,0 +1,3 @@
+V479|Combat : les ennemis ont un chef. L'ennemi le plus résistant mène ses troupes : dans un rayon de 2 cases, ses alliés infligent 15 % de dégâts en plus et en subissent 10 % de moins. Un halo doré discret entoure les cases concernées, et le journal l'annonce au début du combat. Le chef lui-même ne profite pas de sa propre aura : l'abattre démoralise le groupe.
+V479|Combat : couvert partiel. Un tir qui traverse une case occupée par une autre unité perd 20 % de ses dégâts, et le message Couvert s'affiche. L'aperçu de dégâts et l'IA en tiennent compte : tirer à travers un allié n'est plus gratuit, et se cacher derrière un compagnon devient une vraie protection.
+V479|Fiche : l'aide du calcul de dégâts liste les deux nouveaux modificateurs. Test ajouté : test_aura_rune.

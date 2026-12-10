@@ -83,7 +83,7 @@ const STATUS_INFO := {
 	"regen":       {"label": "Régénération",   "color": Color(0.40, 0.95, 0.50), "icon": "Rg"},
 	"mark":        {"label": "Critique garanti", "color": Color(1.00, 0.85, 0.20), "icon": "Cr"},
 	"guet":        {"label": "En garde",       "color": Color(0.40, 0.90, 1.00), "icon": "Gt"},
-	"chief":       {"label": "Chef (objectif)", "color": Color(1.00, 0.80, 0.30), "icon": "★"},
+	"chief":       {"label": "Chef",            "color": Color(1.00, 0.80, 0.30), "icon": "★"},
 }
 
 
@@ -357,6 +357,12 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	elif int(tgt.get("flanked", 0)) >= 2:
 		# Encerclement : la cible est déjà au contact de deux adversaires sur deux côtés.
 		mult *= StatEffects.FLANK_MULT
+
+	# Aura de chef (V479) : le chef galvanise ses troupes proches (et les protège un peu).
+	if bool(att.get("aura", false)):
+		mult *= StatEffects.CHIEF_AURA_DMG
+	if bool(tgt.get("aura", false)):
+		mult *= StatEffects.CHIEF_AURA_DEF
 
 	# Terrain : l'eau amplifie la magie, les hautes herbes couvrent les tirs.
 	var tile: String = String(tgt.get("tile", ""))

@@ -629,8 +629,43 @@ func _clear_highlights() -> void:
 			c.path_cost = 0
 			c.disp = 0
 			c.threat = 0
+			c.aura_hl = false
+			c.rune_hl = false
 	for v: EntityView in views.values():
 		v.preview_text = ""
+
+
+## V480 : rune de l'objectif « tenir le centre » (visible en permanence).
+func _show_objective_rune() -> void:
+	if not ("objective_cell" in game_manager):
+		return
+	var rc: Vector2i = game_manager.objective_cell
+	if rc.x < 0 or rc.y < 0:
+		return
+	for row: Array in cell_nodes:
+		for c: Cell in row:
+			if is_instance_valid(c) and c.grid_position == rc:
+				c.rune_hl = true
+
+
+## V479 : halo discret autour du chef ennemi — l'aura qui renforce ses troupes proches.
+func _show_chief_aura() -> void:
+	var chief: Dictionary = {}
+	for e: Dictionary in game_manager.enemies:
+		if not game_manager.is_alive(e):
+			continue
+		if chief.is_empty() or int(e.get("max_pv", 0)) > int(chief.get("max_pv", 0)):
+			chief = e
+	if chief.is_empty():
+		return
+	var cp: Vector2i = game_manager.pos_of(chief)
+	for y: int in range(cell_nodes.size()):
+		for x: int in range((cell_nodes[y] as Array).size()):
+			if absi(x - cp.x) + absi(y - cp.y) > StatEffects.CHIEF_AURA_RANGE:
+				continue
+			var c: Cell = cell_nodes[y][x]
+			if is_instance_valid(c):
+				c.aura_hl = true
 
 
 ## V477 : applique le terrain jouable (eau, hautes herbes) aux cases et refait le sol figé si besoin.
@@ -659,6 +694,8 @@ func refresh_highlights() -> void:
 		return
 	refresh_terrain()
 	_clear_highlights()
+	_show_chief_aura()
+	_show_objective_rune()
 	if not is_busy() and game_manager.can_player_act():
 		var e: Dictionary = game_manager.active_entity
 		var spell = game_manager.selected_spell

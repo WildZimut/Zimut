@@ -1107,6 +1107,9 @@ var combat_stats: Dictionary = {}
 ## Objectif annoncé pour ce combat (voir ProgressionManager.combat_objective) et suivi du chef
 var fight_objective: Dictionary = {}
 var _chief_uid: int = -1
+## V480 : objectif « tenir la rune » — case à tenir et état (perdue dès un round sans héros dessus).
+var objective_cell: Vector2i = Vector2i(-1, -1)
+var _rune_lost: bool = false
 var _first_kill_uid: int = -1
 
 
@@ -1141,6 +1144,14 @@ func _setup_objective_and_synergies() -> void:
 			chief = en
 	if not chief.is_empty():
 		_chief_uid = int(chief["uid"])
+		# V479 : le chef rayonne sur ses troupes (aura), signalé par le statut « Chef ».
+		Combat.add_status(chief, "chief", 999, 0.0)
+		message_requested.emit("☗ %s mène ses troupes : +15 %% de dégâts et −10 %% de dégâts subis dans un rayon de %d cases." % [String(chief.get("name", "?")), StatEffects.CHIEF_AURA_RANGE])
+	objective_cell = Vector2i(-1, -1)
+	_rune_lost = false
+	if not fight_objective.is_empty() and String(fight_objective["kind"]) == "hold":
+		objective_cell = _pick_rune_cell()
+		message_requested.emit("◆ Objectif : tenir la rune en %s à chaque fin de round (à partir du round 3)." % _cell_label(objective_cell))
 	if not fight_objective.is_empty():
 		var lab: String = String(fight_objective["label"])
 		if String(fight_objective["kind"]) == "chief" and not chief.is_empty():
@@ -1210,6 +1221,9 @@ func objectives_status() -> Array:
 			"all_hit":
 				o["state"] = "ok" if hit >= players.size() and players.size() > 0 else "pending"
 				o["detail"] = "%d / %d héros" % [hit, players.size()]
+			"hold":
+				o["state"] = "ko" if _rune_lost else ("ok" if _rune_held() else "pending")
+				o["detail"] = "rune %s : %s" % [_cell_label(objective_cell), "tenue" if _rune_held() else "libre"]
 		out.append(o)
 	if not active_save.is_empty() and String(active_save.get("campaign_mode", "")) == "conquest":
 		var city: String = String(active_save.get("conquest", {}).get("pending_city", ""))
@@ -1783,6 +1797,15 @@ func _check_traps(e: Dictionary) -> void:
 ## Entretien des marqueurs de plateau lus par Combat.calc_damage : encerclement (nombre de côtés
 ## occupés par un adversaire) et terrain de la case (« eau » / « herbe »). O(unités × 4).
 func _refresh_board_markers() -> void:
+	# V479 : positions des chefs (aura) par camp.
+	var chiefs: Dictionary = {}
+	for ch: Dictionary in all_entities():
+		if not is_alive(ch) or not Combat.has_status(ch, "chief"):
+			continue
+		var team_key: String = String(ch["team"])
+		if not chiefs.has(team_key):
+			chiefs[team_key] = []
+		(chiefs[team_key] as Array).append(pos_of(ch))
 	for t: Dictionary in all_entities():
 		if not is_alive(t):
 			continue
@@ -1798,6 +1821,12 @@ func _refresh_board_markers() -> void:
 			sides += 1
 		t["flanked"] = sides
 		t["tile"] = terrain_at(tp)
+		var aura: bool = false
+		for cp: Vector2i in (chiefs.get(String(t["team"]), []) as Array):
+			if cp != tp and Combat.manhattan(cp, tp) <= StatEffects.CHIEF_AURA_RANGE:
+				aura = true
+				break
+		t["aura"] = aura
 
 
 ## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
@@ -2011,7 +2040,7 @@ func estimate_damage(caster: Dictionary, spell: Dictionary, target: Dictionary) 
 	if base <= 0.0:
 		return 0
 	var r: Dictionary = Combat.calc_damage(caster, target, base, String(p["dtype"]), float(p["ignore_def"]), false, true)
-	return int(r["dmg"])
+	return maxi(1, roundi(float(r["dmg"]) * cover_factor(caster, target)))
 
 
 ## V152 : fourchette de dégâts de l'aperçu — Vector2i(min, max). Min = coup normal au plus bas
@@ -2036,7 +2065,8 @@ func estimate_damage_range(caster: Dictionary, spell: Dictionary, target: Dictio
 	var sure_crit: bool = Combat.has_status(caster, "mark") \
 		or (p["cond"] == "back_crit" and Combat.is_behind(pos_of(caster), pos_of(target), target.get("facing", Vector2i.ZERO)))
 	var low: float = crit_dmg if sure_crit else crit_dmg / 1.5
-	return Vector2i(maxi(1, roundi(low * 0.93)), maxi(1, roundi(crit_dmg * 1.07)))
+	var cover: float = cover_factor(caster, target)
+	return Vector2i(maxi(1, roundi(low * 0.93 * cover)), maxi(1, roundi(crit_dmg * 1.07 * cover)))
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -2206,6 +2236,36 @@ func _resolve_attack(caster: Dictionary, spell: Dictionary, p: Dictionary, cell:
 	return "%s lance %s sur %s." % [caster["name"], spell["name"], ", ".join(names)]
 
 
+## V479 : couvert partiel — un tir qui traverse une case occupée (créature vivante) perd 20 %.
+## S'applique aussi aux aperçus de dégâts, donc l'IA et la fiche lisent la même valeur.
+func cover_factor(caster: Dictionary, tgt: Dictionary) -> float:
+	var a: Vector2i = pos_of(caster)
+	var b: Vector2i = pos_of(tgt)
+	if Combat.manhattan(a, b) <= 1:
+		return 1.0
+	var cur: Vector2i = a
+	var guard: int = 0
+	while cur != b and guard < 64:
+		guard += 1
+		var dx: int = b.x - cur.x
+		var dy: int = b.y - cur.y
+		if absi(dx) >= absi(dy) and dx != 0:
+			cur = cur + Vector2i(signi(dx), 0)
+		elif dy != 0:
+			cur = cur + Vector2i(0, signi(dy))
+		if cur == b:
+			break
+		var mid: Dictionary = entity_at(cur)
+		if mid.is_empty() or not is_alive(mid):
+			continue
+		if int(mid.get("uid", -1)) == int(caster.get("uid", -2)):
+			continue
+		if bool(mid.get("terrain", false)) or bool(mid.get("beacon", false)):
+			continue
+		return StatEffects.COVER_MULT
+	return 1.0
+
+
 func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictionary, base: float) -> int:
 	var dealt: int = 0
 	var cpos: Vector2i = pos_of(caster)
@@ -2220,7 +2280,13 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 				fx.emit("status", {"target": t, "text": "Combo +%d%%" % syn, "color": Color(1.0, 0.82, 0.30), "good": true})
 			var r: Dictionary = Combat.calc_damage(caster, t, base * (1.0 + float(syn) / 100.0), String(p["dtype"]),
 				float(p["ignore_def"]), forced_crit, false)
-			dealt = _apply_damage(caster, t, int(r["dmg"]), String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
+			var cover: float = cover_factor(caster, t)
+			var dmg_out: int = int(r["dmg"])
+			if cover < 1.0 and dmg_out > 0:
+				dmg_out = maxi(1, roundi(float(dmg_out) * cover))
+				if bool(caster.get("is_active", false)):
+					fx.emit("status", {"target": t, "text": "Couvert −20 %", "color": Color(0.80, 0.86, 0.95)})
+			dealt = _apply_damage(caster, t, dmg_out, String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
 		if Combat.has_status(caster, "mark"):
 			Combat.remove_status(caster, "mark")
 	if int(t["current_pv"]) <= 0:
@@ -3211,8 +3277,53 @@ func _check_boss_phase(e: Dictionary) -> void:
 ## Début de chaque nouveau tour de jeu (combats d'Aventure) : orbes bonus.
 ## (Déc. 2026 : plus de renfort ennemi au tour 3 — il donnait l'impression qu'un monstre revenait
 ## à la vie. Seuls les boss font apparaître des sbires, avec leurs sorts d'invocation.)
+## V480 : case de la rune — la plus proche du centre, libre d'obstacle.
+func _pick_rune_cell() -> Vector2i:
+	var mid: int = grid_size / 2
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_d: int = 999
+	for y: int in range(grid_size):
+		for x: int in range(grid_size):
+			var c := Vector2i(x, y)
+			if obstacles.has(c):
+				continue
+			var d: int = absi(x - mid) + absi(y - mid)
+			if d < best_d:
+				best_d = d
+				best = c
+	return best
+
+
+func _cell_label(c: Vector2i) -> String:
+	return "(%d, %d)" % [c.x + 1, c.y + 1]
+
+
+## Un héros vivant occupe-t-il la rune ?
+func _rune_held() -> bool:
+	if objective_cell.x < 0:
+		return false
+	for p: Dictionary in players:
+		if is_alive(p) and pos_of(p) == objective_cell:
+			return true
+	return false
+
+
+## V480 : la rune doit être tenue à chaque fin de round (à partir du 3e) sinon l'objectif est perdu.
+func _check_objective_hold() -> void:
+	if String(fight_objective.get("kind", "")) != "hold" or _rune_lost:
+		return
+	if objective_cell.x < 0 or turn_count < 3 or _rune_held():
+		return
+	_rune_lost = true
+	message_requested.emit("◆ Rune du centre perdue : aucun héros ne la tenait en fin de round.")
+	state_changed.emit()
+
+
 func _round_events() -> void:
-	if not board_events or game_over:
+	if game_over:
+		return
+	_check_objective_hold()
+	if not board_events:
 		return
 	if turn_count >= 2 and turn_count % 2 == 0 and orbs.size() < 2:
 		_spawn_orb("pa" if (turn_count / 2) % 2 == 1 else "soin")
@@ -3443,7 +3554,8 @@ func check_game_over() -> void:
 			all_hit = false
 	var info: Dictionary = {"enemies": fight_enemies, "turns": turn_count, "boss": fight_is_boss, "deaths": deaths,
 		"objective": fight_objective.duplicate(), "chief_first": _first_kill_uid >= 0 and _first_kill_uid == _chief_uid,
-		"heal_total": heal_total, "all_hit": all_hit, "nation_boss": fight_nation_boss, "biome": fight_biome}
+		"heal_total": heal_total, "all_hit": all_hit, "nation_boss": fight_nation_boss, "biome": fight_biome,
+		"rune_held": not _rune_lost}
 	if alive_p == 0:
 		game_over = true
 		victory = false
