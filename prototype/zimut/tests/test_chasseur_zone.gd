@@ -25,7 +25,12 @@ func _run() -> void:
 			zone.append(String(s["name"]))
 	ck(not by.has("Tir rapide"), "« Tir rapide » n'existe plus")
 	ck(by.has("Volée de flèches") and String(by["Volée de flèches"].get("aoe", "")) == "zone", "Volée de flèches : sort de zone")
-	ck(int(by["Volée de flèches"].get("zone_r", 0)) == 2 and String(by["Volée de flèches"].get("zone_shape", "")) == "cross", "Volée de flèches : croix de 9 cases")
+	# V494 : la volée couvre un carré 3x3 (plus de croix) et ne part que sur la même ligne ou colonne.
+	ck(int(by["Volée de flèches"].get("zone_r", 0)) == 3 and String(by["Volée de flèches"].get("zone_shape", "")) == "square_side",
+		"Volée de flèches : carré 3x3 de 9 cases")
+	ck(String(by["Volée de flèches"].get("cast_shape", "")) == "line", "Volée de flèches : tir uniquement en ligne")
+	ck(by.has("Flèche enflammée") and String(by["Flèche enflammée"].get("zone_shape", "")) == "cross",
+		"Flèche enflammée reprend la zone en croix")
 	ck(by.has("Tir précis") and String(by["Tir précis"].get("aoe", "")) == "single", "Tir précis reste mono-cible")
 	# Parmi les attaques de niveau < 6, exactement une est de zone
 	var attacks_lt6: int = 0
@@ -37,7 +42,12 @@ func _run() -> void:
 			if String(q.get("aoe", "")) == "zone":
 				zone_lt6 += 1
 	ck(attacks_lt6 == 2 and zone_lt6 == 1, "niveau < 6 : 2 attaques dont 1 de zone (%d / %d)" % [zone_lt6, attacks_lt6])
-	ck(zone.size() >= 8, "au moins 8 sorts de zone au niveau 100 (%d : %s)" % [zone.size(), ", ".join(zone)])
+	ck(zone.size() >= 8, "au moins 8 sorts de zone au niveau 100 (%d : %s)" % [zone.size()])
+	var croix: int = 0
+	for nm3: String in by.keys():
+		if String(by[nm3].get("zone_shape", "")) == "cross":
+			croix += 1
+	ck(croix >= 1, "le Chasseur garde au moins une zone en croix (%d)" % croix)
 	for nm: String in ["Nuée empoisonnée", "Gerbe de glace", "Averse ardente"]:
 		ck(by.has(nm) and String(by[nm].get("aoe", "")) == "zone", "%s : sort de zone" % nm)
 	ck(not by["Nuée empoisonnée"].get("dots", []).is_empty(), "Nuée empoisonnée : poison sur la durée")

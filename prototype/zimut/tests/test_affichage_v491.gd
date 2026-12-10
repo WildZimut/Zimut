@@ -38,14 +38,19 @@ func _boot() -> void:
 	# 2. Palette lisible : bascule dans les deux sens, traits plus épais, retour exact.
 	var std_range: Color = BoardColors.RANGE
 	var std_move: Color = BoardColors.MOVE
+	var std_target: Color = BoardColors.TARGET
 	BoardColors.apply_mode(true)
 	check(BoardColors.readable(), "lisibilité : le mode est actif")
 	check(BoardColors.edge_width(2.0) > 2.0, "lisibilité : les traits sont épaissis")
-	check(BoardColors.RANGE != std_range and BoardColors.MOVE != std_move, "lisibilité : la palette change")
-	check(BoardColors.RANGE.g < std_range.g, "lisibilité : la portée devient plus sombre")
+	# V494 : les deux codes imposés (bleu de portée, vert de déplacement) ne bougent plus d'un mode à
+	# l'autre ; ce sont les accents secondaires et l'épaisseur des traits qui changent.
+	check(BoardColors.RANGE.to_html(false) == std_range.to_html(false) and BoardColors.MOVE.to_html(false) == std_move.to_html(false),
+		"lisibilité : les codes imposés ne changent pas")
+	check(BoardColors.TARGET != std_target, "lisibilité : les accents secondaires changent")
 	BoardColors.apply_mode(false)
 	check(not BoardColors.readable(), "lisibilité : le mode se coupe")
-	check(BoardColors.RANGE == std_range and BoardColors.MOVE == std_move, "lisibilité : la palette standard revient à l'identique")
+	check(BoardColors.RANGE == std_range and BoardColors.MOVE == std_move and BoardColors.TARGET == std_target,
+		"lisibilité : la palette standard revient à l'identique")
 	check(is_equal_approx(BoardColors.edge_width(2.0), 2.0), "lisibilité : plus d'épaississement hors mode")
 
 	# 3. Réglage persistant : l'affichage lisible est enregistré et applique la palette.
