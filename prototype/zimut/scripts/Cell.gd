@@ -269,8 +269,8 @@ func _draw() -> void:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.30))
 		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.6), 1.5)
 	if in_spell_range:
-		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.RANGE, 0.42))
-		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.8), 2.0)
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.RANGE, 0.55))
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.9), 2.0)
 	if ally_target:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.ALLY, 0.30 + 0.16 * pulse))
 		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.ALLY), 0.95), 3.0)

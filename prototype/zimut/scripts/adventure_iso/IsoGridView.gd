@@ -436,7 +436,7 @@ func _paint(c: Vector2i, st: String) -> void:
 		# Couleurs communes avec le mode Tactique (BoardColors, déc. 2026)
 		"move": col = BoardColors.with_alpha(BoardColors.MOVE, 0.82)       # déplacement : vert franc
 		"path": col = BoardColors.with_alpha(BoardColors.PATH, 1.0)
-		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 0.72)     # portée (ligne de vue dégagée) : bleu vif
+		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 0.82)     # portée (ligne de vue dégagée) : bleu franc, plus soutenu
 		"target": col = BoardColors.with_alpha(BoardColors.TARGET, 0.95)   # case avec une cible valable : bleu clair lumineux
 		"nolos": col = BoardColors.with_alpha(BoardColors.NOLOS, 0.45)     # dans la portée mais sans ligne de vue : gris-bleu
 		"ally": col = BoardColors.with_alpha(BoardColors.ALLY, 0.85)
@@ -1184,7 +1184,7 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 		return
 	var player: bool = String(e.get("team", "")) == "player"
 	var disc: Sprite3D = o.get_node("Disc")
-	disc.modulate = Color(0.30, 0.55, 1.0) if player else Color(1.0, 0.78, 0.2)
+	disc.modulate = EntityView.ord_color(e)
 	# invocations et mécanismes : pas de numéro d'ordre (pas de pastille vide), bandeau réduit
 	var small: bool = String(e.get("entity_type", "")) == "Summon" or String(e.get("mech", "")) != ""
 	disc.visible = int(e.get("ord", 0)) > 0

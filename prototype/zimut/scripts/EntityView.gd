@@ -163,13 +163,18 @@ static func light_of(biome: String) -> Dictionary:
 	return LIGHT.get(biome, LIGHT["Forêt"])
 
 
-## Couleur de la pastille de numéro d'ordre : héros bleu, ennemi or, invocation verte.
+## Couleur de la pastille de numéro d'ordre : héros bleu, ennemi rouge, invocation verte.
 static func ord_color(e: Dictionary) -> Color:
 	if String(e.get("entity_type", "")) == "Summon":
 		return Color(0.40, 0.85, 0.55)
 	if String(e.get("team", "")) == "enemy":
-		return Color(0.95, 0.75, 0.20)
+		return Color(0.88, 0.16, 0.13)
 	return Color(0.45, 0.70, 1.0)
+
+
+## Couleur du chiffre dans la pastille : clair sur une pastille foncée (ennemis), sombre sinon.
+static func ord_text_color(e: Dictionary) -> Color:
+	return Color(1, 1, 1) if ord_color(e).get_luminance() < 0.5 else Color(0.1, 0.05, 0.0)
 
 
 var _contact: Sprite2D = null   # ombre de contact sous les pieds (V390 : plus marquée pour les modèles 3D)
@@ -1306,7 +1311,7 @@ func _draw() -> void:
 		var oc := Vector2(-bw * 0.5 - 16.0, by2 + bh * 0.5)
 		draw_circle(oc, 12.0, Color(0, 0, 0, 0.88))
 		draw_circle(oc, 10.5, ord_color(entity))
-		draw_string(ThemeDB.fallback_font, oc + Vector2(-10.0, 6.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 20.0, 17, Color(0.1, 0.05, 0.0))
+		draw_string(ThemeDB.fallback_font, oc + Vector2(-10.0, 6.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 20.0, 17, ord_text_color(entity))
 
 	# V68 : compte à rebours des mécanismes (bombe : tours avant explosion ; autres : tours restants)
 	var life: int = int(entity.get("lifetime", -1))

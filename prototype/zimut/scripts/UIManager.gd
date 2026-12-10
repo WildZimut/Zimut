@@ -773,7 +773,7 @@ class TimelineView extends Control:
 				var bc := Vector2(x + 17.0, y + 17.0)
 				draw_circle(bc, 15.0, Color(0, 0, 0, 0.85))
 				draw_circle(bc, 13.0, EntityView.ord_color(e2))
-				draw_string(font, bc + Vector2(-13.0, 7.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 26.0, 20, Color(0.1, 0.05, 0.0))
+				draw_string(font, bc + Vector2(-13.0, 7.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 26.0, 20, EntityView.ord_text_color(e2))
 			# Barre de vie
 			var ratio: float = clampf(float(e2["current_pv"]) / maxf(1.0, float(e2["max_pv"])), 0.0, 1.0)
 			var hb := Rect2(x + 4.0, y + w - 12.0, w - 8.0, 8.0)

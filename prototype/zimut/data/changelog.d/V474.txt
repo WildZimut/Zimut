@@ -1,0 +1,2 @@
+V474|Combat : les cases où vos sorts portent sont d'un bleu plus franc, nettement moins délavé sur le décor. La cible valable reste d'un bleu plus clair, donc la hiérarchie portée / cible se lit toujours d'un coup d'œil. Identique en Tactique et dans les combats d'Aventure.
+V474|Combat : la pastille du numéro d'ordre de tour au-dessus des ennemis passe de l'or au rouge, avec un chiffre clair. Elle se détache enfin des personnages et des barres de vie, dans les deux modes de combat (et dans la frise des tours).

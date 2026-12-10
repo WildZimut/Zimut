@@ -5,15 +5,18 @@ extends RefCounted
 ##
 ## Code retenu (proche des tactiques au tour par tour classiques) :
 ##   • vert    : cases de déplacement possibles (et trajet en vert-jaune clair) ;
-##   • bleu    : portée du sort (bleu clair et lumineux là où une cible est valable) ;
+##   • bleu    : portée du sort, bleu franc et assez soutenu pour se lire sur le décor
+##               (bleu clair et lumineux là où une cible est valable) ;
 ##   • gris    : dans la portée mais sans ligne de vue ;
 ##   • turquoise : cible alliée (soin, protection…) ;
 ##   • orange  : zone touchée par le sort à l'endroit visé.
-## Le rouge reste réservé au danger (menace d'un ennemi, zones préparées par les monstres).
+## Le rouge reste réservé au danger (menace d'un ennemi, zones préparées par les monstres)
+## et à la pastille d'ordre de tour des ennemis.
 
 const MOVE := Color(0.30, 0.92, 0.28)
 const PATH := Color(0.80, 1.0, 0.40)
-const RANGE := Color(0.22, 0.52, 1.0)
+## Portée du sort : bleu volontairement plus foncé depuis la V474 (les cases paraissaient délavées).
+const RANGE := Color(0.14, 0.36, 0.88)
 const TARGET := Color(0.45, 0.78, 1.0)
 const NOLOS := Color(0.62, 0.66, 0.78)
 const ALLY := Color(0.20, 0.90, 0.95)
