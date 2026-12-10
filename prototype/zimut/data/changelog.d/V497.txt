@@ -1,0 +1,3 @@
+V497|Dans les combats du mode Aventure, la barre de vie montre désormais la part déjà condamnée par le poison, le saignement ou la brûlure, comme en Tactique.
+V497|Si ces dégâts doivent tuer au prochain tour, le segment passe au rouge vif : on voit venir la perte de l'unité avant qu'elle n'arrive.
+V497|Ce segment est rafraîchi en même temps que le reste des informations au-dessus des combattants : aucun coût par image.

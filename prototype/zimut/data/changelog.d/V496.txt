@@ -1,0 +1,3 @@
+V496|Le ciel du mode Aventure est habité : une volée d'oiseaux tournoie au-dessus de l'île, avec des ailes qui battent et un vol qui suit leur cap.
+V496|Le héros laisse des empreintes de pas derrière lui : bleu-grises sur la neige, brunes au désert, sombres en forêt. Elles s'effacent en quelques secondes.
+V496|Ces deux ajouts suivent la qualité graphique : en Économie, la volée est réduite et moins d'empreintes sont gardées.
