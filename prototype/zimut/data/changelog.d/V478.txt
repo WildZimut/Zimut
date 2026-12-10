@@ -1,0 +1,4 @@
+V478|Combat : l'initiative devient une vraie caractéristique. Elle se calcule avec la Sagesse plus la moitié de l'Agilité, avec un tirage resserré de 10 points (au lieu de 25 sur la seule Agilité). La Sagesse prend le rôle de stat de tempo, l'Agilité reste utile pour le critique et l'esquive.
+V478|Combat : l'ordre de jeu calculé au début du combat ne bouge plus jusqu'à la fin. On peut donc planifier deux rounds à l'avance sur la frise des tours, sans re-tirage surprise.
+V478|Combat : nouvelle action ATTENDRE (bouton dans la fiche du personnage, raccourci A), une fois par round. Le combattant cède sa place à l'unité suivante et rejoue juste après elle, avec ses PA et PM intacts : de quoi laisser l'ennemi s'avancer ou faire agir le soigneur avant de frapper.
+V478|Fiche : la ligne Initiative indique la formule (Sagesse + Agilité/2, tirage ± 10). Documentation : docs/INITIATIVE.md. Test ajouté : test_initiative.

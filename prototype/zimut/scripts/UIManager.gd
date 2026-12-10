@@ -8,6 +8,8 @@ extends CanvasLayer
 ## Toute l'interface est construite par code (les anciens nœuds de la scène sont masqués).
 
 signal end_turn_requested
+signal wait_requested          # V478 : « Attendre » (céder sa place une fois par round)
+signal pivot_requested         # V484 : « Pivoter » (quart de tour, 1 PM)
 signal restart_requested
 signal spell_selected(spell)
 
@@ -34,6 +36,8 @@ var _spell_box: Container
 var _tip_panel: PanelContainer
 var _tip_label: Label
 var _end_btn: Button
+var _wait_btn: Button
+var _pivot_btn: Button
 var _quit_btn: Button
 var _log_box: VBoxContainer
 var _log_panel: PanelContainer
@@ -773,7 +777,7 @@ class TimelineView extends Control:
 				var bc := Vector2(x + 17.0, y + 17.0)
 				draw_circle(bc, 15.0, Color(0, 0, 0, 0.85))
 				draw_circle(bc, 13.0, EntityView.ord_color(e2))
-				draw_string(font, bc + Vector2(-13.0, 7.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 26.0, 20, Color(0.1, 0.05, 0.0))
+				draw_string(font, bc + Vector2(-13.0, 7.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 26.0, 20, EntityView.ord_text_color(e2))
 			# Barre de vie
 			var ratio: float = clampf(float(e2["current_pv"]) / maxf(1.0, float(e2["max_pv"])), 0.0, 1.0)
 			var hb := Rect2(x + 4.0, y + w - 12.0, w - 8.0, 8.0)
@@ -1101,7 +1105,7 @@ func _restore_hud_visibility() -> void:
 	layer = 20
 	visible = true
 	_root.visible = true
-	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _quit_btn]:
+	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _wait_btn, _pivot_btn, _quit_btn]:
 		if is_instance_valid(control):
 			control.visible = true
 	_root.queue_redraw()
@@ -1127,6 +1131,27 @@ func _connect_signals() -> void:
 	if not game_manager.spell_casted.is_connected(_on_tuto_cast):
 		game_manager.spell_casted.connect(_on_tuto_cast)
 	# Les détails ne s’affichent plus au survol du plateau : ils sont réservés à l’appui long sur un avatar.
+
+
+## V491 : retraits de la zone sûre de l'écran (encoche, coins arrondis, barre système Android),
+## exprimés dans les coordonnées du HUD : gauche, haut, droite, bas. (0, 0, 0, 0) si inconnu.
+func safe_insets() -> Vector4:
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var win: Window = get_window()
+	if win == null or vs.x < 100.0 or vs.y < 100.0:
+		return Vector4.ZERO
+	var ws: Vector2 = Vector2(win.size)
+	if ws.x < 10.0 or ws.y < 10.0:
+		return Vector4.ZERO
+	var area: Rect2i = DisplayServer.get_display_safe_area()
+	if area.size.x <= 0 or area.size.y <= 0:
+		return Vector4.ZERO
+	var k: float = vs.x / ws.x
+	var l: float = clampf(float(area.position.x) * k, 0.0, vs.x * 0.15)
+	var t: float = clampf(float(area.position.y) * k, 0.0, vs.y * 0.15)
+	var r: float = clampf((ws.x - float(area.position.x + area.size.x)) * k, 0.0, vs.x * 0.15)
+	var b: float = clampf((ws.y - float(area.position.y + area.size.y)) * k, 0.0, vs.y * 0.15)
+	return Vector4(l, t, r, b)
 
 
 func _start_hud_guard() -> void:
@@ -1164,22 +1189,25 @@ func ensure_hud_layout() -> bool:
 		_root.position = Vector2.ZERO
 		_root.size = vs
 		fixed = true
+	# V491 : le HUD se décale du retrait de zone sûre (encoche, barre de navigation Android).
+	var safe: Vector4 = safe_insets()
 	for ctl: Variant in _hud_layout.keys():
 		var c := ctl as Control
 		if not is_instance_valid(c):
 			continue
 		var l: Array = _hud_layout[ctl]
+		var tl: float = float(l[5]) + safe.y
 		var bad: bool = c.size.x < 20.0 or c.size.y < 20.0 \
-				or absf(c.anchor_bottom - float(l[3])) > 0.01 or absf(c.offset_top - float(l[5])) > 0.5
+				or absf(c.anchor_bottom - float(l[3])) > 0.01 or absf(c.offset_top - tl) > 0.5
 		if bad or fixed:
 			c.anchor_left = l[0]
 			c.anchor_top = l[1]
 			c.anchor_right = l[2]
 			c.anchor_bottom = l[3]
-			c.offset_left = l[4]
-			c.offset_top = l[5]
-			c.offset_right = l[6]
-			c.offset_bottom = l[7]
+			c.offset_left = float(l[4]) + safe.x
+			c.offset_top = tl
+			c.offset_right = float(l[6]) - safe.z
+			c.offset_bottom = float(l[7]) - safe.w
 			fixed = true
 	# Barre de sorts vide alors qu'un héros a des sorts : on la reconstruit.
 	if _spell_box != null and _spell_box.get_child_count() == 0:
@@ -1350,13 +1378,61 @@ func _build_ui() -> void:
 	_end_btn.anchor_bottom = 0.0
 	# Bouton rentré dans la vignette (marge ≥ 14 px) pour ne plus chevaucher la jauge de temps.
 	_end_btn.offset_left = 34.0
-	_end_btn.offset_right = 442.0
+	_end_btn.offset_right = 300.0
 	_end_btn.offset_top = 168.0
 	_end_btn.offset_bottom = 220.0
 	_end_btn.pressed.connect(func() -> void:
 		Sfx.play("click")
 		end_turn_requested.emit())
 	_root.add_child(_end_btn)
+
+	# V478 : « ATTENDRE » — céder sa place à la prochaine unité de la frise (une fois par round).
+	_wait_btn = Button.new()
+	_wait_btn.text = "ATTENDRE"
+	_wait_btn.add_theme_font_size_override("font_size", 18)
+	_wait_btn.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	_wait_btn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	_wait_btn.add_theme_stylebox_override("normal", _flat(Color(0.30, 0.48, 0.78), Color(0.18, 0.30, 0.55), 16, 3))
+	_wait_btn.add_theme_stylebox_override("hover", _flat(Color(0.38, 0.58, 0.9), Color(0.22, 0.36, 0.62), 16, 3))
+	_wait_btn.add_theme_stylebox_override("pressed", _flat(Color(0.24, 0.40, 0.68), Color(0.14, 0.24, 0.46), 16, 3))
+	_wait_btn.add_theme_stylebox_override("disabled", _flat(Color(0.12, 0.14, 0.2), Color(0.3, 0.35, 0.45), 16, 3))
+	_wait_btn.tooltip_text = "Attendre : passer après la prochaine unité (une fois par round)."
+	_wait_btn.anchor_left = 0.0
+	_wait_btn.anchor_right = 0.0
+	_wait_btn.anchor_top = 0.0
+	_wait_btn.anchor_bottom = 0.0
+	_wait_btn.offset_left = 308.0
+	_wait_btn.offset_right = 442.0
+	_wait_btn.offset_top = 168.0
+	_wait_btn.offset_bottom = 220.0
+	_wait_btn.pressed.connect(func() -> void:
+		Sfx.play("click")
+		wait_requested.emit())
+	_root.add_child(_wait_btn)
+
+	# V484 : « PIVOTER » — un quart de tour coûte 1 PM (le dos et les flancs deviennent un choix).
+	_pivot_btn = Button.new()
+	_pivot_btn.text = "PIVOTER"
+	_pivot_btn.add_theme_font_size_override("font_size", 18)
+	_pivot_btn.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+	_pivot_btn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	_pivot_btn.add_theme_stylebox_override("normal", _flat(Color(0.26, 0.56, 0.62), Color(0.16, 0.34, 0.40), 16, 3))
+	_pivot_btn.add_theme_stylebox_override("hover", _flat(Color(0.34, 0.68, 0.74), Color(0.20, 0.42, 0.48), 16, 3))
+	_pivot_btn.add_theme_stylebox_override("pressed", _flat(Color(0.20, 0.46, 0.52), Color(0.12, 0.26, 0.32), 16, 3))
+	_pivot_btn.add_theme_stylebox_override("disabled", _flat(Color(0.12, 0.14, 0.2), Color(0.3, 0.35, 0.45), 16, 3))
+	_pivot_btn.tooltip_text = "Pivoter d'un quart de tour (1 PM) : orienter son dos, choisir qui encaisse."
+	_pivot_btn.anchor_left = 0.0
+	_pivot_btn.anchor_right = 0.0
+	_pivot_btn.anchor_top = 0.0
+	_pivot_btn.anchor_bottom = 0.0
+	_pivot_btn.offset_left = 450.0
+	_pivot_btn.offset_right = 584.0
+	_pivot_btn.offset_top = 168.0
+	_pivot_btn.offset_bottom = 220.0
+	_pivot_btn.pressed.connect(func() -> void:
+		Sfx.play("click")
+		pivot_requested.emit())
+	_root.add_child(_pivot_btn)
 
 	# Bouton de sortie centré horizontalement en bas de l'écran.
 	_quit_btn = _small_button("Quitter le combat", false)
@@ -1373,6 +1449,10 @@ func _build_ui() -> void:
 	_quit_btn.tooltip_text = "Quitter ce combat et revenir à la sélection d'équipe."
 	_quit_btn.pressed.connect(_on_quit_combat_pressed)
 	_root.add_child(_quit_btn)
+	# V491 : les quatre boutons de combat suivent eux aussi la zone sûre de l'écran.
+	for b: Control in [_end_btn, _wait_btn, _pivot_btn, _quit_btn]:
+		_hud_layout[b] = [b.anchor_left, b.anchor_top, b.anchor_right, b.anchor_bottom,
+			b.offset_left, b.offset_top, b.offset_right, b.offset_bottom]
 	_build_objectives_panel()
 	_build_turn_badge()
 
@@ -1964,6 +2044,11 @@ func _refresh() -> void:
 		card.modulate = Color(1, 1, 1, 1.0 if my_turn else 0.5)
 		card.queue_redraw()
 	_end_btn.disabled = not my_turn
+	var can_wait: bool = my_turn and game_manager != null and game_manager.has_method("can_wait") and game_manager.can_wait()
+	if is_instance_valid(_wait_btn):
+		_wait_btn.disabled = not can_wait
+	if is_instance_valid(_pivot_btn):
+		_pivot_btn.disabled = not (my_turn and game_manager != null and game_manager.has_method("can_pivot") and game_manager.can_pivot())
 	_refresh_objectives()
 	_refresh_turn_badge()
 	# Réaffirmer la visibilité des couches de combat après chaque changement d'état.
@@ -2001,6 +2086,9 @@ func _show_tip(spell) -> void:
 	var lines: Array[String] = []
 	lines.append("%s" % spell["name"])
 	var rng_txt: String = "Portée %d" % int(spell["range"]) if p["target"] != "self" else "Sur soi"
+	# Portée minimale (zone morte) : « Portée 2-8 » plutôt que la seule portée maximale.
+	if int(p["min_range"]) > 1 and p["target"] != "self":
+		rng_txt = "Portée %d-%d" % [int(p["min_range"]), int(spell["range"])]
 	var costs: String = "%d PA" % int(spell["cost_pa"])
 	if int(spell.get("cost_pm", 0)) > 0:
 		costs += " + %d PM" % int(spell["cost_pm"])
@@ -2012,7 +2100,7 @@ func _show_tip(spell) -> void:
 	if tip_lvl > 1:
 		extra.append("★ Niv. %d : +%d %%" % [tip_lvl, int(roundf((float(spell.get("mult", 1.0)) - 1.0) * 100.0))])
 	if p["aoe"] == "zone":
-		extra.append("Zone")
+		extra.append("Zone" if String(p["zone_shape"]) == "square_side" else "Zone en %s" % Combat.zone_label(p))
 	if p["needs_los"]:
 		extra.append("Ligne de vue")
 	if not extra.is_empty():
@@ -2652,6 +2740,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var k: int = (event as InputEventKey).keycode
 	if k == KEY_SPACE or k == KEY_ENTER or k == KEY_KP_ENTER:
 		end_turn_requested.emit()
+	elif k == KEY_A:
+		wait_requested.emit()
+	elif k == KEY_R:
+		pivot_requested.emit()
 	elif k == KEY_ESCAPE:
 		if game_manager.selected_spell != null:
 			game_manager.selected_spell = null

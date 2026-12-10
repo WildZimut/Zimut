@@ -1,0 +1,3 @@
+V486|Combat : zones annoncées. Certains sorts ennemis (Onde de choc, Boule de feu, Coulée de lave) ne frappent plus immédiatement : leur zone s'affiche en rouge avec un point d'exclamation et ils frappent au tour suivant du lanceur. Un tour pour en sortir.
+V486|Les attaques préparées des monstres, jusqu'ici annoncées seulement dans le journal, sont désormais peintes sur le plateau : la zone rouge est visible avant qu'elle frappe.
+V486|Détails et valeurs de réglage : docs/POSITIONNEMENT_V484.md.

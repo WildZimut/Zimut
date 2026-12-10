@@ -1,0 +1,3 @@
+V483|Combat : focus d'équipe. Chaque autre héros (ou ennemi) qui a déjà frappé la même cible pendant le round ajoute 5 % de dégâts, jusqu'à 15 %. Frapper ensemble devient plus rentable que se disperser, et le message Focus s'affiche. Le compteur se remet à zéro à chaque nouveau round.
+V483|L'aperçu de dégâts, la fiche et l'IA tiennent compte du focus, comme du couvert et du terrain.
+V483|Détails et valeurs de réglage : docs/AURA_COUVERT_OBJECTIFS.md.

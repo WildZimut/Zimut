@@ -1,0 +1,3 @@
+V482|Combat : couvert lourd. Un tir qui traverse un mur, un pilier ou une muraille invoqués subit 40 % de dégâts en moins (contre 20 % pour une simple unité dans la ligne). Les constructions du Géomancien deviennent de vrais abris et coupent le champ de bataille.
+V482|Combat : quand le chef ennemi tombe, ses troupes sont démoralisées pendant 2 tours : 10 % de dégâts en moins, en plus de la perte de son aura. Abattre le chef affaiblit réellement tout le groupe. Nouveau statut Démoralisé, visible comme les autres.
+V482|Détails et valeurs de réglage : docs/AURA_COUVERT_OBJECTIFS.md.

@@ -57,7 +57,7 @@ static func synergy_pct(p: Dictionary, target: Dictionary, casts: Dictionary) ->
 				break
 	return pct
 
-const NEGATIVE: Array = ["poison", "bleed", "burn", "stun", "root", "slow", "curse", "weaken", "taunted"]
+const NEGATIVE: Array = ["poison", "bleed", "burn", "stun", "root", "slow", "curse", "weaken", "taunted", "demoralise", "def_down"]
 
 const STATUS_INFO := {
 	"poison":      {"label": "Poison",         "color": Color(0.66, 0.36, 0.86), "icon": "Po"},
@@ -70,6 +70,7 @@ const STATUS_INFO := {
 	"weaken":      {"label": "Affaibli",       "color": Color(0.60, 0.60, 0.60), "icon": "Af"},
 	"taunted":     {"label": "Provoqué",       "color": Color(0.95, 0.30, 0.30), "icon": "Pr"},
 	"def_up":      {"label": "Défense +",      "color": Color(0.30, 0.55, 1.00), "icon": "Df"},
+	"def_down":     {"label": "Défense −",      "color": Color(0.95, 0.45, 0.25), "icon": "Df−"},
 	"mres_up":     {"label": "Rés. magie +",   "color": Color(0.55, 0.45, 1.00), "icon": "Rm"},
 	"dmg_up":      {"label": "Dégâts +",       "color": Color(1.00, 0.60, 0.15), "icon": "Dg"},
 	"pa_up":       {"label": "PA +",           "color": Color(0.30, 0.75, 1.00), "icon": "PA"},
@@ -82,8 +83,42 @@ const STATUS_INFO := {
 	"invisible":   {"label": "Invisible",      "color": Color(0.80, 0.80, 0.90), "icon": "Iv"},
 	"regen":       {"label": "Régénération",   "color": Color(0.40, 0.95, 0.50), "icon": "Rg"},
 	"mark":        {"label": "Critique garanti", "color": Color(1.00, 0.85, 0.20), "icon": "Cr"},
-	"chief":       {"label": "Chef (objectif)", "color": Color(1.00, 0.80, 0.30), "icon": "★"},
+	"guet":        {"label": "En garde",       "color": Color(0.40, 0.90, 1.00), "icon": "Gt"},
+	"demoralise":  {"label": "Démoralisé",     "color": Color(0.62, 0.60, 0.70), "icon": "Dé"},
+	"chief":       {"label": "Chef",            "color": Color(1.00, 0.80, 0.30), "icon": "★"},
 }
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  Terrain de combat (V477)
+# ═══════════════════════════════════════════════════════════════════════════
+## Terrain jouable posé sur le plateau (GameManager.terrain). Le terrain de la case de la cible est
+## recopié dans `tgt["tile"]` (GameManager._refresh_board_markers) : calc_damage le lit sans avoir
+## besoin de la grille.
+##   move_cost : PM pour entrer sur la case (1 = normal)
+##   mag       : multiplicateur des dégâts MAGIQUES subis (eau conductrice)
+##   phys_ranged : multiplicateur des dégâts PHYSIQUES subis à distance (couvert des herbes)
+const TERRAIN_TILES := {
+	"eau":   {"label": "Eau",           "icon": "≈", "color": Color(0.24, 0.55, 0.88), "move_cost": 2,
+		"mag": 1.25, "phys_ranged": 1.0},
+	"herbe": {"label": "Hautes herbes", "icon": "♣", "color": Color(0.32, 0.62, 0.26), "move_cost": 1,
+		"mag": 1.0, "phys_ranged": 0.80},
+	# V481 : terrains obtenus en transformant les précédents ([terrain glace] / [terrain brule]).
+	"glace": {"label": "Eau gelée",     "icon": "❄", "color": Color(0.66, 0.86, 0.98), "move_cost": 1,
+		"mag": 1.0, "phys_ranged": 1.0, "from": "eau"},
+	"brule": {"label": "Herbes brûlées", "icon": "⁂", "color": Color(0.28, 0.22, 0.18), "move_cost": 1,
+		"mag": 1.0, "phys_ranged": 1.0, "from": "herbe"},
+}
+
+
+static func terrain_info(kind: String) -> Dictionary:
+	return TERRAIN_TILES.get(kind, {})
+
+
+## Initiative d'un combattant (V478) : la Sagesse donne le tempo, l'Agilité compte à moitié.
+## Le tirage de début de combat ajoute ± StatEffects.INIT_RANDOM (GameManager.start_battle).
+static func initiative(e: Dictionary) -> float:
+	return float(e.get("wisdom", 0)) + float(e.get("agility", 0)) * 0.5
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -216,24 +251,97 @@ static func has_los(a: Vector2i, b: Vector2i, obstacles: Dictionary) -> bool:
 
 
 ## Cases touchées par une zone centrée sur `center`.
-static func zone_cells(center: Vector2i, r: int, shape: String, grid_size: int) -> Array[Vector2i]:
+## Formes : `diamond` (losange, le « rond » du plateau), `square` (carré plein, côté 2r+1),
+## `square_side` (carré de côté r), `cross` (croix de bras r), `ring` (couronne à distance r),
+## `line` (segment de r cases partant de `center` à l'opposé de `origin`) et `cone` (éventail
+## plein ouvert depuis le lanceur : 7 cases à r = 3, 12 à r = 4).
+## `origin` = case du lanceur : elle oriente les formes directionnelles (ligne, cône).
+static func zone_cells(center: Vector2i, r: int, shape: String, grid_size: int,
+		origin: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	# Cône : éventail plein depuis le lanceur — 1 case, puis 3, 5, … ; 7 cases à r = 3,
+	# 12 à r = 4, 17 à r = 5.
+	if shape == "cone":
+		var cdir: Vector2i = Vector2i(1, 0)
+		if origin.x >= 0 and origin.y >= 0 and origin != center:
+			cdir = dir_to(origin, center)
+		var perp: Vector2i = Vector2i(cdir.y, cdir.x)
+		for dy: int in range(-r, r + 1):
+			for dx: int in range(-r, r + 1):
+				var fwd: int = dx * cdir.x + dy * cdir.y
+				var lat: int = absi(dx * perp.x + dy * perp.y)
+				if fwd < 1 or lat > fwd or fwd + lat > r:
+					continue
+				var cc: Vector2i = Vector2i(center.x + dx, center.y + dy)
+				if _in_grid(cc, grid_size):
+					out.append(cc)
+		return out
 	if shape == "square_side":
 		var k: int = (r - 1) / 2
 		for dy: int in range(-k, r - k):
 			for dx: int in range(-k, r - k):
 				var cs := Vector2i(center.x + dx, center.y + dy)
-				if cs.x >= 0 and cs.y >= 0 and cs.x < grid_size and cs.y < grid_size:
+				if _in_grid(cs, grid_size):
 					out.append(cs)
+		return out
+	if shape == "cross" or shape == "ring" or shape == "line":
+		if shape != "ring" and _in_grid(center, grid_size):
+			out.append(center)
+		if shape == "line":
+			var dir: Vector2i = Vector2i(1, 0)
+			if origin.x >= 0 and origin.y >= 0 and origin != center:
+				dir = dir_to(origin, center)
+			for i: int in range(1, maxi(1, r)):
+				var cl := center + dir * i
+				if _in_grid(cl, grid_size):
+					out.append(cl)
+				else:
+					break
+			return out
+		if shape == "cross":
+			for d: Vector2i in DIRS:
+				for i: int in range(1, maxi(1, r) + 1):
+					var cc := center + d * i
+					if _in_grid(cc, grid_size):
+						out.append(cc)
+			return out
+		for dy: int in range(-r, r + 1):
+			for dx: int in range(-r, r + 1):
+				if absi(dx) + absi(dy) != r:
+					continue
+				var cr := Vector2i(center.x + dx, center.y + dy)
+				if _in_grid(cr, grid_size):
+					out.append(cr)
 		return out
 	for dy: int in range(-r, r + 1):
 		for dx: int in range(-r, r + 1):
 			if shape == "diamond" and absi(dx) + absi(dy) > r:
 				continue
 			var c := Vector2i(center.x + dx, center.y + dy)
-			if c.x >= 0 and c.y >= 0 and c.x < grid_size and c.y < grid_size:
+			if _in_grid(c, grid_size):
 				out.append(c)
 	return out
+
+
+static func _in_grid(c: Vector2i, grid_size: int) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < grid_size and c.y < grid_size
+
+
+## Contrainte d'incantation d'un sort : "" (aucune), "line" (même ligne ou colonne),
+## "diag" (même diagonale) ou "cross" (les deux). Le placement devient une condition de tir.
+static func align_ok(from: Vector2i, to: Vector2i, cast_shape: String) -> bool:
+	if cast_shape == "" or from == to:
+		return true
+	var dx: int = absi(to.x - from.x)
+	var dy: int = absi(to.y - from.y)
+	match cast_shape:
+		"line":
+			return dx == 0 or dy == 0
+		"diag":
+			return dx == dy
+		"cross":
+			return dx == 0 or dy == 0 or dx == dy
+	return true
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -254,6 +362,35 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 		Vector2i(int(tgt["x"]), int(tgt["y"])), tgt.get("facing", Vector2i.ZERO))
 	if back:
 		mult *= StatEffects.BACK_MULT
+	elif int(tgt.get("flanked", 0)) >= 2:
+		# Encerclement : la cible est déjà au contact de deux adversaires sur deux côtés.
+		mult *= StatEffects.FLANK_MULT
+
+	# Troupe démoralisée (V482) : son chef est tombé.
+	if has_status(att, "demoralise"):
+		mult *= StatEffects.DEMORALIZED_MULT
+
+	# V484 : ligne de front. Deux alliés au contact se couvrent (dégâts subis −8 %) ;
+	# un combattant isolé frappe plus fort (+8 %) mais n'a personne pour le couvrir.
+	if bool(tgt.get("bond", false)):
+		mult *= StatEffects.BOND_DEF
+	if bool(att.get("lonely", false)):
+		mult *= StatEffects.LONELY_DMG
+
+	# Aura de chef (V479) : le chef galvanise ses troupes proches (et les protège un peu).
+	if bool(att.get("aura", false)):
+		mult *= StatEffects.CHIEF_AURA_DMG
+	if bool(tgt.get("aura", false)):
+		mult *= StatEffects.CHIEF_AURA_DEF
+
+	# Terrain : l'eau amplifie la magie, les hautes herbes couvrent les tirs.
+	var tile: String = String(tgt.get("tile", ""))
+	if tile != "":
+		var tf: Dictionary = TERRAIN_TILES.get(tile, {})
+		if dtype == "mag":
+			mult *= float(tf.get("mag", 1.0))
+		elif manhattan(Vector2i(int(att["x"]), int(att["y"])), Vector2i(int(tgt["x"]), int(tgt["y"]))) > 1:
+			mult *= float(tf.get("phys_ranged", 1.0))
 
 	# Effets d'objets : dégâts magiques +%, critique +%
 	var afx: Dictionary = att.get("fx", {})
@@ -273,12 +410,14 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	if crit:
 		mult *= StatEffects.CRIT_MULT
 
+	# V488 : « Défense − » (glyphe sismique, cercle de mort) entame la défense avant résistance.
+	var def_part: float = float(tgt.get("defense", 0)) * (1.0 - clampf(status_value(tgt, "def_down") / 100.0, 0.0, 0.6))
 	var res: float
 	if dtype == "phys":
-		var d: float = float(tgt.get("defense", 0)) * (1.0 - ignore_def / 100.0)
+		var d: float = def_part * (1.0 - ignore_def / 100.0)
 		res = StatEffects.phys_resistance(d, status_value(tgt, "def_up"))
 	else:
-		res = StatEffects.mag_resistance(float(tgt.get("defense", 0)), float(tgt.get("fx", {}).get("mres", 0)), status_value(tgt, "mres_up"))
+		res = StatEffects.mag_resistance(def_part, float(tgt.get("fx", {}).get("mres", 0)), status_value(tgt, "mres_up"))
 	res = clampf(res, 0.0, 0.85)
 
 	var dmg: float = base * mult * (1.0 - res)
@@ -310,10 +449,13 @@ static func _turns(t: String, default: int) -> int:
 	return _num(t, "(\\d+) tours?", 1, default)
 
 
-## Effets d'un glyphe pour un camp : {dmg, dtype, dots, debuffs, buffs, heal} (valeurs x niveau de sort).
+## Effets d'un glyphe pour un camp : {dmg, dtype, dots, debuffs, buffs, heal, cure} (valeurs x niveau de sort).
+## Vocabulaire (V488) : « N dégâts », « N dégâts/tour » (poison / brûlure / saignement), « ralentis N pm »,
+## « immobilisés », « -N% dégâts », « -N% défense », « +N% défense », « +N% résistance », « +N% dégâts »,
+## « +N PM », « +N PA », « régénération N », « soigne N », « critique garanti », « purifie », « invisible ».
 static func _glyph_effects(txt: String, default_dtype: String, mult: float) -> Dictionary:
 	var out: Dictionary = {"dmg": 0, "dtype": "mag" if (txt.contains("magique") or default_dtype == "mag") else "phys",
-		"dots": [], "debuffs": [], "buffs": [], "heal": 0}
+		"dots": [], "debuffs": [], "buffs": [], "heal": 0, "cure": false}
 	out["dmg"] = roundi(float(_num(txt, "(\\d+) dégâts(?!/)", 1, 0)) * mult)
 	var dv: int = _num(txt, "(\\d+) dégâts/tour", 1, 0)
 	if dv > 0:
@@ -336,6 +478,22 @@ static func _glyph_effects(txt: String, default_dtype: String, mult: float) -> D
 		out["buffs"].append({"id": "dmg_up", "value": float(_num(txt, "\\+(\\d+)% dégâts", 1, 20)) * mult, "turns": 2})
 	if txt.contains("invisible"):
 		out["buffs"].append({"id": "invisible", "value": 1.0, "turns": _turns(txt, 2)})
+	# V488 : buffs de soutien qui manquaient aux glyphes (régénération, PM/PA, résistance, critique).
+	if _has(txt, "régénération \\d+"):
+		out["buffs"].append({"id": "regen", "value": float(_num(txt, "régénération (\\d+)", 1, 10)) * mult, "turns": _turns(txt, 2)})
+	if _has(txt, "\\+\\d+ pm"):
+		out["buffs"].append({"id": "pm_up", "value": float(_num(txt, "\\+(\\d+) pm", 1, 1)), "turns": _turns(txt, 1)})
+	if _has(txt, "\\+\\d+ pa"):
+		out["buffs"].append({"id": "pa_up", "value": float(_num(txt, "\\+(\\d+) pa", 1, 1)), "turns": _turns(txt, 1)})
+	if _has(txt, "\\+\\d+% résistance"):
+		out["buffs"].append({"id": "mres_up", "value": float(_num(txt, "\\+(\\d+)% résistance", 1, 20)), "turns": _turns(txt, 2)})
+	if txt.contains("critique garanti"):
+		out["buffs"].append({"id": "mark", "value": 1.0, "turns": 1})
+	# V488 : debuff de défense (les autres glyphes ne touchaient que les dégâts ou les PM).
+	if _has(txt, "-\\d+% défense"):
+		out["debuffs"].append({"id": "def_down", "value": float(_num(txt, "-(\\d+)% défense", 1, 20)), "turns": _turns(txt, 2)})
+	if txt.contains("purifie"):
+		out["cure"] = true
 	if _has(txt, "soigne \\d+"):
 		out["heal"] = roundi(float(_num(txt, "soigne (\\d+)", 1, 0)) * mult)
 	return out
@@ -346,8 +504,67 @@ static func parse(spell: Dictionary) -> Dictionary:
 	if spell.has("_p"):
 		return spell["_p"]
 	var parsed: Dictionary = _parse_base(spell)
-	_apply_spell_level(spell, parsed)   # après TOUS les chemins de parse (certains sorts sortent tôt)
+	_apply_placement_tags(spell, parsed)   # contraintes de placement (portée mini, ligne/croix, forme de zone)
+	_apply_spell_level(spell, parsed)      # après TOUS les chemins de parse (certains sorts sortent tôt)
 	return parsed
+
+
+## Contraintes de placement écrites à la fin de l'effet du sort (voir docs/SORTS_PLACEMENT.md) :
+##   [min 3]          portée minimale : les 2 cases les plus proches ne sont plus visables (zone morte)
+##   [ligne]          tir seulement sur la même ligne ou la même colonne
+##   [croix]          tir sur la même ligne, colonne ou diagonale
+##   [diagonale]      tir seulement sur une diagonale
+##   [zone ligne 5]   zone en ligne de 5 cases, orientée du lanceur vers la cible
+##   [zone croix 2]   zone en croix (bras de 2 cases, 9 cases au total)
+##   [zone anneau 2]  couronne à 2 cases du centre
+##   [zone losange 2] losange (le « rond » du plateau)
+##   [zone carre 4]   carré de 4 × 4
+##   [zone cone 4]    éventail de 12 cases ouvert depuis le lanceur (7 à r = 3, 17 à r = 5)
+##   [tir ami]        la zone touche aussi les alliés
+##   [guet]           le lanceur se met en garde : riposte sur le premier ennemi qui vient au contact
+##   [terrain glace]  transforme l'eau de la zone en glace (praticable, non conductrice)
+##   [terrain brule]  brûle les hautes herbes de la zone (le couvert disparaît)
+##   [annonce]        le sort est annoncé : la zone s'affiche en rouge et frappe au tour suivant du lanceur
+static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
+	var t: String = String(spell.get("effect", "")).to_lower()
+	if not t.contains("["):
+		return
+	var rx := RegEx.new()
+	rx.compile("\\[min (\\d+)\\]")
+	var m: RegExMatch = rx.search(t)
+	if m != null:
+		# Une portée minimale laisse toujours au moins une case visable.
+		p["min_range"] = clampi(int(m.get_string(1)), 0, maxi(0, int(spell.get("range", 1)) - 1))
+	if t.contains("[tir ami]"):
+		p["friendly_fire"] = true
+	if t.contains("[terrain "):
+		var mt: RegExMatch = RegEx.create_from_string("\\[terrain ([a-zé]+)\\]").search(t)
+		if mt != null:
+			var tk: String = String(mt.get_string(1))
+			if TERRAIN_TILES.has(tk) and String(terrain_info(tk).get("from", "")) != "":
+				p["terrain"] = tk
+	if t.contains("[guet"):
+		p["guet"] = maxi(1, _num(t, "\\[guet (\\d+)\\]", 1, 1))
+	if t.contains("[annonce]"):
+		p["annonce"] = true
+	if t.contains("[ligne]"):
+		p["cast_shape"] = "line"
+	elif t.contains("[croix]"):
+		p["cast_shape"] = "cross"
+	elif t.contains("[diagonale]"):
+		p["cast_shape"] = "diag"
+	rx.compile("\\[zone ([a-zé]+)(?: (\\d+))?\\]")
+	m = rx.search(t)
+	if m != null:
+		var shapes := {"ligne": "line", "croix": "cross", "anneau": "ring",
+			"losange": "diamond", "carre": "square_side", "carré": "square_side",
+			"cone": "cone", "cône": "cone"}
+		var sh: String = String(shapes.get(m.get_string(1), ""))
+		if sh != "":
+			p["aoe"] = "zone"
+			p["target"] = "cell"
+			p["zone_shape"] = sh
+			p["zone_r"] = int(m.get_string(2)) if m.get_string(2) != "" else 1
 
 
 static func _parse_base(spell: Dictionary) -> Dictionary:
@@ -392,9 +609,11 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		"adj_dmg": 0, "chain": 0, "cure": false, "tele": "", "trap": 0,
 		"stun_chance": 0, "stun_turns": 0,
 		"needs_los": rng > 1, "min_range": 1,
+		"cast_shape": "", "friendly_fire": false,
 		"summon_dmg_base": 0, "summon_dmg_lvl": 0.0, "needs_summon": false,
 		"buff_summons": false,
 		"glyph_turns": 0, "glyph_allies": {}, "glyph_foes": {},
+		"guet": 0, "terrain": "", "annonce": false,
 		"mine": false,
 		"combo_status": combo_status, "combo_pct": combo_pct,
 		"chain_spell": chain_spell, "chain_pct": chain_pct,
@@ -817,6 +1036,10 @@ static func _apply_spell_level(spell: Dictionary, p: Dictionary) -> void:
 			if int(p["regen_turns"]) > 0:
 				p["regen_turns"] = int(p["regen_turns"]) + tb
 		p["range_bonus"] = int(perks["range"])
+		# La zone d'attaque grandit aussi avec le sort : un sort de zone de haut niveau couvre plus de cases.
+		var zb: int = int(perks["zone"])
+		if zb > 0 and String(p["kind"]) == "attack" and String(p["aoe"]) == "zone" and int(p["zone_r"]) > 0:
+			p["zone_r"] = mini(int(ZONE_CAP.get(String(p["zone_shape"]), 3)), int(p["zone_r"]) + zb)
 
 
 ## Valeur de sort mise à l'échelle du niveau (arrondie), avec au moins +1 dès le niveau 2 : une petite valeur
@@ -849,12 +1072,20 @@ static func pct_effect(p: Dictionary) -> Dictionary:
 const FLAT_EFFECTS: Array[String] = ["pa_up", "pm_up", "immune_phys", "immune", "immune_neg", "invisible", "stun", "root", "slow"]
 
 
-## Paliers de niveau de sort : { "turns": durée en plus, "range": portée en plus (sorts utilitaires) }.
+## Paliers de niveau de sort : { "turns": durée en plus, "range": portée en plus (sorts utilitaires),
+## "zone": cases de zone en plus (sorts de zone) }.
 static func level_perks(spell_level: int) -> Dictionary:
 	return {
 		"turns": (1 if spell_level >= 5 else 0) + (1 if spell_level >= 10 else 0),
 		"range": (1 if spell_level >= 4 else 0) + (1 if spell_level >= 8 else 0),
+		"zone": (1 if spell_level >= 4 else 0) + (1 if spell_level >= 8 else 0),
 	}
+
+
+## Taille maximale d'une zone selon sa forme (la croissance de niveau ne dépasse pas ce plafond).
+const ZONE_CAP := {
+	"diamond": 3, "square": 3, "square_side": 5, "cross": 3, "ring": 3, "line": 7, "cone": 5,
+}
 
 
 ## Le sort gagne-t-il de la portée avec son niveau ? (sorts utilitaires ciblés à distance, pas les attaques/soins
@@ -892,6 +1123,11 @@ static func level_hint(spell: Dictionary) -> String:
 			parts.append("durée +1 au niv. %d" % (lvl + 1))
 		if int(tn["range"]) > int(tc["range"]) and range_scales(p, int(spell.get("range", 0))):
 			parts.append("portée +1 au niv. %d" % (lvl + 1))
+		if int(tn["zone"]) > int(tc["zone"]) and String(p["kind"]) == "attack" \
+				and String(p["aoe"]) == "zone" and int(p["zone_r"]) > 0:
+			var cap: int = int(ZONE_CAP.get(String(p["zone_shape"]), 3))
+			if int(p["zone_r"]) < cap:
+				parts.append("zone +1 au niv. %d" % (lvl + 1))
 	elif val > 0:
 		parts.append("niveau max")
 	return "  ·  ".join(parts)
@@ -913,13 +1149,55 @@ static func max_casts(spell: Dictionary) -> int:
 	return 3
 
 
+## Libellé court d'une zone d'effet : « croix 2 », « ligne 5 », « carré 4x4 »…
+static func zone_label(p: Dictionary) -> String:
+	var r: int = int(p.get("zone_r", 1))
+	match String(p.get("zone_shape", "diamond")):
+		"line":
+			return "ligne %d" % r
+		"cross":
+			return "croix %d" % r
+		"ring":
+			return "anneau %d" % r
+		"square_side":
+			return "carré %dx%d" % [r, r]
+		"cone":
+			return "cône %d" % r
+	return "losange %d" % r
+
+
 ## Courte description lisible (pour l'infobulle).
 static func describe(spell: Dictionary) -> String:
 	var p: Dictionary = parse(spell)
 	var parts: Array[String] = []
 	var rx_b := RegEx.new()
 	rx_b.compile("\\s*\\[(?:Combo|Enchaînement)[^\\]]*\\]")
-	parts.append(rx_b.sub(String(spell.get("effect", "")), "", true))
+	var rx_tag := RegEx.new()
+	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?)\\]")
+	parts.append(rx_tag.sub(rx_b.sub(String(spell.get("effect", "")), "", true), "", true))
+	match String(p.get("cast_shape", "")):
+		"line":
+			parts.append("Ne se lance que sur la même ligne ou la même colonne")
+		"cross":
+			parts.append("Ne se lance que sur la même ligne, colonne ou diagonale")
+		"diag":
+			parts.append("Ne se lance que sur une diagonale")
+	if int(p["min_range"]) > 1:
+		parts.append("Portée minimale : %d cases (inutilisable au contact)" % int(p["min_range"]))
+	if String(p["aoe"]) == "zone" and int(p["zone_r"]) > 0 and String(p["zone_shape"]) != "square_side":
+		parts.append("Zone : %s" % zone_label(p))
+	if bool(p.get("friendly_fire", false)):
+		parts.append("Touche aussi les alliés")
+	if int(p.get("guet", 0)) > 0:
+		parts.append("Riposte sur le premier ennemi qui vient au contact")
+	if bool(p.get("annonce", false)):
+		parts.append("Annoncé : la zone s'affiche en rouge et frappe au tour suivant")
+	if String(p.get("terrain", "")) != "":
+		var tinfo: Dictionary = terrain_info(String(p["terrain"]))
+		if String(p["terrain"]) == "glace":
+			parts.append("Gèle l'eau de la zone (plus conductrice, praticable)")
+		else:
+			parts.append("Brûle les hautes herbes de la zone (le couvert disparaît)")
 	if int(p["push"]) > 0:
 		parts.append("Repousse de %d case(s)" % int(p["push"]))
 	if int(p["pull"]) > 0:
@@ -951,23 +1229,26 @@ static func enemy_spells(etype: String, force: int) -> Array:
 		"Gobelin":
 			# chapardeur : attire les héros isolés au lasso, se soigne entre gobelins
 			s.append(_mk("Coup de massue", 2, 1, "%d dégâts + étourdit 1 tour (15%%)" % int(force * 1.2)))
-			s.append(_mk("Jet de dague", 2, 3, "%d dégâts" % int(force * 0.8)))
+			s.append(_mk("Jet de dague", 2, 3, "%d dégâts [ligne]" % int(force * 0.85)))
 			s.append(_mk("Lasso", 2, 4, "%d dégâts" % int(force * 0.5)))
 			s.append(_mk("Potion de gobelin", 3, 3, "Restaure %d PV" % int(force * 1.6), "Soin"))
+			# V489 : les monstres tracent aussi des glyphes — ici un totem de venin qui pourrit le sol.
+			s.append(_mk("Totem de venin", 2, 3, "Trace un glyphe (croix; 3 tours) : ennemis %d dégâts/tour (2 tours)" % int(force * 0.75), "Debuff"))
 		"Squelette":
 			# tireur : repousse ceux qui l'approchent puis tire de loin
-			s.append(_mk("Tir d'os", 2, 4, "%d dégâts" % int(force * 1.0)))
+			s.append(_mk("Tir d'os", 2, 4, "%d dégâts [min 2]" % int(force * 1.1)))
 			s.append(_mk("Coup d'os", 2, 1, "%d dégâts" % int(force * 1.15)))
 			s.append(_mk("Coup d'épaule", 2, 1, "%d dégâts" % int(force * 0.6)))
+			s.append(_mk("Cercle de mort", 3, 4, "Trace un glyphe (3x3; 3 tours) : ennemis %d dégâts magiques + -25%% défense" % int(force * 0.55), "Debuff"))
 		"Loup":
 			s.append(_mk("Morsure", 2, 1, "%d dégâts + saignement (%d dégâts/tour; 2 tours)" % [int(force * 1.0), int(force * 0.3)]))
 			s.append(_mk("Hurlement", 2, 4, "%d dégâts magiques + ralentit 1 pm (2 tours)" % int(force * 0.5)))
 		"Troll":
 			# brute : repousse et frappe autour de lui
 			s.append(_mk("Poing de pierre", 3, 1, "%d dégâts" % int(force * 1.5)))
-			s.append(_mk("Onde de choc", 3, 2, "%d dégâts en zone (3x3) + étourdit 1 tour (25%%)" % int(force * 0.8)))
+			s.append(_mk("Onde de choc", 3, 2, "%d dégâts en croix + étourdit 1 tour (25%%) [zone croix 2] [tir ami] [annonce]" % int(force * 1.0)))
 		"Dragonnet":
-			s.append(_mk("Souffle de feu", 3, 3, "%d dégâts en zone (3x3) + brûle (%d dégâts/tour; 2 tours)" % [int(force * 0.9), int(force * 0.25)]))
+			s.append(_mk("Souffle de feu", 3, 3, "%d dégâts en ligne + brûle (%d dégâts/tour; 2 tours) [zone ligne 4]" % [int(force * 1.05), int(force * 0.25)]))
 			s.append(_mk("Morsure", 2, 1, "%d dégâts" % int(force * 1.1)))
 		_:
 			s.append(_mk("Attaque", 2, 1, "%d dégâts" % force))
@@ -979,17 +1260,18 @@ static func boss_spells(base_type: String, force: int) -> Array:
 	var s: Array = enemy_spells(base_type, force)
 	match base_type:
 		"Gobelin":
-			s.append(_mk("Pluie de dagues", 3, 6, "%d dégâts en zone (3x3)" % int(force * 0.8)))
+			s.append(_mk("Pluie de dagues", 3, 6, "%d dégâts en croix [zone croix 2]" % int(force * 0.8)))
 		"Squelette":
-			s.append(_mk("Trait spectral", 3, 6, "%d dégâts magiques + affaiblit (-%d dégâts; 2 tours)" % [int(force * 0.7), int(force * 0.15)]))
+			s.append(_mk("Trait spectral", 3, 6, "%d dégâts magiques + affaiblit (-%d dégâts; 2 tours) [min 2]" % [int(force * 0.7), int(force * 0.15)]))
 		"Loup":
 			s.append(_mk("Rugissement terrifiant", 3, 6, "%d dégâts magiques + étourdit 1 tour (35%%)" % int(force * 0.6)))
 		"Troll":
-			s.append(_mk("Jet de rocher", 3, 6, "%d dégâts" % int(force * 0.9)))
+			s.append(_mk("Jet de rocher", 3, 6, "%d dégâts [min 2]" % int(force * 0.9)))
 		"Dragonnet":
-			s.append(_mk("Boule de feu", 3, 7, "%d dégâts en zone (3x3) + brûle (%d dégâts/tour; 2 tours)" % [int(force * 0.8), int(force * 0.25)]))
+			s.append(_mk("Boule de feu", 3, 7, "%d dégâts en losange + brûle (%d dégâts/tour; 2 tours) [zone losange 2] [annonce]" % [int(force * 0.95), int(force * 0.25)]))
+			s.append(_mk("Glyphe de cendres", 3, 5, "Trace un glyphe (3x3; 3 tours) : ennemis %d dégâts + brûle %d dégâts/tour (2 tours)" % [int(force * 0.5), int(force * 0.3)]))
 		_:
-			s.append(_mk("Frappe à distance", 3, 6, "%d dégâts" % int(force * 0.8)))
+			s.append(_mk("Frappe à distance", 3, 6, "%d dégâts [min 2]" % int(force * 0.85)))
 	return s
 
 
@@ -998,19 +1280,20 @@ static func nation_boss_spells(boss_name: String, force: int) -> Array:
 	var s: Array = []
 	match boss_name:
 		"Golem Prismatique":
-			s.append(_mk("Éclat prismatique", 3, 5, "%d dégâts en zone (3x3) + affaiblit (-%d dégâts; 2 tours)" % [int(force * 0.7), int(force * 0.15)]))
+			s.append(_mk("Éclat prismatique", 3, 5, "%d dégâts en croix + affaiblit (-%d dégâts; 2 tours) [zone croix 2]" % [int(force * 0.7), int(force * 0.15)]))
 		"Crabe Titan":
 			s.append(_mk("Pince océane", 2, 1, "%d dégâts + étourdit 1 tour (40%%)" % int(force * 1.0)))
 		"Seigneur des Tempêtes":
-			s.append(_mk("Foudre céleste", 3, 7, "%d dégâts magiques en zone (3x3) + étourdit 1 tour (30%%)" % int(force * 0.75)))
+			s.append(_mk("Foudre céleste", 3, 7, "%d dégâts magiques en croix + étourdit 1 tour (30%%) [zone croix 2]" % int(force * 0.75)))
 		"Seigneur de Lave":
-			s.append(_mk("Coulée de lave", 3, 6, "%d dégâts en zone (3x3) + brûle (%d dégâts/tour; 3 tours)" % [int(force * 0.75), int(force * 0.3)]))
+			s.append(_mk("Coulée de lave", 3, 6, "%d dégâts en ligne + brûle (%d dégâts/tour; 3 tours) [zone ligne 5] [annonce]" % [int(force * 1.1), int(force * 0.3)]))
 		"Liche des Brumes":
-			s.append(_mk("Brume d'affaiblissement", 3, 6, "%d dégâts magiques + affaiblit (-%d dégâts; 3 tours)" % [int(force * 0.6), int(force * 0.2)]))
+			s.append(_mk("Brume d'affaiblissement", 3, 6, "%d dégâts magiques + affaiblit (-%d dégâts; 3 tours) [min 2]" % [int(force * 0.6), int(force * 0.2)]))
+			s.append(_mk("Glyphe de brume", 3, 5, "Trace un glyphe (croix; 3 tours) : ennemis ralentis 2 pm (2 tours) + -20% dégâts", "Debuff"))
 		"Colosse d'Engrenages":
-			s.append(_mk("Salve de pistons", 3, 5, "%d dégâts en zone (3x3) + étourdit 1 tour (30%%)" % int(force * 0.7)))
+			s.append(_mk("Salve de pistons", 3, 5, "%d dégâts en croix + étourdit 1 tour (30%%) [zone croix 2]" % int(force * 0.7)))
 		"Liche Éternelle":
-			s.append(_mk("Mot de l'éternité", 3, 7, "%d dégâts magiques + affaiblit (-%d dégâts; 2 tours)" % [int(force * 0.8), int(force * 0.2)]))
+			s.append(_mk("Mot de l'éternité", 3, 7, "%d dégâts magiques + affaiblit (-%d dégâts; 2 tours) [min 3]" % [int(force * 0.8), int(force * 0.2)]))
 	return s
 
 

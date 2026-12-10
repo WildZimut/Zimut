@@ -41,7 +41,7 @@ func _boot() -> void:
 	var sis: Dictionary = Combat.parse(_spell(geo, "Glyphe sismique"))
 	check(String(sis["kind"]) == "glyph" and int(sis["zone_r"]) == 3 and String(sis["zone_shape"]) == "square_side", "Glyphe sismique : zone 3x3")
 	check(int(sis["glyph_turns"]) == 3, "Glyphe sismique : 3 tours")
-	check(int((sis["glyph_foes"] as Dictionary)["dmg"]) == 30 and (sis["glyph_foes"]["debuffs"] as Array).size() == 1, "Glyphe sismique : dégâts + ralentissement sur les ennemis")
+	check(int((sis["glyph_foes"] as Dictionary)["dmg"]) == 30 and (sis["glyph_foes"]["debuffs"] as Array).size() == 1, "Glyphe sismique : dégâts + défense entamée sur les ennemis")
 	check((sis["glyph_allies"] as Dictionary).is_empty(), "Glyphe sismique : sans effet sur les alliés")
 	var ent: Dictionary = Combat.parse(_spell(cha, "Glyphe d'entrave"))
 	check(String(ent["zone_shape"]) == "diamond" and int(ent["zone_r"]) == 1, "Glyphe d'entrave : croix")
@@ -78,7 +78,7 @@ func _boot() -> void:
 	check(gm.cast_spell(geo, spell, fpos), "Glyphe sismique lancé")
 	check(gm.glyphs.size() == 1, "un glyphe est actif")
 	check(int(foe["current_pv"]) < pv0, "effet immédiat : l'ennemi dans la zone perd des PV")
-	check(Combat.has_status(foe, "slow"), "l'ennemi est ralenti")
+	check(Combat.has_status(foe, "def_down"), "l'ennemi voit sa défense entamée")
 	var pv1: int = int(foe["current_pv"])
 	# même tour de jeu : pas de double déclenchement
 	gm._glyph_tick(foe)
@@ -100,8 +100,8 @@ func _boot() -> void:
 		geo["casts"] = {}
 		gm.cast_spell(geo, g1, gm.pos_of(geo))
 	check(gm.glyphs_of(geo).size() == 2, "2 glyphes maximum par lanceur (%d)" % gm.glyphs_of(geo).size())
-	# Glyphe de grès : l'allié dans la zone gagne de la défense
-	check(Combat.has_status(geo, "def_up"), "Glyphe de grès : bonus de défense pour le lanceur dans la zone")
+	# Glyphe de grès : l'allié dans la zone gagne de la résistance magique
+	check(Combat.has_status(geo, "mres_up"), "Glyphe de grès : bonus de résistance pour le lanceur dans la zone")
 	# Mort du lanceur : le glyphe disparaît
 	geo["current_pv"] = 0
 	gm.active_entity = foe

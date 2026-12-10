@@ -163,13 +163,18 @@ static func light_of(biome: String) -> Dictionary:
 	return LIGHT.get(biome, LIGHT["Forêt"])
 
 
-## Couleur de la pastille de numéro d'ordre : héros bleu, ennemi or, invocation verte.
+## Couleur de la pastille de numéro d'ordre : héros bleu, ennemi rouge, invocation verte.
 static func ord_color(e: Dictionary) -> Color:
 	if String(e.get("entity_type", "")) == "Summon":
 		return Color(0.40, 0.85, 0.55)
 	if String(e.get("team", "")) == "enemy":
-		return Color(0.95, 0.75, 0.20)
+		return Color(0.88, 0.16, 0.13)
 	return Color(0.45, 0.70, 1.0)
+
+
+## Couleur du chiffre dans la pastille : clair sur une pastille foncée (ennemis), sombre sinon.
+static func ord_text_color(e: Dictionary) -> Color:
+	return Color(1, 1, 1) if ord_color(e).get_luminance() < 0.5 else Color(0.1, 0.05, 0.0)
 
 
 var _contact: Sprite2D = null   # ombre de contact sous les pieds (V390 : plus marquée pour les modèles 3D)
@@ -1030,7 +1035,8 @@ func _process(delta: float) -> void:
 			# Contour sombre permanent pour détacher les sprites du feuillage et du sol.
 			# Le contour actif reste plus épais et coloré pour garder le repérage tactique.
 			# V65 : contour un peu plus épais et teinté par camp (bleu nuit / rouge sombre).
-			var outline_w: float = 1.8
+			# V491 : en affichage lisible, le contour gagne un cran pour détacher l'unité du décor.
+			var outline_w: float = 2.6 if BoardColors.readable() else 1.8
 			var oc := Color(0.04, 0.10, 0.24, 0.97) if entity["team"] == "player" else Color(0.26, 0.05, 0.05, 0.97)
 			if entity.get("is_active", false):
 				outline_w = 2.5 + sin(_t * 5.0) * 0.35
@@ -1299,14 +1305,32 @@ func _draw() -> void:
 	else:
 		hp_col = Color(0.9, 0.25, 0.22)
 	draw_rect(Rect2(-bw * 0.5, by2, bw * ratio, bh), hp_col)
+	# V491 : la part de vie qui va partir au prochain tour (poison, saignement, brûlure) est marquée
+	# d'un segment coloré : le joueur voit venir le coup avant de perdre l'unité.
+	var dot_id: String = ""
+	var dot_pv: int = 0
+	for st: Dictionary in entity.get("statuses", []):
+		var sid: String = String(st.get("id", ""))
+		if sid in ["poison", "bleed", "burn"] and int(st.get("value", 0)) > dot_pv:
+			dot_pv = int(st.get("value", 0))
+			dot_id = sid
+	if dot_pv > 0:
+		var d0: float = clampf((shown_pv - float(dot_pv)) / maxpv, 0.0, 1.0)
+		var d1: float = clampf(shown_pv / maxpv, 0.0, 1.0)
+		if d1 > d0:
+			var dc: Color = Combat.status_info(dot_id)["color"]
+			draw_rect(Rect2(-bw * 0.5 + bw * d0, by2, bw * (d1 - d0), bh), Color(dc.r, dc.g, dc.b, 0.95))
 	draw_rect(Rect2(-bw * 0.5, by2, bw * ratio, bh * 0.4), Color(1, 1, 1, 0.22))
 	draw_rect(back, tc, false, 1.5)
+	if dot_pv > 0 and float(dot_pv) >= shown_pv and not dying:
+		var pk: float = 0.5 + 0.5 * sin(_t * 9.0)
+		draw_rect(back.grow(1.5), Color(1.0, 0.28, 0.18, 0.35 + 0.5 * pk), false, 2.0)
 	var ord_no: int = int(entity.get("ord", 0))
 	if ord_no > 0:
 		var oc := Vector2(-bw * 0.5 - 16.0, by2 + bh * 0.5)
 		draw_circle(oc, 12.0, Color(0, 0, 0, 0.88))
 		draw_circle(oc, 10.5, ord_color(entity))
-		draw_string(ThemeDB.fallback_font, oc + Vector2(-10.0, 6.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 20.0, 17, Color(0.1, 0.05, 0.0))
+		draw_string(ThemeDB.fallback_font, oc + Vector2(-10.0, 6.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 20.0, 17, ord_text_color(entity))
 
 	# V68 : compte à rebours des mécanismes (bombe : tours avant explosion ; autres : tours restants)
 	var life: int = int(entity.get("lifetime", -1))
@@ -1342,16 +1366,20 @@ func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 	var sts: Array = entity.get("statuses", [])
 	var count: int = mini(sts.size(), 6)
-	var sx: float = -float(count) * 17.0 * 0.5
+	# V491 : affichage lisible → pastilles d'état plus grandes, avec un tour restant plus gros.
+	var fmt: bool = BoardColors.readable()
+	var ps: float = 21.0 if fmt else 17.0
+	var px: float = 10.0 if fmt else 9.0
+	var sx: float = -float(count) * ps * 0.5
 	for i: int in range(count):
 		var s: Dictionary = sts[i]
 		var info: Dictionary = Combat.status_info(String(s["id"]))
-		var r := Rect2(sx + float(i) * 17.0, by2 - 19.0, 16.0, 16.0)
+		var r := Rect2(sx + float(i) * ps, by2 - (23.0 if fmt else 19.0), ps - 1.0, ps - 1.0)
 		draw_rect(r, Color(0, 0, 0, 0.7))
 		draw_rect(r.grow(-1.0), info["color"])
-		draw_string(font, r.position + Vector2(0, 12), String(info["icon"]), HORIZONTAL_ALIGNMENT_CENTER, 16.0, 9, Color(0, 0, 0, 0.85))
+		draw_string(font, r.position + Vector2(0, 12), String(info["icon"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, px, Color(0, 0, 0, 0.85))
 		if int(s["turns"]) < 99:
-			draw_string(font, r.position + Vector2(9, 25), str(s["turns"]), HORIZONTAL_ALIGNMENT_LEFT, 12.0, 10, Color(1, 1, 1))
+			draw_string(font, r.position + Vector2(r.size.x * 0.56, 25), str(s["turns"]), HORIZONTAL_ALIGNMENT_LEFT, 12.0, 10, Color(1, 1, 1))
 
 	# Prévisualisation des dégâts (survol d'un sort)
 	if preview_text != "":

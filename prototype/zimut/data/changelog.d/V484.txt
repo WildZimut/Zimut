@@ -1,0 +1,3 @@
+V484|Combat : pivoter coûte 1 PM. Un bouton PIVOTER (touche R) tourne le héros actif d'un quart de tour : la première orientation est offerte, chaque quart suivant coûte 1 PM. Le dos reste à ×1,25 : choisir qui encaisse devient une décision de placement.
+V484|Les ennemis font de même : en fin de tour, un monstre qui garde des PM se retourne vers le héros le plus proche. Tourner le dos n'est plus gratuit pour personne.
+V484|Détails et valeurs de réglage : docs/POSITIONNEMENT_V484.md.

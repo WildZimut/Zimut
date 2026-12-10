@@ -77,6 +77,9 @@ const ENRAGE_AFTER_TURN := 14
 
 var grid: Array                  = []
 var obstacles: Dictionary        = {}   # Vector2i -> "tree" | "rock" | "void" (hors plateau, V43)
+## V477 : terrain de combat jouable, Vector2i -> "eau" | "herbe" (cf. Combat.TERRAIN_TILES).
+## L'eau amplifie la magie mais coûte 2 PM à traverser, les hautes herbes couvrent des tirs.
+var terrain: Dictionary          = {}
 var board_shape: String          = "square"
 var traps: Array                 = []   # {pos, dmg, team, owner}
 var orbs: Array                  = []   # cases bonus du plateau : {pos, kind ("pa" | "soin")}
@@ -187,6 +190,7 @@ func init_grid() -> void:
 			row.append(null)
 		grid.append(row)
 	_generate_obstacles()
+	_generate_terrain()
 
 
 ## V43 : formes de plateau. Les cases « hors plateau » sont des obstacles de type "void" :
@@ -298,6 +302,51 @@ func _generate_obstacles() -> void:
 		obstacles[c] = "tree" if _rng.randf() < tree_chance else "rock"
 		if not _all_free_connected():
 			obstacles.erase(c)
+
+
+## Terrain de combat (V477) : une mare et une zone de hautes herbes, en taches de 2 à 4 cases,
+## tirées au hasard à chaque combat loin du bord du plateau. Jamais sur un obstacle.
+func _generate_terrain() -> void:
+	terrain = {}
+	var specs: Array = [["eau", 2], ["herbe", 3]]
+	for spec: Array in specs:
+		var kind: String = String(spec[0])
+		var size: int = int(spec[1]) + _rng.randi_range(0, 1)
+		var start: Vector2i = Vector2i(-1, -1)
+		for _try: int in range(40):
+			var c := Vector2i(_rng.randi_range(1, grid_size - 2), _rng.randi_range(1, grid_size - 2))
+			if obstacles.has(c) or terrain.has(c):
+				continue
+			start = c
+			break
+		if start.x < 0:
+			continue
+		var cells: Array[Vector2i] = [start]
+		var frontier: Array[Vector2i] = [start]
+		var guard: int = 0
+		while cells.size() < size and not frontier.is_empty() and guard < 60:
+			guard += 1
+			var from: Vector2i = frontier[_rng.randi() % frontier.size()]
+			var n: Vector2i = from + Combat.DIRS[_rng.randi() % Combat.DIRS.size()]
+			if n.x < 1 or n.y < 1 or n.x > grid_size - 2 or n.y > grid_size - 2:
+				continue
+			if obstacles.has(n) or terrain.has(n) or cells.has(n):
+				continue
+			cells.append(n)
+			frontier.append(n)
+		for c2: Vector2i in cells:
+			terrain[c2] = kind
+
+
+## Terrain d'une case ("" si sol normal).
+func terrain_at(c: Vector2i) -> String:
+	return String(terrain.get(c, ""))
+
+
+## Coût de déplacement supplémentaire pour entrer sur [c] (1 PM de base + terrain).
+func terrain_move_extra(c: Vector2i) -> int:
+	var info: Dictionary = Combat.TERRAIN_TILES.get(terrain_at(c), {})
+	return maxi(0, int(info.get("move_cost", 1)) - 1)
 
 
 ## Arbres / rochers bloquants posés sur le plateau (0 depuis la V73).
@@ -660,6 +709,7 @@ func init_entities() -> void:
 		fight_enemies.append({"type": etype, "level": minion_lvl, "boss": false})
 		enemies.append(enemy)
 		grid[pos.y][pos.x] = enemy
+	_refresh_board_markers()
 
 ## Boss de fin de cycle : le boss nommé du biome (ennemies.txt, lignes « Boss »).
 ## PV x3, attaques x1.5, +1 PA/PM, vole (comme un Dragonnet), régénère.
@@ -991,6 +1041,11 @@ func _glyph_apply(g: Dictionary, e: Dictionary) -> void:
 		_do_heal(src, e, int(fx_def["heal"]))
 	if not is_alive(e):
 		return
+	# V488 : glyphe de purification — les alliés perdent leurs altérations en entrant dans la zone.
+	if bool(fx_def.get("cure", false)) and String(e["team"]) == String(g["team"]):
+		var purged: int = Combat.cure_negative(e)
+		if purged > 0:
+			fx.emit("status", {"target": e, "text": "Purifié", "color": Color(0.70, 1.0, 0.80)})
 	for d: Dictionary in fx_def["dots"]:
 		_apply_status(src, e, String(d["id"]), int(d["turns"]), float(d["value"]))
 	for d2: Dictionary in fx_def["debuffs"]:
@@ -1057,6 +1112,9 @@ var combat_stats: Dictionary = {}
 ## Objectif annoncé pour ce combat (voir ProgressionManager.combat_objective) et suivi du chef
 var fight_objective: Dictionary = {}
 var _chief_uid: int = -1
+## V480 : objectif « tenir la rune » — case à tenir et état (perdue dès un round sans héros dessus).
+var objective_cell: Vector2i = Vector2i(-1, -1)
+var _rune_lost: bool = false
 var _first_kill_uid: int = -1
 
 
@@ -1091,6 +1149,14 @@ func _setup_objective_and_synergies() -> void:
 			chief = en
 	if not chief.is_empty():
 		_chief_uid = int(chief["uid"])
+		# V479 : le chef rayonne sur ses troupes (aura), signalé par le statut « Chef ».
+		Combat.add_status(chief, "chief", 999, 0.0)
+		message_requested.emit("☗ %s mène ses troupes : +15 %% de dégâts et −10 %% de dégâts subis dans un rayon de %d cases." % [String(chief.get("name", "?")), StatEffects.CHIEF_AURA_RANGE])
+	objective_cell = Vector2i(-1, -1)
+	_rune_lost = false
+	if not fight_objective.is_empty() and String(fight_objective["kind"]) == "hold":
+		objective_cell = _pick_rune_cell()
+		message_requested.emit("◆ Objectif : tenir la rune en %s à chaque fin de round (à partir du round 3)." % _cell_label(objective_cell))
 	if not fight_objective.is_empty():
 		var lab: String = String(fight_objective["label"])
 		if String(fight_objective["kind"]) == "chief" and not chief.is_empty():
@@ -1160,6 +1226,9 @@ func objectives_status() -> Array:
 			"all_hit":
 				o["state"] = "ok" if hit >= players.size() and players.size() > 0 else "pending"
 				o["detail"] = "%d / %d héros" % [hit, players.size()]
+			"hold":
+				o["state"] = "ko" if _rune_lost else ("ok" if _rune_held() else "pending")
+				o["detail"] = "rune %s : %s" % [_cell_label(objective_cell), "tenue" if _rune_held() else "libre"]
 		out.append(o)
 	if not active_save.is_empty() and String(active_save.get("campaign_mode", "")) == "conquest":
 		var city: String = String(active_save.get("conquest", {}).get("pending_city", ""))
@@ -1204,7 +1273,9 @@ func start_battle() -> void:
 	active_entity = {}
 	turn_order = all_entities()
 	for e: Dictionary in turn_order:
-		e["init"] = float(e.get("agility", 0)) + _rng.randf_range(-StatEffects.INIT_RANDOM, StatEffects.INIT_RANDOM)
+		# V478 : l'initiative vient de la Sagesse (tempo) et de la moitié de l'Agilité.
+		e["init"] = Combat.initiative(e) + _rng.randf_range(-StatEffects.INIT_RANDOM, StatEffects.INIT_RANDOM)
+		e["waited_round"] = -1
 	# Bestiaire (V18) : chaque ennemi présent est inscrit
 	if not active_save.is_empty():
 		for en: Dictionary in enemies:
@@ -1219,6 +1290,50 @@ func start_battle() -> void:
 	if biome_txt != "":
 		message_requested.emit("✦ " + biome_txt)
 	advance_turn()
+
+
+## V478 : « Attendre » possible ? Il faut être l'unité active, ne pas avoir déjà attendu ce round,
+## et qu'une unité vivante joue après soi dans la frise.
+func can_wait() -> bool:
+	if game_over or active_entity.is_empty():
+		return false
+	var e: Dictionary = active_entity
+	if int(e.get("waited_round", -1)) == turn_count:
+		return false
+	var idx: int = _turn_index
+	if idx < 0 or idx >= turn_order.size() or int(turn_order[idx].get("uid", -1)) != int(e.get("uid", -2)):
+		return false
+	for k: int in range(idx + 1, turn_order.size()):
+		if is_alive(turn_order[k]):
+			return true
+	return false
+
+
+## V478 : le combattant actif cède sa place à la prochaine unité vivante de la frise. Son tour revient
+## juste après elle, avec ses PA/PM intacts : c'est le levier « laisse l'ennemi s'avancer ».
+func wait_turn() -> bool:
+	if not can_wait() or _grid_busy():
+		return false
+	var e: Dictionary = active_entity
+	var idx: int = _turn_index
+	var nxt: int = -1
+	for k: int in range(idx + 1, turn_order.size()):
+		if is_alive(turn_order[k]):
+			nxt = k
+			break
+	if nxt < 0:
+		return false
+	e["waited_round"] = turn_count
+	turn_order[idx] = turn_order[nxt]
+	turn_order[nxt] = e
+	_stop_turn_timer()
+	active_entity = {}
+	message_requested.emit("%s attend son heure." % e["name"])
+	fx.emit("status", {"target": e, "text": "Attend", "color": Color(0.78, 0.86, 1.0), "good": true})
+	_turn_index = idx - 1
+	state_changed.emit()
+	advance_turn()
+	return true
 
 
 func advance_turn() -> void:
@@ -1479,6 +1594,43 @@ func can_player_act() -> bool:
 	return not game_over and current_turn == 0 and not active_entity.is_empty() and not _grid_busy()
 
 
+## V484 : pivoter d'un quart de tour. La première orientation (aucune direction encore) est offerte,
+## chaque quart suivant coûte StatEffects.ROTATE_PM : tourner le dos à un ennemi n'est plus gratuit.
+func pivot_unit(e: Dictionary) -> bool:
+	if not is_alive(e) or game_over or bool(e.get("terrain", false)) or bool(e.get("beacon", false)):
+		return false
+	var cw: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+	var cur: Vector2i = e.get("facing", Vector2i.ZERO)
+	var cost: int = 0 if cur == Vector2i.ZERO else StatEffects.ROTATE_PM
+	if cost > 0 and int(e.get("current_pm", 0)) < cost:
+		if String(e.get("team", "")) == "player":
+			message_requested.emit("%s n'a plus de PM pour pivoter." % String(e.get("name", "L'unité")))
+		return false
+	var idx: int = cw.find(cur)
+	e["facing"] = cw[(idx + 1) % cw.size()]
+	if cost > 0:
+		e["current_pm"] = int(e["current_pm"]) - cost
+	fx.emit("status", {"target": e, "text": "Pivote", "color": Color(0.72, 0.90, 1.0)})
+	_refresh_board_markers()
+	state_changed.emit()
+	return true
+
+
+## Pivot demandé par le joueur sur l'unité active (bouton PIVOTER / touche R).
+func pivot_active() -> bool:
+	if active_entity.is_empty() or String(active_entity["team"]) != "player" or not can_player_act():
+		return false
+	return pivot_unit(active_entity)
+
+
+## Le bouton PIVOTER est-il utilisable ?
+func can_pivot() -> bool:
+	if active_entity.is_empty() or String(active_entity["team"]) != "player" or not can_player_act():
+		return false
+	var cur: Vector2i = active_entity.get("facing", Vector2i.ZERO)
+	return cur == Vector2i.ZERO or int(active_entity.get("current_pm", 0)) >= StatEffects.ROTATE_PM
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 #  Déplacement
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1491,7 +1643,8 @@ func compute_reach(e: Dictionary, max_cost: int = -1) -> Dictionary:
 	var prev: Dictionary = {}
 	var queue: Array[Vector2i] = [start]
 	var flies: bool = bool(e.get("fly", false))
-	var tackle: bool = dynamic_rules and not flies
+	# V477 : la zone de contrôle (un ennemi au contact) coûte des PM dans les deux modes de combat.
+	var tackle: bool = not flies
 	var foes: Array[Vector2i] = []
 	if tackle:
 		for f: Dictionary in enemies_of(e):
@@ -1521,7 +1674,7 @@ func compute_reach(e: Dictionary, max_cost: int = -1) -> Dictionary:
 				continue
 			if obstacles.has(n) and (not flies or String(obstacles[n]) == "void"):
 				continue
-			var nc: int = int(cost[cur]) + step
+			var nc: int = int(cost[cur]) + step + terrain_move_extra(n)
 			if nc > limit or (cost.has(n) and int(cost[n]) <= nc):
 				continue
 			cost[n] = nc
@@ -1530,9 +1683,10 @@ func compute_reach(e: Dictionary, max_cost: int = -1) -> Dictionary:
 	return {"cost": cost, "prev": prev}
 
 
-## PM de tacle pour quitter la case [c] (ennemis au contact), règles dynamiques seulement.
+## PM de tacle pour quitter la case [c] : +1 par ennemi au contact (plafonné par TACKLE_MAX).
+## Zone de contrôle permanente depuis la V477, dans les deux modes de combat.
 func tackle_at(e: Dictionary, c: Vector2i) -> int:
-	if not dynamic_rules or bool(e.get("fly", false)):
+	if bool(e.get("fly", false)):
 		return 0
 	var adj: int = 0
 	for f: Dictionary in enemies_of(e):
@@ -1552,7 +1706,7 @@ func danger_at(c: Vector2i, team: String) -> bool:
 
 ## Un monstre prépare une attaque de zone (3 × 3 autour de [center]) : elle frappe au début de son prochain
 ## tour tout adversaire resté dedans. Les joueurs voient la zone et ont un tour pour en sortir.
-func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1) -> void:
+func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1, dtype: String = "phys") -> void:
 	var cells: Array[Vector2i] = []
 	for dy: int in range(-radius, radius + 1):
 		for dx: int in range(-radius, radius + 1):
@@ -1560,10 +1714,28 @@ func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1) -> voi
 			if _in_bounds(c) and String(obstacles.get(c, "")) == "":
 				cells.append(c)
 	var base: float = float(owner.get("force", owner.get("atk", 10))) * DANGER_MULT
-	dangers.append({"owner": int(owner["uid"]), "team": String(owner["team"]), "cells": cells, "base": base, "name": String(owner["name"])})
+	dangers.append({"owner": int(owner["uid"]), "team": String(owner["team"]), "cells": cells, "base": base,
+		"name": String(owner["name"]), "dtype": dtype})
 	message_requested.emit("⚠ %s prépare une attaque : sortez de la zone rouge !" % owner["name"])
 	fx.emit("status", {"target": owner, "text": "Prépare…", "color": Color(1.0, 0.35, 0.25)})
 	state_changed.emit()
+
+
+## V484 : sort marqué [annonce] — la zone visée est peinte en rouge (comme les zones préparées) et
+## frappe au début du prochain tour du lanceur : la cible a un tour pour en sortir.
+func _announce_spell(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
+	var cells: Array[Vector2i] = get_aoe_cells(caster, spell, cell)
+	if cells.is_empty():
+		cells.append(cell)
+	var base: float = float(p["dmg"])
+	if p["needs_summon"]:
+		base = float(p["summon_dmg_base"]) + float(caster["level"]) * 0.5 * float(p["summon_dmg_lvl"])
+	dangers.append({"owner": int(caster["uid"]), "team": String(caster["team"]), "cells": cells,
+		"base": base * DANGER_MULT, "name": String(caster["name"]), "dtype": String(p["dtype"]),
+		"label": String(spell["name"])})
+	fx.emit("status", {"target": caster, "text": "Prépare…", "color": Color(1.0, 0.35, 0.25)})
+	state_changed.emit()
+	return "%s annonce %s : la zone rouge frappe à son prochain tour !" % [caster["name"], String(spell["name"])]
 
 
 ## Début de tour du lanceur : ses zones préparées frappent.
@@ -1580,8 +1752,9 @@ func _resolve_dangers(e: Dictionary) -> void:
 			var t: Dictionary = entity_at(c)
 			if t.is_empty() or String(t["team"]) == String(dz["team"]) or not is_alive(t):
 				continue
-			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), "phys", 0.0, false, false)
-			_apply_damage(e, t, int(r["dmg"]), "phys", bool(r["crit"]), false, true)
+			var dt: String = String(dz.get("dtype", "phys"))
+			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), dt, 0.0, false, false)
+			_apply_damage(e, t, int(r["dmg"]), dt, bool(r["crit"]), false, true)
 			hit += 1
 		fx.emit("status", {"target": e, "text": "💥 Déchaîne !" if hit > 0 else "Raté !", "color": Color(1.0, 0.45, 0.2)})
 	dangers = kept
@@ -1638,6 +1811,7 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 	_barriers_on_path(e, path)
 	_check_traps(e)
 	_take_orbs(e, path)
+	_guet_reactions(e)
 	_after_action()
 	return true
 
@@ -1681,6 +1855,94 @@ func _check_traps(e: Dictionary) -> void:
 					_apply_status(owner, e, String(db["id"]), int(db["turns"]), float(db["value"]))
 
 
+## Entretien des marqueurs de plateau lus par Combat.calc_damage : encerclement (nombre de côtés
+## occupés par un adversaire) et terrain de la case (« eau » / « herbe »). O(unités × 4).
+func _refresh_board_markers() -> void:
+	# V479 : positions des chefs (aura) par camp.
+	var chiefs: Dictionary = {}
+	for ch: Dictionary in all_entities():
+		if not is_alive(ch) or not Combat.has_status(ch, "chief"):
+			continue
+		var team_key: String = String(ch["team"])
+		if not chiefs.has(team_key):
+			chiefs[team_key] = []
+		(chiefs[team_key] as Array).append(pos_of(ch))
+	for t: Dictionary in all_entities():
+		if not is_alive(t):
+			continue
+		var tp: Vector2i = pos_of(t)
+		var sides: int = 0
+		var allies_adj: int = 0
+		for d: Vector2i in Combat.DIRS:
+			var c: Vector2i = tp + d
+			if not _in_bounds(c):
+				continue
+			var n: Dictionary = entity_at(c)
+			if n.is_empty() or not is_alive(n):
+				continue
+			if String(n["team"]) == String(t["team"]):
+				# V484 : une construction (mur, pilier) n'est pas un camarade de ligne.
+				if not bool(n.get("terrain", false)) and not bool(n.get("beacon", false)):
+					allies_adj += 1
+				continue
+			sides += 1
+		t["flanked"] = sides
+		t["tile"] = terrain_at(tp)
+		var aura: bool = false
+		for cp: Vector2i in (chiefs.get(String(t["team"]), []) as Array):
+			if cp != tp and Combat.manhattan(cp, tp) <= StatEffects.CHIEF_AURA_RANGE:
+				aura = true
+				break
+		t["aura"] = aura
+		# V484 : ligne de front (au moins un allié au contact) ou isolement.
+		var creature: bool = not bool(t.get("terrain", false))
+		t["bond"] = creature and allies_adj > 0
+		t["lonely"] = creature and allies_adj == 0
+
+
+## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
+func _guet_reactions(mover: Dictionary) -> void:
+	if not is_alive(mover) or bool(mover.get("terrain", false)) or bool(mover.get("beacon", false)):
+		return
+	var mp: Vector2i = pos_of(mover)
+	for w: Dictionary in all_entities():
+		if int(w["uid"]) == int(mover["uid"]) or not is_alive(w):
+			continue
+		if String(w["team"]) == String(mover["team"]) or bool(w.get("terrain", false)) or bool(w.get("beacon", false)):
+			continue
+		if not Combat.has_status(w, "guet") or Combat.manhattan(pos_of(w), mp) != 1:
+			continue
+		_resolve_guet(w, mover)
+		if not is_alive(mover):
+			return
+
+
+## Riposte d'une unité en garde : coup porté avec son meilleur sort d'attaque (60 % de sa puissance).
+func _resolve_guet(watcher: Dictionary, mover: Dictionary) -> void:
+	Combat.remove_status(watcher, "guet")
+	var info: Dictionary = Combat.status_info("guet")
+	fx.emit("status", {"target": watcher, "id": "guet", "text": "Riposte !", "color": info["color"], "good": true})
+	message_requested.emit("%s était en garde et riposte sur %s !" % [watcher["name"], mover["name"]])
+	var base: float = 0.0
+	var dtype: String = "phys"
+	for sp: Dictionary in watcher.get("spells", []):
+		var parsed: Dictionary = Combat.parse(sp)
+		if String(parsed["kind"]) != "attack":
+			continue
+		if float(parsed["dmg"]) <= base:
+			continue
+		base = float(parsed["dmg"])
+		dtype = String(parsed["dtype"])
+	if base <= 0.0:
+		base = maxf(float(watcher.get("force", 0)), float(watcher.get("intelligence", 0))) * 1.2
+	watcher["facing"] = Combat.dir_to(pos_of(watcher), pos_of(mover))
+	fx.emit("cast", {"caster": watcher, "spell": "Riposte", "kind": "attack", "dtype": dtype,
+		"from": pos_of(watcher), "to": pos_of(mover), "ranged": false,
+		"cells": [pos_of(mover)] as Array[Vector2i]})
+	var hit: Dictionary = Combat.calc_damage(watcher, mover, base * 0.6, dtype, 0.0, false, false)
+	_apply_damage(watcher, mover, int(hit["dmg"]), dtype, bool(hit["crit"]), bool(hit["back"]), false)
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 #  Sorts : validation
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1701,6 +1963,7 @@ func spell_range_cells(caster: Dictionary, spell: Dictionary) -> Array[Vector2i]
 		out.append(cpos)
 		return out
 	var rng: int = int(spell["range"])
+	var cast_shape: String = String(p.get("cast_shape", ""))
 	for dy: int in range(-rng, rng + 1):
 		for dx: int in range(-rng, rng + 1):
 			var d: int = absi(dx) + absi(dy)
@@ -1708,6 +1971,9 @@ func spell_range_cells(caster: Dictionary, spell: Dictionary) -> Array[Vector2i]
 				continue
 			var c := Vector2i(cpos.x + dx, cpos.y + dy)
 			if not _in_bounds(c):
+				continue
+			# [ligne] / [croix] / [diagonale] : le sort ne part que dans certains axes.
+			if not Combat.align_ok(cpos, c, cast_shape):
 				continue
 			if p["needs_los"] and d > 1 and not Combat.has_los(cpos, c, los_blockers()):
 				continue
@@ -1746,6 +2012,9 @@ func validate_cast(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Str
 	if p["needs_summon"] or p["buff_summons"]:
 		if summons_of(caster).is_empty():
 			return "Aucun familier actif."
+	# V484 : une seule zone annoncée à la fois (sinon le lanceur empile les frappes différées).
+	if bool(p.get("annonce", false)) and pending_danger_of(caster):
+		return "%s prépare déjà une attaque : attendez qu'elle frappe." % String(spell["name"])
 	var terr: bool = bool(Combat.SUMMONS.get(String(p["summon"]), {}).get("terrain", false))
 	var is_beacon: bool = bool(Combat.SUMMONS.get(String(p["summon"]), {}).get("beacon", false))
 	if p["kind"] == "summon" and not terr and not is_beacon and summons_of(caster).size() >= 3:
@@ -1820,7 +2089,7 @@ func get_aoe_cells(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Arr
 		return out
 	match String(p["aoe"]):
 		"zone":
-			out = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size)
+			out = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size, cpos)
 		"adjacent_enemies":
 			for d: Vector2i in Combat.DIRS:
 				if _in_bounds(cpos + d):
@@ -1844,8 +2113,9 @@ func estimate_damage(caster: Dictionary, spell: Dictionary, target: Dictionary) 
 		base = float(p["summon_dmg_base"]) + float(caster["level"]) * 0.5 * float(p["summon_dmg_lvl"])
 	if base <= 0.0:
 		return 0
-	var r: Dictionary = Combat.calc_damage(caster, target, base, String(p["dtype"]), float(p["ignore_def"]), false, true)
-	return int(r["dmg"])
+	var r: Dictionary = Combat.calc_damage(caster, target, base * focus_mult(caster, target), String(p["dtype"]),
+		float(p["ignore_def"]), false, true)
+	return maxi(1, roundi(float(r["dmg"]) * cover_factor(caster, target)))
 
 
 ## V152 : fourchette de dégâts de l'aperçu — Vector2i(min, max). Min = coup normal au plus bas
@@ -1870,7 +2140,8 @@ func estimate_damage_range(caster: Dictionary, spell: Dictionary, target: Dictio
 	var sure_crit: bool = Combat.has_status(caster, "mark") \
 		or (p["cond"] == "back_crit" and Combat.is_behind(pos_of(caster), pos_of(target), target.get("facing", Vector2i.ZERO)))
 	var low: float = crit_dmg if sure_crit else crit_dmg / 1.5
-	return Vector2i(maxi(1, roundi(low * 0.93)), maxi(1, roundi(crit_dmg * 1.07)))
+	var cover: float = cover_factor(caster, target) * focus_mult(caster, target)
+	return Vector2i(maxi(1, roundi(low * 0.93 * cover)), maxi(1, roundi(crit_dmg * 1.07 * cover)))
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1906,6 +2177,12 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 
 	var target: Dictionary = entity_at(cell)
 	var summary: String = ""
+	if bool(p.get("annonce", false)) and String(p["kind"]) == "attack":
+		var announced: String = _announce_spell(caster, spell, p, cell)
+		message_requested.emit(announced)
+		spell_casted.emit(caster, spell, target, announced)
+		_after_action()
+		return true
 	match String(p["kind"]):
 		"attack":
 			summary = _resolve_attack(caster, spell, p, cell)
@@ -1953,6 +2230,14 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 			fx.emit("beacon", {"from": cell, "cells": [cell] as Array[Vector2i]})
 			summary = "%s rappelle une balise." % caster["name"]
 
+	# [terrain …] : le sort transforme les cases qu'il couvre (eau → glace, hautes herbes → cendres).
+	if String(p.get("terrain", "")) != "":
+		_transform_terrain(caster, cell, spell, p)
+
+	# [guet] : le lanceur se met en garde — le premier adversaire qui vient à son contact riposte.
+	if int(p.get("guet", 0)) > 0 and is_alive(caster):
+		_apply_status(caster, caster, "guet", int(p["guet"]), 0.0)
+
 	if Combat.has_status(caster, "invisible") and p["kind"] == "attack":
 		Combat.remove_status(caster, "invisible")
 		fx.emit("status", {"target": caster, "text": "Révélé", "color": Color(0.9, 0.9, 1.0)})
@@ -1968,10 +2253,16 @@ func _attack_targets(caster: Dictionary, p: Dictionary, cell: Vector2i, spell: D
 	var cpos: Vector2i = pos_of(caster)
 	match String(p["aoe"]):
 		"zone":
-			var cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size)
+			var cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size, cpos)
 			for e: Dictionary in enemies_of(caster):
 				if cells.has(pos_of(e)):
 					out.append(e)
+			# [tir ami] : la zone ne distingue plus les camps (ni le lanceur).
+			if bool(p.get("friendly_fire", false)):
+				for a: Dictionary in entities_of_team(String(caster["team"])):
+					if int(a["uid"]) != int(caster["uid"]) and is_alive(a) and not bool(a.get("terrain", false)) \
+							and cells.has(pos_of(a)):
+						out.append(a)
 		"adjacent_enemies":
 			for e: Dictionary in enemies_of(caster):
 				if Combat.manhattan(cpos, pos_of(e)) == 1:
@@ -2013,7 +2304,8 @@ func _resolve_attack(caster: Dictionary, spell: Dictionary, p: Dictionary, cell:
 		if not is_alive(t):
 			continue
 		total += _hit_target(caster, spell, p, t, base)
-		names.append(String(t["name"]))
+		var nm: String = String(t["name"])
+		names.append(nm if String(t.get("team", "")) == String(caster["team"]) else "%s (allié)" % nm)
 	# Balises du Chasseur : chaque zone d'attaque est répliquée autour de toutes ses balises.
 	if p["aoe"] == "zone":
 		var rep: Dictionary = _beacon_replicas(caster, spell, p, cell, base)
@@ -2029,6 +2321,139 @@ func _resolve_attack(caster: Dictionary, spell: Dictionary, p: Dictionary, cell:
 	return "%s lance %s sur %s." % [caster["name"], spell["name"], ", ".join(names)]
 
 
+## V481 : un sort marqué [terrain …] transforme les cases qu'il couvre : l'eau gèle en glace
+## (praticable, non conductrice) et les hautes herbes brûlent (le couvert disparaît).
+func _transform_terrain(caster: Dictionary, cell: Vector2i, spell: Dictionary, p: Dictionary) -> int:
+	var want: String = String(p.get("terrain", ""))
+	var src: String = String(Combat.terrain_info(want).get("from", ""))
+	if want == "" or src == "":
+		return 0
+	var cells: Array[Vector2i] = get_aoe_cells(caster, spell, cell)
+	if cells.is_empty():
+		cells.append(cell)
+	var changed: int = 0
+	for c: Vector2i in cells:
+		if String(terrain.get(c, "")) != src:
+			continue
+		terrain[c] = want
+		changed += 1
+	if changed <= 0:
+		return 0
+	_refresh_board_markers()
+	var info: Dictionary = Combat.terrain_info(want)
+	fx.emit("status", {"target": caster, "text": String(info.get("label", "Terrain")), "color": info.get("color", Color.WHITE), "good": true})
+	message_requested.emit("%s transforme le terrain : %d case%s %s." % [caster["name"], changed,
+		"s" if changed > 1 else "", "gelée" + ("s" if changed > 1 else "") if want == "glace" else "brûlée" + ("s" if changed > 1 else "")])
+	return changed
+
+
+## V484 : le lanceur a-t-il déjà une zone annoncée en attente ?
+func pending_danger_of(e: Dictionary) -> bool:
+	for dz: Dictionary in dangers:
+		if int(dz.get("owner", -1)) == int(e.get("uid", -2)):
+			return true
+	return false
+
+
+## V484 : première construction (mur, pilier, muraille) traversée par la ligne de tir, {} sinon.
+func _crossed_construction(caster: Dictionary, tgt: Dictionary) -> Dictionary:
+	var a: Vector2i = pos_of(caster)
+	var b: Vector2i = pos_of(tgt)
+	if Combat.manhattan(a, b) <= 1:
+		return {}
+	var cur: Vector2i = a
+	var guard: int = 0
+	while cur != b and guard < 64:
+		guard += 1
+		var dx: int = b.x - cur.x
+		var dy: int = b.y - cur.y
+		if absi(dx) >= absi(dy) and dx != 0:
+			cur = cur + Vector2i(signi(dx), 0)
+		elif dy != 0:
+			cur = cur + Vector2i(0, signi(dy))
+		if cur == b:
+			break
+		var mid: Dictionary = entity_at(cur)
+		if mid.is_empty() or not is_alive(mid) or bool(mid.get("beacon", false)):
+			continue
+		if bool(mid.get("terrain", false)):
+			return mid
+	return {}
+
+
+## V484 : un tir qui traverse une construction l'use. Une muraille tombe donc à force d'encaisser,
+## et le couvert lourd disparaît avec elle.
+const WALL_CHIP_PCT := 0.40
+
+func _chip_construction(caster: Dictionary, tgt: Dictionary, dmg: int) -> void:
+	if dmg <= 0 or bool(tgt.get("terrain", false)) or bool(tgt.get("beacon", false)):
+		return
+	var wall: Dictionary = _crossed_construction(caster, tgt)
+	if wall.is_empty() or bool(wall.get("indestructible", false)):
+		return
+	var amount: int = maxi(1, roundi(float(dmg) * WALL_CHIP_PCT))
+	_apply_damage({}, wall, amount, "phys", false, false, true)
+	fx.emit("status", {"target": wall, "text": "Fissure", "color": Color(0.86, 0.76, 0.56)})
+	if int(wall["current_pv"]) <= 0:
+		message_requested.emit("🧱 %s se fissure et s'effondre !" % String(wall.get("name", "La construction")))
+
+
+## V479 : couvert partiel — un tir qui traverse une case occupée (créature vivante) perd 20 %.
+## S'applique aussi aux aperçus de dégâts, donc l'IA et la fiche lisent la même valeur.
+func cover_factor(caster: Dictionary, tgt: Dictionary) -> float:
+	var a: Vector2i = pos_of(caster)
+	var b: Vector2i = pos_of(tgt)
+	if Combat.manhattan(a, b) <= 1:
+		return 1.0
+	var cur: Vector2i = a
+	var guard: int = 0
+	while cur != b and guard < 64:
+		guard += 1
+		var dx: int = b.x - cur.x
+		var dy: int = b.y - cur.y
+		if absi(dx) >= absi(dy) and dx != 0:
+			cur = cur + Vector2i(signi(dx), 0)
+		elif dy != 0:
+			cur = cur + Vector2i(0, signi(dy))
+		if cur == b:
+			break
+		var mid: Dictionary = entity_at(cur)
+		if mid.is_empty() or not is_alive(mid):
+			continue
+		if int(mid.get("uid", -1)) == int(caster.get("uid", -2)):
+			continue
+		if bool(mid.get("beacon", false)):
+			continue
+		if bool(mid.get("terrain", false)):
+			# V482 : mur, pilier, muraille : couvert lourd, la ligne de tir est coupée.
+			return StatEffects.HEAVY_COVER_MULT
+		return StatEffects.COVER_MULT
+	return 1.0
+
+
+## V483 : focus d'équipe — chaque AUTRE combattant qui a déjà frappé cette cible pendant le round
+## ajoute +5 % (max +15 %). Frapper ensemble devient plus rentable que se disperser.
+func focus_mult(caster: Dictionary, tgt: Dictionary) -> float:
+	if int(tgt.get("focus_round", -1)) != turn_count or not (tgt.get("focus_uids", []) is Array):
+		return 1.0
+	var others: int = 0
+	for u: Variant in (tgt["focus_uids"] as Array):
+		if int(u) != int(caster.get("uid", -1)):
+			others += 1
+	return 1.0 + 0.05 * float(mini(3, others))
+
+
+## Enregistre un coup porté à [tgt] pendant le round courant (pour le focus d'équipe).
+func _register_focus(caster: Dictionary, tgt: Dictionary) -> void:
+	if int(tgt.get("focus_round", -1)) != turn_count or not (tgt.get("focus_uids", []) is Array):
+		tgt["focus_round"] = turn_count
+		tgt["focus_uids"] = []
+	var arr: Array = tgt["focus_uids"]
+	var uid: int = int(caster.get("uid", -1))
+	if not arr.has(uid):
+		arr.append(uid)
+
+
 func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictionary, base: float) -> int:
 	var dealt: int = 0
 	var cpos: Vector2i = pos_of(caster)
@@ -2041,9 +2466,20 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 			var syn: int = Combat.synergy_pct(p, t, caster["casts"])
 			if syn > 0:
 				fx.emit("status", {"target": t, "text": "Combo +%d%%" % syn, "color": Color(1.0, 0.82, 0.30), "good": true})
-			var r: Dictionary = Combat.calc_damage(caster, t, base * (1.0 + float(syn) / 100.0), String(p["dtype"]),
+			var focus: float = focus_mult(caster, t)
+			if focus > 1.0:
+				fx.emit("status", {"target": t, "text": "Focus +%d%%" % roundi((focus - 1.0) * 100.0), "color": Color(1.0, 0.70, 0.30), "good": true})
+			var r: Dictionary = Combat.calc_damage(caster, t, base * (1.0 + float(syn) / 100.0) * focus, String(p["dtype"]),
 				float(p["ignore_def"]), forced_crit, false)
-			dealt = _apply_damage(caster, t, int(r["dmg"]), String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
+			var cover: float = cover_factor(caster, t)
+			var dmg_out: int = int(r["dmg"])
+			if cover < 1.0 and dmg_out > 0:
+				dmg_out = maxi(1, roundi(float(dmg_out) * cover))
+				if bool(caster.get("is_active", false)):
+					fx.emit("status", {"target": t, "text": "Couvert −20 %", "color": Color(0.80, 0.86, 0.95)})
+			dealt = _apply_damage(caster, t, dmg_out, String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
+			_chip_construction(caster, t, dmg_out)
+			_register_focus(caster, t)
 		if Combat.has_status(caster, "mark"):
 			Combat.remove_status(caster, "mark")
 	if int(t["current_pv"]) <= 0:
@@ -2120,6 +2556,24 @@ func _on_hit_item_effects(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype
 	var pd: int = int(afx.get("poison_hit_dmg", 0))
 	if pd > 0 and dtype == "phys" and is_alive(tgt) and _rng.randf() < 0.35:
 		_apply_status(attacker, tgt, "poison", int(afx.get("poison_hit_turns", 2)), float(pd))
+
+
+## V491 : dégâts que le poison, le saignement et la brûlure infligeront à la cible à son prochain tour.
+## Sert à dessiner sur la barre de vie la part de PV déjà condamnée.
+func dot_damage_preview(e: Dictionary) -> int:
+	var total: int = 0
+	for s: Dictionary in e.get("statuses", []):
+		if String(s.get("id", "")) in ["poison", "bleed", "burn"]:
+			total += maxi(0, int(s.get("value", 0)))
+	return total
+
+
+## Vrai si les altérations suffisent à emporter la cible au prochain tour (bordure d'alerte).
+func dot_will_kill(e: Dictionary) -> bool:
+	var pv: int = int(e.get("pv", 0))
+	if pv <= 0:
+		return false
+	return dot_damage_preview(e) >= pv
 
 
 func _apply_status(src: Dictionary, tgt: Dictionary, id: String, turns: int, value: float) -> void:
@@ -2411,7 +2865,7 @@ func _beacon_replicas(caster: Dictionary, spell: Dictionary, p: Dictionary, cell
 	if beacons.is_empty():
 		return {}
 	# Déclenchement : la zone d'origine doit toucher au moins une balise.
-	var hit_cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size)
+	var hit_cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size, pos_of(caster))
 	var triggered: bool = false
 	for b: Dictionary in beacons:
 		if hit_cells.has(pos_of(b)):
@@ -2424,7 +2878,7 @@ func _beacon_replicas(caster: Dictionary, spell: Dictionary, p: Dictionary, cell
 		var bpos: Vector2i = pos_of(b2)
 		if bpos == cell:
 			continue   # la zone d'origine est déjà centrée sur cette balise
-		var rep_cells: Array[Vector2i] = Combat.zone_cells(bpos, int(p["zone_r"]), String(p["zone_shape"]), grid_size)
+		var rep_cells: Array[Vector2i] = Combat.zone_cells(bpos, int(p["zone_r"]), String(p["zone_shape"]), grid_size, pos_of(caster))
 		for e: Dictionary in enemies_of(caster):
 			# Un ennemi est touché autant de fois que de zones qui le couvrent (origine + une par balise).
 			if rep_cells.has(pos_of(e)) and is_alive(e) and not bool(e.get("beacon", false)):
@@ -2951,6 +3405,7 @@ func _teleport_entity(e: Dictionary, to: Vector2i) -> void:
 	fx.emit("teleport", {"entity": e, "from": from, "to": to})
 	entity_moved.emit(e, from, to)
 	_check_traps(e)
+	_refresh_board_markers()
 
 
 func _resolve_teleport(caster: Dictionary, _spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
@@ -3033,8 +3488,54 @@ func _check_boss_phase(e: Dictionary) -> void:
 ## Début de chaque nouveau tour de jeu (combats d'Aventure) : orbes bonus.
 ## (Déc. 2026 : plus de renfort ennemi au tour 3 — il donnait l'impression qu'un monstre revenait
 ## à la vie. Seuls les boss font apparaître des sbires, avec leurs sorts d'invocation.)
+## V480 : case de la rune — la plus proche du centre, libre d'obstacle et sans occupant
+## (sinon le héros posé dessus la tiendrait sans avoir à se déplacer).
+func _pick_rune_cell() -> Vector2i:
+	var mid: int = grid_size / 2
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_d: int = 999
+	for y: int in range(grid_size):
+		for x: int in range(grid_size):
+			var c := Vector2i(x, y)
+			if not is_free(c):
+				continue
+			var d: int = absi(x - mid) + absi(y - mid)
+			if d < best_d:
+				best_d = d
+				best = c
+	return best
+
+
+func _cell_label(c: Vector2i) -> String:
+	return "(%d, %d)" % [c.x + 1, c.y + 1]
+
+
+## Un héros vivant occupe-t-il la rune ?
+func _rune_held() -> bool:
+	if objective_cell.x < 0:
+		return false
+	for p: Dictionary in players:
+		if is_alive(p) and pos_of(p) == objective_cell:
+			return true
+	return false
+
+
+## V480 : la rune doit être tenue à chaque fin de round (à partir du 3e) sinon l'objectif est perdu.
+func _check_objective_hold() -> void:
+	if String(fight_objective.get("kind", "")) != "hold" or _rune_lost:
+		return
+	if objective_cell.x < 0 or turn_count < 3 or _rune_held():
+		return
+	_rune_lost = true
+	message_requested.emit("◆ Rune du centre perdue : aucun héros ne la tenait en fin de round.")
+	state_changed.emit()
+
+
 func _round_events() -> void:
-	if not board_events or game_over:
+	if game_over:
+		return
+	_check_objective_hold()
+	if not board_events:
 		return
 	if turn_count >= 2 and turn_count % 2 == 0 and orbs.size() < 2:
 		_spawn_orb("pa" if (turn_count / 2) % 2 == 1 else "soin")
@@ -3229,6 +3730,16 @@ func _check_deaths() -> void:
 			message_requested.emit("%s est vaincu !" % x["name"])
 		else:
 			message_requested.emit("%s est tombé !" % x["name"])
+		# V482 : le chef tombe — ses troupes perdent l'aura et encaissent 10 % de dégâts en moins.
+		if Combat.has_status(x, "chief"):
+			var shaken: int = 0
+			for a: Dictionary in all_entities():
+				if a == x or not is_alive(a) or String(a["team"]) != String(x["team"]):
+					continue
+				_apply_status({}, a, "demoralise", 2, 10.0)
+				shaken += 1
+			if shaken > 0:
+				message_requested.emit("☗ Chef abattu : ses troupes sont démoralisées (−10 % de dégâts, 2 tours).")
 	if not dead.is_empty():
 		check_game_over()
 		if not game_over and not active_entity.is_empty() and not is_alive(active_entity):
@@ -3265,7 +3776,8 @@ func check_game_over() -> void:
 			all_hit = false
 	var info: Dictionary = {"enemies": fight_enemies, "turns": turn_count, "boss": fight_is_boss, "deaths": deaths,
 		"objective": fight_objective.duplicate(), "chief_first": _first_kill_uid >= 0 and _first_kill_uid == _chief_uid,
-		"heal_total": heal_total, "all_hit": all_hit, "nation_boss": fight_nation_boss, "biome": fight_biome}
+		"heal_total": heal_total, "all_hit": all_hit, "nation_boss": fight_nation_boss, "biome": fight_biome,
+		"rune_held": not _rune_lost}
 	if alive_p == 0:
 		game_over = true
 		victory = false
@@ -3288,6 +3800,7 @@ func check_game_over() -> void:
 
 func _after_action() -> void:
 	_check_deaths()
+	_refresh_board_markers()
 	_refresh_grid()
 	state_changed.emit()
 	# Si l'entité active est morte (piège, collision...), on enchaîne

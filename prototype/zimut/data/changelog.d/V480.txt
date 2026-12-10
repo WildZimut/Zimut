@@ -1,0 +1,3 @@
+V480|Combat : nouvel objectif « tenir la rune ». Une rune en losange violet apparaît au centre du plateau ; à partir du round 3, il faut qu'un héros la tienne à chaque fin de round, sinon l'objectif est perdu. Le panneau d'objectifs indique son emplacement et si elle est tenue ou libre.
+V480|Objectifs : le tirage d'objectif de combat peut désormais proposer cette rune, en plus des défis existants (rapide, sans K.O., chef, sans soin, chacun frappe). La récompense suit les mêmes règles.
+V480|Détails et valeurs de réglage : docs/AURA_COUVERT_OBJECTIFS.md.

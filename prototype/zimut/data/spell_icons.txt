@@ -535,3 +535,6 @@ Réparation d'urgence,ing_maintenance_v2
 Drone soigneur,ing_couplage_v2
 Kit de survie,tank_heal
 Surcharge d'équipe,ing_detonateur_v2
+Cercle de sève,heal_nature
+Cercle d'élan,haste
+Glyphe de ralliement,barrier_magic

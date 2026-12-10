@@ -88,10 +88,38 @@ func _run(e: Dictionary) -> void:
 		await _idle()
 		await _sleep(0.12)
 	if _still_active(e):
+		_pivot_toward_foe(e)
+	if _still_active(e):
 		_maybe_prepare(e)
 		await _idle()
 		if _still_active(e):
 			game_manager.end_current_turn()
+
+
+## V484 : l'IA oriente son dos comme le joueur. Avec des PM restants, elle fait face au héros le plus
+## proche (pivoter coûte StatEffects.ROTATE_PM par quart de tour, la première orientation est offerte).
+func _pivot_toward_foe(e: Dictionary) -> void:
+	if not _still_active(e) or bool(e.get("terrain", false)) or bool(e.get("beacon", false)):
+		return
+	if int(e.get("current_pm", 0)) < StatEffects.ROTATE_PM and Vector2i(e.get("facing", Vector2i.ZERO)) != Vector2i.ZERO:
+		return
+	var best: Dictionary = {}
+	var best_d: int = 999
+	for f: Dictionary in game_manager.enemies_of(e):
+		if not game_manager.is_alive(f) or bool(f.get("terrain", false)):
+			continue
+		var d: int = Combat.manhattan(game_manager.pos_of(e), game_manager.pos_of(f))
+		if d < best_d:
+			best_d = d
+			best = f
+	if best.is_empty():
+		return
+	var want: Vector2i = Combat.dir_to(game_manager.pos_of(e), game_manager.pos_of(best))
+	var guard: int = 0
+	while guard < 4 and Vector2i(e.get("facing", Vector2i.ZERO)) != want:
+		guard += 1
+		if not game_manager.pivot_unit(e):
+			return
 
 
 ## Règles dynamiques : un monstre prépare de temps en temps une attaque de zone (3 × 3) sur le groupe de héros
@@ -160,8 +188,9 @@ func plan(e: Dictionary, acted: bool = false) -> Dictionary:
 			return {"type": "move", "cell": mv["cell"]}
 	if now.has("act"):
 		return now["act"]
-	if acted:
-		var back: Dictionary = _plan_retreat(e)
+	# Après avoir frappé, un tireur recule ; coincé au contact sans rien pouvoir lancer, il se dégage.
+	if acted or (_wants_distance(e) and _foe_adjacent(e)):
+		var back: Dictionary = _plan_retreat(e, not acted)
 		if not back.is_empty():
 			return back
 	return _plan_move(e)
@@ -207,9 +236,23 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 				var dmg: float = float(gm.estimate_damage(e, spell, t))
 				if p["cond"] == "kill_20" and gm.hp_ratio(t) < 0.2:
 					dmg = hp
+				# [tir ami] : une zone qui attrape un allié coûte plus qu'elle ne rapporte, et on ne le tue jamais.
+				if String(t.get("team", "")) == String(e["team"]):
+					if dmg >= hp:
+						return 0.0
+					total -= minf(dmg, hp) * 1.6
+					continue
 				total += minf(dmg, hp)
 				if dmg >= hp:
 					total += 60.0
+				# Frapper dans le dos (×1,25 aux dégâts) : le contournement vaut des points de vie.
+				if Combat.is_behind(gm.pos_of(e), gm.pos_of(t), t.get("facing", Vector2i.ZERO)):
+					total += minf(dmg, hp) * 0.22
+				# Projeter la cible contre un obstacle (mur, vide, piège) : dégâts de choc en plus.
+				if int(p["push"]) > 0 and not bool(t.get("terrain", false)):
+					var dp: Dictionary = gm.preview_displacement(e, t, int(p["push"]), false)
+					if not dp.is_empty() and bool(dp["collided"]):
+						total += 12.0 * float(p["push"])
 				if _cur_smart and String(t.get("team", "")) != String(e["team"]):
 					total += _focus_bonus(e, t, minf(dmg, hp), dmg >= hp)
 				for dt: Dictionary in p["dots"]:
@@ -283,6 +326,11 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 						for b: Dictionary in allies_fx["buffs"]:
 							if not Combat.has_status(x, String(b["id"])):
 								gs += 16.0
+						# V488 : glyphes de soutien (soin, régénération, purge) — utiles même sans buff.
+						var missing_hp: float = float(x["max_pv"]) - float(x["current_pv"])
+						gs += minf(missing_hp, float(allies_fx.get("heal", 0)) * 2.0) * 0.5
+						if bool(allies_fx.get("cure", false)) and _has_negative(x):
+							gs += 22.0
 					else:
 						gs -= 10.0
 				elif not foes_fx.is_empty():
@@ -560,6 +608,8 @@ func _candidate_cells(e: Dictionary, spell: Dictionary, p: Dictionary, from: Vec
 		var d2: int = Combat.manhattan(from, tc)
 		if d2 > rng or d2 < int(p["min_range"]):
 			continue
+		if not Combat.align_ok(from, tc, String(p.get("cast_shape", ""))):
+			continue
 		if p["needs_los"] and d2 > 1 and not Combat.has_los(from, tc, blockers):
 			continue
 		if _quick_target_ok(e, p, from, tc):
@@ -628,9 +678,12 @@ func _best_move_then_cast(e: Dictionary) -> Dictionary:
 
 ## Après avoir frappé (ou pour un soigneur sans rien à faire) : se mettre à l'abri
 ## en restant à portée utile — le « frapper puis reculer » des tireurs.
-func _plan_retreat(e: Dictionary) -> Dictionary:
+## `force` : le tireur est coincé au contact et doit se dégager pour pouvoir tirer, quel que soit son profil.
+func _plan_retreat(e: Dictionary, force: bool = false) -> Dictionary:
 	var gm: Node = game_manager
-	if int(e["current_pm"]) <= 0 or not _fragile(e):
+	if int(e["current_pm"]) <= 0:
+		return {}
+	if not force and not (_fragile(e) or (_wants_distance(e) and _trait(e) != "aggressive")):
 		return {}
 	var info: Array = _foe_info(e)
 	var anchor: Vector2i = gm.pos_of(e)
@@ -648,6 +701,7 @@ func _plan_retreat(e: Dictionary) -> Dictionary:
 				worst = gm.hp_ratio(a)
 				anchor = gm.pos_of(a)
 				desired = 2
+	desired = _fit_range(e, desired)
 	var reach: Dictionary = gm.compute_reach(e)
 	var start: Vector2i = gm.pos_of(e)
 	var best_cell: Vector2i = start
@@ -712,6 +766,12 @@ func _pick_target(e: Dictionary) -> Dictionary:
 		# Finir les cibles quasi mortes (chasse à l'exécution)
 		if gm.hp_ratio(f2) < 0.25:
 			sc += 10.0
+		# Sournoiserie : préférer un héros isolé de son équipe, plus facile à encercler.
+		var near_allies: int = 0
+		for a2: Dictionary in gm.entities_of_team(String(f2["team"])):
+			if int(a2["uid"]) != int(f2["uid"]) and gm.is_alive(a2) and Combat.manhattan(gm.pos_of(a2), gm.pos_of(f2)) <= 2:
+				near_allies += 1
+		sc += 5.0 * float(maxi(0, 2 - near_allies))
 		# Personnalités : l'agressif fonce sur le plus proche (distance dominante),
 		# l'opportuniste chasse les mages et soigneurs, le prudent reste neutre.
 		match persona:
@@ -760,6 +820,7 @@ func _plan_move(e: Dictionary) -> Dictionary:
 				desired = mini(reach_rng, 5)
 		"brawler":
 			desired = maxi(1, mini(reach_rng, 4) if hp < 0.5 and ranged else 1)
+	desired = _fit_range(e, desired)
 
 	var dmap: Dictionary = _dist_map(tpos, bool(e.get("fly", false)))
 	var reach: Dictionary = gm.compute_reach(e)
@@ -777,21 +838,74 @@ func _plan_move(e: Dictionary) -> Dictionary:
 	return {"type": "move", "cell": best_cell}
 
 
+## L'unité préfère-t-elle tirer de loin ? (distance de tir utile d'au moins 2 cases)
+func _wants_distance(e: Dictionary) -> bool:
+	return _fit_range(e, mini(_attack_range(e), 4)) >= 2
+
+
+## Un ennemi vivant occupe-t-il une case adjacente ? (tireur coincé au contact)
+func _foe_adjacent(e: Dictionary) -> bool:
+	var gm: Node = game_manager
+	var epos: Vector2i = gm.pos_of(e)
+	for f: Dictionary in gm.enemies_of(e):
+		if gm.is_alive(f) and not bool(f.get("beacon", false)) and Combat.manhattan(epos, gm.pos_of(f)) == 1:
+			return true
+	return false
+
+
+## Distance de tir préférée ramenée dans la bande [portée mini, portée max] d'un sort offensif :
+## un tireur dont le sort a une zone morte recule au lieu de coller sa cible sans pouvoir tirer.
+func _fit_range(e: Dictionary, desired: int) -> int:
+	var best: int = desired
+	var best_gap: int = 99
+	for s: Dictionary in e.get("spells", []):
+		var p: Dictionary = Combat.parse(s)
+		if String(p["kind"]) != "attack" or not (String(p["aoe"]) in ["single", "zone"]):
+			continue
+		var lo: int = maxi(1, int(p["min_range"]))
+		var hi: int = int(s.get("range", 1))
+		if hi < lo:
+			continue
+		var d: int = clampi(desired, lo, hi)
+		if absi(d - desired) < best_gap:
+			best_gap = absi(d - desired)
+			best = d
+	return best
+
+
 func _cell_score(e: Dictionary, c: Vector2i, tpos: Vector2i, dmap: Dictionary, desired: int, rng: int, cost: int) -> float:
 	var gm: Node = game_manager
 	var d: int = int(dmap.get(c, 99))
 	var man: int = Combat.manhattan(c, tpos)
 	var sc: float = -absf(float(d - desired)) * 10.0 - float(cost) * 0.4
-	if gm.dynamic_rules:
-		if gm.danger_at(c, String(e["team"])):
-			sc -= 45.0
-		# prendre la cible à revers (dégâts de dos), et ne pas s'agglutiner (zones préparées)
-		var tgt: Dictionary = gm.entity_at(tpos)
-		if man == 1 and not tgt.is_empty() and Combat.is_behind(c, tpos, tgt.get("facing", Vector2i.ZERO)):
-			sc += 9.0
-		for fr: Dictionary in gm.entities_of_team(String(e["team"])):
-			if fr != e and gm.is_alive(fr) and maxi(absi(gm.pos_of(fr).x - c.x), absi(gm.pos_of(fr).y - c.y)) <= 1:
-				sc -= 2.5
+	# Sortir d'une zone préparée par l'adversaire.
+	if gm.danger_at(c, String(e["team"])):
+		sc -= 45.0
+	var tgt: Dictionary = gm.entity_at(tpos)
+	# Prendre la cible à revers (dégâts de dos), au contact comme à distance.
+	if not tgt.is_empty() and Combat.is_behind(c, tpos, tgt.get("facing", Vector2i.ZERO)):
+		sc += 9.0
+	for fr: Dictionary in gm.entities_of_team(String(e["team"])):
+		if fr == e or not gm.is_alive(fr):
+			continue
+		var fpos: Vector2i = gm.pos_of(fr)
+		# Ne pas s'agglutiner : une zone ennemie (ou alliée) punit le groupe serré.
+		if maxi(absi(fpos.x - c.x), absi(fpos.y - c.y)) <= 1:
+			sc -= 2.5
+		# Prise en tenaille : un allié déjà au contact de la cible appelle un second assaillant.
+		if man <= 1 and Combat.manhattan(fpos, tpos) == 1:
+			sc += 4.0
+	# Terrain (V477) : les fragiles cherchent le couvert des hautes herbes, l'eau coûte cher à traverser.
+	var tile: String = String(gm.terrain.get(c, ""))
+	if tile == "herbe":
+		if _fragile(e):
+			sc += 6.0
+	elif tile == "eau":
+		sc -= 4.0
+	# Ne pas offrir une riposte : se coller à une unité en garde coûte cher.
+	for w: Dictionary in gm.enemies_of(e):
+		if Combat.has_status(w, "guet") and Combat.manhattan(c, gm.pos_of(w)) <= 1:
+			sc -= 12.0
 	if man <= rng and man >= 1 and (man == 1 or Combat.has_los(c, tpos, gm.los_blockers())):
 		sc += 28.0
 	if desired > 1:

@@ -79,6 +79,7 @@ func _boot() -> void:
 	# Le plateau est tiré au hasard : on choisit une case libre dont la voisine du haut n'a pas déjà sa paroi
 	# (sinon rien ne change et il n'y a pas de re-cuisson → test instable).
 	var target := Vector2i(4, 4)
+	var found: bool = false
 	for ty: int in range(2, gm.GRID_SIZE - 1):
 		for tx: int in range(2, gm.GRID_SIZE - 1):
 			var tc := Vector2i(tx, ty)
@@ -86,10 +87,16 @@ func _boot() -> void:
 				continue
 			if grid.cell_nodes[ty - 1][tx].pit_left:
 				continue
+			# Un vide collé à un autre vide rejoint le bord de l'île (replat, dessiné sans paroi) : la case
+			# doit rester isolée pour donner un vrai gouffre, sinon rien n'est re-cuit et le test devient instable.
+			if gm.obstacles.has(tc + Vector2i(-1, 0)) or gm.obstacles.has(tc + Vector2i(1, 0)):
+				continue
 			target = tc
+			found = true
 			break
-		if not gm.obstacles.has(target) and not grid.cell_nodes[target.y - 1][target.x].pit_left and target != Vector2i(4, 4):
+		if found:
 			break
+	check(found, "une case libre et isolée pour creuser un gouffre (%s)" % str(target))
 	gm.obstacles[target] = "void"
 	grid._sync_props()   # direct : update_entity_display() attend la fin des animations en cours
 	var mid_baked: int = 0

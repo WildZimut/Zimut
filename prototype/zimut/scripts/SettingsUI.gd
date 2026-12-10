@@ -176,6 +176,10 @@ func _ready() -> void:
 	var g3 := _grid(gfx)
 	g3.add_child(_setting_cell("Qualité graphique", GfxQuality.LABELS,
 		GameSettings.graphics_quality, func(idx: int) -> void: GameSettings.set_graphics_quality(idx)))
+	# V491 : affichage lisible — contraste des cases, traits épais, hachures de portée, grosses pastilles.
+	g3.add_child(_setting_cell("Affichage lisible", ["Standard", "Lisibilité"] as Array[String],
+		1 if GameSettings.readable_display else 0,
+		func(idx: int) -> void: GameSettings.set_readable_display(idx == 1)))
 	g3.add_child(_setting_cell("Personnages du monde 3D", ["Illustrés", "Modèles 3D"] as Array[String],
 		1 if GameSettings.adventure_models_3d else 0, func(idx: int) -> void: GameSettings.set_adventure_models_3d(idx == 1)))
 	g3.add_child(_setting_cell("Héros de la carte 2D", ["Modèles 3D animés", "Illustrés"] as Array[String],
@@ -190,7 +194,7 @@ func _ready() -> void:
 	g3.add_child(_setting_cell("Cinématique 3D d'ouverture", ["Désactivée", "Activée"] as Array[String],
 		1 if GameSettings.cinematic_3d else 0, func(idx: int) -> void: GameSettings.set_cinematic_3d(idx == 1)))
 	var gfx_hint := Label.new()
-	gfx_hint.text = "« Diorama » : la Sylve et le Brasier en scènes 3D pré-rendues (lumière, brume, maisons et arbres qui masquent le héros). Les autres Nations gardent leur carte."
+	gfx_hint.text = "« Diorama » : la Sylve et le Brasier en scènes 3D pré-rendues (lumière, brume, maisons et arbres qui masquent le héros). Les autres Nations gardent leur carte.\n« Lisibilité » : cases plus contrastées, portée du sort en hachures, gros traits et pastilles d'état agrandies. « Ultra » : particules et halos renforcés (PC de bureau)."
 	gfx_hint.add_theme_font_size_override("font_size", 17)
 	gfx_hint.add_theme_color_override("font_color", Color(0.35, 0.28, 0.12))
 	gfx_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

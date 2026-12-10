@@ -105,7 +105,10 @@ jobs:
             out=$(timeout 60 godot --headless -s "tests/$1.gd" --path . 2>&1) || rc=$?
             echo "$out" | tail -30
             if [ "$rc" -ne 0 ] || echo "$out" | grep -qE "ÉCHEC |ÉCHECS : [1-9]"; then
-              echo "::error::$1 en échec"
+              # Les assertions fautives sont recopiées dans l'annotation : la CI reste
+              # diagnosticable sans ouvrir les journaux complets du run.
+              why=$(echo "$out" | grep -E "ÉCHEC |SCRIPT ERROR|Parse Error|Invalid " | head -3 | cut -c1-160 | tr '\n' ' ')
+              echo "::error::$1 en échec — $why"
               failed="$failed $1"
             fi
             echo ""

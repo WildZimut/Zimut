@@ -1570,7 +1570,8 @@ func spell_preview(classe: String, spell_name: String, level: int) -> Dictionary
 		else:
 			eff["next"] = e2["value"]
 	return {"pct_effect": eff, "pa": int(row["pa"]), "pm": int(row["pm"]), "range": int(row["range"]), "kind": String(p["kind"]),
-		"target": String(p["target"]), "aoe": String(p["aoe"]), "zone": int(p["zone_r"]),
+		"min_range": int(p["min_range"]), "cast_shape": String(p["cast_shape"]), "friendly_fire": bool(p["friendly_fire"]),
+		"target": String(p["target"]), "aoe": String(p["aoe"]), "zone": int(p["zone_r"]), "zone_shape": String(p["zone_shape"]),
 		"los": bool(p["needs_los"]), "value": Combat.scale_value(base, mult), "base_value": base, "label": label,
 		"mult": mult, "perks": Combat.level_perks(clampi(level, 1, SPELL_LEVEL_MAX)), "range_scales": Combat.range_scales(p, int(row["range"])),
 		"desc": Combat.describe(spell), "type": String(row["type"]), "req": int(row["level"])}
@@ -2293,7 +2294,7 @@ func combat_objective(data: Dictionary) -> Dictionary:
 		return {}
 	var n: int = int(data.get("victories", 0)) + int(data.get("replays", 0)) + int(data.get("defeats", 0))
 	var h: int = absi(("%d:%s" % [n, String(data.get("name", ""))]).hash())
-	var kinds: Array = ["swift", "flawless", "chief", "no_heal", "all_hit"]
+	var kinds: Array = ["swift", "flawless", "chief", "no_heal", "all_hit", "hold"]
 	var kind: String = String(kinds[h % kinds.size()])
 	var lvl: int = enemy_level_for(data)
 	var res_name: String = String(RES_TYPES[(h / 7) % RES_TYPES.size()])
@@ -2309,6 +2310,8 @@ func combat_objective(data: Dictionary) -> Dictionary:
 			out["label"] = "Gagner sans aucun soin"
 		"all_hit":
 			out["label"] = "Chaque héros inflige des dégâts"
+		"hold":
+			out["label"] = "Tenir la rune du centre à chaque fin de round"
 	out["reward_text"] = "+%d or · +%d %s R2" % [int(out["gold"]), 1 + lvl / 20, res_name]
 	return out
 
@@ -2325,6 +2328,8 @@ func _objective_met(obj: Dictionary, info: Dictionary) -> bool:
 			return info.has("heal_total") and int(info["heal_total"]) == 0
 		"all_hit":
 			return bool(info.get("all_hit", false))
+		"hold":
+			return bool(info.get("rune_held", false))
 	return false
 
 

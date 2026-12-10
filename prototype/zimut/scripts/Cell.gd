@@ -34,6 +34,12 @@ var disp_pull: bool = false
 ## Menace d'un ennemi (appui long) : 1 = il peut y aller, 2 = il peut y frapper
 var threat: int = 0
 var flash: float = 0.0
+## V479 : halo discret de l'aura de chef (2 cases autour du chef ennemi).
+var aura_hl: bool = false
+## V480 : rune d'objectif à tenir (losange violet au centre du plateau).
+var rune_hl: bool = false
+## V484 : case d'une zone annoncée (sort [annonce] ou attaque préparée) — frappe au tour suivant.
+var blast_hl: bool = false
 ## V65 : case de départ d'une équipe (1 = alliés, 2 = ennemis), affichée au début du combat puis estompée.
 var team_mark: int = 0
 var mark_a: float = 0.0
@@ -41,11 +47,18 @@ var mark_a: float = 0.0
 ## V360 : la partie statique est figée dans la texture du plateau (BoardBake) ; la case ne dessine plus que ses surbrillances.
 var baked: bool = false
 
+## V477 : terrain jouable de la case (« eau » / « herbe »), peint avec le sol (Combat.TERRAIN_TILES).
+var terrain_kind: String = ""
+## V491 : terrains des 4 voisins, dans l'ordre haut-droite, bas-droite, bas-gauche, haut-gauche.
+## Rempli par GridManager : deux cases de même matière se rejoignent sans couture, les autres se fondent.
+var terrain_neighbors: Array = []
+
 var _base: Color = Color(0.43, 0.68, 0.27)
 var _forest_tile_texture: Texture2D = null
 var _tufts: Array = []
 var _flowers: Array = []
 var _pulse_phase: float = 0.0
+var _frame: int = 0
 
 
 ## Palettes par biome : damier clair / foncé, couleurs de touffes et fleurs.
@@ -114,7 +127,10 @@ func refresh() -> void:
 func _process(delta: float) -> void:
 	if flash > 0.0:
 		flash = maxf(0.0, flash - delta * 2.2)
-	queue_redraw()
+	# V491 : en qualité Économie, la case ne se redessine qu'une image sur trois (pulsations lentes).
+	_frame += 1
+	if flash > 0.0 or _frame % GfxQuality.redraw_stride() == 0:
+		queue_redraw()
 	if not (spell_target_ok or aoe_hl or flash > 0.0 or hover):
 		set_process(false)
 
@@ -171,6 +187,66 @@ func _veil_col() -> Color:
 		var c: Color = pal.get("top_b", Color(0.47, 0.62, 0.28))
 		_veil_cache = Color(c.r * 0.34, c.g * 0.40, c.b * 0.34, 1.0)
 	return _veil_cache
+
+
+## V491 : remplissage du terrain — un halo de deux losanges laisse le bord se fondre dans le sol,
+## et les côtés qui touchent la MÊME matière sont rejoints (une mare ne montre plus ses coutures).
+func _terrain_fill(ci: CanvasItem, col: Color, alpha: float) -> void:
+	ci.draw_colored_polygon(_diamond(1.06), Color(col.r, col.g, col.b, alpha * 0.10))
+	ci.draw_colored_polygon(_diamond(1.02), Color(col.r, col.g, col.b, alpha * 0.24))
+	ci.draw_colored_polygon(_terrain_shape(0.95), Color(col.r, col.g, col.b, alpha))
+
+
+## Losange du terrain (V491) : le calcul vit dans TerrainShape, utilisable hors de Cell.
+func _terrain_shape(base: float) -> PackedVector2Array:
+	return TerrainShape.diamond(terrain_kind, terrain_neighbors, base, HW, HH)
+
+
+## V477 : terrain jouable — eau (mare bleue avec reflets) et hautes herbes (touffes drues).
+## Déterministe par case (aucun aléa par image) : le plateau reste identique d'une session à l'autre.
+func _paint_terrain(ci: CanvasItem) -> void:
+	if terrain_kind == "":
+		return
+	var info: Dictionary = Combat.terrain_info(terrain_kind)
+	if info.is_empty():
+		return
+	var col: Color = info["color"]
+	var seedv: int = grid_position.x * 37 + grid_position.y * 91
+	if terrain_kind == "eau":
+		_terrain_fill(ci, col, 0.66)
+		ci.draw_colored_polygon(_diamond(0.74), Color(0.58, 0.82, 1.0, 0.16))
+		for i: int in range(3):
+			var y: float = -HH * 0.30 + float(i) * HH * 0.32 + float((seedv + i * 7) % 5) * 0.6
+			var w: float = HW * (0.34 + 0.10 * float((seedv + i) % 3))
+			ci.draw_arc(Vector2(0, y), w, PI * 1.12, PI * 1.88, 12, Color(0.78, 0.94, 1.0, 0.55), 1.6)
+		ci.draw_line(Vector2(-HW * 0.52, HH * 0.36), Vector2(-HW * 0.26, HH * 0.27), Color(0.88, 0.96, 1.0, 0.35), 1.4)
+		return
+	if terrain_kind == "glace":
+		_terrain_fill(ci, col, 0.70)
+		ci.draw_colored_polygon(_diamond(0.66), Color(1, 1, 1, 0.18))
+		for i: int in range(3):
+			var x0: float = -HW * 0.42 + float((seedv + i * 31) % 9) * HW * 0.10
+			var y0: float = -HH * 0.22 + float((seedv + i * 17) % 7) * HH * 0.09
+			ci.draw_line(Vector2(x0, y0), Vector2(x0 + 14.0, y0 + 6.0), Color(0.85, 0.95, 1.0, 0.75), 1.4)
+		return
+	if terrain_kind == "brule":
+		_terrain_fill(ci, col, 0.58)
+		for i: int in range(5):
+			var bx: float = -HW * 0.5 + float((seedv + i * 43) % 101) / 100.0 * HW
+			var by: float = -HH * 0.3 + float((seedv + i * 23) % 61) / 60.0 * HH * 0.6
+			ci.draw_circle(Vector2(bx, by), 2.2, Color(0.95, 0.45, 0.10, 0.55))
+			ci.draw_circle(Vector2(bx + 3.0, by + 1.5), 1.4, Color(0.18, 0.14, 0.12, 0.85))
+		return
+	_terrain_fill(ci, col, 0.50)
+	for i: int in range(7):
+		var px: float = -HW * 0.62 + float((seedv + i * 53) % 121) / 120.0 * HW * 1.24
+		var py: float = -HH * 0.32 + float((seedv + i * 29) % 67) / 66.0 * HH * 0.64
+		if absf(px) / HW + absf(py) / HH > 0.84:
+			continue
+		var h: float = 9.0 + float((seedv + i * 17) % 7)
+		var sway: float = -3.0 + float((seedv + i * 11) % 7)
+		ci.draw_line(Vector2(px, py), Vector2(px + sway, py - h), Color(0.24, 0.54, 0.20, 0.95), 1.8)
+		ci.draw_line(Vector2(px + 2.0, py), Vector2(px + 2.0 + sway * 0.6, py - h * 0.7), Color(0.40, 0.70, 0.30, 0.9), 1.4)
 
 
 ## V360 : partie STATIQUE de la case (falaises, sol, voile, contour) — dessinée sur le CanvasItem `ci`,
@@ -231,16 +307,41 @@ func paint_static(ci: CanvasItem, off: Vector2) -> void:
 			ci.draw_circle(fp, 1.0, Color(0.95, 0.7, 0.1))
 	# Reflets/ombres sur les arêtes pour donner du volume
 	# V58 : les 4 arêtes en une seule commande de dessin (64 cases × 4 appels économisés par image)
-	ci.draw_multiline_colors(EDGE_PTS, EDGE_COLS, 2.0)
+	# V491 : en affichage lisible, la grille s'épaissit pour rester nette sur petit écran.
+	ci.draw_multiline_colors(EDGE_PTS, EDGE_COLS, BoardColors.edge_width(2.0))
 	# V61 lisibilité : le sol est calmé (texture moins contrastée) et la grille bien visible,
 	# pour que unités et cases colorées ressortent (comme Dofus / Waven).
 	# V63 : la teinte du voile suit le biome (vert forêt, sable, pierre, cristal…).
 	var veil: Color = _veil_col()
 	# V144 : voile allégé sur la neige des Cimes (à 0,26 il la rendait grise)
 	ci.draw_colored_polygon(_diamond(0.99), Color(veil.r, veil.g, veil.b, 0.13 if biome == "Montagne" else 0.26))
+	# V477 : terrain jouable (mare, hautes herbes) — posé sous le contour, au-dessus du voile.
+	_paint_terrain(ci)
 	# V386 : grille plus fine et plus claire (façon Dofus), pour que les personnages dominent le plateau
-	_outline(top, Color(veil.r * 0.55, veil.g * 0.55, veil.b * 0.55, 0.42), 1.5, ci)
+	_outline(top, Color(veil.r * 0.55, veil.g * 0.55, veil.b * 0.55, 0.42), BoardColors.edge_width(1.5), ci)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## V491 : portée du sort en hachures animées (affichage lisible) — un aplat se confond avec le décor,
+## une trame qui défile se repère d'un coup d'œil, même sur un téléphone en plein soleil.
+func _hatch(col: Color, phase: float) -> void:
+	var row_h := 6.5
+	var dash := 11.0
+	var period := 18.0
+	var shift: float = fmod(phase * 16.0, period)
+	var row: int = 0
+	var y: float = -HH * 0.94 + row_h
+	while y < HH * 0.94:
+		var half: float = HW * 0.94 * (1.0 - absf(y) / (HH * 0.94))
+		var x: float = -half + fmod(shift + float(row % 2) * period * 0.5, period)
+		while x < half:
+			var x0: float = maxf(x, -half)
+			var x1: float = minf(x + dash, half)
+			if x1 - x0 > 0.6:
+				draw_line(Vector2(x0, y), Vector2(x1, y), col, 1.3)
+			x += period
+		y += row_h
+		row += 1
 
 
 func _draw() -> void:
@@ -250,6 +351,24 @@ func _draw() -> void:
 	var t_ms: float = float(Time.get_ticks_msec()) / 1000.0
 	var pulse: float = 0.5 + 0.5 * sin(t_ms * 5.0 + _pulse_phase)
 
+	# Rune d'objectif : losange violet, sous les surbrillances de jeu.
+	if rune_hl:
+		draw_colored_polygon(_diamond(0.86), Color(0.72, 0.36, 0.95, 0.22))
+		_outline(_diamond(0.86), Color(0.85, 0.55, 1.0, 0.55), 2.0)
+		var font_r: Font = ThemeDB.fallback_font
+		draw_string_outline(font_r, Vector2(-20, 6), "◆", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, 4, Color(0, 0, 0, 0.7))
+		draw_string(font_r, Vector2(-20, 6), "◆", HORIZONTAL_ALIGNMENT_CENTER, 40, 18, Color(0.92, 0.78, 1.0))
+	# Zone annoncée (V484) : rouge pulsant, lisible sous les surbrillances de jeu.
+	if blast_hl:
+		draw_colored_polygon(_diamond(0.9), Color(0.95, 0.16, 0.12, 0.26 + 0.16 * pulse))
+		_outline(_diamond(0.9), Color(1.0, 0.42, 0.30, 0.75 + 0.25 * pulse), 2.5)
+		var font_b: Font = ThemeDB.fallback_font
+		draw_string_outline(font_b, Vector2(-20, 4), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, 4, Color(0, 0, 0, 0.65))
+		draw_string(font_b, Vector2(-20, 4), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, Color(1.0, 0.86, 0.80))
+	# Aura de chef : halo doré très discret, sous toutes les autres surbrillances.
+	if aura_hl:
+		draw_colored_polygon(_diamond(0.92), Color(1.0, 0.84, 0.30, 0.10))
+		_outline(_diamond(0.92), Color(1.0, 0.86, 0.40, 0.28), 1.5)
 	if team_mark > 0 and mark_a > 0.01:
 		var mc: Color = Color(0.22, 0.52, 1.0) if team_mark == 1 else Color(0.95, 0.20, 0.16)
 		draw_colored_polygon(_diamond(0.94), Color(mc.r, mc.g, mc.b, 0.50 * mark_a))
@@ -264,22 +383,25 @@ func _draw() -> void:
 	# vert = déplacement, bleu = portée du sort, bleu clair = cible valable, turquoise = allié, orange = zone.
 	if in_move_range:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.MOVE, 0.50))
-		_outline(_diamond(0.94), BoardColors.edge(BoardColors.MOVE), 3.0)
+		_outline(_diamond(0.94), BoardColors.edge(BoardColors.MOVE), BoardColors.edge_width(3.0))
 	if no_los and not in_spell_range:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.30))
-		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.6), 1.5)
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.6), BoardColors.edge_width(1.5))
 	if in_spell_range:
-		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.RANGE, 0.42))
-		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.8), 2.0)
+		# V491 : en affichage lisible, la portée est une trame qui défile plutôt qu'un aplat.
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.RANGE, 0.30))
+		if BoardColors.readable():
+			_hatch(BoardColors.with_alpha(BoardColors.TARGET, 0.55 + 0.25 * pulse), t_ms)
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.9), BoardColors.edge_width(2.0))
 	if ally_target:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.ALLY, 0.30 + 0.16 * pulse))
-		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.ALLY), 0.95), 3.0)
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.ALLY), 0.95), BoardColors.edge_width(3.0))
 	if spell_target_ok and not ally_target:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.TARGET, 0.32 + 0.18 * pulse))
-		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET), 0.7 + 0.3 * pulse), 3.0)
+		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET), 0.7 + 0.3 * pulse), BoardColors.edge_width(3.0))
 	if aoe_hl:
 		draw_colored_polygon(_diamond(0.9), BoardColors.with_alpha(BoardColors.AOE, 0.40 + 0.15 * pulse))
-		_outline(_diamond(0.9), BoardColors.with_alpha(BoardColors.edge(BoardColors.AOE), 0.95), 2.5)
+		_outline(_diamond(0.9), BoardColors.with_alpha(BoardColors.edge(BoardColors.AOE), 0.95), BoardColors.edge_width(2.5))
 	if path_hl:
 		draw_colored_polygon(_diamond(0.38), BoardColors.with_alpha(BoardColors.PATH, 0.9))
 		_outline(_diamond(0.38), Color(0.15, 0.35, 0.0, 0.6), 1.5)

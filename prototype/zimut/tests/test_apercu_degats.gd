@@ -25,6 +25,22 @@ func _boot() -> void:
 			spell = s
 			break
 	check(not spell.is_empty(), "sort offensif trouvé (%s)" % String(spell.get("name", "?")))
+	# Plateau nu, lanceur et cible isolés : un couvert, un terrain ou une attaque dans le dos
+	# fausseraient la comparaison entre la fourchette affichée et les tirages réels.
+	gm.obstacles.clear()
+	gm.terrain = {}
+	var spots: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, 3), Vector2i(0, 6), Vector2i(0, 9),
+		Vector2i(9, 0), Vector2i(9, 3), Vector2i(9, 6), Vector2i(9, 9)]
+	var spot_idx: int = 0
+	for e: Dictionary in gm.all_entities():
+		if e == mage or e == foe:
+			continue
+		gm._teleport_entity(e, spots[spot_idx % spots.size()])
+		spot_idx += 1
+	gm._teleport_entity(foe, Vector2i(6, 5))
+	gm._teleport_entity(mage, Vector2i(2, 5))
+	foe["facing"] = Vector2i.ZERO
+	gm._refresh_board_markers()
 	var r: Vector2i = gm.estimate_damage_range(mage, spell, foe)
 	var est: int = gm.estimate_damage(mage, spell, foe)
 	check(r.x > 0 and r.x < r.y, "fourchette %d~%d" % [r.x, r.y])

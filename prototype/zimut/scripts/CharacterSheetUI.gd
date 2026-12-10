@@ -222,7 +222,7 @@ func _orb(val: String, caption: String, col: Color, d: float = 46.0) -> Control:
 	sb.content_margin_top = 0
 	sb.content_margin_bottom = 0
 	c.add_theme_stylebox_override("panel", sb)
-	var l := _lbl(val, int(d * 0.5), Color.WHITE, true)
+	var l := _lbl(val, int(d * (0.36 if val.length() > 2 else 0.5)), Color.WHITE, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	c.add_child(l)
@@ -2033,6 +2033,9 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 	if int(pv.get("pm", 0)) > 0:
 		h.add_child(_orb(str(int(pv["pm"])), "PM", Color(0.14, 0.64, 0.32), 44.0))
 	var rng_txt: String = "Soi" if String(pv.get("target", "")) == "self" else (str(int(pv.get("range", 1))) if int(pv.get("range", 1)) < 99 else "∞")
+	# Portée minimale (zone morte) : la pastille affiche « 2-8 » plutôt que la seule portée maximale.
+	if int(pv.get("min_range", 1)) > 1 and String(pv.get("target", "")) != "self":
+		rng_txt = "%d-%s" % [int(pv["min_range"]), rng_txt]
 	h.add_child(_orb(rng_txt, "Portée", Color(0.86, 0.66, 0.16), 44.0))
 
 	# Description
@@ -2076,9 +2079,11 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 		bonus_txt.append("durée +%d tour(s)" % int(perks["turns"]))
 	if int(perks.get("range", 0)) > 0 and bool(pv.get("range_scales", false)):
 		bonus_txt.append("portée +%d" % int(perks["range"]))
+	if int(perks.get("zone", 0)) > 0 and String(pv.get("aoe", "")) == "zone" and int(pv.get("zone", 0)) > 0:
+		bonus_txt.append("zone +%d" % int(perks["zone"]))
 	if not bonus_txt.is_empty():
 		# autowrap : sans lui cette ligne (~800 px) élargissait toute la grille et la fiche débordait de l'écran
-		var bl: Label = _lbl("Bonus de niveau : " + ", ".join(bonus_txt) + "  (paliers : durée niv. 5 et 10, portée niv. 4 et 8)", 17, C_GOOD)
+		var bl: Label = _lbl("Bonus de niveau : " + ", ".join(bonus_txt) + "  (paliers : durée niv. 5 et 10, portée et zone niv. 4 et 8)", 17, C_GOOD)
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(bl)
 

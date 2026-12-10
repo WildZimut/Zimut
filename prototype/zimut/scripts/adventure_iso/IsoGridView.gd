@@ -336,7 +336,8 @@ func refresh_highlights() -> void:
 			if bool(p2.get("needs_los", false)) and p2["target"] != "self":
 				for c4: Vector2i in _cells.keys():
 					var dd: int = absi(c4.x - ep.x) + absi(c4.y - ep.y)
-					if dd <= rr and dd >= int(p2.get("min_range", 0)) and dd > 1 and not game_manager.obstacles.has(c4):
+					if dd <= rr and dd >= int(p2.get("min_range", 0)) and dd > 1 and not game_manager.obstacles.has(c4) \
+							and Combat.align_ok(ep, c4, String(p2.get("cast_shape", ""))):
 						state[c4] = "nolos"
 			for c2: Vector2i in game_manager.spell_range_cells(e, spell):
 				state[c2] = "range"
@@ -366,6 +367,8 @@ func refresh_highlights() -> void:
 								if not game_manager.push_combos(e, t, dd["path"]).is_empty():
 									ptxt += "  COMBO"
 						_set_preview(tv, ptxt)
+					elif p2["kind"] == "attack" and bool(p2.get("friendly_fire", false)) and int(t["uid"]) != int(e["uid"]):
+						_set_preview(tv, "ALLIÉ " + GRID_2D.damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"])))
 					elif p2["kind"] == "heal" and t["team"] == e["team"] and int(p2["heal"]) > 0:
 						_set_preview(tv, "+%d" % roundi(float(p2["heal"]) * (1.0 + float(e.get("intelligence", 0)) / 300.0)))
 				for dd2: Dictionary in pushes:
@@ -433,7 +436,7 @@ func _paint(c: Vector2i, st: String) -> void:
 		# Couleurs communes avec le mode Tactique (BoardColors, déc. 2026)
 		"move": col = BoardColors.with_alpha(BoardColors.MOVE, 0.82)       # déplacement : vert franc
 		"path": col = BoardColors.with_alpha(BoardColors.PATH, 1.0)
-		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 0.72)     # portée (ligne de vue dégagée) : bleu vif
+		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 0.82)     # portée (ligne de vue dégagée) : bleu franc, plus soutenu
 		"target": col = BoardColors.with_alpha(BoardColors.TARGET, 0.95)   # case avec une cible valable : bleu clair lumineux
 		"nolos": col = BoardColors.with_alpha(BoardColors.NOLOS, 0.45)     # dans la portée mais sans ligne de vue : gris-bleu
 		"ally": col = BoardColors.with_alpha(BoardColors.ALLY, 0.85)
@@ -447,6 +450,14 @@ func _paint(c: Vector2i, st: String) -> void:
 		"hero_sel": col = Color(1.0, 0.85, 0.25, 0.95)
 		"move_danger", "path_danger": col = Color(1.0, 0.28, 0.14, 0.90)
 		_: col = Color(0.10, 0.16, 0.05, 0.62) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.50)
+	# V477 : terrain jouable visible même sans surbrillance (mare bleue, hautes herbes vertes).
+	if st == "" and game_manager != null:
+		var tkind: String = String(game_manager.terrain.get(c, ""))
+		if tkind != "":
+			var ti: Dictionary = Combat.terrain_info(tkind)
+			if not ti.is_empty():
+				var tc: Color = ti["color"]
+				col = Color(tc.r, tc.g, tc.b, 0.55)
 	if c == hover_cell and st != "":
 		col = col.lightened(0.25)
 		col.a = minf(1.0, col.a + 0.1)
@@ -1181,7 +1192,7 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 		return
 	var player: bool = String(e.get("team", "")) == "player"
 	var disc: Sprite3D = o.get_node("Disc")
-	disc.modulate = Color(0.30, 0.55, 1.0) if player else Color(1.0, 0.78, 0.2)
+	disc.modulate = EntityView.ord_color(e)
 	# invocations et mécanismes : pas de numéro d'ordre (pas de pastille vide), bandeau réduit
 	var small: bool = String(e.get("entity_type", "")) == "Summon" or String(e.get("mech", "")) != ""
 	disc.visible = int(e.get("ord", 0)) > 0
