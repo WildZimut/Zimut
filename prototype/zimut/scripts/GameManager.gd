@@ -3402,7 +3402,12 @@ func _teleport_landing(caster: Dictionary, p: Dictionary, cell: Vector2i) -> Vec
 
 func _teleport_entity(e: Dictionary, to: Vector2i) -> void:
 	var from: Vector2i = pos_of(e)
-	grid[from.y][from.x] = null
+	# V498 : la case d'origine n'est vidée que si elle porte encore l'unité. Une position devenue
+	# périmée (téléportation en chaîne, placement de test) ne doit pas chasser l'unité qui l'occupe.
+	if _in_bounds(from):
+		var cur: Variant = grid[from.y][from.x]
+		if cur == null or is_same(cur, e):
+			grid[from.y][from.x] = null
 	grid[to.y][to.x] = e
 	e["x"] = to.x
 	e["y"] = to.y

@@ -89,6 +89,9 @@ func _boot() -> void:
 	gm._teleport_entity(mage, Vector2i(5, 6))
 	gm._teleport_entity(foe, Vector2i(5, 9))
 	gm._teleport_entity(mate, Vector2i(0, 0))
+	# V498 : une place prise ne disparaît plus de la grille quand un allié part d'une case périmée.
+	check(int(gm.entity_at(Vector2i(5, 5)).get("uid", -1)) == int(tank["uid"]),
+		"téléporter un allié ne chasse pas l'unité de sa case")
 	gm._refresh_board_markers()
 	check(bool(tank.get("bond", false)) and bool(mage.get("bond", false)),
 		"deux alliés au contact : ligne de front")
