@@ -141,7 +141,7 @@ func _boot() -> void:
 	var tp2: Dictionary = Combat.parse(_spell(gm, geo, "Glyphe de grès"))
 	check(String(tp2["kind"]) == "glyph" and (tp2["glyph_allies"] as Dictionary)["buffs"].size() > 0, "Glyphe de grès : glyphe de défense pour les alliés")
 	var ts: Dictionary = Combat.parse(_spell(gm, geo, "Tempête de sable"))
-	check(String(ts["aoe"]) == "zone", "Tempête de sable : zone 3x3")
+	check(String(ts["aoe"]) == "zone", "Tempête de sable : sort de zone")
 	check(int(Combat.parse(_spell(gm, geo, "Séisme ambré"))["push"]) == 1, "Séisme ambré repousse d'une case")
 	print("\n%s — %d échec(s)" % ["OK" if fails == 0 else "KO", fails])
 	quit(1 if fails > 0 else 0)

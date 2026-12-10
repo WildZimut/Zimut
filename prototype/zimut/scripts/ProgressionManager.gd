@@ -1570,7 +1570,8 @@ func spell_preview(classe: String, spell_name: String, level: int) -> Dictionary
 		else:
 			eff["next"] = e2["value"]
 	return {"pct_effect": eff, "pa": int(row["pa"]), "pm": int(row["pm"]), "range": int(row["range"]), "kind": String(p["kind"]),
-		"target": String(p["target"]), "aoe": String(p["aoe"]), "zone": int(p["zone_r"]),
+		"min_range": int(p["min_range"]), "cast_shape": String(p["cast_shape"]), "friendly_fire": bool(p["friendly_fire"]),
+		"target": String(p["target"]), "aoe": String(p["aoe"]), "zone": int(p["zone_r"]), "zone_shape": String(p["zone_shape"]),
 		"los": bool(p["needs_los"]), "value": Combat.scale_value(base, mult), "base_value": base, "label": label,
 		"mult": mult, "perks": Combat.level_perks(clampi(level, 1, SPELL_LEVEL_MAX)), "range_scales": Combat.range_scales(p, int(row["range"])),
 		"desc": Combat.describe(spell), "type": String(row["type"]), "req": int(row["level"])}

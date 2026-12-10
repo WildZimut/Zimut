@@ -336,7 +336,8 @@ func refresh_highlights() -> void:
 			if bool(p2.get("needs_los", false)) and p2["target"] != "self":
 				for c4: Vector2i in _cells.keys():
 					var dd: int = absi(c4.x - ep.x) + absi(c4.y - ep.y)
-					if dd <= rr and dd >= int(p2.get("min_range", 0)) and dd > 1 and not game_manager.obstacles.has(c4):
+					if dd <= rr and dd >= int(p2.get("min_range", 0)) and dd > 1 and not game_manager.obstacles.has(c4) \
+							and Combat.align_ok(ep, c4, String(p2.get("cast_shape", ""))):
 						state[c4] = "nolos"
 			for c2: Vector2i in game_manager.spell_range_cells(e, spell):
 				state[c2] = "range"
@@ -366,6 +367,8 @@ func refresh_highlights() -> void:
 								if not game_manager.push_combos(e, t, dd["path"]).is_empty():
 									ptxt += "  COMBO"
 						_set_preview(tv, ptxt)
+					elif p2["kind"] == "attack" and bool(p2.get("friendly_fire", false)) and int(t["uid"]) != int(e["uid"]):
+						_set_preview(tv, "ALLIÉ " + GRID_2D.damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"])))
 					elif p2["kind"] == "heal" and t["team"] == e["team"] and int(p2["heal"]) > 0:
 						_set_preview(tv, "+%d" % roundi(float(p2["heal"]) * (1.0 + float(e.get("intelligence", 0)) / 300.0)))
 				for dd2: Dictionary in pushes:

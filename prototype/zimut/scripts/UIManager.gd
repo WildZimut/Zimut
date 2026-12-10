@@ -2001,6 +2001,9 @@ func _show_tip(spell) -> void:
 	var lines: Array[String] = []
 	lines.append("%s" % spell["name"])
 	var rng_txt: String = "Portée %d" % int(spell["range"]) if p["target"] != "self" else "Sur soi"
+	# Portée minimale (zone morte) : « Portée 2-8 » plutôt que la seule portée maximale.
+	if int(p["min_range"]) > 1 and p["target"] != "self":
+		rng_txt = "Portée %d-%d" % [int(p["min_range"]), int(spell["range"])]
 	var costs: String = "%d PA" % int(spell["cost_pa"])
 	if int(spell.get("cost_pm", 0)) > 0:
 		costs += " + %d PM" % int(spell["cost_pm"])
@@ -2012,7 +2015,7 @@ func _show_tip(spell) -> void:
 	if tip_lvl > 1:
 		extra.append("★ Niv. %d : +%d %%" % [tip_lvl, int(roundf((float(spell.get("mult", 1.0)) - 1.0) * 100.0))])
 	if p["aoe"] == "zone":
-		extra.append("Zone")
+		extra.append("Zone" if String(p["zone_shape"]) == "square_side" else "Zone en %s" % Combat.zone_label(p))
 	if p["needs_los"]:
 		extra.append("Ligne de vue")
 	if not extra.is_empty():

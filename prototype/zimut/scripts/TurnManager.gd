@@ -207,6 +207,12 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 				var dmg: float = float(gm.estimate_damage(e, spell, t))
 				if p["cond"] == "kill_20" and gm.hp_ratio(t) < 0.2:
 					dmg = hp
+				# [tir ami] : une zone qui attrape un allié coûte plus qu'elle ne rapporte, et on ne le tue jamais.
+				if String(t.get("team", "")) == String(e["team"]):
+					if dmg >= hp:
+						return 0.0
+					total -= minf(dmg, hp) * 1.6
+					continue
 				total += minf(dmg, hp)
 				if dmg >= hp:
 					total += 60.0
@@ -560,6 +566,8 @@ func _candidate_cells(e: Dictionary, spell: Dictionary, p: Dictionary, from: Vec
 		var d2: int = Combat.manhattan(from, tc)
 		if d2 > rng or d2 < int(p["min_range"]):
 			continue
+		if not Combat.align_ok(from, tc, String(p.get("cast_shape", ""))):
+			continue
 		if p["needs_los"] and d2 > 1 and not Combat.has_los(from, tc, blockers):
 			continue
 		if _quick_target_ok(e, p, from, tc):
@@ -648,6 +656,7 @@ func _plan_retreat(e: Dictionary) -> Dictionary:
 				worst = gm.hp_ratio(a)
 				anchor = gm.pos_of(a)
 				desired = 2
+	desired = _fit_range(e, desired)
 	var reach: Dictionary = gm.compute_reach(e)
 	var start: Vector2i = gm.pos_of(e)
 	var best_cell: Vector2i = start
@@ -760,6 +769,7 @@ func _plan_move(e: Dictionary) -> Dictionary:
 				desired = mini(reach_rng, 5)
 		"brawler":
 			desired = maxi(1, mini(reach_rng, 4) if hp < 0.5 and ranged else 1)
+	desired = _fit_range(e, desired)
 
 	var dmap: Dictionary = _dist_map(tpos, bool(e.get("fly", false)))
 	var reach: Dictionary = gm.compute_reach(e)
@@ -775,6 +785,26 @@ func _plan_move(e: Dictionary) -> Dictionary:
 	if best_cell == epos:
 		return {}
 	return {"type": "move", "cell": best_cell}
+
+
+## Distance de tir préférée ramenée dans la bande [portée mini, portée max] d'un sort offensif :
+## un tireur dont le sort a une zone morte recule au lieu de coller sa cible sans pouvoir tirer.
+func _fit_range(e: Dictionary, desired: int) -> int:
+	var best: int = desired
+	var best_gap: int = 99
+	for s: Dictionary in e.get("spells", []):
+		var p: Dictionary = Combat.parse(s)
+		if String(p["kind"]) != "attack" or not (String(p["aoe"]) in ["single", "zone"]):
+			continue
+		var lo: int = maxi(1, int(p["min_range"]))
+		var hi: int = int(s.get("range", 1))
+		if hi < lo:
+			continue
+		var d: int = clampi(desired, lo, hi)
+		if absi(d - desired) < best_gap:
+			best_gap = absi(d - desired)
+			best = d
+	return best
 
 
 func _cell_score(e: Dictionary, c: Vector2i, tpos: Vector2i, dmap: Dictionary, desired: int, rng: int, cost: int) -> float:

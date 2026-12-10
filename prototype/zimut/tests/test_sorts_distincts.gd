@@ -47,9 +47,10 @@ static func signature(p: Dictionary, pa: int) -> String:
 				gi.append(String(ge["id"]))
 		gi.sort()
 		extra.append("%s(%s)" % [gk, ",".join(gi)])
-	return ("1pa|" if pa <= 1 else "") + "%s|%s|%s|%s|pct=%s|regen=%s|cure=%s|chain=%d|zone=%d|adj=%s|%s|%s" % [
+	return ("1pa|" if pa <= 1 else "") + "%s|%s|%s|%s|pct=%s|regen=%s|cure=%s|chain=%d|zone=%d%s|adj=%s|%s|%s" % [
 		p["kind"], p["aoe"], p["target"], p["dtype"] if p["kind"] == "attack" else "",
 		int(p["heal_pct"]) > 0, int(p["regen"]) > 0, p["cure"], int(p["chain"]), int(p["zone_r"]),
+		("" if String(p["aoe"]) != "zone" else String(p.get("zone_shape", ""))),
 		int(p["adj_dmg"]) > 0, ",".join(ids), ",".join(extra)]
 
 

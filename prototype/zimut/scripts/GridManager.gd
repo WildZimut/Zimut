@@ -656,7 +656,8 @@ func refresh_highlights() -> void:
 					for cl: Cell in row2:
 						var c4: Vector2i = cl.grid_position
 						var dd: int = absi(c4.x - ep.x) + absi(c4.y - ep.y)
-						if dd <= rr and dd >= int(p.get("min_range", 0)) and dd > 1 and not game_manager.obstacles.has(c4):
+						if dd <= rr and dd >= int(p.get("min_range", 0)) and dd > 1 and not game_manager.obstacles.has(c4) \
+								and Combat.align_ok(ep, c4, String(p.get("cast_shape", ""))):
 							cl.no_los = true
 			var cells: Array[Vector2i] = game_manager.spell_range_cells(e, spell)
 			for c: Vector2i in cells:
@@ -675,6 +676,9 @@ func refresh_highlights() -> void:
 					if p["kind"] == "attack" and t["team"] != e["team"]:
 						_preview_displacement(e, t, p)
 						_view(t).preview_text = damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"]))
+					elif p["kind"] == "attack" and bool(p.get("friendly_fire", false)) and int(t["uid"]) != int(e["uid"]):
+						_preview_displacement(e, t, p)
+						_view(t).preview_text = "ALLIÉ " + damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"]))
 					elif p["kind"] == "heal" and t["team"] == e["team"] and int(p["heal"]) > 0:
 						_view(t).preview_text = "+%d" % roundi(float(p["heal"]) * (1.0 + float(e.get("intelligence", 0)) / 300.0))
 	if not _threat_of.is_empty():
@@ -772,7 +776,7 @@ func _paint_threat(e: Dictionary) -> void:
 					if d < rmin or d > r:
 						continue
 					var c := Vector2i(from.x + dx, from.y + dy)
-					if _valid(c):
+					if Combat.align_ok(from, c, String(p.get("cast_shape", ""))) and _valid(c):
 						hit[c] = true
 	for c: Vector2i in reach["cost"].keys():
 		_cell(c).threat = 1

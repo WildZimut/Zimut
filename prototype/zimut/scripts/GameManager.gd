@@ -1701,6 +1701,7 @@ func spell_range_cells(caster: Dictionary, spell: Dictionary) -> Array[Vector2i]
 		out.append(cpos)
 		return out
 	var rng: int = int(spell["range"])
+	var cast_shape: String = String(p.get("cast_shape", ""))
 	for dy: int in range(-rng, rng + 1):
 		for dx: int in range(-rng, rng + 1):
 			var d: int = absi(dx) + absi(dy)
@@ -1708,6 +1709,9 @@ func spell_range_cells(caster: Dictionary, spell: Dictionary) -> Array[Vector2i]
 				continue
 			var c := Vector2i(cpos.x + dx, cpos.y + dy)
 			if not _in_bounds(c):
+				continue
+			# [ligne] / [croix] / [diagonale] : le sort ne part que dans certains axes.
+			if not Combat.align_ok(cpos, c, cast_shape):
 				continue
 			if p["needs_los"] and d > 1 and not Combat.has_los(cpos, c, los_blockers()):
 				continue
@@ -1820,7 +1824,7 @@ func get_aoe_cells(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Arr
 		return out
 	match String(p["aoe"]):
 		"zone":
-			out = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size)
+			out = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size, cpos)
 		"adjacent_enemies":
 			for d: Vector2i in Combat.DIRS:
 				if _in_bounds(cpos + d):
@@ -1968,10 +1972,16 @@ func _attack_targets(caster: Dictionary, p: Dictionary, cell: Vector2i, spell: D
 	var cpos: Vector2i = pos_of(caster)
 	match String(p["aoe"]):
 		"zone":
-			var cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size)
+			var cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size, cpos)
 			for e: Dictionary in enemies_of(caster):
 				if cells.has(pos_of(e)):
 					out.append(e)
+			# [tir ami] : la zone ne distingue plus les camps (ni le lanceur).
+			if bool(p.get("friendly_fire", false)):
+				for a: Dictionary in entities_of_team(String(caster["team"])):
+					if int(a["uid"]) != int(caster["uid"]) and is_alive(a) and not bool(a.get("terrain", false)) \
+							and cells.has(pos_of(a)):
+						out.append(a)
 		"adjacent_enemies":
 			for e: Dictionary in enemies_of(caster):
 				if Combat.manhattan(cpos, pos_of(e)) == 1:
@@ -2013,7 +2023,8 @@ func _resolve_attack(caster: Dictionary, spell: Dictionary, p: Dictionary, cell:
 		if not is_alive(t):
 			continue
 		total += _hit_target(caster, spell, p, t, base)
-		names.append(String(t["name"]))
+		var nm: String = String(t["name"])
+		names.append(nm if String(t.get("team", "")) == String(caster["team"]) else "%s (allié)" % nm)
 	# Balises du Chasseur : chaque zone d'attaque est répliquée autour de toutes ses balises.
 	if p["aoe"] == "zone":
 		var rep: Dictionary = _beacon_replicas(caster, spell, p, cell, base)
@@ -2411,7 +2422,7 @@ func _beacon_replicas(caster: Dictionary, spell: Dictionary, p: Dictionary, cell
 	if beacons.is_empty():
 		return {}
 	# Déclenchement : la zone d'origine doit toucher au moins une balise.
-	var hit_cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size)
+	var hit_cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size, pos_of(caster))
 	var triggered: bool = false
 	for b: Dictionary in beacons:
 		if hit_cells.has(pos_of(b)):
@@ -2424,7 +2435,7 @@ func _beacon_replicas(caster: Dictionary, spell: Dictionary, p: Dictionary, cell
 		var bpos: Vector2i = pos_of(b2)
 		if bpos == cell:
 			continue   # la zone d'origine est déjà centrée sur cette balise
-		var rep_cells: Array[Vector2i] = Combat.zone_cells(bpos, int(p["zone_r"]), String(p["zone_shape"]), grid_size)
+		var rep_cells: Array[Vector2i] = Combat.zone_cells(bpos, int(p["zone_r"]), String(p["zone_shape"]), grid_size, pos_of(caster))
 		for e: Dictionary in enemies_of(caster):
 			# Un ennemi est touché autant de fois que de zones qui le couvrent (origine + une par balise).
 			if rep_cells.has(pos_of(e)) and is_alive(e) and not bool(e.get("beacon", false)):

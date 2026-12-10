@@ -25,7 +25,7 @@ func _run() -> void:
 			zone.append(String(s["name"]))
 	ck(not by.has("Tir rapide"), "« Tir rapide » n'existe plus")
 	ck(by.has("Volée de flèches") and String(by["Volée de flèches"].get("aoe", "")) == "zone", "Volée de flèches : sort de zone")
-	ck(int(by["Volée de flèches"].get("zone_r", 0)) == 3, "Volée de flèches : zone 3x3")
+	ck(int(by["Volée de flèches"].get("zone_r", 0)) == 2 and String(by["Volée de flèches"].get("zone_shape", "")) == "cross", "Volée de flèches : croix de 9 cases")
 	ck(by.has("Tir précis") and String(by["Tir précis"].get("aoe", "")) == "single", "Tir précis reste mono-cible")
 	# Parmi les attaques de niveau < 6, exactement une est de zone
 	var attacks_lt6: int = 0
