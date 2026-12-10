@@ -5,27 +5,30 @@ extends RefCounted
 ##
 ## Code retenu (proche des tactiques au tour par tour classiques) :
 ##   • vert    : cases de déplacement possibles (et trajet en vert-jaune clair) ;
-##   • bleu    : portée du sort, bleu franc et assez soutenu pour se lire sur le décor
-##               (bleu clair et lumineux là où une cible est valable) ;
+##   • bleu    : portée du sort — un seul bleu pour TOUS les sorts, volontairement très foncé ;
 ##   • gris    : dans la portée mais sans ligne de vue ;
-##   • turquoise : cible alliée (soin, protection…) ;
 ##   • orange  : zone touchée par le sort à l'endroit visé.
 ## Le rouge reste réservé au danger (menace d'un ennemi, zones préparées par les monstres)
 ## et à la pastille d'ordre de tour des ennemis.
+##
+## V494 : deux codes sont imposés par le joueur et valent pour tout le jeu (tous les sorts, tous les
+## personnages, Tactique comme Aventure) : cases de sort #080f70, cases de déplacement #7db81b.
+## Les états secondaires (cible valable, cible alliée) ne changent plus le remplissage : ils allument
+## le contour, pour que le bleu reste celui demandé.
 
 ## V491 : deux palettes commutables (Réglages → « Affichage lisible »). Les call sites continuent de
 ## lire BoardColors.MOVE, BoardColors.RANGE… ; seul le contenu change au basculement.
 const _STD := {
-	"move": Color(0.30, 0.92, 0.28), "path": Color(0.80, 1.0, 0.40),
-	"range": Color(0.14, 0.36, 0.88), "target": Color(0.45, 0.78, 1.0),
+	"move": Color(0.490196, 0.721569, 0.105882), "path": Color(0.80, 1.0, 0.40),
+	"range": Color(0.031373, 0.058824, 0.439216), "target": Color(0.45, 0.78, 1.0),
 	"nolos": Color(0.62, 0.66, 0.78), "ally": Color(0.20, 0.90, 0.95),
 	"aoe": Color(1.0, 0.55, 0.25),
 }
-## Palette lisibilité : aplats plus sombres, teintes plus saturées. Sur un écran de téléphone en plein
-## soleil (ou une vue fatiguée), la portée et le déplacement se distinguent sans avoir à plisser les yeux.
+## Palette lisibilité : mêmes verts et bleus imposés (#7db81b / #080f70), accents renforcés sur les
+## états secondaires. Sur un écran de téléphone en plein soleil, la portée reste reconnaissable.
 const _READ := {
-	"move": Color(0.16, 0.78, 0.24), "path": Color(0.72, 1.0, 0.30),
-	"range": Color(0.06, 0.22, 0.66), "target": Color(0.62, 0.90, 1.0),
+	"move": Color(0.490196, 0.721569, 0.105882), "path": Color(0.72, 1.0, 0.30),
+	"range": Color(0.031373, 0.058824, 0.439216), "target": Color(0.62, 0.90, 1.0),
 	"nolos": Color(0.48, 0.50, 0.58), "ally": Color(0.05, 0.80, 0.80),
 	"aoe": Color(1.0, 0.48, 0.05),
 }

@@ -9,14 +9,26 @@ Un second jeu de couleurs pour le plateau, commuté à chaud par `BoardColors.ap
 Les appelants (`Cell.gd` en Tactique, `IsoGridView.gd` en Aventure) continuent de lire
 `BoardColors.MOVE`, `RANGE`, `TARGET`… : seul le contenu change.
 
-| Case | Standard | Lisibilité |
+### Couleurs imposées (V494)
+
+Deux codes valent pour **tout le jeu** — tous les sorts, tous les personnages, Tactique comme Aventure —
+et **ne changent pas** avec le mode d'affichage :
+
+| Case | Code | Rendu |
 |---|---|---|
-| Déplacement | vert clair | vert plus dense |
-| Portée du sort | bleu moyen, aplat | bleu nuit + **trame animée** |
-| Cible valable | bleu ciel | bleu clair très soutenu |
-| Sans ligne de vue | gris-bleu | gris franc |
-| Allié | turquoise | turquoise saturé |
-| Zone (AoE) | orange | orange brûlé |
+| Déplacement | `#7db81b` | vert franc, aplat à 66 % en Tactique, 82 % en Aventure |
+| Portée du sort | `#080f70` | bleu nuit, aplat 70 % (82 % sur une cible valable) en Tactique, 85 % en Aventure |
+
+Les états secondaires ne repeignent plus la case (ils l'auraient éclaircie) : ils allument le contour.
+
+| État | Tactique | Aventure |
+|---|---|---|
+| Cible valable | même bleu, contour bleu clair pulsant | même bleu éclairci vers `TARGET` |
+| Cible alliée | même bleu, contour turquoise | même bleu mêlé de turquoise |
+| Sans ligne de vue | gris-bleu, aplat | gris-bleu |
+| Zone touchée (AoE) | orange | orange |
+
+En mode lisibilité, la portée garde exactement ce bleu et gagne en plus une **trame animée**.
 
 En plus de la palette :
 

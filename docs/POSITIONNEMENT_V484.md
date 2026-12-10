@@ -14,8 +14,13 @@ Tout est lisible dans les aperçus : ce que la fiche annonce est ce que la réso
 | L'unité n'a pas encore de direction (`facing == Vector2i.ZERO`) | 0 PM |
 | Tout quart de tour suivant | `StatEffects.ROTATE_PM` = 1 PM |
 
-- Bouton **PIVOTER** à côté d'ATTENDRE, raccourci **R** (`UIManager` → `pivot_requested` →
-  `GameManager.pivot_active`).
+- Bouton **PIVOTER**, raccourci **R** (`UIManager` → `pivot_requested` → `GameManager.pivot_active`).
+  V494 : il occupe la place de l'ancien bouton ATTENDRE (retiré), n'est plus grisé faute de PM (le clic
+  répond « n'a plus de PM pour pivoter »), et `pivot_active` ne dépend plus de la file d'effets — un clic
+  juste après un déplacement était ignoré sans rien dire. La **flèche au sol** sous chaque unité passe de
+  9 à 14 px et se cercle de sombre : un quart de tour se voit immédiatement.
+- Une orientation héritée hors des quatre quarts (diagonale après une poussée) est traitée comme une
+  première orientation : gratuite, et l'unité repart de l'est.
 - L'IA fait de même en fin de tour (`TurnManager._pivot_toward_foe`) : avec des PM restants, un monstre
   se retourne vers le héros le plus proche. Tourner le dos à un ennemi n'est donc plus gratuit, ni
   pour lui ni pour vous.

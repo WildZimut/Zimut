@@ -71,6 +71,7 @@ Chasseur,26,Nuée empoisonnée
 Chasseur,28,Appel de la meute
 Chasseur,30,Flèche de feu
 Chasseur,32,Flèche-grappin
+Chasseur,34,Flèche enflammée
 Chasseur,35,Rappel de balise
 Chasseur,38,Tir du chasseur
 Chasseur,42,Pluie de flèches

@@ -18,7 +18,9 @@ func _boot() -> void:
 	var combos := 0
 	for classe: String in pm.class_names():
 		var spells: Array = gm._build_spells(classe, 100)
-		var want: int = 32 if classe == "Artificier" else (31 if classe in ["Géomancien", "Invocateur"] else 30)   # + Rappel de pierre / Rappel d'invocation ; Artificier : + Couplage + Transposition
+		# + Rappel de pierre / Rappel d'invocation ; Artificier : + Couplage + Transposition ;
+		# Chasseur : + Flèche enflammée (V494).
+		var want: int = 32 if classe == "Artificier" else (31 if classe in ["Géomancien", "Invocateur", "Chasseur"] else 30)
 		check(spells.size() == want, "%s : %d sorts au niveau 100 (%d)" % [classe, want, spells.size()])
 		var names := {}
 		for s: Dictionary in spells:

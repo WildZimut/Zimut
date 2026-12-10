@@ -382,23 +382,26 @@ func _draw() -> void:
 	# Couleurs communes avec les combats d'Aventure (BoardColors, déc. 2026) :
 	# vert = déplacement, bleu = portée du sort, bleu clair = cible valable, turquoise = allié, orange = zone.
 	if in_move_range:
-		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.MOVE, 0.50))
+		# V494 : vert imposé #7db81b, un peu plus opaque pour rester fidèle au code sur le décor.
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.MOVE, 0.66))
 		_outline(_diamond(0.94), BoardColors.edge(BoardColors.MOVE), BoardColors.edge_width(3.0))
 	if no_los and not in_spell_range:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.30))
 		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.6), BoardColors.edge_width(1.5))
 	if in_spell_range:
-		# V491 : en affichage lisible, la portée est une trame qui défile plutôt qu'un aplat.
-		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.RANGE, 0.30))
+		# V494 : bleu imposé #080f70 pour TOUS les sorts. La cible valable et la cible alliée ne
+		# repeignent plus la case (elles l'auraient éclaircie) : elles allument le contour.
+		var deep: float = 0.82 if spell_target_ok and not ally_target else 0.70
+		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.RANGE, deep))
+		# V491 : en affichage lisible, la portée gagne une trame qui défile.
 		if BoardColors.readable():
-			_hatch(BoardColors.with_alpha(BoardColors.TARGET, 0.55 + 0.25 * pulse), t_ms)
-		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.9), BoardColors.edge_width(2.0))
-	if ally_target:
-		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.ALLY, 0.30 + 0.16 * pulse))
-		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.ALLY), 0.95), BoardColors.edge_width(3.0))
-	if spell_target_ok and not ally_target:
-		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.TARGET, 0.32 + 0.18 * pulse))
-		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET), 0.7 + 0.3 * pulse), BoardColors.edge_width(3.0))
+			_hatch(BoardColors.with_alpha(BoardColors.TARGET, 0.45 + 0.25 * pulse), t_ms)
+		var rim: Color = BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.9)
+		if ally_target:
+			rim = BoardColors.with_alpha(BoardColors.edge(BoardColors.ALLY), 0.95)
+		elif spell_target_ok:
+			rim = BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET), 0.7 + 0.3 * pulse)
+		_outline(_diamond(0.94), rim, BoardColors.edge_width(3.0))
 	if aoe_hl:
 		draw_colored_polygon(_diamond(0.9), BoardColors.with_alpha(BoardColors.AOE, 0.40 + 0.15 * pulse))
 		_outline(_diamond(0.9), BoardColors.with_alpha(BoardColors.edge(BoardColors.AOE), 0.95), BoardColors.edge_width(2.5))

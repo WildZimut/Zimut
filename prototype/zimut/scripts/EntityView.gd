@@ -1264,13 +1264,20 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# Indicateur d'orientation (utile pour les attaques dans le dos)
+	# V494 : flèche plus grande et cerclée de sombre — le quart de tour de PIVOTER se voit maintenant
+	# du premier coup d'œil, sans avoir à deviner la pose du sprite.
 	var facing: Vector2i = entity.get("facing", Vector2i.ZERO)
 	if facing != Vector2i.ZERO:
 		var sd: Vector2 = _grid_dir_to_screen(facing)
-		var c: Vector2 = Vector2(sd.x * 38.0, 5.0 + sd.y * 16.0)
+		var c: Vector2 = Vector2(sd.x * 42.0, 6.0 + sd.y * 19.0)
 		var perp: Vector2 = Vector2(-sd.y, sd.x) * 0.5
-		draw_colored_polygon(PackedVector2Array([c + sd * Vector2(9, 5), c + perp * Vector2(8, 5), c - perp * Vector2(8, 5)]),
-			Color(ring_col.r, ring_col.g, ring_col.b, 0.95))
+		var tip: Vector2 = c + sd * Vector2(14, 8)
+		var left: Vector2 = c + perp * Vector2(12, 7)
+		var right: Vector2 = c - perp * Vector2(12, 7)
+		draw_colored_polygon(PackedVector2Array([c + (tip - c) * 1.3, c + (left - c) * 1.3, c + (right - c) * 1.3]),
+			Color(0.04, 0.04, 0.08, 0.88))
+		draw_colored_polygon(PackedVector2Array([tip, left, right]),
+			Color(ring_col.r, ring_col.g, ring_col.b, 0.98))
 
 	# Corps procédural si pas de sprite
 	if not _has_tex and entity.get("classe", "") == "Dragonnet":

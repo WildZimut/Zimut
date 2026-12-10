@@ -1,0 +1,3 @@
+V495|Le bouton ATTENDRE est retiré : passer son tour suffit, et le bouton PIVOTER prend sa place, en plus large.
+V495|PIVOTER fonctionne : il n'est plus grisé quand il ne reste pas de PM (le clic explique), répond même juste après un déplacement, et la flèche d'orientation au sol est deux fois plus visible.
+V495|Le contour des unités et la flèche d'orientation prennent la couleur de l'équipe : on lit d'un coup d'œil qui tourne le dos à qui.
