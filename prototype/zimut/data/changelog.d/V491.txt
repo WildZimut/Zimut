@@ -1,0 +1,3 @@
+V491|Nouveau réglage « Affichage lisible » (Graphismes) : cases de déplacement et de portée plus contrastées, grille et contours d'unités épaissis, pastilles d'état agrandies.
+V491|La portée des sorts s'y dessine en hachures animées au lieu d'un aplat : elle se repère d'un coup d'œil même sur un téléphone en plein soleil.
+V491|Les bords de terrain se fondent dans le sol et deux cases de même matière se rejoignent sans couture : une mare ou une plaque de glace n'a plus de losanges visibles à l'intérieur.

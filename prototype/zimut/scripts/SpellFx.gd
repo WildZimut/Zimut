@@ -501,28 +501,54 @@ class Missile extends Node2D:
 				draw_circle(Vector2.ZERO, 7.0, Color(col2.r, col2.g, col2.b, 1.0))
 
 
+## V491 : remplissage des cases d'un glyphe, dessiné UNE fois (il ne pulse pas). Le nœud animé
+## (GlyphMark) n'a donc plus que ses runes à redessiner : un tapis de glyphe coûtait sinon
+## 4 losanges pleins + 8 polylignes par image et par case.
+class GlyphBase extends Node2D:
+	var col: Color = Color.WHITE
+	var offsets: Array[Vector2] = []
+	func _diamond(c: Vector2, k: float) -> PackedVector2Array:
+		return PackedVector2Array([c + Vector2(0, -32 * k), c + Vector2(64 * k, 0), c + Vector2(0, 32 * k), c + Vector2(-64 * k, 0)])
+	func _draw() -> void:
+		for o: Vector2 in offsets:
+			var poly: PackedVector2Array = _diamond(o, 0.92)
+			draw_colored_polygon(poly, Color(col.r, col.g, col.b, 0.33))
+			var closed := PackedVector2Array(poly)
+			closed.append(poly[0])
+			draw_polyline(closed, Color(0, 0, 0, 0.35), 4.5, true)
+
+
 ## Glyphe posé au sol : cases teintées + runes qui pulsent, tant que le glyphe existe.
 class GlyphMark extends Node2D:
 	var col: Color = Color.WHITE
 	var offsets: Array[Vector2] = []     # position des cases, relative au nœud
 	var center_off: Vector2 = Vector2.ZERO
 	var friendly: bool = true
+	var base_col: Color = Color.WHITE  # V491 : couleur du remplissage statique
 	var t: float = 0.0
+	var _base: Node2D = null
+	var _frame: int = 0
+	func _ready() -> void:
+		if _base != null:
+			return
+		var b := GlyphBase.new()
+		b.col = base_col if base_col != Color.WHITE else col
+		b.offsets = offsets
+		add_child(b)
+		_base = b
 	func _process(d: float) -> void:
 		t += d
-		queue_redraw()
+		_frame += 1
+		if _frame % GfxQuality.redraw_stride() == 0:
+			queue_redraw()
 	func _diamond(c: Vector2, k: float) -> PackedVector2Array:
 		return PackedVector2Array([c + Vector2(0, -32 * k), c + Vector2(64 * k, 0), c + Vector2(0, 32 * k), c + Vector2(-64 * k, 0)])
 	func _draw() -> void:
 		var pulse: float = 0.5 + 0.5 * sin(t * 3.0)
-		var fill := Color(col.r, col.g, col.b, 0.26 + 0.14 * pulse)
 		var line := Color(col.r, col.g, col.b, 0.55 + 0.35 * pulse)
 		for o: Vector2 in offsets:
-			var poly: PackedVector2Array = _diamond(o, 0.92)
-			draw_colored_polygon(poly, fill)
-			var closed := PackedVector2Array(poly)
-			closed.append(poly[0])
-			draw_polyline(closed, Color(0, 0, 0, 0.35), 4.5, true)
+			var closed := PackedVector2Array(_diamond(o, 0.92))
+			closed.append(_diamond(o, 0.92)[0])
 			draw_polyline(closed, line, 2.6, true)
 			# petit symbole au centre de chaque case
 			draw_set_transform(o, 0.0, Vector2(1.0, 0.5))

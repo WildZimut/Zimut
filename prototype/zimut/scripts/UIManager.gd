@@ -1133,6 +1133,27 @@ func _connect_signals() -> void:
 	# Les détails ne s’affichent plus au survol du plateau : ils sont réservés à l’appui long sur un avatar.
 
 
+## V491 : retraits de la zone sûre de l'écran (encoche, coins arrondis, barre système Android),
+## exprimés dans les coordonnées du HUD : gauche, haut, droite, bas. (0, 0, 0, 0) si inconnu.
+func safe_insets() -> Vector4:
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var win: Window = get_window()
+	if win == null or vs.x < 100.0 or vs.y < 100.0:
+		return Vector4.ZERO
+	var ws: Vector2 = Vector2(win.size)
+	if ws.x < 10.0 or ws.y < 10.0:
+		return Vector4.ZERO
+	var area: Rect2i = DisplayServer.get_display_safe_area()
+	if area.size.x <= 0 or area.size.y <= 0:
+		return Vector4.ZERO
+	var k: float = vs.x / ws.x
+	var l: float = clampf(float(area.position.x) * k, 0.0, vs.x * 0.15)
+	var t: float = clampf(float(area.position.y) * k, 0.0, vs.y * 0.15)
+	var r: float = clampf((ws.x - float(area.position.x + area.size.x)) * k, 0.0, vs.x * 0.15)
+	var b: float = clampf((ws.y - float(area.position.y + area.size.y)) * k, 0.0, vs.y * 0.15)
+	return Vector4(l, t, r, b)
+
+
 func _start_hud_guard() -> void:
 	if _hud_guard != null:
 		return
@@ -1168,22 +1189,25 @@ func ensure_hud_layout() -> bool:
 		_root.position = Vector2.ZERO
 		_root.size = vs
 		fixed = true
+	# V491 : le HUD se décale du retrait de zone sûre (encoche, barre de navigation Android).
+	var safe: Vector4 = safe_insets()
 	for ctl: Variant in _hud_layout.keys():
 		var c := ctl as Control
 		if not is_instance_valid(c):
 			continue
 		var l: Array = _hud_layout[ctl]
+		var tl: float = float(l[5]) + safe.y
 		var bad: bool = c.size.x < 20.0 or c.size.y < 20.0 \
-				or absf(c.anchor_bottom - float(l[3])) > 0.01 or absf(c.offset_top - float(l[5])) > 0.5
+				or absf(c.anchor_bottom - float(l[3])) > 0.01 or absf(c.offset_top - tl) > 0.5
 		if bad or fixed:
 			c.anchor_left = l[0]
 			c.anchor_top = l[1]
 			c.anchor_right = l[2]
 			c.anchor_bottom = l[3]
-			c.offset_left = l[4]
-			c.offset_top = l[5]
-			c.offset_right = l[6]
-			c.offset_bottom = l[7]
+			c.offset_left = float(l[4]) + safe.x
+			c.offset_top = tl
+			c.offset_right = float(l[6]) - safe.z
+			c.offset_bottom = float(l[7]) - safe.w
 			fixed = true
 	# Barre de sorts vide alors qu'un héros a des sorts : on la reconstruit.
 	if _spell_box != null and _spell_box.get_child_count() == 0:
@@ -1425,6 +1449,10 @@ func _build_ui() -> void:
 	_quit_btn.tooltip_text = "Quitter ce combat et revenir à la sélection d'équipe."
 	_quit_btn.pressed.connect(_on_quit_combat_pressed)
 	_root.add_child(_quit_btn)
+	# V491 : les quatre boutons de combat suivent eux aussi la zone sûre de l'écran.
+	for b: Control in [_end_btn, _wait_btn, _pivot_btn, _quit_btn]:
+		_hud_layout[b] = [b.anchor_left, b.anchor_top, b.anchor_right, b.anchor_bottom,
+			b.offset_left, b.offset_top, b.offset_right, b.offset_bottom]
 	_build_objectives_panel()
 	_build_turn_badge()
 

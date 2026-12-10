@@ -2558,6 +2558,24 @@ func _on_hit_item_effects(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype
 		_apply_status(attacker, tgt, "poison", int(afx.get("poison_hit_turns", 2)), float(pd))
 
 
+## V491 : dégâts que le poison, le saignement et la brûlure infligeront à la cible à son prochain tour.
+## Sert à dessiner sur la barre de vie la part de PV déjà condamnée.
+func dot_damage_preview(e: Dictionary) -> int:
+	var total: int = 0
+	for s: Dictionary in e.get("statuses", []):
+		if String(s.get("id", "")) in ["poison", "bleed", "burn"]:
+			total += maxi(0, int(s.get("value", 0)))
+	return total
+
+
+## Vrai si les altérations suffisent à emporter la cible au prochain tour (bordure d'alerte).
+func dot_will_kill(e: Dictionary) -> bool:
+	var pv: int = int(e.get("pv", 0))
+	if pv <= 0:
+		return false
+	return dot_damage_preview(e) >= pv
+
+
 func _apply_status(src: Dictionary, tgt: Dictionary, id: String, turns: int, value: float) -> void:
 	if not is_alive(tgt):
 		return

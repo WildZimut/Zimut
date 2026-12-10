@@ -73,6 +73,8 @@ var adventure_walk_sprites: bool = true
 var graphics_quality: int = 0
 ## V119 : compteur d'images par seconde sur la carte d'aventure (diagnostic de fluidité).
 var show_perf: bool = false
+## V491 : affichage lisible (palette contrastée, traits épais, hachures de portée, pastilles plus grandes).
+var readable_display: bool = false
 var hero_3d_direct: bool = false      # V161 (prototype) : Sylvain en 3D direct dans le mode Tactique
 ## Cinématique 3D d'ouverture (héros contre boss, entre l'intro des Pierres et l'accueil) ;
 ## éteinte par défaut sur mobile (8 personnages 3D en une scène n'y ont pas été mesurés).
@@ -161,17 +163,19 @@ func load_settings() -> void:
 	haptics_on = bool(parsed.get("haptics_on", haptics_on))
 	adventure_3d = bool(parsed.get("adventure_3d", adventure_3d))
 	adventure_models_3d = bool(parsed.get("adventure_models_3d", adventure_models_3d))
-	graphics_quality = clampi(int(parsed.get("graphics_quality", graphics_quality)), 0, 2)
+	graphics_quality = clampi(int(parsed.get("graphics_quality", graphics_quality)), 0, GfxQuality.LABELS.size() - 1)
 	sylvestre_board = _board_variant(String(parsed.get("sylvestre_board", sylvestre_board)))
 	adventure_walk_sprites = bool(parsed.get("adventure_walk_sprites", adventure_walk_sprites))
 	cloud_auto = bool(parsed.get("cloud_auto", cloud_auto))
 	show_perf = bool(parsed.get("show_perf", show_perf))
+	readable_display = bool(parsed.get("readable_display", readable_display))
 	hero_3d_direct = bool(parsed.get("hero_3d_direct", hero_3d_direct))
 	cinematic_3d = bool(parsed.get("cinematic_3d", cinematic_3d))
 	cards_iso = bool(parsed.get("cards_iso", cards_iso))
 	show_grid = bool(parsed.get("show_grid", show_grid))
 	notifications_on = bool(parsed.get("notifications_on", notifications_on))
 	auto_update = bool(parsed.get("auto_update", auto_update))
+	BoardColors.apply_mode(readable_display)
 	_apply_sfx()
 
 func save_settings() -> void:
@@ -179,7 +183,7 @@ func save_settings() -> void:
 	if f == null:
 		push_error("Impossible d'écrire les réglages")
 		return
-	f.store_string(JSON.stringify({"difficulty": difficulty, "hero_size": hero_size, "enemy_size": enemy_size, "show_grid": show_grid, "notifications_on": notifications_on, "xp_speed": xp_speed, "text_size": text_size, "tutorial_done": tutorial_done, "tutorial_enabled": tutorial_enabled, "tuto_seen": tuto_seen, "combat_speed": combat_speed, "anim_speed": anim_speed, "sfx_on": sfx_on, "haptics_on": haptics_on, "adventure_3d": adventure_3d, "adventure_models_3d": adventure_models_3d, "adventure_walk_sprites": adventure_walk_sprites, "sylvestre_board": sylvestre_board, "graphics_quality": graphics_quality, "language": language, "turn_timer_mode": turn_timer_mode, "cloud_auto": cloud_auto, "show_perf": show_perf, "hero_3d_direct": hero_3d_direct, "cinematic_3d": cinematic_3d, "cards_iso": cards_iso, "changelog_seen": changelog_seen, "auto_update": auto_update}, "\t"))
+	f.store_string(JSON.stringify({"difficulty": difficulty, "hero_size": hero_size, "enemy_size": enemy_size, "show_grid": show_grid, "notifications_on": notifications_on, "xp_speed": xp_speed, "text_size": text_size, "tutorial_done": tutorial_done, "tutorial_enabled": tutorial_enabled, "tuto_seen": tuto_seen, "combat_speed": combat_speed, "anim_speed": anim_speed, "sfx_on": sfx_on, "haptics_on": haptics_on, "adventure_3d": adventure_3d, "adventure_models_3d": adventure_models_3d, "adventure_walk_sprites": adventure_walk_sprites, "sylvestre_board": sylvestre_board, "graphics_quality": graphics_quality, "language": language, "turn_timer_mode": turn_timer_mode, "cloud_auto": cloud_auto, "show_perf": show_perf, "readable_display": readable_display, "hero_3d_direct": hero_3d_direct, "cinematic_3d": cinematic_3d, "cards_iso": cards_iso, "changelog_seen": changelog_seen, "auto_update": auto_update}, "\t"))
 	f.close()
 
 func set_difficulty(idx: int) -> void:
@@ -260,9 +264,17 @@ func set_adventure_3d(on: bool) -> void:
 	save_settings()
 
 func set_graphics_quality(idx: int) -> void:
-	graphics_quality = clampi(idx, 0, 2)
+	graphics_quality = clampi(idx, 0, GfxQuality.LABELS.size() - 1)
 	save_settings()
 	apply_render_scale()
+
+
+## V491 : affichage lisible (contraste des cases, traits épais, pastilles de statut lisibles).
+func set_readable_display(on: bool) -> void:
+	readable_display = on
+	BoardColors.apply_mode(on)
+	save_settings()
+	settings_changed.emit()
 
 func set_adventure_walk_sprites(on: bool) -> void:
 	adventure_walk_sprites = on

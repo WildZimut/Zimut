@@ -32,6 +32,7 @@ var _biome: String = ""
 var _entity_layer: Node2D
 var _fx_layer: Node2D
 var _ground_fx: Node2D = null
+var _reactions: CellReactions = null
 var _hit_stopping: bool = false
 var _forest_ambience: ForestAmbience
 var _scenery: SceneryBake
@@ -71,6 +72,19 @@ func init(manager) -> void:
 	game_manager.spell_selected.connect(func(_s) -> void: refresh_highlights())
 	game_manager.turn_changed.connect(func(_t: int) -> void: refresh_highlights())
 	game_manager.state_changed.connect(func() -> void: refresh_highlights())
+	# V491 : changer la palette (affichage lisible) ou la qualité refait cuire le sol de la grille.
+	var gs: Node = get_node_or_null("/root/GameSettings")
+	if gs != null and not gs.is_connected("settings_changed", _on_settings_changed):
+		gs.connect("settings_changed", _on_settings_changed)
+
+
+func _on_settings_changed() -> void:
+	if is_inside_tree() and not cell_nodes.is_empty():
+		_request_board_bake()
+		for row: Array in cell_nodes:
+			for c: Cell in row:
+				if is_instance_valid(c):
+					c.queue_redraw()
 
 
 ## V65 (façon Dofus) : au début du combat, les cases de départ sont teintées bleu (ton équipe) et
@@ -149,6 +163,10 @@ func _build_layers() -> void:
 	_ground_fx = Node2D.new()
 	_ground_fx.name = "GroundFX"
 	add_child(_ground_fx)
+	# V491 : décor réactif (éclaboussures, herbes pliées, cendres, givre) — sous les personnages.
+	_reactions = CellReactions.new()
+	_reactions.name = "Reactions"
+	add_child(_reactions)
 	# V63 : barrières tendues entre mécanismes couplés
 	var bars := BarrierFx.new()
 	bars.name = "Barriers"
@@ -217,6 +235,11 @@ func _build_cells() -> void:
 			cell.biome = game_manager.fight_biome
 			cell.setup(Vector2i(x, y))
 			cell.terrain_kind = String(game_manager.terrain.get(Vector2i(x, y), ""))
+			cell.terrain_neighbors = [
+				String(game_manager.terrain.get(Vector2i(x, y - 1), "")),
+				String(game_manager.terrain.get(Vector2i(x + 1, y), "")),
+				String(game_manager.terrain.get(Vector2i(x, y + 1), "")),
+				String(game_manager.terrain.get(Vector2i(x - 1, y), ""))]
 			cell.position = grid_to_screen(x, y)
 			cell.edge_left = (y == n - 1)
 			cell.edge_right = (x == n - 1)
@@ -568,6 +591,7 @@ func _add_glyph_node(g: Dictionary) -> void:
 	var center: Vector2i = g["center"]
 	var m := SpellFx.GlyphMark.new()
 	m.position = grid_to_screen(center.x, center.y)
+	m.base_col = SpellFx.colors(String(g["element"]))[0]
 	m.z_index = 1
 	m.col = SpellFx.colors(String(g["element"]))[0]
 	for c: Vector2i in g["cells"]:
@@ -703,7 +727,22 @@ func refresh_terrain() -> void:
 			if c.terrain_kind != kind:
 				c.terrain_kind = kind
 				c.queue_redraw()
+			_cell_neighbors(x, y)
 	_request_board_bake()
+
+
+## V491 : terrains des 4 voisins d'une case, pour que Cell fonde ses bords et rejoigne une même matière.
+func _cell_neighbors(x: int, y: int) -> void:
+	var c: Cell = cell_nodes[y][x]
+	if not is_instance_valid(c):
+		return
+	var dirs: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+	var kinds: Array[String] = []
+	for d: Vector2i in dirs:
+		kinds.append(String(game_manager.terrain.get(Vector2i(x, y) + d, "")))
+	if c.terrain_neighbors != kinds:
+		c.terrain_neighbors = kinds
+		c.queue_redraw()
 
 
 func refresh_highlights() -> void:
@@ -1052,9 +1091,32 @@ func _play_move(d: Dictionary) -> void:
 	var step: float = MOVE_STEP if pts.size() <= 4 else MOVE_STEP_LONG
 	var tw: Tween = v.move_along(pts, step)
 	for i: int in range(pts.size()):
-		get_tree().create_timer(step * float(i) + step * 0.8).timeout.connect(func() -> void: Sfx.play("step", -6.0))
+		var idx: int = i
+		get_tree().create_timer(step * float(idx) + step * 0.8).timeout.connect(func() -> void:
+			Sfx.play("step", -6.0)
+			_react_step(d["path"][idx], pts[maxi(0, idx - 1)]))
 	await tw.finished
 	_burst(v.position, Color(0.8, 0.75, 0.6, 0.8), 6, 40.0, 0.35, 3.0, 40.0, Vector2.UP)
+
+
+## V491 : le pas fait réagir le décor de la case foulée (eau, herbes, cendres, glace).
+## [prev] sert seulement à incliner la gerbe dans le sens de la marche.
+func _react_step(cell: Vector2i, prev: Vector2) -> void:
+	if _reactions == null or not is_instance_valid(_reactions):
+		return
+	var here: Vector2 = grid_to_screen(cell.x, cell.y)
+	var dir: float = 0.0
+	if prev != Vector2.INF and not is_equal_approx(here.x, prev.x):
+		dir = signf(here.x - prev.x)
+	match game_manager.terrain_at(cell):
+		"eau":
+			_reactions.react("splash", here + Vector2(0, 8), dir)
+		"herbe":
+			_reactions.react("grass", here + Vector2(0, 12), dir)
+		"brule":
+			_reactions.react("cinders", here + Vector2(0, 10), dir)
+		"glace":
+			_reactions.react("frost", here + Vector2(0, 8), dir)
 
 
 func _play_teleport(d: Dictionary) -> void:
@@ -1497,6 +1559,7 @@ func _play_damage(d: Dictionary) -> void:
 		_float_text(v, "Dans le dos !", Color(1.0, 0.7, 0.3), 20)
 	_impact(v.position + Vector2(0, -44), elem, crit)
 	_decal(game_manager.pos_of(t), elem)
+	_react_step(game_manager.pos_of(t), Vector2.INF)
 	_ring(v.position, SpellFx.colors(elem)[0], 6.0, 46.0 if crit else 34.0, 0.4, 4.0)   # onde au sol sous la cible
 	if crit:
 		_hit_stop(0.07)
@@ -1507,7 +1570,28 @@ func _play_damage(d: Dictionary) -> void:
 	if crit:
 		Sfx.buzz(25)
 	_shake(maxf(7.0 if crit else 3.0, minf(9.0, 3.0 + w * 14.0)))
-	await _wait(0.3 if combo > 1 else 0.2)      # V374 : coups en série (répliques de balises…) espacés pour se lire un à un
+	# V491 : les cibles d'un même sort de zone s'enchaînent en 60 ms, chacune avec son micro-tremblement ;
+	# la salve se lit comme un seul impact qui balaie la zone, sans perdre le détail de chaque cible.
+	if _salvo_next(t, d.get("attacker", {})):
+		await _wait(0.06)
+	else:
+		await _wait(0.3 if combo > 1 else 0.2)      # V374 : coups en série (répliques de balises…) espacés pour se lire un à un
+
+
+## V491 : la cible suivante de la file est-elle frappée par le MÊME sort (zone à plusieurs cibles) ?
+func _salvo_next(t: Dictionary, att: Dictionary) -> bool:
+	if _queue.is_empty():
+		return false
+	var nxt: Array = _queue[0]
+	if String(nxt[0]) != "damage":
+		return false
+	var nd: Dictionary = nxt[1]
+	var nt: Dictionary = nd.get("target", {})
+	if nt.is_empty() or int(nt.get("uid", -1)) == int(t.get("uid", -2)):
+		return false
+	if att.is_empty():
+		return false
+	return int((nd.get("attacker", {}) as Dictionary).get("uid", -1)) == int(att.get("uid", -2))
 
 
 func _play_heal(d: Dictionary) -> void:
