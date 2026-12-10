@@ -1,0 +1,2 @@
+V481|Combat : le terrain se transforme. Les sorts marqués [terrain glace] gèlent l'eau de leur zone : la case devient praticable à 1 PM et n'amplifie plus la magie. Les sorts marqués [terrain brule] brûlent les hautes herbes : le couvert disparaît. Une case transformée est peinte en conséquence (glace claire craquelée, sol noirci avec braises).
+V481|Trois sorts portent l'étiquette : Mur de flammes (brûle), Gerbe de glace et Nova de givre (gèlent). L'infobulle annonce la transformation.

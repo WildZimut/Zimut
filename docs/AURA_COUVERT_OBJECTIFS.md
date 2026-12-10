@@ -27,14 +27,36 @@ Un tir qui **traverse une case occupée** par une créature vivante (ni mécanis
 de ses dégâts (`StatEffects.COVER_MULT`).
 
 `GameManager.cover_factor(caster, tgt)` marche en ligne de la case du lanceur vers celle de la cible
-(axe le plus long d'abord) et renvoie `0.8` dès qu'une case intermédiaire est occupée. Le facteur est
-appliqué **partout** :
+(axe le plus long d'abord) et renvoie :
+
+- `0,60` (`StatEffects.HEAVY_COVER_MULT`) si la ligne traverse un **mur / pilier / muraille** invoqué
+  (`terrain: true`) — couvert lourd, V482 ;
+- `0,80` (`StatEffects.COVER_MULT`) si elle traverse une **créature** vivante — couvert partiel ;
+- `1,0` sinon. Le couvert le plus fort l'emporte.
+
+Le facteur est appliqué **partout** :
 
 - à la résolution (`_hit_target`), avec le message « Couvert » ;
 - à l'aperçu (`estimate_damage`, `estimate_damage_range`), donc à la fiche, aux infobulles et à l'IA.
 
 Corollaire tactique : se placer derrière un allié protège des tirs, et tirer à travers un compagnon
 coûte 20 %. Le corps à corps (distance 1) n'est jamais concerné.
+
+## Démoralisation (V482)
+
+Quand le chef meurt, `_check_deaths` applique `demoralise` (2 tours) à toutes ses troupes vivantes :
+`Combat.calc_damage` multiplie alors leurs dégâts par `StatEffects.DEMORALIZED_MULT` (0,90). L'aura
+disparaît d'elle-même (elle n'existe que tant qu'un chef vivant est à portée). Le statut est négatif,
+donc affiché comme un malus et bloqué par « immunité aux effets négatifs ».
+
+## Focus d'équipe (V483)
+
+`GameManager.focus_mult(caster, tgt)` : chaque **autre** combattant qui a déjà frappé cette cible
+pendant le round courant ajoute **+5 %** de dégâts, plafonné à **+15 %** (`mini(3, autres)`). Le caster
+ne se compte pas lui-même (son propre enchaînement est déjà géré par `chain`). `_register_focus`
+mémorise les uids par round (`focus_round` / `focus_uids`), donc le compteur repart de zéro au round
+suivant sans nettoyage. Appliqué à la résolution (`_hit_target`, message « Focus ») et aux aperçus
+(`estimate_damage`, `estimate_damage_range`).
 
 ## Rune d'objectif (« tenir la rune »)
 
@@ -55,8 +77,13 @@ Rendu : losange violet avec un ◆ au centre du plateau (`Cell.rune_hl`, posé p
 ```bash
 cd prototype/zimut
 godot --headless --path . -s tests/test_aura_rune.gd
+godot --headless --path . -s tests/test_terrain_combo.gd
 godot --headless --path . -s tests/test_objectives.gd
 ```
+
+`test_terrain_combo.gd` (V481-483) couvre : transformation des herbes en cendres (et la perte du
+couvert), gel de l'eau (et la fin de la conductivité), couvert lourd d'un mur invoqué, démoralisation
+après la mort du chef et plafond du focus d'équipe.
 
 `test_aura_rune.gd` couvre : aura absente sans chef, présente à 1 case, absente à l'autre bout du
 plateau, chef non bénéficiaire, dégâts subis réduits sous aura, couvert à 0,8 quand une unité est dans

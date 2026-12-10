@@ -2039,7 +2039,8 @@ func estimate_damage(caster: Dictionary, spell: Dictionary, target: Dictionary) 
 		base = float(p["summon_dmg_base"]) + float(caster["level"]) * 0.5 * float(p["summon_dmg_lvl"])
 	if base <= 0.0:
 		return 0
-	var r: Dictionary = Combat.calc_damage(caster, target, base, String(p["dtype"]), float(p["ignore_def"]), false, true)
+	var r: Dictionary = Combat.calc_damage(caster, target, base * focus_mult(caster, target), String(p["dtype"]),
+		float(p["ignore_def"]), false, true)
 	return maxi(1, roundi(float(r["dmg"]) * cover_factor(caster, target)))
 
 
@@ -2065,7 +2066,7 @@ func estimate_damage_range(caster: Dictionary, spell: Dictionary, target: Dictio
 	var sure_crit: bool = Combat.has_status(caster, "mark") \
 		or (p["cond"] == "back_crit" and Combat.is_behind(pos_of(caster), pos_of(target), target.get("facing", Vector2i.ZERO)))
 	var low: float = crit_dmg if sure_crit else crit_dmg / 1.5
-	var cover: float = cover_factor(caster, target)
+	var cover: float = cover_factor(caster, target) * focus_mult(caster, target)
 	return Vector2i(maxi(1, roundi(low * 0.93 * cover)), maxi(1, roundi(crit_dmg * 1.07 * cover)))
 
 
@@ -2148,6 +2149,10 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 			remove_entity_from_grid(target)
 			fx.emit("beacon", {"from": cell, "cells": [cell] as Array[Vector2i]})
 			summary = "%s rappelle une balise." % caster["name"]
+
+	# [terrain …] : le sort transforme les cases qu'il couvre (eau → glace, hautes herbes → cendres).
+	if String(p.get("terrain", "")) != "":
+		_transform_terrain(caster, cell, spell, p)
 
 	# [guet] : le lanceur se met en garde — le premier adversaire qui vient à son contact riposte.
 	if int(p.get("guet", 0)) > 0 and is_alive(caster):
@@ -2236,6 +2241,32 @@ func _resolve_attack(caster: Dictionary, spell: Dictionary, p: Dictionary, cell:
 	return "%s lance %s sur %s." % [caster["name"], spell["name"], ", ".join(names)]
 
 
+## V481 : un sort marqué [terrain …] transforme les cases qu'il couvre : l'eau gèle en glace
+## (praticable, non conductrice) et les hautes herbes brûlent (le couvert disparaît).
+func _transform_terrain(caster: Dictionary, cell: Vector2i, spell: Dictionary, p: Dictionary) -> int:
+	var want: String = String(p.get("terrain", ""))
+	var src: String = String(Combat.terrain_info(want).get("from", ""))
+	if want == "" or src == "":
+		return 0
+	var cells: Array[Vector2i] = get_aoe_cells(caster, spell, cell)
+	if cells.is_empty():
+		cells.append(cell)
+	var changed: int = 0
+	for c: Vector2i in cells:
+		if String(terrain.get(c, "")) != src:
+			continue
+		terrain[c] = want
+		changed += 1
+	if changed <= 0:
+		return 0
+	_refresh_board_markers()
+	var info: Dictionary = Combat.terrain_info(want)
+	fx.emit("status", {"target": caster, "text": String(info.get("label", "Terrain")), "color": info.get("color", Color.WHITE), "good": true})
+	message_requested.emit("%s transforme le terrain : %d case%s %s." % [caster["name"], changed,
+		"s" if changed > 1 else "", "gelée" + ("s" if changed > 1 else "") if want == "glace" else "brûlée" + ("s" if changed > 1 else "")])
+	return changed
+
+
 ## V479 : couvert partiel — un tir qui traverse une case occupée (créature vivante) perd 20 %.
 ## S'applique aussi aux aperçus de dégâts, donc l'IA et la fiche lisent la même valeur.
 func cover_factor(caster: Dictionary, tgt: Dictionary) -> float:
@@ -2260,10 +2291,36 @@ func cover_factor(caster: Dictionary, tgt: Dictionary) -> float:
 			continue
 		if int(mid.get("uid", -1)) == int(caster.get("uid", -2)):
 			continue
-		if bool(mid.get("terrain", false)) or bool(mid.get("beacon", false)):
+		if bool(mid.get("beacon", false)):
 			continue
+		if bool(mid.get("terrain", false)):
+			# V482 : mur, pilier, muraille : couvert lourd, la ligne de tir est coupée.
+			return StatEffects.HEAVY_COVER_MULT
 		return StatEffects.COVER_MULT
 	return 1.0
+
+
+## V483 : focus d'équipe — chaque AUTRE combattant qui a déjà frappé cette cible pendant le round
+## ajoute +5 % (max +15 %). Frapper ensemble devient plus rentable que se disperser.
+func focus_mult(caster: Dictionary, tgt: Dictionary) -> float:
+	if int(tgt.get("focus_round", -1)) != turn_count or not (tgt.get("focus_uids", []) is Array):
+		return 1.0
+	var others: int = 0
+	for u: Variant in (tgt["focus_uids"] as Array):
+		if int(u) != int(caster.get("uid", -1)):
+			others += 1
+	return 1.0 + 0.05 * float(mini(3, others))
+
+
+## Enregistre un coup porté à [tgt] pendant le round courant (pour le focus d'équipe).
+func _register_focus(caster: Dictionary, tgt: Dictionary) -> void:
+	if int(tgt.get("focus_round", -1)) != turn_count or not (tgt.get("focus_uids", []) is Array):
+		tgt["focus_round"] = turn_count
+		tgt["focus_uids"] = []
+	var arr: Array = tgt["focus_uids"]
+	var uid: int = int(caster.get("uid", -1))
+	if not arr.has(uid):
+		arr.append(uid)
 
 
 func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictionary, base: float) -> int:
@@ -2278,7 +2335,10 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 			var syn: int = Combat.synergy_pct(p, t, caster["casts"])
 			if syn > 0:
 				fx.emit("status", {"target": t, "text": "Combo +%d%%" % syn, "color": Color(1.0, 0.82, 0.30), "good": true})
-			var r: Dictionary = Combat.calc_damage(caster, t, base * (1.0 + float(syn) / 100.0), String(p["dtype"]),
+			var focus: float = focus_mult(caster, t)
+			if focus > 1.0:
+				fx.emit("status", {"target": t, "text": "Focus +%d%%" % roundi((focus - 1.0) * 100.0), "color": Color(1.0, 0.70, 0.30), "good": true})
+			var r: Dictionary = Combat.calc_damage(caster, t, base * (1.0 + float(syn) / 100.0) * focus, String(p["dtype"]),
 				float(p["ignore_def"]), forced_crit, false)
 			var cover: float = cover_factor(caster, t)
 			var dmg_out: int = int(r["dmg"])
@@ -2287,6 +2347,7 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 				if bool(caster.get("is_active", false)):
 					fx.emit("status", {"target": t, "text": "Couvert −20 %", "color": Color(0.80, 0.86, 0.95)})
 			dealt = _apply_damage(caster, t, dmg_out, String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
+			_register_focus(caster, t)
 		if Combat.has_status(caster, "mark"):
 			Combat.remove_status(caster, "mark")
 	if int(t["current_pv"]) <= 0:
@@ -3518,6 +3579,16 @@ func _check_deaths() -> void:
 			message_requested.emit("%s est vaincu !" % x["name"])
 		else:
 			message_requested.emit("%s est tombé !" % x["name"])
+		# V482 : le chef tombe — ses troupes perdent l'aura et encaissent 10 % de dégâts en moins.
+		if Combat.has_status(x, "chief"):
+			var shaken: int = 0
+			for a: Dictionary in all_entities():
+				if a == x or not is_alive(a) or String(a["team"]) != String(x["team"]):
+					continue
+				_apply_status({}, a, "demoralise", 2, 10.0)
+				shaken += 1
+			if shaken > 0:
+				message_requested.emit("☗ Chef abattu : ses troupes sont démoralisées (−10 % de dégâts, 2 tours).")
 	if not dead.is_empty():
 		check_game_over()
 		if not game_over and not active_entity.is_empty() and not is_alive(active_entity):

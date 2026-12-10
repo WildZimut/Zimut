@@ -15,6 +15,17 @@ moteur `GameManager`). La règle est centralisée :
 |---|---|---|---|
 | Eau (mare, conductrice) | 2 PM | magiques **× 1,25** | on évite d'y camper contre un mage, et on y pousse les cibles magiques |
 | Hautes herbes | 1 PM | physiques à distance **× 0,80** | couvert : les tireurs s'y placent, les brutes s'en méfient |
+| Eau gelée (`glace`) | 1 PM | neutre | obtenue par un sort `[terrain glace]` sur une mare : praticable, plus conductrice |
+| Herbes brûlées (`brule`) | 1 PM | neutre | obtenue par un sort `[terrain brule]` sur des herbes : le couvert disparaît |
+
+### Terrain transformable (V481)
+
+`GameManager._transform_terrain(caster, cell, spell, p)` s'exécute après chaque lancement : si le sort
+porte `[terrain glace]` ou `[terrain brule]`, toutes les cases de sa zone qui sont du terrain d'origine
+(`from` dans `Combat.TERRAIN_TILES` : `eau` → `glace`, `herbe` → `brule`) sont transformées. Le terrain
+change donc **pendant** le combat : geler une mare avant d'y attirer un mage, brûler les herbes où un
+tireur ennemi s'abrite. Rendu : `Cell._paint_terrain` gère les quatre natures (mare, herbes, glace
+craquelée, sol noirci avec braises) et le plateau est re-cuit à chaque transformation.
 
 Le bonus/malus est appliqué à la **cible** : c'est le terrain de la case où elle se tient qui compte,
 pas celui du lanceur. Le corps à corps (`distance 1`) n'est jamais couvert par les herbes, et l'eau

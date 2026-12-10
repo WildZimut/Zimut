@@ -57,7 +57,7 @@ static func synergy_pct(p: Dictionary, target: Dictionary, casts: Dictionary) ->
 				break
 	return pct
 
-const NEGATIVE: Array = ["poison", "bleed", "burn", "stun", "root", "slow", "curse", "weaken", "taunted"]
+const NEGATIVE: Array = ["poison", "bleed", "burn", "stun", "root", "slow", "curse", "weaken", "taunted", "demoralise"]
 
 const STATUS_INFO := {
 	"poison":      {"label": "Poison",         "color": Color(0.66, 0.36, 0.86), "icon": "Po"},
@@ -83,6 +83,7 @@ const STATUS_INFO := {
 	"regen":       {"label": "Régénération",   "color": Color(0.40, 0.95, 0.50), "icon": "Rg"},
 	"mark":        {"label": "Critique garanti", "color": Color(1.00, 0.85, 0.20), "icon": "Cr"},
 	"guet":        {"label": "En garde",       "color": Color(0.40, 0.90, 1.00), "icon": "Gt"},
+	"demoralise":  {"label": "Démoralisé",     "color": Color(0.62, 0.60, 0.70), "icon": "Dé"},
 	"chief":       {"label": "Chef",            "color": Color(1.00, 0.80, 0.30), "icon": "★"},
 }
 
@@ -101,6 +102,11 @@ const TERRAIN_TILES := {
 		"mag": 1.25, "phys_ranged": 1.0},
 	"herbe": {"label": "Hautes herbes", "icon": "♣", "color": Color(0.32, 0.62, 0.26), "move_cost": 1,
 		"mag": 1.0, "phys_ranged": 0.80},
+	# V481 : terrains obtenus en transformant les précédents ([terrain glace] / [terrain brule]).
+	"glace": {"label": "Eau gelée",     "icon": "❄", "color": Color(0.66, 0.86, 0.98), "move_cost": 1,
+		"mag": 1.0, "phys_ranged": 1.0, "from": "eau"},
+	"brule": {"label": "Herbes brûlées", "icon": "⁂", "color": Color(0.28, 0.22, 0.18), "move_cost": 1,
+		"mag": 1.0, "phys_ranged": 1.0, "from": "herbe"},
 }
 
 
@@ -358,6 +364,10 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 		# Encerclement : la cible est déjà au contact de deux adversaires sur deux côtés.
 		mult *= StatEffects.FLANK_MULT
 
+	# Troupe démoralisée (V482) : son chef est tombé.
+	if has_status(att, "demoralise"):
+		mult *= StatEffects.DEMORALIZED_MULT
+
 	# Aura de chef (V479) : le chef galvanise ses troupes proches (et les protège un peu).
 	if bool(att.get("aura", false)):
 		mult *= StatEffects.CHIEF_AURA_DMG
@@ -482,6 +492,8 @@ static func parse(spell: Dictionary) -> Dictionary:
 ##   [zone cone 4]    éventail de 10 cases ouvert depuis le lanceur (3r − 2)
 ##   [tir ami]        la zone touche aussi les alliés
 ##   [guet]           le lanceur se met en garde : riposte sur le premier ennemi qui vient au contact
+##   [terrain glace]  transforme l'eau de la zone en glace (praticable, non conductrice)
+##   [terrain brule]  brûle les hautes herbes de la zone (le couvert disparaît)
 static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 	var t: String = String(spell.get("effect", "")).to_lower()
 	if not t.contains("["):
@@ -494,6 +506,12 @@ static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 		p["min_range"] = clampi(int(m.get_string(1)), 0, maxi(0, int(spell.get("range", 1)) - 1))
 	if t.contains("[tir ami]"):
 		p["friendly_fire"] = true
+	if t.contains("[terrain "):
+		var mt: RegExMatch = RegEx.create_from_string("\\[terrain ([a-zé]+)\\]").search(t)
+		if mt != null:
+			var tk: String = String(mt.get_string(1))
+			if TERRAIN_TILES.has(tk) and String(terrain_info(tk).get("from", "")) != "":
+				p["terrain"] = tk
 	if t.contains("[guet"):
 		p["guet"] = maxi(1, _num(t, "\\[guet (\\d+)\\]", 1, 1))
 	if t.contains("[ligne]"):
@@ -562,7 +580,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		"summon_dmg_base": 0, "summon_dmg_lvl": 0.0, "needs_summon": false,
 		"buff_summons": false,
 		"glyph_turns": 0, "glyph_allies": {}, "glyph_foes": {},
-		"guet": 0,
+		"guet": 0, "terrain": "",
 		"mine": false,
 		"combo_status": combo_status, "combo_pct": combo_pct,
 		"chain_spell": chain_spell, "chain_pct": chain_pct,
@@ -1122,7 +1140,7 @@ static func describe(spell: Dictionary) -> String:
 	var rx_b := RegEx.new()
 	rx_b.compile("\\s*\\[(?:Combo|Enchaînement)[^\\]]*\\]")
 	var rx_tag := RegEx.new()
-	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?)\\]")
+	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?)\\]")
 	parts.append(rx_tag.sub(rx_b.sub(String(spell.get("effect", "")), "", true), "", true))
 	match String(p.get("cast_shape", "")):
 		"line":
@@ -1139,6 +1157,12 @@ static func describe(spell: Dictionary) -> String:
 		parts.append("Touche aussi les alliés")
 	if int(p.get("guet", 0)) > 0:
 		parts.append("Riposte sur le premier ennemi qui vient au contact")
+	if String(p.get("terrain", "")) != "":
+		var tinfo: Dictionary = terrain_info(String(p["terrain"]))
+		if String(p["terrain"]) == "glace":
+			parts.append("Gèle l'eau de la zone (plus conductrice, praticable)")
+		else:
+			parts.append("Brûle les hautes herbes de la zone (le couvert disparaît)")
 	if int(p["push"]) > 0:
 		parts.append("Repousse de %d case(s)" % int(p["push"]))
 	if int(p["pull"]) > 0:

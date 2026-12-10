@@ -80,7 +80,7 @@ Chasseur,Rappel de balise,1,0,8,Rappelle une de vos balises (elle disparaît du 
 Chasseur,Tir du chasseur,3,0,7,61 dégâts [Combo ralentissement : bonus 40%],38,Attaque,61,0,0,0,0,0,0,0,0
 Chasseur,Pluie de flèches,4,0,7,66 dégâts en croix + saignement (10 dégâts/tour; 2 tours) [zone croix 2],42,Attaque,66,0,0,0,0,0,0,0,0
 Chasseur,Tir ciblé,3,0,7,69 dégâts [Combo immobilisation : bonus 50%],45,Attaque,69,0,0,0,0,0,0,0,0
-Chasseur,Gerbe de glace,4,0,7,62 dégâts en zone (3x3) + ralentit 2 pm (2 tours),48,Attaque,62,0,0,0,0,0,0,0,0
+Chasseur,Gerbe de glace,4,0,7,62 dégâts en zone (3x3) + ralentit 2 pm (2 tours) [terrain glace],48,Attaque,62,0,0,0,0,0,0,0,0
 Chasseur,Glyphe de flammes,3,0,6,Trace un glyphe (3x3; 3 tours) : ennemis 25 dégâts + brûle 20 dégâts/tour (2 tours),50,Attaque,25,0,0,0,0,0,0,0,0
 Chasseur,Tir de dispersion,3,0,6,55 dégâts en cône + repousse de 1 case [zone cone 4],52,Attaque,55,0,0,0,0,0,0,0,0
 Chasseur,Tir d'estoc,3,0,6,66 dégâts + repousse de 1 case,55,Attaque,66,0,0,0,0,0,0,0,0
@@ -102,10 +102,10 @@ Mage,Trait de glace,2,0,5,29 dégâts magiques + ralentit 1 pm (2 tours),8,Attaq
 Mage,Explosion,4,0,4,62 dégâts en losange [zone losange 2],10,Attaque,0,62,0,0,0,0,0,0,0
 Mage,Brûlure,2,0,5,brûle 13 dégâts/tour (3 tours),12,Debuff,0,0,0,0,0,0,0,0,0
 Mage,Foudre,3,0,5,45 dégâts magiques [Combo ralentissement : bonus 40%],15,Attaque,0,45,0,0,0,0,0,0,0
-Mage,Mur de flammes,3,0,5,43 dégâts en ligne + brûle 8 dégâts/tour (2 tours) [zone ligne 4],18,Attaque,0,43,0,0,0,0,0,0,0
+Mage,Mur de flammes,3,0,5,43 dégâts en ligne + brûle 8 dégâts/tour (2 tours) [zone ligne 4] [terrain brule],18,Attaque,0,43,0,0,0,0,0,0,0
 Mage,Téléportation,2,1,5,Téléporte à une case allié/ennemi,20,Buff,0,0,0,0,0,0,0,0,0
 Mage,Concentration,1,0,0,+25% dégâts (2 tours),24,Buff,0,0,0,0,0,0,0,0,0
-Mage,Nova de givre,4,0,3,49 dégâts à tous les ennemis adjacents + immobilise (1 tour),28,Attaque,0,49,0,0,0,0,0,0,0
+Mage,Nova de givre,4,0,3,49 dégâts à tous les ennemis adjacents + immobilise (1 tour) [terrain glace],28,Attaque,0,49,0,0,0,0,0,0,0
 Mage,Dissipation,2,0,3,Supprime les effets négatifs (allié),32,Buff,0,0,0,0,0,0,0,0,0
 Mage,Rayon ardent,3,0,6,64 dégâts magiques [Combo brûlure : bonus 50%],38,Attaque,0,64,0,0,0,0,0,0,0
 Mage,Lance de glace,3,0,6,64 dégâts magiques [Combo immobilisation : bonus 60%],42,Attaque,0,64,0,0,0,0,0,0,0

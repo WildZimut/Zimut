@@ -199,6 +199,22 @@ func _paint_terrain(ci: CanvasItem) -> void:
 			ci.draw_arc(Vector2(0, y), w, PI * 1.12, PI * 1.88, 12, Color(0.78, 0.94, 1.0, 0.55), 1.6)
 		ci.draw_line(Vector2(-HW * 0.52, HH * 0.36), Vector2(-HW * 0.26, HH * 0.27), Color(0.88, 0.96, 1.0, 0.35), 1.4)
 		return
+	if terrain_kind == "glace":
+		ci.draw_colored_polygon(_diamond(0.94), Color(col.r, col.g, col.b, 0.70))
+		ci.draw_colored_polygon(_diamond(0.66), Color(1, 1, 1, 0.18))
+		for i: int in range(3):
+			var x0: float = -HW * 0.42 + float((seedv + i * 31) % 9) * HW * 0.10
+			var y0: float = -HH * 0.22 + float((seedv + i * 17) % 7) * HH * 0.09
+			ci.draw_line(Vector2(x0, y0), Vector2(x0 + 14.0, y0 + 6.0), Color(0.85, 0.95, 1.0, 0.75), 1.4)
+		return
+	if terrain_kind == "brule":
+		ci.draw_colored_polygon(_diamond(0.94), Color(col.r, col.g, col.b, 0.58))
+		for i: int in range(5):
+			var bx: float = -HW * 0.5 + float((seedv + i * 43) % 101) / 100.0 * HW
+			var by: float = -HH * 0.3 + float((seedv + i * 23) % 61) / 60.0 * HH * 0.6
+			ci.draw_circle(Vector2(bx, by), 2.2, Color(0.95, 0.45, 0.10, 0.55))
+			ci.draw_circle(Vector2(bx + 3.0, by + 1.5), 1.4, Color(0.18, 0.14, 0.12, 0.85))
+		return
 	ci.draw_colored_polygon(_diamond(0.94), Color(col.r, col.g, col.b, 0.50))
 	for i: int in range(7):
 		var px: float = -HW * 0.62 + float((seedv + i * 53) % 121) / 120.0 * HW * 1.24
