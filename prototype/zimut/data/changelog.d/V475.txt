@@ -1,0 +1,5 @@
+V475|Ennemis : l'IA frappe maintenant de dos quand elle peut se placer derrière sa cible (dégâts majorés) et tourne autour d'elle au lieu de taper toujours de face. Valable en Tactique et dans les combats d'Aventure.
+V475|Ennemis : ils prennent vos héros en tenaille (un second assaillant rejoint le flanc déjà occupé par un allié) et cherchent à projeter leur cible contre un mur, un obstacle ou le vide pour ajouter des dégâts de choc.
+V475|Ennemis : ils s'acharnent sur le héros isolé de son équipe plutôt que sur le groupe soudé, tout en évitant de s'entasser eux-mêmes dans une case qui punirait le groupe.
+V475|Ennemis : un tireur collé au contact se dégage de lui-même pour retrouver sa distance de tir, même s'il n'a plus de PA pour frapper.
+V475|Test ajouté : test_ia_sournoise (dos, tenaille, choc contre obstacle, ciblage du héros isolé, dégagement du tireur).
