@@ -197,19 +197,9 @@ func _terrain_fill(ci: CanvasItem, col: Color, alpha: float) -> void:
 	ci.draw_colored_polygon(_terrain_shape(0.95), Color(col.r, col.g, col.b, alpha))
 
 
-## Losange du terrain : un coin rejoint le losange plein quand ses deux côtés touchent la même matière.
+## Losange du terrain (V491) : le calcul vit dans TerrainShape, utilisable hors de Cell.
 func _terrain_shape(base: float) -> PackedVector2Array:
-	if terrain_neighbors.size() < 4:
-		return _diamond(base)
-	var sc: Array[float] = [base, base, base, base]
-	for i: int in range(4):
-		if terrain_neighbors[i] == terrain_kind:
-			sc[i] = 1.0
-	var ref := PackedVector2Array([Vector2(0, -HH), Vector2(HW, 0), Vector2(0, HH), Vector2(-HW, 0)])
-	var out := PackedVector2Array()
-	for i: int in range(4):
-		out.append(ref[i] * maxf(sc[(i + 3) % 4], sc[i]))
-	return out
+	return TerrainShape.diamond(terrain_kind, terrain_neighbors, base, HW, HH)
 
 
 ## V477 : terrain jouable — eau (mare bleue avec reflets) et hautes herbes (touffes drues).

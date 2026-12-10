@@ -71,25 +71,20 @@ func _boot() -> void:
 	check(not bool(gm.call("dot_will_kill", victime)), "barre de vie : pas d'alerte sur une cible déjà à terre")
 	check(int(gm.call("dot_damage_preview", {"statuses": []})) == 0, "barre de vie : aucune altération, aucun segment")
 
-	# 5. Cell : les bords de terrain se rejoignent entre cases de même matière et se fondent sinon.
-	var cell := Cell.new()
-	cell.terrain_kind = "eau"
-	cell.terrain_neighbors = ["eau", "eau", "eau", "eau"]
-	var plein: PackedVector2Array = cell.call("_terrain_shape", 0.95)
+	# 5. Terrain : les bords se rejoignent entre cases de même matière et se fondent sinon.
+	var plein: PackedVector2Array = TerrainShape.diamond("eau", ["eau", "eau", "eau", "eau"], 0.95, 64.0, 32.0)
 	check(plein.size() == 4, "terrain : losange à quatre coins")
-	check(is_equal_approx(plein[1].x, Cell.HW) and is_equal_approx(plein[3].x, -Cell.HW),
+	check(is_equal_approx(plein[1].x, 64.0) and is_equal_approx(plein[3].x, -64.0),
 		"terrain : une mare continue rejoint le losange plein")
-	cell.terrain_neighbors = ["", "", "", ""]
-	var isole: PackedVector2Array = cell.call("_terrain_shape", 0.95)
-	check(is_equal_approx(isole[1].x, Cell.HW * 0.95), "terrain : une mare isolée garde son bord rentré")
-	cell.terrain_neighbors = ["", "eau", "", ""]
-	var mixte: PackedVector2Array = cell.call("_terrain_shape", 0.95)
-	check(is_equal_approx(mixte[1].x, Cell.HW) and is_equal_approx(mixte[0].x, 0.0),
+	var isole: PackedVector2Array = TerrainShape.diamond("eau", ["", "", "", ""], 0.95, 64.0, 32.0)
+	check(is_equal_approx(isole[1].x, 64.0 * 0.95), "terrain : une mare isolée garde son bord rentré")
+	var mixte: PackedVector2Array = TerrainShape.diamond("eau", ["", "eau", "", ""], 0.95, 64.0, 32.0)
+	check(is_equal_approx(mixte[1].x, 64.0) and is_equal_approx(mixte[0].x, 0.0)
+			and is_equal_approx(mixte[3].x, -64.0 * 0.95),
 		"terrain : seul le côté qui touche la même matière s'étend")
-	cell.terrain_kind = ""
-	cell.terrain_neighbors = []
-	check(cell.call("_terrain_shape", 0.95).size() == 4, "terrain : sans voisins connus, losange standard")
-	cell.free()
+	check(TerrainShape.diamond("", [], 0.95, 64.0, 32.0).size() == 4, "terrain : sans voisins connus, losange standard")
+	check(TerrainShape.DIRECTIONS.size() == 4 and TerrainShape.DIRECTIONS[0] == Vector2i(0, -1),
+		"terrain : l'ordre des voisins suit GridManager")
 
 	# 6. Décor réactif : les salves naissent, se limitent et meurent d'elles-mêmes.
 	var decor := CellReactions.new()

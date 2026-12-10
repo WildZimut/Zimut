@@ -31,9 +31,9 @@ Le réglage est mémorisé (`readable_display` dans `user://settings.json`) et r
 ## 2. Bords de terrain adoucis
 
 `Cell.terrain_neighbors` reçoit les quatre terrains voisins (rempli par `GridManager.refresh_terrain`
-et `_build_cells`). `Cell._terrain_shape` étend un losange de terrain vers le plein (échelle 1,0) sur
-les côtés qui touchent la **même matière** : une mare ou une plaque de glace n'a plus de couture
-interne. Les autres côtés gardent leur bord rentré, et `_terrain_fill` ajoute deux halos décroissants
+et `_build_cells`, dans l'ordre `TerrainShape.DIRECTIONS`). `TerrainShape.diamond` — appelé par
+`Cell._terrain_shape` — étend un losange de terrain vers le plein (échelle 1,0) sur les côtés qui
+touchent la **même matière** : une mare ou une plaque de glace n'a plus de couture interne. Les autres côtés gardent leur bord rentré, et `_terrain_fill` ajoute deux halos décroissants
 (1,02 et 1,06) qui fondent la frontière dans le sol au lieu d'un losange net.
 
 ## 3. Décor réactif (`CellReactions.gd`)
