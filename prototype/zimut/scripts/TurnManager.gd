@@ -862,6 +862,10 @@ func _cell_score(e: Dictionary, c: Vector2i, tpos: Vector2i, dmap: Dictionary, d
 		# Prise en tenaille : un allié déjà au contact de la cible appelle un second assaillant.
 		if man <= 1 and Combat.manhattan(fpos, tpos) == 1:
 			sc += 4.0
+	# Ne pas offrir une riposte : se coller à une unité en garde coûte cher.
+	for w: Dictionary in gm.enemies_of(e):
+		if Combat.has_status(w, "guet") and Combat.manhattan(c, gm.pos_of(w)) <= 1:
+			sc -= 12.0
 	if man <= rng and man >= 1 and (man == 1 or Combat.has_los(c, tpos, gm.los_blockers())):
 		sc += 28.0
 	if desired > 1:

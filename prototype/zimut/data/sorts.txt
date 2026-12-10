@@ -3,7 +3,7 @@ Tank,Coup de bouclier,1,0,1,17 dégâts + étourdit 1 tour (50%),1,Attaque,17,0,
 Tank,Protection,2,0,1,+15% défense pour l'équipe (2 tours),1,Buff,0,0,0,15,0,0,0,0,0
 Tank,Soin de combat,2,0,1,Restaure 24 PV,1,Soin,0,0,24,0,0,0,0,0,0
 Tank,Lancer de bouclier,2,0,3,19 dégâts + -20% dégâts (1 tour),2,Attaque,19,0,0,0,0,0,0,0,0
-Tank,Garde haute,1,0,0,+12% défense (2 tours),3,Buff,0,0,0,0,0,0,0,0,0
+Tank,Garde haute,1,0,0,+12% défense (2 tours) [guet],3,Buff,0,0,0,0,0,0,0,0,0
 Tank,Charge,2,1,3,27 dégâts + ralentit 1 pm (1 tour),5,Attaque,27,0,0,0,0,0,0,0,0
 Tank,Javelot lourd,3,0,4,39 dégâts (ignore 25% défense) [min 2],7,Attaque,39,0,0,0,0,0,0,0,0
 Tank,Revers de bouclier,2,0,1,29 dégâts [Combo étourdissement : bonus 50%],8,Attaque,29,0,0,0,0,0,0,0,0
@@ -216,7 +216,7 @@ Sylvain,Invoquer Archer Sylvestre,2,0,1,Invoque un Archer Sylvestre (contrôlabl
 Sylvain,Ronce,2,0,3,22 dégâts magiques,1,Attaque,0,22,0,0,0,0,0,0,0
 Sylvain,Sève vitale,2,0,1,Restaure 25 PV,1,Soin,0,0,25,0,0,0,0,0,0
 Sylvain,Épine,1,0,3,10 dégâts magiques + poison (5 dégâts/tour; 2 tours),3,Attaque,0,10,0,0,0,0,0,0,0
-Sylvain,Écorce,2,0,0,+15% défense (2 tours),5,Buff,0,0,0,0,0,0,0,0,0
+Sylvain,Écorce,2,0,0,+15% défense (2 tours) [guet],5,Buff,0,0,0,0,0,0,0,0,0
 Sylvain,Lierre,2,0,4,23 dégâts magiques + ralentit 1 pm (2 tours),8,Attaque,0,23,0,0,0,0,0,0,0
 Sylvain,Poison de ronce,2,0,3,33 dégâts/tour (2 tours),10,Debuff,0,0,0,0,0,60,0,0,0
 Sylvain,Sève régénératrice,2,0,3,Soigne 7 PV/tour pendant 3 tours,12,Soin,0,0,0,0,0,0,0,0,0
@@ -311,7 +311,7 @@ Tank,Bouclier béni,3,0,3,Restaure 60 PV et +20% défense (2 tours; allié),40,S
 Tank,Jugement du paladin,3,0,3,85 dégâts magiques (ignore 30% défense) + -20% dégâts (1 tour),55,Attaque,0,85,0,0,0,0,0,0,0
 Tank,Aura de dévotion,3,0,0,+25% résistance et +15% dégâts pour l'équipe (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
 Tank,Défi collectif,3,0,1,30 dégâts à tous les ennemis adjacents + force l'ennemi à attaquer (1 tour),40,Attaque,30,0,0,0,0,0,0,0,0
-Tank,Mur vivant,3,0,0,+40% défense et immunité aux effets négatifs (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Tank,Mur vivant,3,0,0,+40% défense et immunité aux effets négatifs (2 tours) [guet],55,Buff,0,0,0,0,0,0,0,0,0
 Tank,Ancrage,4,0,4,95 dégâts + attire de 2 cases + étourdit 1 tour (40%) [ligne],75,Attaque,95,0,0,0,0,0,0,0,0
 Tank,Frénésie sanglante,2,0,0,+35% dégâts et +2 PM (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
 Tank,Tourbillon d'acier,4,0,1,80 dégâts à tous les ennemis adjacents + saignement (12 dégâts/tour; 2 tours),55,Attaque,80,0,0,0,0,0,0,0,0

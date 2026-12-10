@@ -82,6 +82,7 @@ const STATUS_INFO := {
 	"invisible":   {"label": "Invisible",      "color": Color(0.80, 0.80, 0.90), "icon": "Iv"},
 	"regen":       {"label": "Régénération",   "color": Color(0.40, 0.95, 0.50), "icon": "Rg"},
 	"mark":        {"label": "Critique garanti", "color": Color(1.00, 0.85, 0.20), "icon": "Cr"},
+	"guet":        {"label": "En garde",       "color": Color(0.40, 0.90, 1.00), "icon": "Gt"},
 	"chief":       {"label": "Chef (objectif)", "color": Color(1.00, 0.80, 0.30), "icon": "★"},
 }
 
@@ -309,6 +310,9 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 		Vector2i(int(tgt["x"]), int(tgt["y"])), tgt.get("facing", Vector2i.ZERO))
 	if back:
 		mult *= StatEffects.BACK_MULT
+	elif int(tgt.get("flanked", 0)) >= 2:
+		# Encerclement : la cible est déjà au contact de deux adversaires sur deux côtés.
+		mult *= StatEffects.FLANK_MULT
 
 	# Effets d'objets : dégâts magiques +%, critique +%
 	var afx: Dictionary = att.get("fx", {})
@@ -417,6 +421,7 @@ static func parse(spell: Dictionary) -> Dictionary:
 ##   [zone losange 2] losange (le « rond » du plateau)
 ##   [zone carre 4]   carré de 4 × 4
 ##   [tir ami]        la zone touche aussi les alliés
+##   [guet]           le lanceur se met en garde : riposte sur le premier ennemi qui vient au contact
 static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 	var t: String = String(spell.get("effect", "")).to_lower()
 	if not t.contains("["):
@@ -429,6 +434,8 @@ static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 		p["min_range"] = clampi(int(m.get_string(1)), 0, maxi(0, int(spell.get("range", 1)) - 1))
 	if t.contains("[tir ami]"):
 		p["friendly_fire"] = true
+	if t.contains("[guet"):
+		p["guet"] = maxi(1, _num(t, "\\[guet (\\d+)\\]", 1, 1))
 	if t.contains("[ligne]"):
 		p["cast_shape"] = "line"
 	elif t.contains("[croix]"):
@@ -494,6 +501,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		"summon_dmg_base": 0, "summon_dmg_lvl": 0.0, "needs_summon": false,
 		"buff_summons": false,
 		"glyph_turns": 0, "glyph_allies": {}, "glyph_foes": {},
+		"guet": 0,
 		"mine": false,
 		"combo_status": combo_status, "combo_pct": combo_pct,
 		"chain_spell": chain_spell, "chain_pct": chain_pct,
@@ -1051,7 +1059,7 @@ static func describe(spell: Dictionary) -> String:
 	var rx_b := RegEx.new()
 	rx_b.compile("\\s*\\[(?:Combo|Enchaînement)[^\\]]*\\]")
 	var rx_tag := RegEx.new()
-	rx_tag.compile("\\s*\\[(?:min \\d+|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?)\\]")
+	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?)\\]")
 	parts.append(rx_tag.sub(rx_b.sub(String(spell.get("effect", "")), "", true), "", true))
 	match String(p.get("cast_shape", "")):
 		"line":
@@ -1066,6 +1074,8 @@ static func describe(spell: Dictionary) -> String:
 		parts.append("Zone : %s" % zone_label(p))
 	if bool(p.get("friendly_fire", false)):
 		parts.append("Touche aussi les alliés")
+	if int(p.get("guet", 0)) > 0:
+		parts.append("Riposte sur le premier ennemi qui vient au contact")
 	if int(p["push"]) > 0:
 		parts.append("Repousse de %d case(s)" % int(p["push"]))
 	if int(p["pull"]) > 0:

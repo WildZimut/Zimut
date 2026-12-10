@@ -660,6 +660,7 @@ func init_entities() -> void:
 		fight_enemies.append({"type": etype, "level": minion_lvl, "boss": false})
 		enemies.append(enemy)
 		grid[pos.y][pos.x] = enemy
+	_refresh_flanked()
 
 ## Boss de fin de cycle : le boss nommé du biome (ennemies.txt, lignes « Boss »).
 ## PV x3, attaques x1.5, +1 PA/PM, vole (comme un Dragonnet), régénère.
@@ -1638,6 +1639,7 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 	_barriers_on_path(e, path)
 	_check_traps(e)
 	_take_orbs(e, path)
+	_guet_reactions(e)
 	_after_action()
 	return true
 
@@ -1679,6 +1681,68 @@ func _check_traps(e: Dictionary) -> void:
 					_apply_status(owner, e, String(d["id"]), int(d["turns"]), float(d["value"]))
 				for db: Dictionary in t.get("debuffs", []):
 					_apply_status(owner, e, String(db["id"]), int(db["turns"]), float(db["value"]))
+
+
+## Encerclement : met à jour, pour chaque unité, le nombre de côtés (4 directions) occupés par un
+## adversaire vivant. Lu par Combat.calc_damage (bonus de flanc) et par l'IA. O(unités × 4).
+func _refresh_flanked() -> void:
+	for t: Dictionary in all_entities():
+		if not is_alive(t):
+			continue
+		var tp: Vector2i = pos_of(t)
+		var sides: int = 0
+		for d: Vector2i in Combat.DIRS:
+			var c: Vector2i = tp + d
+			if not _in_bounds(c):
+				continue
+			var n: Dictionary = entity_at(c)
+			if n.is_empty() or not is_alive(n) or String(n["team"]) == String(t["team"]):
+				continue
+			sides += 1
+		t["flanked"] = sides
+
+
+## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
+func _guet_reactions(mover: Dictionary) -> void:
+	if not is_alive(mover) or bool(mover.get("terrain", false)) or bool(mover.get("beacon", false)):
+		return
+	var mp: Vector2i = pos_of(mover)
+	for w: Dictionary in all_entities():
+		if int(w["uid"]) == int(mover["uid"]) or not is_alive(w):
+			continue
+		if String(w["team"]) == String(mover["team"]) or bool(w.get("terrain", false)) or bool(w.get("beacon", false)):
+			continue
+		if not Combat.has_status(w, "guet") or Combat.manhattan(pos_of(w), mp) != 1:
+			continue
+		_resolve_guet(w, mover)
+		if not is_alive(mover):
+			return
+
+
+## Riposte d'une unité en garde : coup porté avec son meilleur sort d'attaque (60 % de sa puissance).
+func _resolve_guet(watcher: Dictionary, mover: Dictionary) -> void:
+	Combat.remove_status(watcher, "guet")
+	var info: Dictionary = Combat.status_info("guet")
+	fx.emit("status", {"target": watcher, "id": "guet", "text": "Riposte !", "color": info["color"], "good": true})
+	message_requested.emit("%s était en garde et riposte sur %s !" % [watcher["name"], mover["name"]])
+	var base: float = 0.0
+	var dtype: String = "phys"
+	for sp: Dictionary in watcher.get("spells", []):
+		var parsed: Dictionary = Combat.parse(sp)
+		if String(parsed["kind"]) != "attack":
+			continue
+		if float(parsed["dmg"]) <= base:
+			continue
+		base = float(parsed["dmg"])
+		dtype = String(parsed["dtype"])
+	if base <= 0.0:
+		base = maxf(float(watcher.get("force", 0)), float(watcher.get("intelligence", 0))) * 1.2
+	watcher["facing"] = Combat.dir_to(pos_of(watcher), pos_of(mover))
+	fx.emit("cast", {"caster": watcher, "spell": "Riposte", "kind": "attack", "dtype": dtype,
+		"from": pos_of(watcher), "to": pos_of(mover), "ranged": false,
+		"cells": [pos_of(mover)] as Array[Vector2i]})
+	var hit: Dictionary = Combat.calc_damage(watcher, mover, base * 0.6, dtype, 0.0, false, false)
+	_apply_damage(watcher, mover, int(hit["dmg"]), dtype, bool(hit["crit"]), bool(hit["back"]), false)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1956,6 +2020,10 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 			remove_entity_from_grid(target)
 			fx.emit("beacon", {"from": cell, "cells": [cell] as Array[Vector2i]})
 			summary = "%s rappelle une balise." % caster["name"]
+
+	# [guet] : le lanceur se met en garde — le premier adversaire qui vient à son contact riposte.
+	if int(p.get("guet", 0)) > 0 and is_alive(caster):
+		_apply_status(caster, caster, "guet", int(p["guet"]), 0.0)
 
 	if Combat.has_status(caster, "invisible") and p["kind"] == "attack":
 		Combat.remove_status(caster, "invisible")
@@ -2962,6 +3030,7 @@ func _teleport_entity(e: Dictionary, to: Vector2i) -> void:
 	fx.emit("teleport", {"entity": e, "from": from, "to": to})
 	entity_moved.emit(e, from, to)
 	_check_traps(e)
+	_refresh_flanked()
 
 
 func _resolve_teleport(caster: Dictionary, _spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
@@ -3299,6 +3368,7 @@ func check_game_over() -> void:
 
 func _after_action() -> void:
 	_check_deaths()
+	_refresh_flanked()
 	_refresh_grid()
 	state_changed.emit()
 	# Si l'entité active est morte (piège, collision...), on enchaîne

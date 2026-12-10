@@ -22,6 +22,7 @@ simple `split(",")`.
 | `[zone losange 2]` | Losange (« rond » du plateau), soit 13 cases. |
 | `[zone carre 4]` | Carré de 4 × 4, soit 16 cases. |
 | `[tir ami]` | La zone touche aussi les alliés (et les invocations alliées), jamais le lanceur. |
+| `[guet]` | Le lanceur se met en garde : le premier adversaire qui **termine un déplacement** à son contact encaisse une riposte (60 % de son meilleur sort d'attaque). `[guet 2]` garde deux tours. |
 
 Les formes historiques restent valables : `en zone (3x3)` = carré de 9 cases.
 
@@ -46,6 +47,23 @@ utilitaires), plafonnée par `Combat.ZONE_CAP` et réservée aux **sorts d'attaq
 les zones de soin gardent leur taille). La fiche et l'infobulle l'annoncent
 (« zone +1 au niv. 4 »), et `CharacterSheetUI` affiche la portée sous la forme `2-8`.
 
+## Riposte (guet) et encerclement
+
+Deux règles de positionnement s'ajoutent aux étiquettes :
+
+- **Guet / riposte** — `[guet]` pose le statut « En garde » sur le lanceur. Dans
+  `GameManager.try_move`, après le déplacement, `_guet_reactions` fait riposter toute unité en
+  garde dont un adversaire vient d'occuper une case adjacente (`_resolve_guet`), puis consomme le
+  statut. Le riposte n'est ni un sort ni une action : il ne coûte ni PA ni PM, ne déclenche pas
+  d'enchaînement, et se contente de 60 % du meilleur sort d'attaque du gardien. L'IA évite de
+  venir se coller à une unité en garde (`TurnManager._cell_score`).
+- **Encerclement** — `GameManager._refresh_flanked` compte, pour chaque unité, le nombre de côtés
+  (4 directions) occupés par un adversaire vivant (`flanked`). `Combat.calc_damage` applique
+  `StatEffects.FLANK_MULT` (×1,12) dès que la cible est prise sur **deux** côtés ou plus — jamais
+  cumulé avec le bonus de dos (×1,25), qui reste le meilleur coup. L'état est rafraîchi après
+  chaque action (`_after_action`) et après chaque téléportation, donc les aperçus de dégâts et
+  l'IA lisent la même valeur que la résolution.
+
 ## Où ces règles s'appliquent
 
 - `GameManager.spell_range_cells` : portée, portée minimale, ligne de vue, alignement (joueur + IA).
@@ -60,6 +78,7 @@ les zones de soin gardent leur taille). La fiche et l'infobulle l'annoncent
 cd prototype/zimut
 godot --headless --path . -s tests/test_combat.gd            # formes, étiquettes, croissance
 godot --headless --path . -s tests/test_sorts_placement.gd   # contrôle des données réelles
+godot --headless --path . -s tests/test_encerclement_guet.gd  # riposte de guet et bonus d'encerclement
 ```
 
 `test_sorts_placement.gd` échoue si une étiquette est mal orthographiée, ignorée, si une portée

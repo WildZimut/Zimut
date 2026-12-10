@@ -12,7 +12,7 @@ extends SceneTree
 var fails: int = 0
 var Combat = load("res://scripts/Combat.gd")
 
-const TAG_RX := "^(?:combo .+ : bonus \\d+%|enchaînement après .+ : bonus \\d+%|min \\d+|ligne|croix|diagonale|tir ami|zone (?:ligne|croix|anneau|losange|carre|carré)(?: \\d+)?)$"
+const TAG_RX := "^(?:combo .+ : bonus \\d+%|enchaînement après .+ : bonus \\d+%|min \\d+|guet(?: \\d+)?|ligne|croix|diagonale|tir ami|zone (?:ligne|croix|anneau|losange|carre|carré)(?: \\d+)?)$"
 const ZONE_SHAPES := {
 	"ligne": "line", "croix": "cross", "anneau": "ring",
 	"losange": "diamond", "carre": "square_side", "carré": "square_side",
