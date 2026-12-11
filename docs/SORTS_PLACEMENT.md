@@ -86,3 +86,61 @@ godot --headless --path . -s tests/test_terrain.gd            # terrain, zone de
 
 `test_sorts_placement.gd` échoue si une étiquette est mal orthographiée, ignorée, si une portée
 minimale dépasse la portée, ou si une famille de contrainte disparaît des données.
+
+## Équilibrage des styles (V499)
+
+La diagonale et la croix d'alignement existaient dans le moteur depuis la V473 sans qu'aucun sort ne
+les utilise. Chaque classe a maintenant **un sort `[croix]`** (ligne, colonne ou diagonale) et **un
+sort `[diagonale]`** (diagonale stricte), choisis pour leur thème : rayons, traits, javelots, tirs
+percés. La ligne reste représentée (14 sorts), et le reste du catalogue demeure **libre** : la
+majorité des attaques ne dépend que de la portée maximale.
+
+| Classe | `[ligne]` | `[croix]` | `[diagonale]` | `[min]` | Formes de zone | Attaques libres |
+|---|---|---|---|---|---|---|
+| Tank | Ancrage, Charge du titan | Lancer de bouclier | Javelot lourd (min 2) | 3 | croix, **losange**, carré | 19 / 25 |
+| Assassin | Shuriken | Fente | Ombre mortelle | 3 | croix, **ligne**, carré | 19 / 25 |
+| Chasseur | Volée de flèches, Flèche empoisonnée, Balle perforante | Tir en rafale | Tir perçant ultime | 4 | croix, carré, losange, anneau, cône, ligne | 22 / 31 |
+| Mage | Brise-esprit | Foudre | Rayon ardent | 2 | croix, carré, losange, ligne | 22 / 27 |
+| Druide | Foudre sauvage | Éclat d'aurore | Frappe de l'aube | 2 | croix, anneau, **cône** | 11 / 16 |
+| Heal | Trait de lumière, Colère céleste | Éclair sacré | Rayon purificateur (min 2) | 3 | croix, losange, **carré** | 5 / 11 |
+| Invocateur | Chaîne d'âmes | Rayon spectral | Trait spectral | 2 | croix, losange, cône | 13 / 18 |
+| Sylvain | Saignée florale | Ronce | Racines étrangleuses (min 2) | 3 | croix, losange, **cône** | 11 / 16 |
+| Géomancien | Colonne d'ambre | Lance de cristal | Fracture | 2 | croix, carré, losange, ligne | 19 / 24 |
+| Artificier | Balle IEM | Grappin mécanique | Tir de précision | 3 | croix, carré, losange, anneau | 10 / 16 |
+
+Total : 14 `[ligne]`, 10 `[croix]`, 10 `[diagonale]`, 27 `[min]` — et **151 attaques sur 209 (72 %)**
+sans autre contrainte que la portée maximale.
+
+Les portées minimales nouvelles visent les classes qui n'en avaient qu'une (Tank, Assassin, Heal,
+Sylvain) : `Charge`, `Ruée dévastatrice`, `Acide corrosif`, `Châtiment final`, plus `Fouet épineux`,
+`Rayon purificateur`, `Racines étrangleuses` et `Voile mortel`.
+
+Cinq sorts de zone changent de forme pour sortir du tout-croix, avec les dégâts ajustés à la surface
+(voir « Nombre de cases ») :
+
+- `Écrasement tellurique` (Tank) : croix 2 → **losange 2** (9 → 13 cases), 106 → 90 dégâts.
+- `Voile mortel` (Assassin) : mono-cible → **ligne 3** + `[min 2]`, 62 → 54 dégâts.
+- `Fureur de la nature` (Druide) : mono-cible → **cône 3** (7 cases), 50 → 40 dégâts.
+- `Bûcher sacré` (Heal) : « tous les ennemis » → **carré 3** ciblé, 60 → 55 dégâts.
+- `Pluie de graines` (Sylvain) : « tous les ennemis » → **cône 4** (12 cases), dégâts inchangés.
+
+`test_sorts_placement` verrouille désormais cet équilibre : au moins 10 sorts par alignement, au moins
+deux formes de zone par classe, au moins une attaque à portée minimale par classe, et **au moins 60 %
+des attaques sans contrainte autre que la portée maximale** — pour que la dimension « diagonale » ne
+puisse pas retomber en sommeil.
+
+## Garde et tir ami (V500)
+
+Deux règles transverses manquaient encore à l'appel dans certaines classes :
+
+- **`[guet]`** (riposte sur le premier adversaire qui vient au contact) n'existait que chez Tank et
+  Sylvain. La posture de garde rejoint `Pas de l'ombre` (Assassin), `Roulade` (Chasseur) et
+  `Armure de pierre` (Géomancien) : 6 sorts, 5 classes.
+- **`[tir ami]`** ne touchait que 6 classes sur 10. Elle s'ajoute à quatre grosses zones —
+  `Écrasement tellurique` (Tank), `Fiole toxique` (Assassin), `Fureur de la nature` (Druide) et
+  `Bûcher sacré` (Heal) — soit 15 sorts, et **les dix classes** ont désormais un sort qui éclabousse
+  les alliés : la zone n'est jamais gratuite.
+
+Deux formes de zone de plus ferment l'écart de variété : `Tremblement de terre` (Tank) devient un
+**carré 3** ciblé (58 → 46 dégâts) et `Acide corrosif` (Assassin) une **flaque carrée 3** qui conserve
+sa portée minimale (60 → 50). Toutes les classes ont maintenant **au moins trois formes de zone**.

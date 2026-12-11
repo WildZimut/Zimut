@@ -1,0 +1,3 @@
+V500|La garde [guet] sort de Tank et Sylvain : Pas de l'ombre, Roulade et Armure de pierre offrent aussi une riposte au premier contact.
+V500|Le tir ami se généralise : chaque classe a désormais une zone qui éclabousse les alliés, et les dégâts ont été baissés en conséquence.
+V500|Tremblement de terre et Acide corrosif deviennent des zones carrées : toutes les classes ont au moins trois formes de zone.
