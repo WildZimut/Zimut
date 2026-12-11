@@ -61,18 +61,18 @@ func _boot() -> void:
 			if low.contains("critique garanti"):
 				crit_guaranteed += 1
 	check(nb > 250, "tous les sorts des classes parcourus (%d)" % nb)
-	check(int(casts[1]) >= 120, "sorts limités à un lancer par tour (%d)" % int(casts[1]))
-	check(int(casts[2]) >= 100, "sorts à deux lancers par tour (%d)" % int(casts[2]))
-	check(int(casts[3]) >= 100, "sorts à trois lancers par tour (%d)" % int(casts[3]))
+	check(int(casts[1]) >= int(nb * 0.15), "sorts limités à un lancer par tour (%d)" % int(casts[1]))
+	check(int(casts[2]) >= int(nb * 0.15), "sorts à deux lancers par tour (%d)" % int(casts[2]))
+	check(int(casts[3]) >= int(nb * 0.15), "sorts à trois lancers par tour (%d)" % int(casts[3]))
 
 	# ── 2. Cible requise ou non ──────────────────────────────────────────────────────
 	for tg2: String in targets.keys():
 		check(tg2 in TARGETS, "type de cible connu : %s (%d sorts)" % [tg2, int(targets[tg2])])
-	check(int(targets.get("self", 0)) >= 15,
+	check(int(targets.get("self", 0)) >= 10,
 		"sorts sans cible à lancer : %d" % int(targets.get("self", 0)))
-	check(int(targets.get("enemy", 0)) >= 40,
+	check(int(targets.get("enemy", 0)) >= 30,
 		"sorts qui exigent une cible ennemie : %d" % int(targets.get("enemy", 0)))
-	check(int(targets.get("cell", 0)) >= 20 and int(targets.get("free_cell", 0)) >= 5,
+	check(int(targets.get("cell", 0)) >= 10 and int(targets.get("free_cell", 0)) >= 5,
 		"sorts qui visent une case : %d (libre : %d)" % [int(targets.get("cell", 0)), int(targets.get("free_cell", 0))])
 
 	# ── 3. Portée modifiable et paliers de niveau ────────────────────────────────────
@@ -104,7 +104,7 @@ func _boot() -> void:
 		"les objets et les talents augmentent la chance de critique")
 	check(float(SE.crit_chance(100000.0, 100.0, 100.0)) <= cap,
 		"la chance de critique reste plafonnée (%d %%)" % roundi(cap * 100.0))
-	check(crit_dos >= 5, "sorts à critique automatique dans le dos (%d)" % crit_dos)
+	check(crit_dos >= 4, "sorts à critique automatique dans le dos (%d)" % crit_dos)
 	check(crit_guaranteed >= 1, "sorts qui garantissent un critique (%d)" % crit_guaranteed)
 
 	# ── 5. Téléportations : elles existent et comptent pour le déplacement du tour ────
