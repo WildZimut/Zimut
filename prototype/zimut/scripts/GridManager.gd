@@ -801,6 +801,7 @@ func refresh_highlights() -> void:
 						_view(t).preview_text = "ALLIÉ " + damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"]))
 					elif p["kind"] == "heal" and t["team"] == e["team"] and int(p["heal"]) > 0:
 						_view(t).preview_text = "+%d" % roundi(float(p["heal"]) * (1.0 + float(e.get("intelligence", 0)) / 300.0))
+				_preview_beacons(e, spell, hover_cell)
 	if not _threat_of.is_empty():
 		_paint_threat(_threat_of)
 	for row: Array in cell_nodes:
@@ -809,6 +810,41 @@ func refresh_highlights() -> void:
 			c.refresh()
 	for v: EntityView in views.values():
 		v.hovered = _valid(hover_cell) and game_manager.pos_of(v.entity) == hover_cell
+
+
+## Balises du Chasseur : zones répliquées affichées avant de lancer, dégâts comptés par zone (×2, ×3…).
+func _preview_beacons(e: Dictionary, spell: Dictionary, cell: Vector2i) -> void:
+	var zones: Array = game_manager.beacon_zones(e, spell, cell)
+	if zones.is_empty():
+		return
+	var cover: Dictionary = {}
+	for c: Vector2i in game_manager.get_aoe_cells(e, spell, cell):
+		var t0: Dictionary = game_manager.entity_at(c)
+		if not t0.is_empty():
+			cover[int(t0["uid"])] = 1
+	for z: Dictionary in zones:
+		for c2: Vector2i in z["cells"]:
+			var cn: Cell = _cell(c2)
+			if cn != null:
+				cn.aoe_hl = true
+			var t: Dictionary = game_manager.entity_at(c2)
+			if not t.is_empty():
+				cover[int(t["uid"])] = int(cover.get(int(t["uid"]), 0)) + 1
+		var bv: EntityView = _view(game_manager.entity_at(z["from"]))
+		if bv != null:
+			bv.preview_text = "ÉCHO"
+	for uid: int in cover.keys():
+		var t2: Dictionary = game_manager.call("_entity_by_uid", uid)
+		if t2.is_empty() or String(t2.get("team", "")) == String(e.get("team", "")) or bool(t2.get("beacon", false)):
+			continue
+		var tv: EntityView = _view(t2)
+		if tv == null:
+			continue
+		var n: int = int(cover[uid])
+		var txt: String = damage_preview_text(game_manager.estimate_damage_range(e, spell, t2) * n, int(t2["current_pv"]))
+		if n > 1 and txt != "":
+			txt += " ×%d" % n
+		tv.preview_text = txt
 
 
 ## V152 : texte d'aperçu des dégâts « -min~max » ; « KO » si le minimum tue, « KO ? » si seul le maximum tue.
@@ -1032,10 +1068,7 @@ func _play(kind: String, d: Dictionary) -> void:
 			Sfx.play("trap", -4.0)
 			await _wait(0.15)
 		"beacon":
-			for c: Vector2i in d["cells"]:
-				_burst(grid_to_screen(c.x, c.y), Color(1.0, 0.70, 0.20), 10, 130.0, 0.4, 4.0)
-			Sfx.play("hit", -2.0)
-			await _wait(0.18)
+			await _play_beacon(d)
 		"glyph_set":
 			var gg: Dictionary = d["glyph"]
 			_add_glyph_node(gg)
@@ -1162,6 +1195,46 @@ func _spell_color(d: Dictionary) -> Color:
 	return Color(0.45, 0.65, 1.0) if String(d.get("dtype", "phys")) == "mag" else Color(1.0, 0.85, 0.55)
 
 
+## Écho d'un sort de zone sur une balise : la zone répliquée s'allume, puis les projectiles du sort
+## tombent du ciel sur chaque case (Volée de flèches : pluie de flèches).
+func _play_beacon(d: Dictionary) -> void:
+	var cells: Array = d.get("cells", [])
+	var elem: String = SpellFx.element_for(String(d.get("spell", "")), String(d.get("dtype", "phys")), String(d.get("kind", "attack")))
+	var cols: Array = SpellFx.colors(elem)
+	var from_c: Vector2i = d.get("from", Vector2i(-1, -1))
+	if _valid(from_c):
+		_ring(grid_to_screen(from_c.x, from_c.y), Color(1.0, 0.8, 0.3), 10.0, 70.0, 0.5, 5.0)
+	for c: Vector2i in cells:
+		var cn: Cell = _cell(c)
+		if cn != null:
+			cn.flash = 1.0
+			cn.refresh()
+	Sfx.play("trap", -6.0)
+	await _wait(0.2)
+	if not d.has("spell"):
+		for c2: Vector2i in cells:
+			_burst(grid_to_screen(c2.x, c2.y), Color(1.0, 0.70, 0.20), 10, 130.0, 0.4, 4.0)
+		await _wait(0.18)
+		return
+	var phys: bool = String(d.get("dtype", "phys")) == "phys"
+	var i: int = 0
+	for c3: Vector2i in cells:
+		var end: Vector2 = grid_to_screen(c3.x, c3.y) + Vector2(randf_range(-10.0, 10.0), -14.0)
+		var start: Vector2 = end + Vector2(60.0, -420.0)
+		get_tree().create_timer(0.04 * i).timeout.connect(_rain_drop.bind(start, end, elem, phys, cols[1]))
+		i += 1
+	Sfx.play("cast", -3.0)
+	await _wait(0.45 + 0.04 * i)
+	_shake(4.0)
+
+
+func _rain_drop(start: Vector2, end: Vector2, elem: String, phys: bool, col2: Color) -> void:
+	if not is_inside_tree():
+		return
+	await _projectile_el(start, end, elem, phys)
+	_burst(end, col2, 6, 110.0, 0.25, 3.0)
+
+
 func _play_cast(d: Dictionary) -> void:
 	var caster: Dictionary = d["caster"]
 	var v: EntityView = _view(caster)
@@ -1201,7 +1274,17 @@ func _play_cast(d: Dictionary) -> void:
 			_glow(start, cols[1] if not phys else col, 5.0, 38.0, 0.26)   # V391 : éclat au départ du sort
 			if not phys:
 				_burst(start, col, 8, 90.0, 0.3, 3.0)
-			await _projectile_el(start, to_pos, elem, phys)
+			if multi and IsoSpellVfx.style_for(String(d.get("spell", "")), kind, String(d["dtype"]), true, String(caster.get("classe", ""))) == "arrow":
+				# Volée / pluie de flèches : tir vers le ciel, puis les flèches retombent sur toute la zone
+				await _projectile_el(start, start + Vector2(40.0, -260.0), elem, phys)
+				var k: int = 0
+				for zc: Vector2i in d["cells"]:
+					var zend: Vector2 = grid_to_screen(zc.x, zc.y) + Vector2(randf_range(-10.0, 10.0), -14.0)
+					get_tree().create_timer(0.04 * k).timeout.connect(_rain_drop.bind(zend + Vector2(60.0, -420.0), zend, elem, phys, cols[1]))
+					k += 1
+				await _wait(0.3 + 0.04 * k)
+			else:
+				await _projectile_el(start, to_pos, elem, phys)
 		elif v != null:
 			if elem != "physical":
 				_charge(v, elem, false)

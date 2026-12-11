@@ -12,30 +12,27 @@ extends RefCounted
 ## et à la pastille d'ordre de tour des ennemis.
 ##
 ## V494 : deux codes sont imposés par le joueur et valent pour tout le jeu (tous les sorts, tous les
-## personnages, Tactique comme Aventure) : cases de sort #080f70, cases de déplacement #7db81b.
+## personnages, Tactique comme Aventure) : cases de sort #080f70, cases de déplacement #126b14
+## (vert foncé depuis déc. 2026 : le #7db81b se perdait dans l'herbe ; cases pleines, presque opaques).
 ## Les états secondaires (cible valable, cible alliée) ne changent plus le remplissage : ils allument
 ## le contour, pour que le bleu reste celui demandé.
 
 ## V491 : deux palettes commutables (Réglages → « Affichage lisible »). Les call sites continuent de
 ## lire BoardColors.MOVE, BoardColors.RANGE… ; seul le contenu change au basculement.
 const _STD := {
-	"move": Color(0.490196, 0.721569, 0.105882), "path": Color(0.80, 1.0, 0.40),
+	"move": Color(0.07, 0.42, 0.08), "path": Color(0.80, 1.0, 0.40),
 	"range": Color(0.031373, 0.058824, 0.439216), "target": Color(0.45, 0.78, 1.0),
 	"nolos": Color(0.62, 0.66, 0.78), "ally": Color(0.20, 0.90, 0.95),
 	"aoe": Color(1.0, 0.55, 0.25),
 }
-## Palette lisibilité : mêmes verts et bleus imposés (#7db81b / #080f70), accents renforcés sur les
+## Palette lisibilité : mêmes verts et bleus imposés (#126b14 / #080f70), accents renforcés sur les
 ## états secondaires. Sur un écran de téléphone en plein soleil, la portée reste reconnaissable.
 const _READ := {
-	"move": Color(0.490196, 0.721569, 0.105882), "path": Color(0.72, 1.0, 0.30),
+	"move": Color(0.07, 0.42, 0.08), "path": Color(0.72, 1.0, 0.30),
 	"range": Color(0.031373, 0.058824, 0.439216), "target": Color(0.62, 0.90, 1.0),
 	"nolos": Color(0.48, 0.50, 0.58), "ally": Color(0.05, 0.80, 0.80),
 	"aoe": Color(1.0, 0.48, 0.05),
 }
-
-## Déc. 2026 : dans les combats d'Aventure (herbe claire sous les cases), le vert #7db81b se confond
-## avec le sol : les cases de déplacement y prennent ce vert foncé, en couleur pleine.
-const MOVE_DEEP := Color(0.07, 0.42, 0.08)          # #126b14
 
 static var MOVE: Color = _STD["move"]
 static var PATH: Color = _STD["path"]
