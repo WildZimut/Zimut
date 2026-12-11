@@ -2032,9 +2032,9 @@ func validate_cast(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Str
 			return err
 	# V501 : une téléportation est un déplacement — un seul par tour, jamais si l'unité est immobilisée.
 	if p["kind"] == "teleport":
-		var terr: String = _validate_swap(caster)
-		if terr != "":
-			return terr
+		var tp_err: String = _validate_swap(caster)
+		if tp_err != "":
+			return tp_err
 	if p["kind"] == "trigger":
 		var tk: String = trigger_kind(caster, cell)
 		if tk == "":
