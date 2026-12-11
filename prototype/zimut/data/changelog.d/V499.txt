@@ -1,0 +1,3 @@
+V499|Chaque classe reçoit un sort qui ne part qu'en croix (ligne, colonne ou diagonale) et un qui ne part qu'en diagonale : la diagonale du plateau n'est plus une règle morte.
+V499|Tank, Assassin, Heal et Sylvain gagnent des portées minimales, et cinq classes une forme de zone de plus (losange, ligne, cône, carré) pour sortir du tout-croix.
+V499|Les attaques libres restent majoritaires : 151 sur 209 ne dépendent que de la portée maximale, et le test de placement verrouille cet équilibre.
