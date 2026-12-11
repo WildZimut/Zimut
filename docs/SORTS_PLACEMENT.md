@@ -97,8 +97,8 @@ majorité des attaques ne dépend que de la portée maximale.
 
 | Classe | `[ligne]` | `[croix]` | `[diagonale]` | `[min]` | Formes de zone | Attaques libres |
 |---|---|---|---|---|---|---|
-| Tank | Ancrage, Charge du titan | Lancer de bouclier | Javelot lourd (min 2) | 3 | croix, **losange** | 19 / 25 |
-| Assassin | Shuriken | Fente | Ombre mortelle | 3 | croix, **ligne** | 19 / 25 |
+| Tank | Ancrage, Charge du titan | Lancer de bouclier | Javelot lourd (min 2) | 3 | croix, **losange**, carré | 19 / 25 |
+| Assassin | Shuriken | Fente | Ombre mortelle | 3 | croix, **ligne**, carré | 19 / 25 |
 | Chasseur | Volée de flèches, Flèche empoisonnée, Balle perforante | Tir en rafale | Tir perçant ultime | 4 | croix, carré, losange, anneau, cône, ligne | 22 / 31 |
 | Mage | Brise-esprit | Foudre | Rayon ardent | 2 | croix, carré, losange, ligne | 22 / 27 |
 | Druide | Foudre sauvage | Éclat d'aurore | Frappe de l'aube | 2 | croix, anneau, **cône** | 11 / 16 |
@@ -128,3 +128,19 @@ Cinq sorts de zone changent de forme pour sortir du tout-croix, avec les dégât
 deux formes de zone par classe, au moins une attaque à portée minimale par classe, et **au moins 60 %
 des attaques sans contrainte autre que la portée maximale** — pour que la dimension « diagonale » ne
 puisse pas retomber en sommeil.
+
+## Garde et tir ami (V500)
+
+Deux règles transverses manquaient encore à l'appel dans certaines classes :
+
+- **`[guet]`** (riposte sur le premier adversaire qui vient au contact) n'existait que chez Tank et
+  Sylvain. La posture de garde rejoint `Pas de l'ombre` (Assassin), `Roulade` (Chasseur) et
+  `Armure de pierre` (Géomancien) : 6 sorts, 5 classes.
+- **`[tir ami]`** ne touchait que 6 classes sur 10. Elle s'ajoute à quatre grosses zones —
+  `Écrasement tellurique` (Tank), `Fiole toxique` (Assassin), `Fureur de la nature` (Druide) et
+  `Bûcher sacré` (Heal) — soit 15 sorts, et **les dix classes** ont désormais un sort qui éclabousse
+  les alliés : la zone n'est jamais gratuite.
+
+Deux formes de zone de plus ferment l'écart de variété : `Tremblement de terre` (Tank) devient un
+**carré 3** ciblé (58 → 46 dégâts) et `Acide corrosif` (Assassin) une **flaque carrée 3** qui conserve
+sa portée minimale (60 → 50). Toutes les classes ont maintenant **au moins trois formes de zone**.

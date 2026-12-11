@@ -19,7 +19,7 @@ Tank,Mur de pierre,4,0,1,Immunité aux dégâts physiques (1 tour),35,Buff,0,0,0
 Tank,Intimidation,2,0,3,-20% dégâts (2 tours),36,Debuff,0,0,0,0,0,0,0,0,0
 Tank,Brise-garde,3,0,1,65 dégâts (ignore 40% défense) [Enchaînement après Frappe puissante : bonus 35%],44,Attaque,65,0,0,0,0,0,0,0,0
 Tank,Mêlée furieuse,4,0,2,65 dégâts à tous les ennemis adjacents + -20% dégâts (1 tour),48,Attaque,65,0,0,0,0,0,0,0,0
-Tank,Tremblement de terre,4,0,2,58 dégâts à tous les ennemis adjacents,50,Attaque,58,0,0,0,0,0,0,0,0
+Tank,Tremblement de terre,4,0,2,46 dégâts en zone [zone carre 3],50,Attaque,46,0,0,0,0,0,0,0,0
 Tank,Égide,3,0,0,+25% résistance pour l'équipe (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
 Tank,Marteau du colosse,4,0,1,101 dégâts + -1 PA (1 tour),58,Attaque,101,0,0,0,0,0,0,0,0
 Tank,Volonté de fer,2,0,0,Immunité aux effets négatifs (1 tour),62,Buff,0,0,0,0,0,0,0,0,0
@@ -28,14 +28,14 @@ Tank,Sentence,4,0,1,160 dégâts (<30% pv),70,Attaque,160,0,0,0,0,0,0,0,0
 Tank,Ruée dévastatrice,4,1,4,105 dégâts + étourdit 1 tour (50%) [min 2],75,Attaque,105,0,0,0,0,0,0,0,0
 Tank,Coup écrasant,4,0,1,67 dégâts + étourdit 1 tour (30%),80,Attaque,67,0,0,0,0,0,0,0,0
 Tank,Bastion vivant,4,0,0,Restaure 58 PV à tous les alliés,85,Soin,0,0,58,0,0,0,0,0,0
-Tank,Écrasement tellurique,4,0,3,90 dégâts en losange + immobilise (1 tour) [zone losange 2],90,Attaque,90,0,0,0,0,0,0,0,0
+Tank,Écrasement tellurique,4,0,3,90 dégâts en losange + immobilise (1 tour) [zone losange 2] [tir ami],90,Attaque,90,0,0,0,0,0,0,0,0
 Tank,Fureur du titan,3,0,0,+40% dégâts et +25% défense (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
 Tank,Bouclier légendaire,4,0,1,Immunité à tous les dégâts (1 tour),100,Buff,0,0,0,0,0,0,0,0,0
 Assassin,Lame fatale,3,1,2,45 dégâts (critique si dos tourné),1,Attaque,45,0,0,0,0,0,0,0,0
 Assassin,Poison,2,0,3,49 dégâts/tour (3 tours),1,Debuff,0,0,0,0,0,0,88,0,0
 Assassin,Soin rapide,2,0,1,Restaure 17 PV,1,Soin,0,0,17,0,0,0,0,0,0
 Assassin,Estoc rapide,1,0,1,14 dégâts [Enchaînement après Lame fatale : bonus 30%],3,Attaque,14,0,0,0,0,0,0,0,0
-Assassin,Pas de l'ombre,1,0,0,+30% esquive (2 tours),5,Buff,0,0,0,0,0,0,0,0,0
+Assassin,Pas de l'ombre,1,0,0,+30% esquive (2 tours) [guet],5,Buff,0,0,0,0,0,0,0,0,0
 Assassin,Lame empoisonnée,2,0,1,23 dégâts + (9 dégâts/tour; 2 tours),8,Attaque,23,0,0,0,0,0,0,0,0
 Assassin,Coup bas,2,1,1,41 dégâts + étourdit 1 tour (30%),10,Attaque,41,0,0,0,0,0,0,0,0
 Assassin,Point faible,1,0,0,Critique garanti (prochaine attaque),12,Buff,0,0,0,0,0,0,0,0,0
@@ -64,7 +64,7 @@ Chasseur,Glyphe d'entrave,2,0,5,Trace un glyphe (croix; 3 tours) : ennemis ralen
 Chasseur,Soin de chasseur,3,0,1,Restaure 20 PV,1,Soin,0,0,20,0,0,0,0,0,0
 Chasseur,Tir précis,2,0,6,41 dégâts,1,Attaque,41,0,0,0,0,0,0,0,0
 Chasseur,Volée de flèches,2,0,5,24 dégâts en carré 3x3 [zone carre 3] [ligne],3,Attaque,24,0,0,0,0,0,0,0,0
-Chasseur,Roulade,1,0,0,+30% esquive (2 tours),8,Buff,0,0,0,0,0,0,0,0,0
+Chasseur,Roulade,1,0,0,+30% esquive (2 tours) [guet],8,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Balise de chasse,2,0,5,Plante une balise (3 max; la plus ancienne disparaît) : un sort de zone du Chasseur qui touche une balise se réplique autour de toutes les autres,10,Invocation,0,0,0,0,0,0,0,0,0
 Chasseur,Flèche empoisonnée,2,0,6,26 dégâts + (10 dégâts/tour; 2 tours) [ligne],12,Attaque,26,0,0,0,0,0,0,0,0
 Chasseur,Filet,2,0,5,Immobilise l'ennemi (1 tour),15,Debuff,0,0,0,0,0,0,0,0,0
@@ -133,7 +133,7 @@ Druide,Souffle de la forêt,3,0,1,Restaure 30 PV et +15% dégâts (2 tours; alli
 Druide,Écorce protectrice,2,0,3,+20% défense (2 tours; allié),15,Buff,0,0,0,0,0,0,0,0,0
 Druide,Rosée purifiante,2,0,3,Supprime les effets négatifs (allié),18,Buff,0,0,0,0,0,0,0,0,0
 Druide,Tourbillon de feuilles,3,0,4,24 dégâts magiques en anneau + ralentit 1 pm (1 tour) [zone anneau 2],20,Attaque,0,24,0,0,0,0,0,0,0
-Druide,Fureur de la nature,3,0,3,40 dégâts magiques en cône [Combo poison : bonus 40%] [zone cone 3],22,Attaque,0,40,0,0,0,0,0,0,0
+Druide,Fureur de la nature,3,0,3,40 dégâts magiques en cône [Combo poison : bonus 40%] [zone cone 3] [tir ami],22,Attaque,0,40,0,0,0,0,0,0,0
 Druide,Épines,2,0,3,15 dégâts/tour (3 tours),25,Debuff,0,0,0,0,0,0,0,0,0
 Druide,Chant de vie,3,0,0,Restaure 25 PV à tous les alliés,30,Soin,0,0,25,0,0,0,0,0,0
 Druide,Soin de groupe,4,0,2,Restaure 28 PV à tous les alliés et +15% défense (2 tours),35,Soin,0,0,28,0,0,0,0,0,0
@@ -250,7 +250,7 @@ Géomancien,Caillou,1,0,4,10 dégâts magiques en zone (2x2),3,Attaque,0,10,0,0,
 Géomancien,Rappel de pierre,1,0,6,Fait rentrer sous terre une de vos constructions (pilier ou muraille entière) : libère sa place,3,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Gangue de pierre,2,0,4,Immobilise l'ennemi (1 tour),8,Debuff,0,0,0,0,0,0,0,0,0
 Géomancien,Lance de cristal,3,0,5,34 dégâts magiques (2 cibles) [croix],10,Attaque,0,34,0,0,0,0,0,0,0
-Géomancien,Armure de pierre,2,0,0,+20% défense (3 tours),12,Buff,0,0,0,0,0,0,0,0,0
+Géomancien,Armure de pierre,2,0,0,+20% défense (3 tours) [guet],12,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Pointe de roc,2,0,4,26 dégâts magiques en croix [Combo ralentissement : bonus 50%] [zone croix 2],15,Attaque,0,26,0,0,0,0,0,0,0
 Géomancien,Poussière aveuglante,2,0,4,-20% dégâts (2 tours) + ralentit 1 pm (1 tour),18,Debuff,0,0,0,0,0,0,0,0,0
 Géomancien,Invoquer Muraille,3,0,4,Érige une muraille robuste de 3 cases : bloque le passage et la vue (permanente jusqu'à destruction ou rappel; compte pour 1 construction),22,Invocation,0,0,0,0,0,0,0,0,0
@@ -327,8 +327,8 @@ Assassin,Coup de maître,4,0,1,140 dégâts + -1 PA (1 tour) (critique si dos to
 Assassin,Voile d'ombre,2,0,0,Invisible et +2 PM (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
 Assassin,Shuriken,2,0,5,54 dégâts (2 cibles) + ralentit 1 pm (1 tour) [ligne],55,Attaque,54,0,0,0,0,0,0,0,0
 Assassin,Marque fatale,1,0,0,Critique garanti et +1 PA (1 tour),75,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Fiole toxique,3,0,4,48 dégâts en croix + poison (20 dégâts/tour; 3 tours) [min 2] [zone croix 2],40,Attaque,48,0,0,0,0,0,0,0,0
-Assassin,Acide corrosif,3,0,3,60 dégâts (ignore 40% défense) + brûle (15 dégâts/tour; 2 tours) [min 2],55,Attaque,60,0,0,0,0,0,0,0,0
+Assassin,Fiole toxique,3,0,4,48 dégâts en croix + poison (20 dégâts/tour; 3 tours) [min 2] [zone croix 2] [tir ami],40,Attaque,48,0,0,0,0,0,0,0,0
+Assassin,Acide corrosif,3,0,3,50 dégâts (ignore 40% défense) + brûle (15 dégâts/tour; 2 tours) [min 2] [zone carre 3],55,Attaque,50,0,0,0,0,0,0,0,0
 Assassin,Pandémie,4,0,4,40 dégâts/tour (3 tours) à tous les ennemis + ralentit 1 pm,75,Debuff,0,0,0,0,0,0,0,0,0
 Assassin,Lame paralysante,3,0,1,55 dégâts + étourdit 1 tour (35%) [Combo poison : bonus 40%],40,Attaque,55,0,0,0,0,0,0,0,0
 Assassin,Toile mortelle,3,0,4,Immobilise l'ennemi (2 tours) + poison (25 dégâts/tour; 2 tours),55,Debuff,0,0,0,0,0,0,0,0,0
@@ -375,7 +375,7 @@ Heal,Rayonnement,4,0,0,Restaure 90 PV à tous les alliés + 25 dégâts aux enne
 Heal,Égide divine,3,0,3,+30% défense et immunité aux effets négatifs (2 tours; allié),40,Buff,0,0,0,0,0,0,0,0,0
 Heal,Dôme de lumière,4,0,0,+20% résistance et +10% esquive pour l'équipe (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
 Heal,Sacrifice,4,0,3,Restaure 150 PV et immunité (1 tour; allié),75,Soin,0,0,150,0,0,0,0,0,0
-Heal,Bûcher sacré,4,0,5,55 dégâts magiques en zone + brûle (12 dégâts/tour; 2 tours) [zone carre 3],40,Attaque,0,55,0,0,0,0,0,0,0
+Heal,Bûcher sacré,4,0,5,55 dégâts magiques en zone + brûle (12 dégâts/tour; 2 tours) [zone carre 3] [tir ami],40,Attaque,0,55,0,0,0,0,0,0,0
 Heal,Sentence divine,4,0,5,128 dégâts magiques (<30% pv) [min 2],55,Attaque,0,128,0,0,0,0,0,0,0
 Heal,Lumière aveuglante,4,0,5,90 dégâts magiques en croix + étourdit 1 tour (35%) [zone croix 2],75,Attaque,0,90,0,0,0,0,0,0,0
 Heal,Marteau de foi,3,0,2,75 dégâts magiques + -1 PA (1 tour),40,Attaque,0,75,0,0,0,0,0,0,0

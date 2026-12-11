@@ -81,12 +81,15 @@ func _boot() -> void:
 		malformed.append("ligne %d" % (i + 1))
 	check(malformed.is_empty(), "aucune virgule dans les textes (%s)" % ", ".join(malformed))
 
-	var tagged := {"min": 0, "shape": 0, "ff": 0, "line": 0, "cross": 0, "diag": 0}
+	var tagged := {"min": 0, "shape": 0, "ff": 0, "line": 0, "cross": 0, "diag": 0, "guet": 0}
 	var zone_used := {"line": 0, "cross": 0, "ring": 0, "diamond": 0, "square_side": 0, "cone": 0}
-	# V499 : répartition des styles. Les attaques « libres » ne dépendent que de la portée maximale :
-	# ni contrainte d'alignement ni portée minimale. Chaque classe doit garder plusieurs formes de zone.
+	# V499-V500 : répartition des styles. Les attaques « libres » ne dépendent que de la portée
+	# maximale : ni contrainte d'alignement ni portée minimale. Chaque classe garde plusieurs formes
+	# de zone, et les règles transverses (garde, tir ami) sont réparties sur l'ensemble des classes.
 	var zone_by_class := {}
 	var min_by_class := {}
+	var ff_by_class := {}
+	var guet_by_class := {}
 	var attacks := {"total": 0, "free": 0}
 	var bad: Array[String] = []
 	var nb_spells: int = 0
@@ -130,8 +133,13 @@ func _boot() -> void:
 				else:
 					tagged["diag"] += 1
 
+			if low.contains("[guet"):
+				tagged["guet"] += 1
+				guet_by_class[classe] = true
+
 			if low.contains("[tir ami]"):
 				tagged["ff"] += 1
+				ff_by_class[classe] = true
 				if not bool(p["friendly_fire"]):
 					bad.append("%s : [tir ami] non lu" % who)
 				if String(p["kind"]) != "attack":
@@ -183,13 +191,18 @@ func _boot() -> void:
 	# V499 : équilibre des styles. Chaque classe garde plusieurs formes de zone, au moins une attaque
 	# à portée minimale, et la majorité des attaques se contente de la portée maximale.
 	for c: String in zone_by_class.keys():
-		check((zone_by_class[c] as Dictionary).size() >= 2,
-			"%s : au moins deux formes de zone (%d)" % [c, (zone_by_class[c] as Dictionary).size()])
+		check((zone_by_class[c] as Dictionary).size() >= 3,
+			"%s : au moins trois formes de zone (%d)" % [c, (zone_by_class[c] as Dictionary).size()])
 	for c2: String in min_by_class.keys():
 		check(int(min_by_class[c2]) >= 1,
 			"%s : au moins une attaque à portée minimale (%d)" % [c2, int(min_by_class[c2])])
 	check(int(attacks["total"]) > 0 and float(attacks["free"]) / float(attacks["total"]) >= 0.6,
 		"la majorité des attaques ne dépend que de la portée max (%d/%d)" % [int(attacks["free"]), int(attacks["total"])])
+	# V500 : la garde et le tir ami sortent des classes historiques.
+	check(int(tagged["guet"]) >= 5, "postures de garde (%d sorts)" % int(tagged["guet"]))
+	check(guet_by_class.size() >= 4, "gardes réparties sur %d classes" % guet_by_class.size())
+	check(int(tagged["ff"]) >= 14, "tirs amis (%d sorts)" % int(tagged["ff"]))
+	check(ff_by_class.size() >= 9, "tirs amis répartis sur %d classes" % ff_by_class.size())
 
 	print("")
 	if fails > 0:
