@@ -26,10 +26,10 @@ func _boot() -> void:
 		if c.size() > 4 and c[0] == "Chasseur":
 			ch_max = maxi(ch_max, int(c[4]))
 			if c[1] == "Tir précis":
-				check(int(c[4]) == 6, "Tir précis : portée 6 (5 + 1)")
+				check(int(c[4]) == 7, "Tir précis : portée 7 (5 + 1 Chasseur + 1 V502)")
 			if c[1] == "Flèche du destin":
-				check(int(c[4]) == 9, "Flèche du destin : portée 9 (8 + 1)")
-	check(ch_max == 9, "portée max du Chasseur : 9")
+				check(int(c[4]) == 10, "Flèche du destin : portée 10 (8 + 1 Chasseur + 1 V502, plafond)")
+	check(ch_max == 10, "portée max du Chasseur : 10")
 	# données
 	var sorts: String = FileAccess.get_file_as_string("res://data/sorts.txt")
 	var prog: String = FileAccess.get_file_as_string("res://data/progression_sorts.txt")

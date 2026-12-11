@@ -1,0 +1,3 @@
+V501|Le taux d'attaques libres passe à deux sur trois : treize sorts de plus ont une contrainte d'alignement ou de portée minimale.
+V501|Les téléportations comptent désormais pour le déplacement du tour : un seul saut par tour et jamais en étant immobilisé.
+V501|Nouveau test des mécaniques : lancers par tour, portée modifiable, cible requise ou non et chance de critique sont contrôlés.

@@ -1,0 +1,4 @@
+V503|Les tests headless sont désormais un job CI à part : un lot de données rend son verdict en quelques minutes, et les builds ne démarrent que s'ils passent.
+V503|Le coup critique devient un paramètre de sort ([crit +8%]) et le cache d'analyse des sorts se réanalyse quand le niveau, la portée ou l'effet changent.
+V503|Le Tank, l'Assassin et le Géomancien reçoivent le traitement de la V502 : les attaques libres descendent de 66 % à 52 % du catalogue, avec une matrice de styles contrôlée par classe.
+V503|Le Mage retrouve Téléportation de groupe (4 PA + 1 PM) : le lanceur se pose sur la case visée et l'équipe suit au plus près, et l'IA recule avant de tirer quand son sort a une portée minimale.

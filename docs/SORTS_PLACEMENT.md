@@ -144,3 +144,158 @@ Deux règles transverses manquaient encore à l'appel dans certaines classes :
 Deux formes de zone de plus ferment l'écart de variété : `Tremblement de terre` (Tank) devient un
 **carré 3** ciblé (58 → 46 dégâts) et `Acide corrosif` (Assassin) une **flaque carrée 3** qui conserve
 sa portée minimale (60 → 50). Toutes les classes ont maintenant **au moins trois formes de zone**.
+
+## Taux d'attaques libres ramené à deux tiers (V501)
+
+Treize attaques de plus portent une contrainte, en priorité dans les classes les plus permissives
+(Mage et Géomancien en tête). Le reste du catalogue garde la liberté de viser.
+
+| Classe | Attaques | Libres V500 | Libres V501 |
+|---|---|---|---|
+| Tank | 25 | 19 | 17 |
+| Assassin | 25 | 19 | 17 |
+| Chasseur | 31 | 22 | 21 |
+| Mage | 27 | 22 | 19 |
+| Druide | 16 | 11 | 10 |
+| Heal | 11 | 5 | 5 |
+| Invocateur | 18 | 13 | 12 |
+| Sylvain | 16 | 11 | 11 |
+| Géomancien | 24 | 19 | 16 |
+| Artificier | 16 | 10 | 10 |
+
+**138 attaques libres sur 209, soit 66 % (deux sur trois)** ; `test_sorts_placement` verrouille ce taux.
+
+- Portées minimales : `Colère des éléments` (3), `Distorsion`, `Éboulement`, `Pétrification`,
+  `Jugement du paladin`, `Écrasement tellurique`, `Peste noire`, `Sceau de lumière` (2),
+  `Tir du chasseur` (3) — 36 sorts à zone morte.
+- Alignements : `Lance de glace` (ligne), `Lame de grès` et `Danse des lames` (croix),
+  `Lame de l'ombre` (diagonale) — 15 lignes, 12 croix, 11 diagonales.
+
+## Mécaniques transverses des sorts (V501)
+
+| Mécanique | Où c'est réglé | Règle actuelle | Évolue au niveau ? |
+|---|---|---|---|
+| Lancers par tour | `Combat.max_casts`, appliqué par `GameManager` (`e["casts"]`) | 3 lancers à 1-2 PA, 2 à 3 PA, 1 à 4 PA ; une invocation de créature par tour ; l'étiquette `[N/tour]` fixe la limite dans les données et **prime** sur la règle des PA | oui depuis V502 (+1 lancer au niveau de sort 8) |
+| Portée (PO) | `GameManager` (`po_bonus`), `Combat.range_bonus`, `Voies.apply_spell_mods` | +PO des caractéristiques et des objets sur tout sort non personnel ; +1 aux niveaux de sort 4 et 8 pour les sorts **utilitaires ciblés**, et pour tout sort portant `[po evolutive]` ; une variante de voie peut la modifier | oui (utilitaires et `[po evolutive]`) |
+| Cible requise | `Combat.parse` (`target`) | `enemy`, `ally`, `self` (aucune cible), `cell`, `free_cell`, `any_entity` ; l'étiquette `[soi]` force le lanceur comme cible, sans ligne de vue ni portée minimale | non |
+| Critique | `StatEffects.crit_chance` | 5 % + Agilité / 400 + objets + talents, plafonné à 60 % ; `mark` = critique garanti ; « critique si dos tourné » = bonus de dos | oui (agilité, objets, talents) |
+
+`tests/test_sorts_mecaniques_v501.gd` contrôle ces quatre mécaniques : barème des lancers par tour et
+volumétrie des sorts concernés, paliers de portée et `range_scales`, vocabulaire des cibles et présence
+des différentes familles, formule et plafond du critique.
+
+## Mécaniques réglables dans les données (V502)
+
+Trois étiquettes de la colonne « Effet » rendent paramétrables les mécaniques ci-dessus, sans toucher au
+code d'une classe ni à une table annexe. Elles s'écrivent à la fin de l'effet, comme les contraintes de
+placement, et `Combat.parse` les lit en même temps.
+
+| Étiquette | Effet | Évolution au niveau de sort |
+|---|---|---|
+| `[1/tour]`, `[2/tour]`, `[3/tour]` | nombre de lancers autorisés par tour (`Combat.max_casts`), plafonné à 3 ; prime sur la règle dérivée du coût en PA, dans les deux sens (desserre un sort de 3 PA, resserre un sort de 1 PA) | +1 lancer au niveau 8 |
+| `[po evolutive]` | la portée du sort suit les paliers de `Combat.range_scales` : +1 au niveau de sort 4, +2 au niveau 8 — y compris sur une attaque ou un soin, qui d'ordinaire montent en puissance | oui, par construction |
+| `[soi]` | sort lancé sur soi-même : aucune cible à désigner (`target = self`), `needs_los = false`, portée minimale annulée. Appliqué après `[zone …]`, il transforme un sort de zone centré sur le lanceur en sort sans cible | non |
+
+Usages actuels : `[1/tour]` sur `Ombre`, `Téléportation`, `Roulade`, `Pas de l'ombre` et `Garde haute`
+(évasion, garde) — un seul usage par tour ; `[2/tour]` sur `Étincelle` et `Lasso renforcé` ;
+`[3/tour]` sur `Éclair` (3 PA, desserré de 2 à 3 lancers) ; `[po evolutive]` sur `Tir précis`,
+`Tir du chasseur`, `Flèche de traque`, `Lance de glace`, `Rayon ardent` et `Colère des éléments` ;
+`[soi]` sur `Nova arcanique`, `Nova de givre` et `Rugissement`.
+
+Le critique de sort (`[crit +8%]`) est décrit plus bas, section « Critique propre au sort ».
+
+`tests/test_sorts_mecaniques_v502.gd` contrôle les trois étiquettes (lecture, priorité sur la règle des PA,
+paliers de niveau, annulation de la portée minimale) et l'équilibre des deux classes allongées.
+
+## Chasseur et Mage : de l'allonge contre des contraintes (V502)
+
+Les deux classes de tir direct gagnent de la portée sur **tous** leurs sorts à distance : **+2 PO jusqu'à
+4 PO, +1 PO au-delà, plafond 10**. En contrepartie, leurs attaques les plus longues reçoivent une portée
+minimale ou un alignement : ils tirent loin, mais plus au contact.
+
+| Classe | Attaques | Libres V500 | Libres V501 | Libres V502 | Libres V503 |
+|---|---|---|---|---|---|
+| Tank | 25 | 19 | 17 | 17 | **15** |
+| Assassin | 25 | 19 | 17 | 17 | **16** |
+| Chasseur | 31 | 22 | 21 | 9 | 9 |
+| Mage | 27 | 22 | 19 | 11 | 11 |
+| Druide | 16 | 11 | 10 | 10 | 10 |
+| Heal | 12 | 6 | 6 | 6 | 6 |
+| Invocateur | 18 | 13 | 12 | 12 | 12 |
+| Sylvain | 16 | 11 | 11 | 11 | 11 |
+| Géomancien | 24 | 19 | 16 | 16 | **10** |
+| Artificier | 16 | 10 | 10 | 10 | 10 |
+| **Total** | **210** | **152 (72 %)** | **139 (66 %)** | **119 (57 %)** | **110 (52 %)** |
+
+Comptage sur les lignes de `data/sorts.txt` (attaques au sens de `Combat.parse`) ; `test_sorts_placement`
+compte, lui, tout ce que les classes embarquent (sorts de voie et debuffs qui frappent) et verrouille un
+taux ≥ 50 %. Le Tank, l'Assassin et le Géomancien reçoivent le même traitement en V503 (voir plus bas).
+
+- Portées minimales ajoutées : `Tir explosif`, `Nuée empoisonnée`, `Flèche de feu`, `Flèche-grappin`,
+  `Lasso renforcé` (2 PO) ; `Pluie de flèches`, `Tir ciblé`, `Gerbe de glace`, `Averse ardente`,
+  `Déluge de plomb`, `Flèche de traque` (3 PO) ; `Trait de glace`, `Explosion`, `Tempête de feu`,
+  `Désintégration` (2 PO) ; `Éclair en chaîne`, `Chaîne de foudre`, `Sphère d'annihilation`, `Météore` (3 PO).
+- `Flèche enflammée` passe en `[croix]`.
+- Restent libres (portée maximale pour seule contrainte) : `Tir précis`, `Tir de dispersion`, `Tir d'estoc`,
+  `Flèche de glace`, `Tir de recul`, `Salve`, `Flèches incendiaires`, `Déluge`, `Filet d'acier` côté
+  Chasseur ; `Boule de feu`, `Éclair`, `Étincelle`, `Mur de flammes`, `Nova de givre`, `Nova arcanique`,
+  `Apocalypse`, `Apocalypse ardente`, `Malédiction ardente`, `Siphon d'âme`, `Blizzard` côté Mage. Chaque
+  classe garde donc une attaque longue libre et une attaque de contact, pour ne pas laisser de zone morte.
+
+`test_sorts_placement` verrouille le nouveau taux (≥ 56 %) ; `tests/test_attire_poussee.gd` suit la
+nouvelle portée (`Tir précis` 7 PO, `Flèche du destin` 10 PO, plafond atteint).
+
+## Critique propre au sort (V503)
+
+Le coup critique n'était réglé que par les caractéristiques, les objets et les talents. Il devient aussi un
+paramètre de sort, comme les lancers et la portée :
+
+| Étiquette | Effet | Évolution au niveau de sort |
+|---|---|---|
+| `[crit +8%]` | `Combat.calc_damage` ajoute ce bonus à la chance de critique du lanceur, plafonnée à `StatEffects.CRIT_MAX` (60 %) | +2 points au niveau 8 |
+
+Usages : `Tir ciblé` (+10), `Flèche de traque` et `Frappe sournoise` (+8), `Lance de glace`, `Rayon ardent`
+(+8), `Tir précis` et `Pointe de roc` (+6), `Éclair` (+5). La description du sort annonce « Chance de
+critique : +N % », et l'aperçu de dégâts en tient compte.
+
+## Les autres avancées de la V503
+
+- **Cache de `Combat.parse` indexé** : la clé retient le niveau de sort, le multiplicateur, le coût, la portée
+  et l'effet. Un sort analysé avant que son niveau ne soit posé est réanalysé ensuite, au lieu de figer un
+  profil faux — le piège qui avait obligé `max_casts` à lire sa limite sans passer par `parse`.
+- **Matrice de styles par classe** : `test_sorts_placement` construit pour chaque classe la couverture des
+  six axes d'attaque (libre, portée minimale, ligne, croix, diagonale, zone) et exige au moins cinq axes,
+  dont l'attaque libre. Les dix classes en couvrent six.
+- **IA qui garde ses distances** : `TurnManager._fit_range` ramène la distance de tir préférée dans la bande
+  `[portée mini, portée max]` d'un sort offensif. Un tireur dont le sort a une zone morte recule d'abord,
+  puis tire : `test_ia_tactique` le vérifie sur un sort d'essai `[min 3]`.
+- **Équilibrage** : Tank (−2), Assassin (−1) et Géomancien (−6) reçoivent le traitement de la V502 —
+  `[croix]` sur `Tremblement de terre`, `Onde de fracas` et `Lame fatale`, `[min 2]`/`[min 3]` et
+  `[diagonale]` sur l'artillerie du Géomancien — sans perdre leur attaque libre. Les contraintes posées sur
+  des sorts centrés sur le lanceur ont été écartées : elles ne mordaient pas.
+
+## Téléportations et déplacements (V501)
+
+Deux sorts se téléportent : `Ombre` (Assassin, 1 PA — derrière l'ennemi) et `Téléportation` (Mage,
+2 PA — près d'une case alliée ou ennemie). L'Artificier échange sa place avec un mécanisme
+(`Transposition`, balise). Tant que la téléportation n'était pas comptée comme un déplacement, un héros
+pouvait se repositionner trois fois dans le même tour : `_validate_swap` s'applique maintenant à
+`kind == "teleport"` (un seul déplacement par tour, refusé si l'unité est immobilisée), comme pour
+l'inversion de l'Artificier.
+
+V503 : `Téléportation de groupe` (Mage, 4 PA + 1 PM, 4 PO, niveau 40) utilise enfin `tele = "group"` — le
+lanceur se pose sur la case visée, puis chaque allié vivant se place au plus près (les constructions et les
+balises restent en place). Comme les autres téléportations, elle compte pour le déplacement du tour.
+
+Pistes pour étendre la mobilité (non implémentées, à valider) : `Feuille au vent` (Sylvain),
+`Roulade` (Chasseur) et `Pas de l'ombre` (Assassin) sont des esquives — elles pourraient devenir des
+déplacements courts qui conservent leur bonus.
+
+## Évolution de sorts (idée haut niveau, à cadrer)
+
+Les briques existent déjà : `[combo …]` et `[enchaînement après …]` modifient les dégâts selon l'état de
+la cible ou le sort précédent, `Voies.apply_spell_mods` applique des variantes (puissance, portée, PA) et
+`spell_levels` fait monter les sorts. Une évolution de sort pourrait donc être un **choix du joueur**
+(2 ou 3 variantes exclusives) débloqué par une **condition d'usage** (lancer le sort N fois, achever une
+cible avec lui) plutôt que par le seul niveau : la variante écrirait dans le même point d'entrée que les
+voies, ce qui évite d'ajouter un système parallèle.

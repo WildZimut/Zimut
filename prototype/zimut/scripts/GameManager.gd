@@ -2030,6 +2030,11 @@ func validate_cast(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Str
 		var err: String = _validate_mech(caster, mech)
 		if err != "":
 			return err
+	# V501 : une téléportation est un déplacement — un seul par tour, jamais si l'unité est immobilisée.
+	if p["kind"] == "teleport":
+		var tp_err: String = _validate_swap(caster)
+		if tp_err != "":
+			return tp_err
 	if p["kind"] == "trigger":
 		var tk: String = trigger_kind(caster, cell)
 		if tk == "":
@@ -2118,7 +2123,7 @@ func estimate_damage(caster: Dictionary, spell: Dictionary, target: Dictionary) 
 	if base <= 0.0:
 		return 0
 	var r: Dictionary = Combat.calc_damage(caster, target, base * focus_mult(caster, target), String(p["dtype"]),
-		float(p["ignore_def"]), false, true)
+		float(p["ignore_def"]), false, true, float(p.get("crit_bonus", 0.0)))
 	return maxi(1, roundi(float(r["dmg"]) * cover_factor(caster, target)))
 
 
@@ -2474,7 +2479,7 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 			if focus > 1.0:
 				fx.emit("status", {"target": t, "text": "Focus +%d%%" % roundi((focus - 1.0) * 100.0), "color": Color(1.0, 0.70, 0.30), "good": true})
 			var r: Dictionary = Combat.calc_damage(caster, t, base * (1.0 + float(syn) / 100.0) * focus, String(p["dtype"]),
-				float(p["ignore_def"]), forced_crit, false)
+				float(p["ignore_def"]), forced_crit, false, float(p.get("crit_bonus", 0.0)))
 			var cover: float = cover_factor(caster, t)
 			var dmg_out: int = int(r["dmg"])
 			if cover < 1.0 and dmg_out > 0:
@@ -3436,8 +3441,12 @@ func _teleport_entity(e: Dictionary, to: Vector2i) -> void:
 
 
 func _resolve_teleport(caster: Dictionary, _spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
+	caster["swapped"] = true      # V501 : la téléportation compte comme le déplacement du tour
 	var landing: Vector2i = _teleport_landing(caster, p, cell)
 	if p["tele"] == "group":
+		# V503 : le lanceur occupe la case d'arrivée, puis chaque allié vivant se pose au plus près.
+		# Les constructions et les balises restent où elles sont (ce ne sont pas des troupes).
+		_teleport_entity(caster, landing)
 		var cells: Array[Vector2i] = []
 		for y: int in range(grid_size):
 			for x: int in range(grid_size):
@@ -3445,13 +3454,17 @@ func _resolve_teleport(caster: Dictionary, _spell: Dictionary, p: Dictionary, ce
 				if is_free(c):
 					cells.append(c)
 		cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Combat.manhattan(a, landing) < Combat.manhattan(b, landing))
-		var allies: Array = entities_of_team(String(caster["team"]))
-		for a: Dictionary in allies:
+		var moved: int = 0
+		for a: Dictionary in entities_of_team(String(caster["team"])):
+			if int(a["uid"]) == int(caster["uid"]) or not is_alive(a) \
+					or bool(a.get("terrain", false)) or bool(a.get("beacon", false)):
+				continue
 			for c: Vector2i in cells:
 				if is_free(c):
 					_teleport_entity(a, c)
+					moved += 1
 					break
-		return "%s téléporte l'équipe !" % caster["name"]
+		return "%s téléporte l'équipe (%d allié(s)) !" % [caster["name"], moved]
 	caster["facing"] = Combat.dir_to(landing, cell)
 	_teleport_entity(caster, landing)
 	return "%s se téléporte !" % caster["name"]

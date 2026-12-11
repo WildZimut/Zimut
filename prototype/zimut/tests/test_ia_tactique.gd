@@ -99,7 +99,34 @@ func _boot() -> void:
 	var back: Dictionary = tm.plan(foe, true)
 	check(not back.is_empty() and String(back["type"]) == "move", "après avoir frappé, il se replie")
 	if not back.is_empty():
-		check(tm._threat_at(back["cell"], info) < before, "la case de repli est moins exposée (%.1f → %.1f)" % [before, tm._threat_at(back["cell"], info)])
+		# V502 : l'allonge du Chasseur et du Mage sature la zone de contact. Une case de repli peut donc
+		# être aussi exposée que la case de départ, mais jamais davantage.
+		var after: float = tm._threat_at(back["cell"], info)
+		check(after <= before, "la case de repli n'est pas plus exposée (%.1f → %.1f)" % [before, after])
+
+	# 3 bis. V503 : un tireur dont le sort a une zone morte recule avant de tirer
+	# Portée 4 pour que les deux héros restés dans les coins (à 8 cases) ne soient pas des cibles :
+	# seul l'allié collé au tireur compte.
+	var tireur: Dictionary = {"name": "Tireur d'essai", "classe": "Chasseur", "cost_pa": 2, "cost_pm": 0,
+		"range": 4, "effect": "30 dégâts [min 3]", "level_required": 1, "spell_type": "Attaque", "Degats_physiques": 30}
+	var sorts_gardes: Array = foe["spells"]
+	gm._teleport_entity(heroes[1], Vector2i(0, 0))
+	gm._teleport_entity(heroes[2], Vector2i(9, 0))
+	gm._teleport_entity(foe, Vector2i(4, 4))
+	gm._teleport_entity(heroes[0], Vector2i(5, 4))
+	foe["spells"] = [tireur]
+	foe["current_pa"] = maxi(int(foe["max_pa"]), 6)
+	foe["current_pm"] = int(foe["max_pm"])
+	foe["casts"] = {}
+	check(tm._best_cast_here(foe).is_empty(), "portée minimale : le tireur ne peut pas tirer au contact")
+	var kite: Dictionary = tm.plan(foe)
+	check(not kite.is_empty() and String(kite["type"]) == "move", "il recule pour retrouver sa distance de tir")
+	if not kite.is_empty() and String(kite["type"]) == "move":
+		var span: int = Combat.manhattan(kite["cell"], Vector2i(5, 4))
+		check(span >= 3, "la case choisie respecte la portée minimale (distance %d)" % span)
+		gm._teleport_entity(foe, kite["cell"])
+		check(not tm._best_cast_here(foe).is_empty(), "… et il peut tirer depuis cette case")
+	foe["spells"] = sorts_gardes
 
 	# 4. Coût : la planification reste légère (téléphone)
 	foe["current_pa"] = int(foe["max_pa"])
