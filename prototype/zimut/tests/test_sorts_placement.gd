@@ -12,7 +12,7 @@ extends SceneTree
 var fails: int = 0
 var Combat = load("res://scripts/Combat.gd")
 
-const TAG_RX := "^(?:combo .+ : bonus \\d+%|enchaînement après .+ : bonus \\d+%|min \\d+|guet(?: \\d+)?|terrain (?:glace|brule)|annonce|ligne|croix|diagonale|tir ami|zone (?:ligne|croix|anneau|losange|carre|carré|cone|cône)(?: \\d+)?)$"
+const TAG_RX := "^(?:combo .+ : bonus \\d+%|enchaînement après .+ : bonus \\d+%|min \\d+|guet(?: \\d+)?|terrain (?:glace|brule)|annonce|ligne|croix|diagonale|tir ami|zone (?:ligne|croix|anneau|losange|carre|carré|cone|cône)(?: \\d+)?|\\d+/tour|po evolutive|soi)$"
 const ZONE_SHAPES := {
 	"ligne": "line", "croix": "cross", "anneau": "ring",
 	"losange": "diamond", "carre": "square_side", "carré": "square_side",
@@ -196,9 +196,11 @@ func _boot() -> void:
 	for c2: String in min_by_class.keys():
 		check(int(min_by_class[c2]) >= 1,
 			"%s : au moins une attaque à portée minimale (%d)" % [c2, int(min_by_class[c2])])
-	# V501 : le taux est calé sur deux tiers d'attaques libres (66 %), le reste portant une contrainte.
-	check(int(attacks["total"]) > 0 and float(attacks["free"]) / float(attacks["total"]) >= 0.66,
-		"deux attaques sur trois ne dépendent que de la portée max (%d/%d)" % [int(attacks["free"]), int(attacks["total"])])
+	# V502 : Chasseur et Mage gagnent de l'allonge (+2 jusqu'à 4 PO, +1 au-delà, plafond 10) en échange de
+	# contraintes supplémentaires : le taux d'attaques libres descend d'environ deux tiers à un peu plus
+	# d'une sur deux. Une attaque libre ne dépend que de la portée maximale.
+	check(int(attacks["total"]) > 0 and float(attacks["free"]) / float(attacks["total"]) >= 0.56,
+		"plus d'une attaque sur deux reste libre, sans contrainte autre que la portée max (%d/%d)" % [int(attacks["free"]), int(attacks["total"])])
 	# V500 : la garde et le tir ami sortent des classes historiques.
 	check(int(tagged["guet"]) >= 5, "postures de garde (%d sorts)" % int(tagged["guet"]))
 	check(guet_by_class.size() >= 4, "gardes réparties sur %d classes" % guet_by_class.size())

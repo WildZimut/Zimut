@@ -1,0 +1,3 @@
+V502|Trois étiquettes rendent les sorts réglables dans les données : nombre de lancers par tour ([2/tour]), portée qui monte avec le niveau ([po evolutive]) et sort lancé sur soi sans cible ([soi]).
+V502|Le Chasseur et le Mage gagnent de l'allonge sur tous leurs sorts à distance (+2 PO jusqu'à 4, +1 au-delà, plafond 10).
+V502|En contrepartie, une vingtaine de leurs attaques reçoivent une portée minimale ou un alignement : le taux d'attaques libres descend de 66 % à 56 %.

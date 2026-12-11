@@ -175,14 +175,62 @@ Treize attaques de plus portent une contrainte, en priorité dans les classes le
 
 | Mécanique | Où c'est réglé | Règle actuelle | Évolue au niveau ? |
 |---|---|---|---|
-| Lancers par tour | `Combat.max_casts`, appliqué par `GameManager` (`e["casts"]`) | 3 lancers à 1-2 PA, 2 à 3 PA, 1 à 4 PA ; une invocation de créature par tour | non (dérivé du coût) |
-| Portée (PO) | `GameManager` (`po_bonus`), `Combat.range_bonus`, `Voies.apply_spell_mods` | +PO des caractéristiques et des objets sur tout sort non personnel ; +1 aux niveaux de sort 4 et 8 pour les sorts **utilitaires ciblés** ; une variante de voie peut la modifier | oui, pour les utilitaires |
-| Cible requise | `Combat.parse` (`target`) | `enemy`, `ally`, `self` (aucune cible), `cell`, `free_cell`, `any_entity` | non |
+| Lancers par tour | `Combat.max_casts`, appliqué par `GameManager` (`e["casts"]`) | 3 lancers à 1-2 PA, 2 à 3 PA, 1 à 4 PA ; une invocation de créature par tour ; l'étiquette `[N/tour]` fixe la limite dans les données et **prime** sur la règle des PA | oui depuis V502 (+1 lancer au niveau de sort 8) |
+| Portée (PO) | `GameManager` (`po_bonus`), `Combat.range_bonus`, `Voies.apply_spell_mods` | +PO des caractéristiques et des objets sur tout sort non personnel ; +1 aux niveaux de sort 4 et 8 pour les sorts **utilitaires ciblés**, et pour tout sort portant `[po evolutive]` ; une variante de voie peut la modifier | oui (utilitaires et `[po evolutive]`) |
+| Cible requise | `Combat.parse` (`target`) | `enemy`, `ally`, `self` (aucune cible), `cell`, `free_cell`, `any_entity` ; l'étiquette `[soi]` force le lanceur comme cible, sans ligne de vue ni portée minimale | non |
 | Critique | `StatEffects.crit_chance` | 5 % + Agilité / 400 + objets + talents, plafonné à 60 % ; `mark` = critique garanti ; « critique si dos tourné » = bonus de dos | oui (agilité, objets, talents) |
 
 `tests/test_sorts_mecaniques_v501.gd` contrôle ces quatre mécaniques : barème des lancers par tour et
 volumétrie des sorts concernés, paliers de portée et `range_scales`, vocabulaire des cibles et présence
 des différentes familles, formule et plafond du critique.
+
+## Mécaniques réglables dans les données (V502)
+
+Trois étiquettes de la colonne « Effet » rendent paramétrables les mécaniques ci-dessus, sans toucher au
+code d'une classe ni à une table annexe. Elles s'écrivent à la fin de l'effet, comme les contraintes de
+placement, et `Combat.parse` les lit en même temps.
+
+| Étiquette | Effet | Évolution au niveau de sort |
+|---|---|---|
+| `[1/tour]`, `[2/tour]`, `[3/tour]` | nombre de lancers autorisés par tour (`Combat.max_casts`), plafonné à 3 ; prime sur la règle dérivée du coût en PA, dans les deux sens (desserre un sort de 3 PA, resserre un sort de 1 PA) | +1 lancer au niveau 8 |
+| `[po evolutive]` | la portée du sort suit les paliers de `Combat.range_scales` : +1 au niveau de sort 4, +2 au niveau 8 — y compris sur une attaque ou un soin, qui d'ordinaire montent en puissance | oui, par construction |
+| `[soi]` | sort lancé sur soi-même : aucune cible à désigner (`target = self`), `needs_los = false`, portée minimale annulée. Appliqué après `[zone …]`, il transforme un sort de zone centré sur le lanceur en sort sans cible | non |
+
+Usages actuels : `[1/tour]` sur `Ombre`, `Téléportation`, `Roulade`, `Pas de l'ombre` et `Garde haute`
+(évasion, garde) — un seul usage par tour ; `[2/tour]` sur `Étincelle` et `Lasso renforcé` ;
+`[3/tour]` sur `Éclair` (3 PA, desserré de 2 à 3 lancers) ; `[po evolutive]` sur `Tir précis`,
+`Tir du chasseur`, `Flèche de traque`, `Lance de glace`, `Rayon ardent` et `Colère des éléments` ;
+`[soi]` sur `Nova arcanique`, `Nova de givre` et `Rugissement`.
+
+`tests/test_sorts_mecaniques_v502.gd` contrôle les trois étiquettes (lecture, priorité sur la règle des PA,
+paliers de niveau, annulation de la portée minimale) et l'équilibre des deux classes allongées.
+
+## Chasseur et Mage : de l'allonge contre des contraintes (V502)
+
+Les deux classes de tir direct gagnent de la portée sur **tous** leurs sorts à distance : **+2 PO jusqu'à
+4 PO, +1 PO au-delà, plafond 10**. En contrepartie, leurs attaques les plus longues reçoivent une portée
+minimale ou un alignement : ils tirent loin, mais plus au contact.
+
+| Classe | Attaques | Libres V501 | Libres V502 |
+|---|---|---|---|
+| Chasseur | 31 | 21 | 9 |
+| Mage | 27 | 19 | 11 |
+| Autres huit classes | 151 | 98 | 98 |
+| **Total** | **209** | **138 (66 %)** | **118 (56 %)** |
+
+- Portées minimales ajoutées : `Tir explosif`, `Nuée empoisonnée`, `Flèche de feu`, `Flèche-grappin`,
+  `Lasso renforcé` (2 PO) ; `Pluie de flèches`, `Tir ciblé`, `Gerbe de glace`, `Averse ardente`,
+  `Déluge de plomb`, `Flèche de traque` (3 PO) ; `Trait de glace`, `Explosion`, `Tempête de feu`,
+  `Désintégration` (2 PO) ; `Éclair en chaîne`, `Chaîne de foudre`, `Sphère d'annihilation`, `Météore` (3 PO).
+- `Flèche enflammée` passe en `[croix]`.
+- Restent libres (portée maximale pour seule contrainte) : `Tir précis`, `Tir de dispersion`, `Tir d'estoc`,
+  `Flèche de glace`, `Tir de recul`, `Salve`, `Flèches incendiaires`, `Déluge`, `Filet d'acier` côté
+  Chasseur ; `Boule de feu`, `Éclair`, `Étincelle`, `Mur de flammes`, `Nova de givre`, `Nova arcanique`,
+  `Apocalypse`, `Apocalypse ardente`, `Malédiction ardente`, `Siphon d'âme`, `Blizzard` côté Mage. Chaque
+  classe garde donc une attaque longue libre et une attaque de contact, pour ne pas laisser de zone morte.
+
+`test_sorts_placement` verrouille le nouveau taux (≥ 56 %) ; `tests/test_attire_poussee.gd` suit la
+nouvelle portée (`Tir précis` 7 PO, `Flèche du destin` 10 PO, plafond atteint).
 
 ## Téléportations et déplacements (V501)
 

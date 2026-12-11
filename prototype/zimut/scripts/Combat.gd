@@ -525,6 +525,9 @@ static func parse(spell: Dictionary) -> Dictionary:
 ##   [terrain glace]  transforme l'eau de la zone en glace (praticable, non conductrice)
 ##   [terrain brule]  brûle les hautes herbes de la zone (le couvert disparaît)
 ##   [annonce]        le sort est annoncé : la zone s'affiche en rouge et frappe au tour suivant du lanceur
+##   [2/tour]         nombre de lancers autorisés par tour (remplace la règle dérivée du coût en PA)
+##   [po evolutive]   la portée du sort monte avec son niveau (+1 au niv. 4, +1 au niv. 8)
+##   [soi]            sort lancé sur soi sans cible : aucune sélection de cible, pas de ligne de vue
 static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 	var t: String = String(spell.get("effect", "")).to_lower()
 	if not t.contains("["):
@@ -535,6 +538,12 @@ static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 	if m != null:
 		# Une portée minimale laisse toujours au moins une case visable.
 		p["min_range"] = clampi(int(m.get_string(1)), 0, maxi(0, int(spell.get("range", 1)) - 1))
+	if t.contains("[po evolutive]"):
+		p["range_scales"] = true
+	if t.contains("["):
+		var rx_c: RegExMatch = RegEx.create_from_string("\\[(\\d+)/tour\\]").search(t)
+		if rx_c != null:
+			p["cast_limit"] = clampi(int(rx_c.get_string(1)), 1, 3)
 	if t.contains("[tir ami]"):
 		p["friendly_fire"] = true
 	if t.contains("[terrain "):
@@ -565,6 +574,10 @@ static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 			p["target"] = "cell"
 			p["zone_shape"] = sh
 			p["zone_r"] = int(m.get_string(2)) if m.get_string(2) != "" else 1
+	if t.contains("[soi]"):
+		p["target"] = "self"
+		p["min_range"] = 0
+		p["needs_los"] = false
 
 
 static func _parse_base(spell: Dictionary) -> Dictionary:
@@ -1036,6 +1049,9 @@ static func _apply_spell_level(spell: Dictionary, p: Dictionary) -> void:
 			if int(p["regen_turns"]) > 0:
 				p["regen_turns"] = int(p["regen_turns"]) + tb
 		p["range_bonus"] = int(perks["range"])
+		# Sort à nombre de lancers limité : il en gagne un au niveau de sort 8.
+		if int(p.get("cast_limit", 0)) > 0 and slvl >= 8:
+			p["cast_limit"] = mini(3, int(p["cast_limit"]) + 1)
 		# La zone d'attaque grandit aussi avec le sort : un sort de zone de haut niveau couvre plus de cases.
 		var zb: int = int(perks["zone"])
 		if zb > 0 and String(p["kind"]) == "attack" and String(p["aoe"]) == "zone" and int(p["zone_r"]) > 0:
@@ -1093,6 +1109,9 @@ const ZONE_CAP := {
 static func range_scales(p: Dictionary, rng: int) -> bool:
 	if rng < 2 or String(p["target"]) == "self":
 		return false
+	# « [po evolutive] » : le sort gagne de la portée à ses paliers de niveau, même une attaque ou un soin.
+	if bool(p.get("range_scales", false)):
+		return true
 	return not (String(p["kind"]) in ["attack", "heal"])
 
 
@@ -1141,12 +1160,29 @@ static func max_casts(spell: Dictionary) -> int:
 		var info: Dictionary = SUMMONS.get(nm.substr(9), {})
 		if not bool(info.get("terrain", false)):
 			return 1
+	# Limite écrite dans les données « [2/tour] » : elle prime sur la règle dérivée du coût en PA.
+	var lim: int = cast_limit_of(spell)
+	if lim > 0:
+		return lim
 	var pa: int = int(spell.get("cost_pa", 1))
 	if pa >= 4:
 		return 1
 	if pa == 3:
 		return 2
 	return 3
+
+
+## Nombre de lancers par tour écrit dans les données (« [2/tour] »), 0 si le sort n'en porte pas.
+## Lu sans analyser le sort : max_casts est appelé avant que le niveau de sort ne soit posé (parse gèle le
+## profil). Le palier de niveau de sort 8 ajoute un lancer, sans dépasser trois.
+static func cast_limit_of(spell: Dictionary) -> int:
+	var m: RegExMatch = RegEx.create_from_string("\\[(\\d+)/tour\\]").search(String(spell.get("effect", "")).to_lower())
+	if m == null:
+		return 0
+	var lim: int = clampi(int(m.get_string(1)), 1, 3)
+	if int(spell.get("spell_level", 1)) >= 8:
+		lim = mini(3, lim + 1)
+	return lim
 
 
 ## Libellé court d'une zone d'effet : « croix 2 », « ligne 5 », « carré 4x4 »…
@@ -1173,7 +1209,7 @@ static func describe(spell: Dictionary) -> String:
 	var rx_b := RegEx.new()
 	rx_b.compile("\\s*\\[(?:Combo|Enchaînement)[^\\]]*\\]")
 	var rx_tag := RegEx.new()
-	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?)\\]")
+	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?|\\d+/tour|po evolutive|soi)\\]")
 	parts.append(rx_tag.sub(rx_b.sub(String(spell.get("effect", "")), "", true), "", true))
 	match String(p.get("cast_shape", "")):
 		"line":
