@@ -28,8 +28,78 @@ env:
   RELEASE_VERSION: "0.001"
 
 jobs:
+  # V503 : les tests headless sont un job à part, sans export ni Gradle : un lot qui ne touche que des
+  # données ou des scripts rend son verdict en quelques minutes, et les builds ne démarrent que si les
+  # tests passent.
+  tests-headless:
+    name: Tests headless (GDScript)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          chmod +x Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Import project resources and generate Godot class cache
+        run: |
+          cd prototype/zimut
+          godot --headless --editor --path . --import
+
+      - name: Run headless tests (GDScript)
+        timeout-minutes: 10
+        run: |
+          cd prototype/zimut
+          set -o pipefail
+          # Chaque test a 60 s maximum. Un test en échec (code retour non nul, « ÉCHEC » ou
+          # « ÉCHECS : n » affiché) fait échouer l'étape, mais tous les tests sont exécutés
+          # avant de conclure pour voir l'ensemble des échecs en une seule passe.
+          failed=""
+          run_test() {
+            echo "=== $1.gd ==="
+            local out rc=0
+            out=$(timeout 60 godot --headless -s "tests/$1.gd" --path . 2>&1) || rc=$?
+            echo "$out" | tail -30
+            if [ "$rc" -ne 0 ] || echo "$out" | grep -qE "ÉCHEC |ÉCHECS : [1-9]"; then
+              # Les assertions fautives sont recopiées dans l'annotation : la CI reste
+              # diagnosticable sans ouvrir les journaux complets du run.
+              why=$(echo "$out" | grep -E "ÉCHEC |SCRIPT ERROR|Parse Error|Invalid " | head -3 | cut -c1-160 | tr '\n' ' ')
+              echo "::error::$1 en échec — $why"
+              failed="$failed $1"
+            fi
+            echo ""
+          }
+          # Règles de combat, progression, talents, timer, builds, temps de jeu,
+          # niveau du joueur, sauvegarde Cloud, gouffres, arbre du Sylvain, sprites de ville Conquête…
+          for t in test_combat test_progression test_talents test_timer test_builds test_playtime test_fiche_stats test_noms_bonus test_sprites_detourage test_sprites_marche_2d test_adventure_mode_isolation test_scenery test_visual_polish test_hero_unlock test_heros_classes test_monde_ouvert_v82 test_planche_2d test_planche_sylvestre_v2 test_fiche_pierres test_arbre_talents test_sylvestre_depth test_fiche_sorts test_cloud_save test_void_pits test_tree test_ville_sprites test_spell_icons_unique test_conquest_roads test_gultur_conquete test_conquest_ui_v64 test_deblocage_persistant test_continuer_mes_parties test_turn_badge test_spell_levels test_amelioration_joueur test_ia_balises test_ia_mecanismes test_xp_pacing test_difficulte test_replay; do
+            run_test "$t"
+          done
+          # Tests inscrits par un fichier vide tests/ci/<nom>.ci (évite les conflits sur la liste ci-dessus)
+          for f in tests/ci/*.ci; do
+            [ -e "$f" ] || continue
+            run_test "$(basename "$f" .ci)"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Tests en échec :$failed"
+            exit 1
+          fi
+          echo "=== test_sprite_animation_coverage.gd (bloquant) ==="
+          timeout 60 godot --headless --path . -s tests/test_sprite_animation_coverage.gd 2>&1 | tee /tmp/sprite-animation-coverage.log
+          test "${PIPESTATUS[0]}" -eq 0
+          echo ""
+          echo "Tests headless exécutés."
+
+
   build-apks:
     name: Build APK + EXE PC
+    needs: tests-headless
     runs-on: ubuntu-24.04
     # V147 : l'export Android passe par Gradle (module de notifications) : plus long.
     timeout-minutes: 55
@@ -89,49 +159,6 @@ jobs:
         run: |
           cd prototype/zimut
           godot --headless --editor --path . --import
-
-      - name: Run headless tests (GDScript)
-        timeout-minutes: 10
-        run: |
-          cd prototype/zimut
-          set -o pipefail
-          # Chaque test a 60 s maximum. Un test en échec (code retour non nul, « ÉCHEC » ou
-          # « ÉCHECS : n » affiché) fait échouer l'étape, mais tous les tests sont exécutés
-          # avant de conclure pour voir l'ensemble des échecs en une seule passe.
-          failed=""
-          run_test() {
-            echo "=== $1.gd ==="
-            local out rc=0
-            out=$(timeout 60 godot --headless -s "tests/$1.gd" --path . 2>&1) || rc=$?
-            echo "$out" | tail -30
-            if [ "$rc" -ne 0 ] || echo "$out" | grep -qE "ÉCHEC |ÉCHECS : [1-9]"; then
-              # Les assertions fautives sont recopiées dans l'annotation : la CI reste
-              # diagnosticable sans ouvrir les journaux complets du run.
-              why=$(echo "$out" | grep -E "ÉCHEC |SCRIPT ERROR|Parse Error|Invalid " | head -3 | cut -c1-160 | tr '\n' ' ')
-              echo "::error::$1 en échec — $why"
-              failed="$failed $1"
-            fi
-            echo ""
-          }
-          # Règles de combat, progression, talents, timer, builds, temps de jeu,
-          # niveau du joueur, sauvegarde Cloud, gouffres, arbre du Sylvain, sprites de ville Conquête…
-          for t in test_combat test_progression test_talents test_timer test_builds test_playtime test_fiche_stats test_noms_bonus test_sprites_detourage test_sprites_marche_2d test_adventure_mode_isolation test_scenery test_visual_polish test_hero_unlock test_heros_classes test_monde_ouvert_v82 test_planche_2d test_planche_sylvestre_v2 test_fiche_pierres test_arbre_talents test_sylvestre_depth test_fiche_sorts test_cloud_save test_void_pits test_tree test_ville_sprites test_spell_icons_unique test_conquest_roads test_gultur_conquete test_conquest_ui_v64 test_deblocage_persistant test_continuer_mes_parties test_turn_badge test_spell_levels test_amelioration_joueur test_ia_balises test_ia_mecanismes test_xp_pacing test_difficulte test_replay; do
-            run_test "$t"
-          done
-          # Tests inscrits par un fichier vide tests/ci/<nom>.ci (évite les conflits sur la liste ci-dessus)
-          for f in tests/ci/*.ci; do
-            [ -e "$f" ] || continue
-            run_test "$(basename "$f" .ci)"
-          done
-          if [ -n "$failed" ]; then
-            echo "::error::Tests en échec :$failed"
-            exit 1
-          fi
-          echo "=== test_sprite_animation_coverage.gd (bloquant) ==="
-          timeout 60 godot --headless --path . -s tests/test_sprite_animation_coverage.gd 2>&1 | tee /tmp/sprite-animation-coverage.log
-          test "${PIPESTATUS[0]}" -eq 0
-          echo ""
-          echo "Tests headless exécutés."
 
       - name: Decode release keystore from GitHub Secrets
         # Release signée aussi sur les PR de ce dépôt (les secrets ne sont pas transmis aux forks)
