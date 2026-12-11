@@ -228,6 +228,54 @@ static func _frame_texture() -> Texture2D:
 
 ## Case en surbrillance : bien remplie, avec un liseré sombre fin pour distinguer chaque case.
 static var _fill_tex: Texture2D = null
+## Cases de déplacement et de sort : couleur pleine et opaque, joint sombre entre cases pour que chaque
+## case reste distincte même dans une grande zone foncée. Opaque car le mélange se fait en espace
+## linéaire : 10 % d'herbe claire suffisaient à éclaircir le bleu foncé en gris-bleu (78,113,147).
+const STRONG_STATES := ["move", "range", "target", "ally"]
+static var _strong_tex: Texture2D = null
+static func _strong_fill_texture() -> Texture2D:
+	if _strong_tex != null:
+		return _strong_tex
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var c: Color
+			if d < 2:
+				c = Color(0.0, 0.0, 0.0, 0.9)               # joint sombre entre deux cases
+			else:
+				c = Color(1, 1, 1, 1.0)                     # remplissage opaque
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	_strong_tex = ImageTexture.create_from_image(img)
+	return _strong_tex
+
+
+static var _lit_texs: Dictionary = {}
+static func _lit_texture(fill: Color, rim: Color) -> Texture2D:
+	var key: String = fill.to_html(false) + rim.to_html(false)
+	if _lit_texs.has(key):
+		return _lit_texs[key]
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var c: Color
+			if d < 2:
+				c = Color(0.0, 0.0, 0.0, 0.9)
+			elif d < 8:
+				c = Color(rim.r, rim.g, rim.b, 1.0)       # contour allumé
+			else:
+				c = Color(fill.r, fill.g, fill.b, 1.0)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_lit_texs[key] = t
+	return t
+
+
 static func _fill_texture() -> Texture2D:
 	if _fill_tex != null:
 		return _fill_tex
@@ -377,6 +425,7 @@ func refresh_highlights() -> void:
 						state[pth[i]] = "push"
 					if not pth.is_empty() and bool(dd2["collided"]):
 						state[pth[pth.size() - 1]] = "push_hit"
+				_preview_beacons(e, spell, hover_cell, state)
 	if not _threat_of.is_empty():
 		for c4: Vector2i in _threat_cells(_threat_of):
 			if String(state.get(c4, "")) == "":
@@ -434,15 +483,21 @@ func _paint(c: Vector2i, st: String) -> void:
 	var col: Color
 	match st:
 		# Couleurs communes avec le mode Tactique (BoardColors, déc. 2026)
-		# V494 : les deux codes imposés (#7db81b déplacement, #080f70 portée) valent aussi ici ; la cible
+		# V494 : les deux codes imposés (#126b14 déplacement, #080f70 portée) valent aussi ici ; la cible
 		# valable et la cible alliée sont des nuances de ce même bleu, pas d'autres teintes.
-		"move": col = BoardColors.with_alpha(BoardColors.MOVE, 0.82)       # déplacement : vert franc
+		# Déc. 2026 : sur l'herbe claire de l'Aventure, le vert #7db81b à 57 % d'opacité disparaissait et le
+		# bleu #080f70 virait au gris-bleu pâle. Cases de déplacement en vert foncé, cases de sort dans le
+		# bleu foncé imposé, quasi opaques (_strong_fill_texture) : on les repère au premier coup d'œil.
+		"move": col = BoardColors.with_alpha(BoardColors.MOVE, 1.0)   # déplacement : vert foncé plein
 		"path": col = BoardColors.with_alpha(BoardColors.PATH, 1.0)
-		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 0.85)     # portée (ligne de vue dégagée) : bleu foncé imposé
-		"target": col = BoardColors.with_alpha(BoardColors.RANGE.lerp(BoardColors.TARGET, 0.35), 0.95)   # cible valable : le même bleu, éclairci
+		# Toute la portée en bleu foncé plein ; la case où le sort peut effectivement partir allume son
+		# contour en bleu clair (cible alliée : contour cyan) — V494, le remplissage reste le bleu imposé.
+		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
+		"target": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
 		"nolos": col = BoardColors.with_alpha(BoardColors.NOLOS, 0.45)     # dans la portée mais sans ligne de vue : gris-bleu
-		"ally": col = BoardColors.with_alpha(BoardColors.RANGE.lerp(BoardColors.ALLY, 0.45), 0.95)
+		"ally": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
 		"aoe": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
+		"aoe_echo": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)    # zone répliquée par une balise : même orange que la zone visée
 		"push": col = Color(0.85, 0.45, 1.0, 0.9)           # trajet de la cible poussée / attirée
 		"push_hit": col = Color(1.0, 0.25, 0.75, 1.0)       # arrivée avec choc
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)
@@ -477,7 +532,16 @@ func _paint(c: Vector2i, st: String) -> void:
 		mat.albedo_texture = _danger_texture(Color(col.r, col.g, col.b))
 		return
 	mat.albedo_color = col
-	mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _fill_texture()
+	if st in STRONG_STATES:
+		if st == "target" or st == "ally":
+			# contour allumé, cuit dans la texture (la couleur du matériau ne multiplie plus rien)
+			var lit: Color = col.lightened(0.25) if c == hover_cell else col
+			mat.albedo_color = Color(1, 1, 1, col.a)
+			mat.albedo_texture = _lit_texture(Color(lit.r, lit.g, lit.b), BoardColors.TARGET if st == "target" else BoardColors.ALLY)
+		else:
+			mat.albedo_texture = _strong_fill_texture()
+	else:
+		mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _fill_texture()
 
 
 ## Case de sort / déplacement qui chevauche une zone préparée : remplissage à la couleur du sort,
@@ -1433,6 +1497,42 @@ func _hop(v: Node3D) -> void:
 	tw.tween_property(b, "position:y", y0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
+## Balises du Chasseur : la zone visée touche une balise → les zones répliquées autour des autres
+## balises s'affichent aussi, et l'aperçu des dégâts compte chaque zone qui couvre un ennemi (×2, ×3…).
+func _preview_beacons(e: Dictionary, spell: Dictionary, cell: Vector2i, state: Dictionary) -> void:
+	var zones: Array = game_manager.beacon_zones(e, spell, cell)
+	if zones.is_empty():
+		return
+	var cover: Dictionary = {}      # uid -> nombre de zones qui le couvrent
+	for c: Vector2i in game_manager.get_aoe_cells(e, spell, cell):
+		var t0: Dictionary = game_manager.entity_at(c)
+		if not t0.is_empty():
+			cover[int(t0["uid"])] = 1
+	for z: Dictionary in zones:
+		for c2: Vector2i in z["cells"]:
+			if String(state.get(c2, "")) != "aoe":
+				state[c2] = "aoe_echo"
+			var t: Dictionary = game_manager.entity_at(c2)
+			if not t.is_empty():
+				cover[int(t["uid"])] = int(cover.get(int(t["uid"]), 0)) + 1
+		var bv: Node3D = _view(game_manager.entity_at(z["from"]))
+		if bv != null:
+			_set_preview(bv, "ÉCHO")
+	for uid: int in cover.keys():
+		var t2: Dictionary = game_manager.call("_entity_by_uid", uid)
+		if t2.is_empty() or String(t2.get("team", "")) == String(e.get("team", "")) or bool(t2.get("beacon", false)):
+			continue
+		var tv: Node3D = _view(t2)
+		if tv == null:
+			continue
+		var n: int = int(cover[uid])
+		var r: Vector2i = game_manager.estimate_damage_range(e, spell, t2) * n
+		var txt: String = GRID_2D.damage_preview_text(r, int(t2["current_pv"]))
+		if n > 1 and txt != "":
+			txt += "  ×%d" % n
+		_set_preview(tv, txt)
+
+
 func _set_preview(v: Node3D, txt: String) -> void:
 	var pv: Label3D = v.get_node_or_null("Preview")
 	if pv != null:
@@ -1597,7 +1697,13 @@ func _play(kind: String, d: Dictionary) -> void:
 				vfx.summon_fx(nv.position)
 			Sfx.play("summon", -3.0)
 			await _wait(0.35)
-		"trap_trigger", "beacon", "glyph_set", "trap_set":
+		"beacon":
+			if d.has("spell"):
+				await _play_beacon(d)
+			else:
+				Sfx.play("trap", -4.0)
+				await _wait(0.15)
+		"trap_trigger", "glyph_set", "trap_set":
 			if kind == "trap_set" and vfx != null and d.has("cell"):
 				vfx.trap_fx(cell_world(d["cell"]))
 			Sfx.play("trap", -4.0)
@@ -1747,6 +1853,44 @@ func _play_cast(d: Dictionary) -> void:
 	elif cells.size() > 1:
 		_shake(0.12, 0.18)
 	await _wait(0.12)
+
+
+## Écho d'un sort de zone sur une balise du Chasseur : la zone s'allume puis l'effet du sort se rejoue
+## dessus (Volée de flèches : les flèches tombent du ciel sur la zone répliquée).
+func _play_beacon(d: Dictionary) -> void:
+	var from_c: Vector2i = d.get("from", Vector2i(-1, -1))
+	if not _valid(from_c):
+		return
+	var to_w: Vector3 = cell_world(from_c)
+	var caster: Dictionary = d.get("caster", {})
+	var sname: String = String(d.get("spell", ""))
+	var elem: String = SpellFx.element_for(sname, String(d.get("dtype", "phys")), String(d.get("kind", "attack")))
+	var col: Color = Color(1.0, 0.75, 0.3)
+	var col2: Color = Color.WHITE
+	if SpellFx.ELEMENTS.has(elem):
+		col = SpellFx.ELEMENTS[elem]["col"]
+		col2 = SpellFx.ELEMENTS[elem]["col2"]
+	var cw: Array = [to_w]
+	for c: Vector2i in d.get("cells", []):
+		if c != from_c:
+			cw.append(cell_world(c))
+	# la balise s'illumine, la zone répliquée est annoncée au sol
+	_pillar(to_w, Color(1.0, 0.8, 0.3), 0.6)
+	_pulse(to_w, Color(1.0, 0.8, 0.3), 0.7)
+	if vfx != null:
+		vfx.telegraph(cw, col)
+	Sfx.play("chime", -6.0)
+	await _wait(0.22)
+	var style: String = IsoSpellVfx.style_for(sname, String(d.get("kind", "attack")), String(d.get("dtype", "phys")), true, String(caster.get("classe", "")))
+	if style != "" and IsoSpellVfx.tex(IsoSpellVfx._probe(style)) == null:
+		style = ""
+	if style != "" and vfx != null:
+		var sky: Vector3 = to_w + Vector3(0.8, 6.0, -0.8)
+		await vfx.play(style, sky, to_w, cw, col, col2, sname)
+	else:
+		for p: Vector3 in cw:
+			_burst(p + Vector3(0.0, 0.6, 0.0), col, col2, 10)
+		await _wait(0.15)
 
 
 func _play_damage(d: Dictionary) -> void:
