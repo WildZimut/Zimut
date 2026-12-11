@@ -144,3 +144,65 @@ Deux règles transverses manquaient encore à l'appel dans certaines classes :
 Deux formes de zone de plus ferment l'écart de variété : `Tremblement de terre` (Tank) devient un
 **carré 3** ciblé (58 → 46 dégâts) et `Acide corrosif` (Assassin) une **flaque carrée 3** qui conserve
 sa portée minimale (60 → 50). Toutes les classes ont maintenant **au moins trois formes de zone**.
+
+## Taux d'attaques libres ramené à deux tiers (V501)
+
+Treize attaques de plus portent une contrainte, en priorité dans les classes les plus permissives
+(Mage et Géomancien en tête). Le reste du catalogue garde la liberté de viser.
+
+| Classe | Attaques | Libres V500 | Libres V501 |
+|---|---|---|---|
+| Tank | 25 | 19 | 17 |
+| Assassin | 25 | 19 | 17 |
+| Chasseur | 31 | 22 | 21 |
+| Mage | 27 | 22 | 19 |
+| Druide | 16 | 11 | 10 |
+| Heal | 11 | 5 | 5 |
+| Invocateur | 18 | 13 | 12 |
+| Sylvain | 16 | 11 | 11 |
+| Géomancien | 24 | 19 | 16 |
+| Artificier | 16 | 10 | 10 |
+
+**138 attaques libres sur 209, soit 66 % (deux sur trois)** ; `test_sorts_placement` verrouille ce taux.
+
+- Portées minimales : `Colère des éléments` (3), `Distorsion`, `Éboulement`, `Pétrification`,
+  `Jugement du paladin`, `Écrasement tellurique`, `Peste noire`, `Sceau de lumière` (2),
+  `Tir du chasseur` (3) — 36 sorts à zone morte.
+- Alignements : `Lance de glace` (ligne), `Lame de grès` et `Danse des lames` (croix),
+  `Lame de l'ombre` (diagonale) — 15 lignes, 12 croix, 11 diagonales.
+
+## Mécaniques transverses des sorts (V501)
+
+| Mécanique | Où c'est réglé | Règle actuelle | Évolue au niveau ? |
+|---|---|---|---|
+| Lancers par tour | `Combat.max_casts`, appliqué par `GameManager` (`e["casts"]`) | 3 lancers à 1-2 PA, 2 à 3 PA, 1 à 4 PA ; une invocation de créature par tour | non (dérivé du coût) |
+| Portée (PO) | `GameManager` (`po_bonus`), `Combat.range_bonus`, `Voies.apply_spell_mods` | +PO des caractéristiques et des objets sur tout sort non personnel ; +1 aux niveaux de sort 4 et 8 pour les sorts **utilitaires ciblés** ; une variante de voie peut la modifier | oui, pour les utilitaires |
+| Cible requise | `Combat.parse` (`target`) | `enemy`, `ally`, `self` (aucune cible), `cell`, `free_cell`, `any_entity` | non |
+| Critique | `StatEffects.crit_chance` | 5 % + Agilité / 400 + objets + talents, plafonné à 60 % ; `mark` = critique garanti ; « critique si dos tourné » = bonus de dos | oui (agilité, objets, talents) |
+
+`tests/test_sorts_mecaniques_v501.gd` contrôle ces quatre mécaniques : barème des lancers par tour et
+volumétrie des sorts concernés, paliers de portée et `range_scales`, vocabulaire des cibles et présence
+des différentes familles, formule et plafond du critique.
+
+## Téléportations et déplacements (V501)
+
+Deux sorts se téléportent : `Ombre` (Assassin, 1 PA — derrière l'ennemi) et `Téléportation` (Mage,
+2 PA — près d'une case alliée ou ennemie). L'Artificier échange sa place avec un mécanisme
+(`Transposition`, balise). Tant que la téléportation n'était pas comptée comme un déplacement, un héros
+pouvait se repositionner trois fois dans le même tour : `_validate_swap` s'applique maintenant à
+`kind == "teleport"` (un seul déplacement par tour, refusé si l'unité est immobilisée), comme pour
+l'inversion de l'Artificier.
+
+Pistes pour étendre la mobilité (non implémentées, à valider) : `Feuille au vent` (Sylvain),
+`Roulade` (Chasseur) et `Pas de l'ombre` (Assassin) sont des esquives — elles pourraient devenir des
+déplacements courts qui conservent leur bonus ; l'icône « Téléportation de groupe » existe déjà mais
+aucun sort n'utilise `tele = "group"`, réservé à un futur sort de soutien (Heal ou Invocateur).
+
+## Évolution de sorts (idée haut niveau, à cadrer)
+
+Les briques existent déjà : `[combo …]` et `[enchaînement après …]` modifient les dégâts selon l'état de
+la cible ou le sort précédent, `Voies.apply_spell_mods` applique des variantes (puissance, portée, PA) et
+`spell_levels` fait monter les sorts. Une évolution de sort pourrait donc être un **choix du joueur**
+(2 ou 3 variantes exclusives) débloqué par une **condition d'usage** (lancer le sort N fois, achever une
+cible avec lui) plutôt que par le seul niveau : la variante écrirait dans le même point d'entrée que les
+voies, ce qui évite d'ajouter un système parallèle.

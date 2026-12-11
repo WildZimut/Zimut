@@ -196,8 +196,9 @@ func _boot() -> void:
 	for c2: String in min_by_class.keys():
 		check(int(min_by_class[c2]) >= 1,
 			"%s : au moins une attaque à portée minimale (%d)" % [c2, int(min_by_class[c2])])
-	check(int(attacks["total"]) > 0 and float(attacks["free"]) / float(attacks["total"]) >= 0.6,
-		"la majorité des attaques ne dépend que de la portée max (%d/%d)" % [int(attacks["free"]), int(attacks["total"])])
+	# V501 : le taux est calé sur deux tiers d'attaques libres (66 %), le reste portant une contrainte.
+	check(int(attacks["total"]) > 0 and float(attacks["free"]) / float(attacks["total"]) >= 0.66,
+		"deux attaques sur trois ne dépendent que de la portée max (%d/%d)" % [int(attacks["free"]), int(attacks["total"])])
 	# V500 : la garde et le tir ami sortent des classes historiques.
 	check(int(tagged["guet"]) >= 5, "postures de garde (%d sorts)" % int(tagged["guet"]))
 	check(guet_by_class.size() >= 4, "gardes réparties sur %d classes" % guet_by_class.size())

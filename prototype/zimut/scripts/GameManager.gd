@@ -2030,6 +2030,11 @@ func validate_cast(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Str
 		var err: String = _validate_mech(caster, mech)
 		if err != "":
 			return err
+	# V501 : une téléportation est un déplacement — un seul par tour, jamais si l'unité est immobilisée.
+	if p["kind"] == "teleport":
+		var terr: String = _validate_swap(caster)
+		if terr != "":
+			return terr
 	if p["kind"] == "trigger":
 		var tk: String = trigger_kind(caster, cell)
 		if tk == "":
@@ -3436,6 +3441,7 @@ func _teleport_entity(e: Dictionary, to: Vector2i) -> void:
 
 
 func _resolve_teleport(caster: Dictionary, _spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
+	caster["swapped"] = true      # V501 : la téléportation compte comme le déplacement du tour
 	var landing: Vector2i = _teleport_landing(caster, p, cell)
 	if p["tele"] == "group":
 		var cells: Array[Vector2i] = []
