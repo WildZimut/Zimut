@@ -382,26 +382,28 @@ func _draw() -> void:
 	# Couleurs communes avec les combats d'Aventure (BoardColors, déc. 2026) :
 	# vert = déplacement, bleu = portée du sort, bleu clair = cible valable, turquoise = allié, orange = zone.
 	if in_move_range:
-		# V494 : vert imposé #7db81b, un peu plus opaque pour rester fidèle au code sur le décor.
-		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.MOVE, 0.66))
-		_outline(_diamond(0.94), BoardColors.edge(BoardColors.MOVE), BoardColors.edge_width(3.0))
+		# Vert foncé imposé #126b14, plein (même rendu qu'en Aventure) ; joint sombre pour distinguer les cases.
+		draw_colored_polygon(_diamond(0.96), BoardColors.with_alpha(BoardColors.MOVE, 0.94))
+		_outline(_diamond(0.96), Color(0.0, 0.0, 0.0, 0.55), BoardColors.edge_width(1.5))
 	if no_los and not in_spell_range:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.30))
 		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.6), BoardColors.edge_width(1.5))
 	if in_spell_range:
 		# V494 : bleu imposé #080f70 pour TOUS les sorts. La cible valable et la cible alliée ne
 		# repeignent plus la case (elles l'auraient éclaircie) : elles allument le contour.
-		var deep: float = 0.82 if spell_target_ok and not ally_target else 0.70
-		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.RANGE, deep))
+		# Déc. 2026 : bleu plein, comme en Aventure (à 70 % il virait au gris-bleu sur le décor).
+		draw_colored_polygon(_diamond(0.96), BoardColors.with_alpha(BoardColors.RANGE, 0.94))
+		_outline(_diamond(0.96), Color(0.0, 0.0, 0.0, 0.55), BoardColors.edge_width(1.5))
 		# V491 : en affichage lisible, la portée gagne une trame qui défile.
 		if BoardColors.readable():
 			_hatch(BoardColors.with_alpha(BoardColors.TARGET, 0.45 + 0.25 * pulse), t_ms)
-		var rim: Color = BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.9)
+		var rim: Color = BoardColors.with_alpha(BoardColors.edge(BoardColors.RANGE), 0.0)
 		if ally_target:
 			rim = BoardColors.with_alpha(BoardColors.edge(BoardColors.ALLY), 0.95)
 		elif spell_target_ok:
-			rim = BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET), 0.7 + 0.3 * pulse)
-		_outline(_diamond(0.94), rim, BoardColors.edge_width(3.0))
+			rim = BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET), 0.85 + 0.15 * pulse)
+		if rim.a > 0.0:
+			_outline(_diamond(0.84), rim, BoardColors.edge_width(3.5))    # contour allumé : le sort peut partir ici
 	if aoe_hl:
 		draw_colored_polygon(_diamond(0.9), BoardColors.with_alpha(BoardColors.AOE, 0.40 + 0.15 * pulse))
 		_outline(_diamond(0.9), BoardColors.with_alpha(BoardColors.edge(BoardColors.AOE), 0.95), BoardColors.edge_width(2.5))

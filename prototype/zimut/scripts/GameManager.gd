@@ -2865,33 +2865,51 @@ func _resolve_summon(caster: Dictionary, _spell: Dictionary, p: Dictionary, cell
 ## mêmes dégâts) autour de TOUTES les balises (sauf celle qui est au centre du lancer).
 ## Un ennemi est touché autant de fois que de zones qui le couvrent (zone d'origine + une par balise).
 func _beacon_replicas(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i, base: float) -> Dictionary:
+	var zones: Array = beacon_zones(caster, spell, cell, p)
+	if zones.is_empty():
+		return {}
+	var total: int = 0
+	var hits: int = 0
+	for z: Dictionary in zones:
+		var rep_cells: Array[Vector2i] = z["cells"]
+		# Annonce AVANT les coups : la vue rejoue l'effet du sort (flèches qui tombent…) sur la zone répliquée.
+		fx.emit("beacon", {"from": z["from"], "cells": rep_cells, "spell": String(spell.get("name", "")),
+			"caster": caster, "kind": String(p.get("kind", "attack")), "dtype": String(p.get("dtype", "phys"))})
+		for e: Dictionary in enemies_of(caster):
+			# Un ennemi est touché autant de fois que de zones qui le couvrent (origine + une par balise).
+			if rep_cells.has(pos_of(e)) and is_alive(e) and not bool(e.get("beacon", false)):
+				total += _hit_target(caster, spell, p, e, base)
+				hits += 1
+	if total <= 0:
+		return {}
+	return {"dmg": total, "hits": hits}
+
+
+## Zones répliquées par les balises du Chasseur pour un sort de zone lancé sur `cell` :
+## [{from: position de la balise, cells: cases de la zone}] — vide si la zone d'origine ne touche
+## aucune balise. Sert à la résolution ET à l'aperçu avant de lancer.
+func beacon_zones(caster: Dictionary, spell: Dictionary, cell: Vector2i, p: Dictionary = {}) -> Array:
+	var out: Array = []
+	if p.is_empty():
+		p = Combat.parse(spell)
+	if String(p.get("aoe", "")) != "zone" or String(p.get("kind", "")) != "attack":
+		return out
 	var beacons: Array = beacons_of(caster)
 	if beacons.is_empty():
-		return {}
-	# Déclenchement : la zone d'origine doit toucher au moins une balise.
+		return out
 	var hit_cells: Array[Vector2i] = Combat.zone_cells(cell, int(p["zone_r"]), String(p["zone_shape"]), grid_size, pos_of(caster))
 	var triggered: bool = false
 	for b: Dictionary in beacons:
 		if hit_cells.has(pos_of(b)):
 			triggered = true
 	if not triggered:
-		return {}
-	var total: int = 0
-	var hits: int = 0
+		return out
 	for b2: Dictionary in beacons:
 		var bpos: Vector2i = pos_of(b2)
 		if bpos == cell:
 			continue   # la zone d'origine est déjà centrée sur cette balise
-		var rep_cells: Array[Vector2i] = Combat.zone_cells(bpos, int(p["zone_r"]), String(p["zone_shape"]), grid_size, pos_of(caster))
-		for e: Dictionary in enemies_of(caster):
-			# Un ennemi est touché autant de fois que de zones qui le couvrent (origine + une par balise).
-			if rep_cells.has(pos_of(e)) and is_alive(e) and not bool(e.get("beacon", false)):
-				total += _hit_target(caster, spell, p, e, base)
-				hits += 1
-		fx.emit("beacon", {"from": bpos, "cells": rep_cells})
-	if total <= 0:
-		return {}
-	return {"dmg": total, "hits": hits}
+		out.append({"from": bpos, "cells": Combat.zone_cells(bpos, int(p["zone_r"]), String(p["zone_shape"]), grid_size, pos_of(caster))})
+	return out
 
 
 ## Pilier du Géomancien : attaque l'ennemi le plus proche dans un rayon de 4 cases.

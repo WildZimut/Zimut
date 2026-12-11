@@ -2,14 +2,14 @@ extends SceneTree
 ## V494 : retours de jeu.
 ##   1. « Volée de flèches » du Chasseur ne touche plus en croix : carré 3x3, lançable uniquement en ligne.
 ##   2. La croix perdue par la Volée revient au Chasseur sous la forme d'une nouvelle « Flèche enflammée ».
-##   3. Codes couleur imposés, identiques dans les deux modes : cases de sort #080f70, déplacement #7db81b.
+##   3. Codes couleur imposés, identiques dans les deux modes : cases de sort #080f70, déplacement #126b14 (vert foncé depuis déc. 2026).
 ##   4. HUD : le bouton « ATTENDRE » disparaît, « PIVOTER » devient utilisable et son quart de tour se voit.
 ##
 ## Lancement : godot --headless --path . -s tests/test_tirs_couleurs_v494.gd
 
 var fails: int = 0
 
-const MOVE_HEX := "7db81b"
+const MOVE_HEX := "126b14"
 const RANGE_HEX := "080f70"
 
 
@@ -96,16 +96,14 @@ func _boot() -> void:
 		"affichage standard : les deux codes restent identiques")
 	var cell_src: String = FileAccess.get_file_as_string("res://scripts/Cell.gd")
 	check(cell_src.contains("with_alpha(BoardColors.MOVE,"), "Tactique : le déplacement prend la couleur commune")
-	check(cell_src.contains("with_alpha(BoardColors.RANGE, deep)"), "Tactique : la portée prend le bleu imposé")
+	check(cell_src.contains("with_alpha(BoardColors.RANGE, 0.94)"), "Tactique : la portée prend le bleu imposé")
 	check(not cell_src.contains("with_alpha(BoardColors.TARGET, 0.32"),
 		"Tactique : la cible valable ne repeint plus la case en bleu clair")
 	check(cell_src.contains("rim = BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET)"),
 		"Tactique : la cible valable se signale par le contour")
 	var iso_src: String = FileAccess.get_file_as_string("res://scripts/adventure_iso/IsoGridView.gd")
-	# Déc. 2026 : en Aventure, vert foncé plein (le #7db81b se perdait dans l'herbe) et bleu imposé opaque.
-	check(iso_src.contains("with_alpha(BoardColors.MOVE_DEEP, 1.0)"), "Aventure : le déplacement en vert foncé plein")
-	check(BoardColors.MOVE_DEEP.get_luminance() < BoardColors.MOVE.get_luminance() * 0.6 and BoardColors.MOVE_DEEP.g > BoardColors.MOVE_DEEP.r * 3.0,
-		"Aventure : vert nettement plus foncé que #7db81b, et bien vert")
+	# Déc. 2026 : vert foncé plein (le #7db81b se perdait dans l'herbe) et bleu imposé opaque, dans les deux modes.
+	check(iso_src.contains("with_alpha(BoardColors.MOVE, 1.0)"), "Aventure : le déplacement en vert foncé plein")
 	check(iso_src.contains("with_alpha(BoardColors.RANGE, 1.0)"), "Aventure : la portée prend le bleu imposé, opaque")
 	check(not iso_src.contains("with_alpha(BoardColors.TARGET, 0.95)"),
 		"Aventure : plus de bleu clair imposé pour la cible valable")
