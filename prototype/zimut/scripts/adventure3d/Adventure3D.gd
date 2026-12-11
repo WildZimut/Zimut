@@ -94,6 +94,10 @@ func _ready() -> void:
 	if ground_mist != null:
 		add_child(ground_mist)
 	add_child(_islets)
+	# V496 : une volée tournoie au-dessus de l'île (le ciel ne reste plus vide).
+	add_child(Adv3DBirds.build(terrain["size"], absi(zone_id.hash()), String(terrain["biome"])))
+	# V498 : particules d'ambiance du biome (feuilles, lucioles, neige, braises...) au-dessus de l'île.
+	add_child(Adv3DAmbient.build(terrain["size"], absi(zone_id.hash()), String(terrain["biome"])))
 	_build_explorer()
 	_build_hud()
 	_spawn_static_markers()

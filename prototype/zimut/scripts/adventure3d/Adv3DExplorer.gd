@@ -37,6 +37,15 @@ var _cam_yaw: float = 0.0
 var pitch: float = CAM_PITCH
 var distance: float = CAM_DISTANCE
 
+## V496 : empreintes de pas laissées dans le décor (neige, sable, terre, herbe piétinée).
+const TRACK_MAX := 24            # empreintes simultanées (10 en qualité Économie)
+const TRACK_LIFE := 7.0          # secondes avant effacement complet
+var _tracks: Node3D = null
+var _track_nodes: Array[MeshInstance3D] = []
+var _track_life: Array[float] = []
+var _track_next: int = 0
+var _step_bucket: int = 0
+
 
 func _ready() -> void:
 	if Adv3DHeroModel.enabled():
@@ -193,6 +202,11 @@ func _animate_walk() -> void:
 	if tail != null:
 		tail.rotation.x = -0.35 + sin(_walk_t * 1.3) * 0.18
 		tail.rotation.y = sin(_walk_t * 0.9) * 0.25
+	# V496 : un pas par demi-cycle de marche → une empreinte, alternée pied gauche / pied droit.
+	var bucket: int = int(floor(_walk_t / PI))
+	if bucket != _step_bucket:
+		_step_bucket = bucket
+		_drop_track()
 	var swing: float = sin(_walk_t) * 0.5
 	var dust: CPUParticles3D = _model.get_node_or_null("Dust")
 	if dust != null:
@@ -212,6 +226,97 @@ func _animate_walk() -> void:
 	var bod: Node3D = _model.get_node_or_null("Body")
 	if bod != null:
 		bod.position.y = absf(sin(_walk_t)) * 0.07
+
+
+## V496 : crée le porteur d'empreintes (une seule fois), en fonction de la qualité graphique.
+func _ensure_tracks() -> void:
+	if _tracks != null and is_instance_valid(_tracks):
+		return
+	_tracks = Node3D.new()
+	_tracks.name = "Empreintes"
+	add_child(_tracks)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.26, 0.36)
+	var n: int = 10 if GfxQuality.low() else TRACK_MAX
+	for i: int in range(n):
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_color = Color(0, 0, 0, 0)
+		mi.material_override = m
+		mi.visible = false
+		_tracks.add_child(mi)
+		_track_nodes.append(mi)
+		_track_life.append(0.0)
+
+
+## Teinte de l'empreinte selon le sol : marque sombre sur la neige, plus discrète sur la terre.
+func _track_tint() -> Color:
+	var biome: String = String(terrain.get("biome", ""))
+	if Adv3DMeshes.is_snow_biome(biome):
+		return Color(0.54, 0.66, 0.80, 0.55)
+	match biome:
+		"Désert":
+			return Color(0.52, 0.37, 0.20, 0.42)
+		"Forêt":
+			return Color(0.18, 0.25, 0.13, 0.40)
+		_:
+			return Color(0.28, 0.24, 0.20, 0.38)
+
+
+## Pose une empreinte sous le pied qui vient de se lever.
+func _drop_track() -> void:
+	if terrain.is_empty():
+		return
+	_ensure_tracks()
+	if _track_nodes.is_empty():
+		return
+	var side: float = 0.15 if _step_bucket % 2 == 0 else -0.15
+	var off: Vector3 = Basis(Vector3.UP, _facing) * Vector3(side, 0.0, 0.0)
+	var p: Vector3 = position + off
+	var mi: MeshInstance3D = _track_nodes[_track_next]
+	if not is_instance_valid(mi):
+		return
+	mi.global_position = Vector3(p.x, Adv3DWorld.height_at(p.x, p.z) + 0.035, p.z)
+	mi.rotation = Vector3(-PI * 0.5, _facing, 0.0)
+	mi.visible = true
+	_track_life[_track_next] = TRACK_LIFE
+	_track_next = (_track_next + 1) % _track_nodes.size()
+	_apply_track_alpha(mi, 1.0)
+	set_process(true)
+
+
+func _apply_track_alpha(mi: MeshInstance3D, k: float) -> void:
+	var m: StandardMaterial3D = mi.material_override
+	if m == null:
+		return
+	var c: Color = _track_tint()
+	m.albedo_color = Color(c.r, c.g, c.b, c.a * k * k)
+
+
+## Effacement progressif des empreintes (aucun coût quand il n'y en a pas).
+func _process(delta: float) -> void:
+	if _track_life.is_empty():
+		return
+	var alive: int = 0
+	for i: int in range(_track_life.size()):
+		if _track_life[i] <= 0.0:
+			continue
+		_track_life[i] = maxf(0.0, _track_life[i] - delta)
+		var mi: MeshInstance3D = _track_nodes[i]
+		if not is_instance_valid(mi):
+			continue
+		_apply_track_alpha(mi, _track_life[i] / TRACK_LIFE)
+		if _track_life[i] <= 0.0:
+			mi.visible = false
+		else:
+			alive += 1
+	if alive == 0 and _tracks != null:
+		set_process(false)
 
 
 func _idle_pose(delta: float) -> void:

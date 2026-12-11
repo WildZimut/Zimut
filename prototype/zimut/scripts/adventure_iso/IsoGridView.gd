@@ -1204,6 +1204,11 @@ func _make_overhead(h: float) -> Node3D:
 	var lost: Sprite3D = _over_sprite(_tex_white(), Vector2(OVER_W, OVER_H), Vector2.ZERO, 6, Color(1.0, 0.9, 0.6, 0.85))
 	lost.name = "BarLost"      # traînée claire des PV perdus, qui rattrape la barre
 	o.add_child(lost)
+	# V496 : part de vie déjà condamnée par le poison, le saignement ou la brûlure (comme en Tactique).
+	var dot_sp: Sprite3D = _over_sprite(_tex_white(), Vector2(OVER_W, OVER_H), Vector2.ZERO, 7, Color(0.66, 0.36, 0.86, 0.95))
+	dot_sp.name = "BarDot"
+	dot_sp.visible = false
+	o.add_child(dot_sp)
 	for i: int in range(OVER_MAX_ST):
 		var x: float = -OVER_W * 0.5 + 13.0 + i * 28.0
 		var b: Sprite3D = _over_sprite(_tex_white(), Vector2(22, 18), Vector2(x, 22.0), 7, Color.WHITE)
@@ -1252,6 +1257,22 @@ func _bar_set(sp: Sprite3D, ratio: float) -> void:
 	sp.offset.x = (left_px / (sp.pixel_size / OVER_PX)) / sp.scale.x + w_tex * 0.5
 
 
+## V496 : segment de barre entre deux fractions (pour la part rongée par les altérations).
+func _bar_span(sp: Sprite3D, from_r: float, to_r: float) -> void:
+	var a: float = clampf(from_r, 0.0, 1.0)
+	var b: float = clampf(to_r, 0.0, 1.0)
+	var w: float = b - a
+	if w <= 0.001:
+		sp.visible = false
+		return
+	if not sp.has_meta("sx0"):
+		sp.set_meta("sx0", sp.scale.x)
+	sp.visible = true
+	sp.scale.x = maxf(0.0001, float(sp.get_meta("sx0")) * w)
+	var left_px: float = -OVER_W * 0.5 + OVER_W * a
+	sp.offset.x = (left_px / (sp.pixel_size / OVER_PX)) / sp.scale.x + float(sp.texture.get_width()) * 0.5
+
+
 func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 	var o: Node3D = v.get_node_or_null("Over")
 	if o == null:
@@ -1283,6 +1304,27 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 			if is_instance_valid(lost):
 				lost.set_meta("ratio", x)
 				_bar_set(lost, x), lr, r, 0.35)
+	# V496 : le segment des altérations montre la vie qui va partir au prochain tour ; il passe au
+	# rouge vif si ce total suffit à tuer. Même lecture que la barre du mode Tactique.
+	var dot_sp: Sprite3D = o.get_node_or_null("BarDot")
+	if dot_sp != null:
+		var dot: int = 0
+		var dot_id: String = ""
+		for st1: Dictionary in e.get("statuses", []):
+			var sid1: String = String(st1.get("id", ""))
+			if sid1 in ["poison", "bleed", "burn"] and int(st1.get("value", 0)) > dot:
+				dot = int(st1.get("value", 0))
+				dot_id = sid1
+		if dot <= 0:
+			dot_sp.visible = false
+		else:
+			var fatal: bool = float(dot) >= pv
+			_bar_span(dot_sp, maxf(0.0, r - float(dot) / mx), r)
+			if fatal:
+				dot_sp.modulate = Color(1.0, 0.32, 0.22, 0.98)
+			else:
+				var dc: Color = Combat.status_info(dot_id)["color"]
+				dot_sp.modulate = Color(dc.r, dc.g, dc.b, 0.95)
 	# statuts : pastille colorée + code court (Po, Dg, Ét…)
 	# les bonus permanents (synergies, salles de donjon : 50 tours et plus) ne sont pas affichés : ils encombrent
 	var sts: Array = (e.get("statuses", []) as Array).filter(func(st0: Dictionary) -> bool: return int(st0.get("turns", 0)) < 50)

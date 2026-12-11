@@ -81,6 +81,8 @@ func _ready() -> void:
 	_build_environment()
 	world_root = AdvIsoWorld.build(zone_id)
 	add_child(world_root)
+	# V498 : même ambiance de biome que la vue 3D (feuilles, lucioles, brume, neige...) sur le diorama.
+	add_child(Adv3DAmbient.build(terrain["size"], absi(zone_id.hash()), String(terrain["biome"])))
 	_build_explorer()
 	_build_hud()
 	_spawn_static_markers()
