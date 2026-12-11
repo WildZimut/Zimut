@@ -105,6 +105,7 @@ Mage,28,Nova de givre
 Mage,32,Dissipation
 Mage,35,Météore
 Mage,38,Rayon ardent
+Mage,40,Téléportation de groupe
 Mage,42,Lance de glace
 Mage,45,Maléfice
 Mage,50,Gel

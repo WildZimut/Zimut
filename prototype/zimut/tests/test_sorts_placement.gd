@@ -12,7 +12,7 @@ extends SceneTree
 var fails: int = 0
 var Combat = load("res://scripts/Combat.gd")
 
-const TAG_RX := "^(?:combo .+ : bonus \\d+%|enchaînement après .+ : bonus \\d+%|min \\d+|guet(?: \\d+)?|terrain (?:glace|brule)|annonce|ligne|croix|diagonale|tir ami|zone (?:ligne|croix|anneau|losange|carre|carré|cone|cône)(?: \\d+)?|\\d+/tour|po evolutive|soi)$"
+const TAG_RX := "^(?:combo .+ : bonus \\d+%|enchaînement après .+ : bonus \\d+%|min \\d+|guet(?: \\d+)?|terrain (?:glace|brule)|annonce|ligne|croix|diagonale|tir ami|zone (?:ligne|croix|anneau|losange|carre|carré|cone|cône)(?: \\d+)?|\\d+/tour|po evolutive|soi|crit \\+\\d+%)$"
 const ZONE_SHAPES := {
 	"ligne": "line", "croix": "cross", "anneau": "ring",
 	"losange": "diamond", "carre": "square_side", "carré": "square_side",
@@ -91,6 +91,9 @@ func _boot() -> void:
 	var ff_by_class := {}
 	var guet_by_class := {}
 	var attacks := {"total": 0, "free": 0}
+	# V503 : matrice de couverture des styles. Chaque classe doit garder plusieurs façons d'attaquer :
+	# libre (portée max seule), portée minimale, ligne, croix, diagonale, zone.
+	var axes_by_class := {}
 	var bad: Array[String] = []
 	var nb_spells: int = 0
 	for classe: String in pm.class_names():
@@ -103,8 +106,22 @@ func _boot() -> void:
 			var who: String = "%s/%s" % [classe, String(s.get("name", "?"))]
 			if String(p["kind"]) == "attack":
 				attacks["total"] += 1
-				if String(p["cast_shape"]) == "" and not low.contains("[min "):
+				var axes: Dictionary = axes_by_class.get(classe, {})
+				axes_by_class[classe] = axes
+				if String(p["cast_shape"]) == "" and int(p["min_range"]) <= 1:
 					attacks["free"] += 1
+					axes["libre"] = true
+				if int(p["min_range"]) > 1:
+					axes["min"] = true
+				match String(p["cast_shape"]):
+					"line":
+						axes["ligne"] = true
+					"cross":
+						axes["croix"] = true
+					"diag":
+						axes["diagonale"] = true
+				if String(p["aoe"]) == "zone":
+					axes["zone"] = true
 
 			for m: RegExMatch in _bracket_rx.search_all(effect):
 				var raw: String = m.get_string(1)
@@ -196,11 +213,20 @@ func _boot() -> void:
 	for c2: String in min_by_class.keys():
 		check(int(min_by_class[c2]) >= 1,
 			"%s : au moins une attaque à portée minimale (%d)" % [c2, int(min_by_class[c2])])
-	# V502 : Chasseur et Mage gagnent de l'allonge (+2 jusqu'à 4 PO, +1 au-delà, plafond 10) en échange de
-	# contraintes supplémentaires : le taux d'attaques libres descend d'environ deux tiers à un peu plus
-	# d'une sur deux. Une attaque libre ne dépend que de la portée maximale.
-	check(int(attacks["total"]) > 0 and float(attacks["free"]) / float(attacks["total"]) >= 0.56,
-		"plus d'une attaque sur deux reste libre, sans contrainte autre que la portée max (%d/%d)" % [int(attacks["free"]), int(attacks["total"])])
+	# V502-V503 : Chasseur et Mage gagnent de l'allonge en échange de contraintes, puis Tank, Assassin et
+	# Géomancien reçoivent le même traitement : le taux d'attaques libres est passé de deux tiers à une sur
+	# deux. Une attaque libre ne dépend que de la portée maximale.
+	check(int(attacks["total"]) > 0 and float(attacks["free"]) / float(attacks["total"]) >= 0.50,
+		"une attaque sur deux reste libre, sans contrainte autre que la portée max (%d/%d)" % [int(attacks["free"]), int(attacks["total"])])
+	# V503 : chaque classe garde au moins cinq des six axes de style, dont l'attaque libre.
+	for c3: String in axes_by_class.keys():
+		var ax: Dictionary = axes_by_class[c3]
+		var noms: Array[String] = []
+		for k: String in ax.keys():
+			noms.append(k)
+		noms.sort()
+		check(noms.size() >= 5, "%s : %d axes de style sur 6 (%s)" % [c3, noms.size(), ", ".join(noms)])
+		check(bool(ax.get("libre", false)), "%s : au moins une attaque libre" % c3)
 	# V500 : la garde et le tir ami sortent des classes historiques.
 	check(int(tagged["guet"]) >= 5, "postures de garde (%d sorts)" % int(tagged["guet"]))
 	check(guet_by_class.size() >= 4, "gardes réparties sur %d classes" % guet_by_class.size())

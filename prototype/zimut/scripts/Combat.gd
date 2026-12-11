@@ -349,7 +349,7 @@ static func align_ok(from: Vector2i, to: Vector2i, cast_shape: String) -> bool:
 # ═══════════════════════════════════════════════════════════════════════════
 
 static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: String,
-		ignore_def: float, force_crit: bool, simulate: bool) -> Dictionary:
+		ignore_def: float, force_crit: bool, simulate: bool, crit_bonus: float = 0.0) -> Dictionary:
 	var stat: float = float(att.get("force", 0)) if dtype == "phys" else float(att.get("intelligence", 0))
 	var mult: float = StatEffects.damage_stat_mult(stat)
 	mult *= 1.0 + status_value(att, "dmg_up") / 100.0
@@ -401,6 +401,9 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	# V42 : bonus de l'arbre de talents du héros (via fx)
 	mult *= float(afx.get("talent_dmg_pct", 1.0))
 	var crit_chance: float = StatEffects.crit_chance(float(att.get("agility", 0)), float(afx.get("crit", 0)), float(afx.get("talent_crit_pct", 0.0)))
+	# V503 : « [crit +8%] » — le sort lui-même ajoute des chances de coup critique, plafonnées comme le reste.
+	if crit_bonus > 0.0:
+		crit_chance = minf(StatEffects.CRIT_MAX, crit_chance + crit_bonus)
 	var crit: bool = force_crit or has_status(att, "mark")
 	if simulate:
 		if not crit:
@@ -500,13 +503,23 @@ static func _glyph_effects(txt: String, default_dtype: String, mult: float) -> D
 
 
 ## Transforme un sort (dictionnaire issu du CSV) en profil de règles. Mis en cache.
+## V503 : le cache retient la clé du profil (niveau de sort, multiplicateur, coût, portée, effet). Un sort
+## analysé avant que son niveau ne soit posé est donc réanalysé ensuite, au lieu de figer un profil faux.
 static func parse(spell: Dictionary) -> Dictionary:
-	if spell.has("_p"):
+	var key: String = profile_key(spell)
+	if spell.has("_p") and String(spell.get("_p_key", "")) == key:
 		return spell["_p"]
 	var parsed: Dictionary = _parse_base(spell)
 	_apply_placement_tags(spell, parsed)   # contraintes de placement (portée mini, ligne/croix, forme de zone)
 	_apply_spell_level(spell, parsed)      # après TOUS les chemins de parse (certains sorts sortent tôt)
+	spell["_p_key"] = key
 	return parsed
+
+
+## Signature des données qui changent le profil d'un sort : c'est la clé du cache de parse().
+static func profile_key(spell: Dictionary) -> String:
+	return "%d|%.3f|%d|%d|%s" % [int(spell.get("spell_level", 1)), float(spell.get("mult", 1.0)),
+		int(spell.get("cost_pa", 1)), int(spell.get("range", 1)), String(spell.get("effect", ""))]
 
 
 ## Contraintes de placement écrites à la fin de l'effet du sort (voir docs/SORTS_PLACEMENT.md) :
@@ -540,6 +553,10 @@ static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 		p["min_range"] = clampi(int(m.get_string(1)), 0, maxi(0, int(spell.get("range", 1)) - 1))
 	if t.contains("[po evolutive]"):
 		p["range_scales"] = true
+	if t.contains("[crit "):
+		var rx_k: RegExMatch = RegEx.create_from_string("\\[crit \\+(\\d+)%\\]").search(t)
+		if rx_k != null:
+			p["crit_bonus"] = float(clampi(int(rx_k.get_string(1)), 1, 40)) / 100.0
 	if t.contains("["):
 		var rx_c: RegExMatch = RegEx.create_from_string("\\[(\\d+)/tour\\]").search(t)
 		if rx_c != null:
@@ -648,6 +665,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["summon"] = sname.substr(6)
 		p["needs_los"] = false
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	if sname == "Déclencheur":
 		p["kind"] = "trigger"
@@ -655,6 +673,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	# V68 : Rappel (désinvoque un mécanisme) et Renforcement (soigne les mécanismes, relève leur niveau max)
 	if sname == "Rappel":
@@ -663,6 +682,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	# V74 : Transposition (Artificier) — échange sa place avec un de ses mécanismes
 	if sname == "Transposition":
@@ -671,6 +691,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 1
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	# V74 : Rappel d'invocation (Invocateur) — une de ses invocations disparaît (libère une place)
 	if sname == "Rappel d'invocation":
@@ -679,6 +700,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	# V73 : Rappel de pierre (Géomancien) — une construction (pilier ou muraille entière) rentre sous terre
 	if sname == "Rappel de pierre":
@@ -687,6 +709,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	# V63 : Couplage (deux mécanismes couplés et alignés tendent une barrière)
 	if sname == "Couplage":
@@ -695,6 +718,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	if sname == "Renforcement":
 		p["kind"] = "reinforce"
@@ -702,6 +726,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	if sname == "Arsenal total":
 		p["kind"] = "trigger_all"
@@ -709,6 +734,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 
 	# ── Invocations ────────────────────────────────────────────────────────
@@ -718,6 +744,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["summon"] = sname.substr(9)
 		p["needs_los"] = false
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	if sname == "Balise de chasse":
 		p["kind"] = "summon"
@@ -725,6 +752,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["summon"] = "Balise"
 		p["needs_los"] = false
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	if sname == "Rappel de balise":
 		p["kind"] = "recall"
@@ -732,6 +760,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["needs_los"] = false
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 	if t.begins_with("invoque 1 loup"):
 		p["kind"] = "summon"
@@ -740,6 +769,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["summon_turns"] = 3
 		p["needs_los"] = false
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 
 	# ── Glyphes (V19) : zone posée au sol, effet au début du tour de ceux qui s'y trouvent ──
@@ -767,6 +797,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 			elif sg.begins_with("ennemis"):
 				p["glyph_foes"] = _glyph_effects(sg.substr("ennemis".length()), p["dtype"], gmul)
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 
 	# ── Téléportations ─────────────────────────────────────────────────────
@@ -783,6 +814,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 			p["tele"] = "near"
 			p["target"] = "any_entity"
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 
 	# ── Piège ──────────────────────────────────────────────────────────────
@@ -800,6 +832,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 			p["debuffs"].append({"id": "root", "value": 1, "turns": 1})
 		p["needs_los"] = false
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 
 	# ── Résurrection ───────────────────────────────────────────────────────
@@ -809,6 +842,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["heal"] = _num(t, "(\\d+) pv", 1, 100)
 		p["min_range"] = 0
 		spell["_p"] = p
+		spell["_p_key"] = profile_key(spell)
 		return p
 
 	# ── Conditions et modificateurs ────────────────────────────────────────
@@ -1049,6 +1083,9 @@ static func _apply_spell_level(spell: Dictionary, p: Dictionary) -> void:
 			if int(p["regen_turns"]) > 0:
 				p["regen_turns"] = int(p["regen_turns"]) + tb
 		p["range_bonus"] = int(perks["range"])
+		# Sort à bonus de critique : +2 points de chances au niveau de sort 8.
+		if float(p.get("crit_bonus", 0.0)) > 0.0 and slvl >= 8:
+			p["crit_bonus"] = minf(0.40, float(p["crit_bonus"]) + 0.02)
 		# Sort à nombre de lancers limité : il en gagne un au niveau de sort 8.
 		if int(p.get("cast_limit", 0)) > 0 and slvl >= 8:
 			p["cast_limit"] = mini(3, int(p["cast_limit"]) + 1)
@@ -1209,7 +1246,7 @@ static func describe(spell: Dictionary) -> String:
 	var rx_b := RegEx.new()
 	rx_b.compile("\\s*\\[(?:Combo|Enchaînement)[^\\]]*\\]")
 	var rx_tag := RegEx.new()
-	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?|\\d+/tour|po evolutive|soi)\\]")
+	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?|\\d+/tour|po evolutive|soi|crit \\+\\d+%)\\]")
 	parts.append(rx_tag.sub(rx_b.sub(String(spell.get("effect", "")), "", true), "", true))
 	match String(p.get("cast_shape", "")):
 		"line":
@@ -1220,6 +1257,8 @@ static func describe(spell: Dictionary) -> String:
 			parts.append("Ne se lance que sur une diagonale")
 	if int(p["min_range"]) > 1:
 		parts.append("Portée minimale : %d cases (inutilisable au contact)" % int(p["min_range"]))
+	if float(p.get("crit_bonus", 0.0)) > 0.0:
+		parts.append("Chance de critique : +%d %%" % roundi(float(p["crit_bonus"]) * 100.0))
 	if String(p["aoe"]) == "zone" and int(p["zone_r"]) > 0 and String(p["zone_shape"]) != "square_side":
 		parts.append("Zone : %s" % zone_label(p))
 	if bool(p.get("friendly_fire", false)):

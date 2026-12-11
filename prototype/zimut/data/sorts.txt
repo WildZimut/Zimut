@@ -19,7 +19,7 @@ Tank,Mur de pierre,4,0,1,Immunité aux dégâts physiques (1 tour),35,Buff,0,0,0
 Tank,Intimidation,2,0,3,-20% dégâts (2 tours),36,Debuff,0,0,0,0,0,0,0,0,0
 Tank,Brise-garde,3,0,1,65 dégâts (ignore 40% défense) [Enchaînement après Frappe puissante : bonus 35%],44,Attaque,65,0,0,0,0,0,0,0,0
 Tank,Mêlée furieuse,4,0,2,65 dégâts à tous les ennemis adjacents + -20% dégâts (1 tour),48,Attaque,65,0,0,0,0,0,0,0,0
-Tank,Tremblement de terre,4,0,2,46 dégâts en zone [zone carre 3],50,Attaque,46,0,0,0,0,0,0,0,0
+Tank,Tremblement de terre,4,0,2,46 dégâts en zone [zone carre 3] [croix],50,Attaque,46,0,0,0,0,0,0,0,0
 Tank,Égide,3,0,0,+25% résistance pour l'équipe (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
 Tank,Marteau du colosse,4,0,1,101 dégâts + -1 PA (1 tour),58,Attaque,101,0,0,0,0,0,0,0,0
 Tank,Volonté de fer,2,0,0,Immunité aux effets négatifs (1 tour),62,Buff,0,0,0,0,0,0,0,0,0
@@ -31,7 +31,7 @@ Tank,Bastion vivant,4,0,0,Restaure 58 PV à tous les alliés,85,Soin,0,0,58,0,0,
 Tank,Écrasement tellurique,4,0,3,90 dégâts en losange + immobilise (1 tour) [zone losange 2] [tir ami] [min 2],90,Attaque,90,0,0,0,0,0,0,0,0
 Tank,Fureur du titan,3,0,0,+40% dégâts et +25% défense (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
 Tank,Bouclier légendaire,4,0,1,Immunité à tous les dégâts (1 tour),100,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Lame fatale,3,1,2,45 dégâts (critique si dos tourné),1,Attaque,45,0,0,0,0,0,0,0,0
+Assassin,Lame fatale,3,1,2,45 dégâts (critique si dos tourné) [croix] [crit +10%],1,Attaque,45,0,0,0,0,0,0,0,0
 Assassin,Poison,2,0,3,49 dégâts/tour (3 tours),1,Debuff,0,0,0,0,0,0,88,0,0
 Assassin,Soin rapide,2,0,1,Restaure 17 PV,1,Soin,0,0,17,0,0,0,0,0,0
 Assassin,Estoc rapide,1,0,1,14 dégâts [Enchaînement après Lame fatale : bonus 30%],3,Attaque,14,0,0,0,0,0,0,0,0
@@ -49,7 +49,7 @@ Assassin,Hémorragie,3,0,1,51 dégâts + saignement (16 dégâts/tour; 3 tours),
 Assassin,Glyphe de venin,2,0,3,Trace un glyphe (croix; 3 tours) : ennemis 25 dégâts/tour (2 tours),35,Debuff,0,0,0,0,0,0,0,0,0
 Assassin,Lame jumelle,3,0,1,49 dégâts (2 cibles),38,Attaque,49,0,0,0,0,0,0,0,0
 Assassin,Soif de sang,2,0,0,+15% dégâts pour l'équipe (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Frappe sournoise,3,0,1,65 dégâts (critique si dos tourné) [Combo poison : bonus 50%],44,Attaque,65,0,0,0,0,0,0,0,0
+Assassin,Frappe sournoise,3,0,1,65 dégâts (critique si dos tourné) [Combo poison : bonus 50%] [crit +8%],44,Attaque,65,0,0,0,0,0,0,0,0
 Assassin,Éviscération,4,1,1,83 dégâts + saignement (30 dégâts/tour; 2 tours) + -1 PA (2 tours),50,Attaque,83,0,0,0,0,0,88,0,0
 Assassin,Exécution,3,0,1,117 dégâts (<30% pv),55,Attaque,117,0,0,0,0,0,0,0,0
 Assassin,Voile mortel,3,0,3,54 dégâts en ligne + -1 PA (1 tour) [zone ligne 3] [min 2],62,Attaque,54,0,0,0,0,0,0,0,0
@@ -62,7 +62,7 @@ Assassin,Danse macabre,4,0,2,116 dégâts à tous les ennemis adjacents [Combo s
 Assassin,Coup final,4,0,1,133 dégâts (tue si <20% PV ennemi),100,Attaque,133,0,0,0,0,0,0,0,0
 Chasseur,Glyphe d'entrave,2,0,6,Trace un glyphe (croix; 3 tours) : ennemis ralentis 2 pm (1 tour),1,Debuff,0,0,0,0,0,0,0,0,0
 Chasseur,Soin de chasseur,3,0,1,Restaure 20 PV,1,Soin,0,0,20,0,0,0,0,0,0
-Chasseur,Tir précis,2,0,7,41 dégâts [po evolutive],1,Attaque,41,0,0,0,0,0,0,0,0
+Chasseur,Tir précis,2,0,7,41 dégâts [po evolutive] [crit +6%],1,Attaque,41,0,0,0,0,0,0,0,0
 Chasseur,Volée de flèches,2,0,6,24 dégâts en carré 3x3 [zone carre 3] [ligne],3,Attaque,24,0,0,0,0,0,0,0,0
 Chasseur,Roulade,1,0,0,+30% esquive (2 tours) [guet] [1/tour],8,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Balise de chasse,2,0,6,Plante une balise (3 max; la plus ancienne disparaît) : un sort de zone du Chasseur qui touche une balise se réplique autour de toutes les autres,10,Invocation,0,0,0,0,0,0,0,0,0
@@ -80,7 +80,7 @@ Chasseur,Flèche enflammée,3,0,7,34 dégâts en croix + brûle (8 dégâts/tour
 Chasseur,Rappel de balise,1,0,9,Rappelle une de vos balises (elle disparaît du terrain),35,Invocation,0,0,0,0,0,0,0,0,0
 Chasseur,Tir du chasseur,3,0,8,61 dégâts [Combo ralentissement : bonus 40%] [min 3] [po evolutive],38,Attaque,61,0,0,0,0,0,0,0,0
 Chasseur,Pluie de flèches,4,0,8,66 dégâts en croix + saignement (10 dégâts/tour; 2 tours) [zone croix 2] [min 3],42,Attaque,66,0,0,0,0,0,0,0,0
-Chasseur,Tir ciblé,3,0,8,69 dégâts [Combo immobilisation : bonus 50%] [min 3],45,Attaque,69,0,0,0,0,0,0,0,0
+Chasseur,Tir ciblé,3,0,8,69 dégâts [Combo immobilisation : bonus 50%] [min 3] [crit +10%],45,Attaque,69,0,0,0,0,0,0,0,0
 Chasseur,Gerbe de glace,4,0,8,62 dégâts en zone (3x3) + ralentit 2 pm (2 tours) [terrain glace] [min 3],48,Attaque,62,0,0,0,0,0,0,0,0
 Chasseur,Glyphe de flammes,3,0,7,Trace un glyphe (3x3; 3 tours) : ennemis 25 dégâts + brûle 20 dégâts/tour (2 tours),50,Attaque,25,0,0,0,0,0,0,0,0
 Chasseur,Tir de dispersion,3,0,7,55 dégâts en cône + repousse de 1 case [zone cone 4],52,Attaque,55,0,0,0,0,0,0,0,0
@@ -96,7 +96,7 @@ Chasseur,Déluge de plomb,4,0,8,129 dégâts en carré 4x4 [zone carre 4] [tir a
 Chasseur,Tir perçant ultime,4,0,8,100 dégâts (ignore 60% défense) (2 cibles) [diagonale],100,Attaque,100,0,0,60,0,0,0,0,0
 Mage,Bouclier magique,2,0,1,+20% résistance magie (3 tours),1,Buff,0,0,0,0,20,0,0,0,20
 Mage,Boule de feu,4,0,6,50 dégâts magiques,1,Attaque,50,0,0,0,0,0,0,0,0
-Mage,Éclair,3,0,6,29 dégâts magiques (2 cibles) [3/tour],1,Attaque,29,0,0,0,0,0,0,0,0
+Mage,Éclair,3,0,6,29 dégâts magiques (2 cibles) [3/tour] [crit +5%],1,Attaque,29,0,0,0,0,0,0,0,0
 Mage,Étincelle,1,0,6,14 dégâts magiques [2/tour],3,Attaque,0,14,0,0,0,0,0,0,0
 Mage,Armure de givre,2,0,0,+20% défense (3 tours),5,Buff,0,0,0,0,0,0,0,0,0
 Mage,Trait de glace,2,0,6,29 dégâts magiques + ralentit 1 pm (2 tours) [min 2],8,Attaque,0,29,0,0,0,0,0,0,0
@@ -105,11 +105,12 @@ Mage,Brûlure,2,0,6,brûle 13 dégâts/tour (3 tours),12,Debuff,0,0,0,0,0,0,0,0,
 Mage,Foudre,3,0,6,45 dégâts magiques [Combo ralentissement : bonus 40%] [croix],15,Attaque,0,45,0,0,0,0,0,0,0
 Mage,Mur de flammes,3,0,6,43 dégâts en ligne + brûle 8 dégâts/tour (2 tours) [zone ligne 4] [terrain brule],18,Attaque,0,43,0,0,0,0,0,0,0
 Mage,Téléportation,2,1,6,Téléporte à une case allié/ennemi [1/tour],20,Buff,0,0,0,0,0,0,0,0,0
+Mage,Téléportation de groupe,4,1,4,Téléporte tous les alliés à une case,40,Buff,0,0,0,0,0,0,0,0,0
 Mage,Concentration,1,0,0,+25% dégâts (2 tours),24,Buff,0,0,0,0,0,0,0,0,0
 Mage,Nova de givre,4,0,3,49 dégâts à tous les ennemis adjacents + immobilise (1 tour) [terrain glace] [soi],28,Attaque,0,49,0,0,0,0,0,0,0
 Mage,Dissipation,2,0,5,Supprime les effets négatifs (allié),32,Buff,0,0,0,0,0,0,0,0,0
-Mage,Rayon ardent,3,0,7,64 dégâts magiques [Combo brûlure : bonus 50%] [diagonale] [po evolutive],38,Attaque,0,64,0,0,0,0,0,0,0
-Mage,Lance de glace,3,0,7,64 dégâts magiques [Combo immobilisation : bonus 60%] [ligne] [po evolutive],42,Attaque,0,64,0,0,0,0,0,0,0
+Mage,Rayon ardent,3,0,7,64 dégâts magiques [Combo brûlure : bonus 50%] [diagonale] [po evolutive] [crit +8%],38,Attaque,0,64,0,0,0,0,0,0,0
+Mage,Lance de glace,3,0,7,64 dégâts magiques [Combo immobilisation : bonus 60%] [ligne] [po evolutive] [crit +8%],42,Attaque,0,64,0,0,0,0,0,0,0
 Mage,Maléfice,2,0,6,-1 PA (1 tour) + -20% dégâts (2 tours),45,Debuff,0,0,0,0,0,0,0,0,0
 Mage,Gel,3,0,6,Immobilise (1 tour) + 24 dégâts,50,Debuff,0,0,0,0,0,0,0,0,0
 Mage,Tempête de feu,4,0,6,75 dégâts en zone (3x3) [Combo brûlure : bonus 40%] [min 2],55,Attaque,0,75,0,0,0,0,0,0,0
@@ -251,7 +252,7 @@ Géomancien,Rappel de pierre,1,0,6,Fait rentrer sous terre une de vos constructi
 Géomancien,Gangue de pierre,2,0,4,Immobilise l'ennemi (1 tour),8,Debuff,0,0,0,0,0,0,0,0,0
 Géomancien,Lance de cristal,3,0,5,34 dégâts magiques (2 cibles) [croix],10,Attaque,0,34,0,0,0,0,0,0,0
 Géomancien,Armure de pierre,2,0,0,+20% défense (3 tours) [guet],12,Buff,0,0,0,0,0,0,0,0,0
-Géomancien,Pointe de roc,2,0,4,26 dégâts magiques en croix [Combo ralentissement : bonus 50%] [zone croix 2],15,Attaque,0,26,0,0,0,0,0,0,0
+Géomancien,Pointe de roc,2,0,4,26 dégâts magiques en croix [Combo ralentissement : bonus 50%] [zone croix 2] [diagonale] [crit +6%],15,Attaque,0,26,0,0,0,0,0,0,0
 Géomancien,Poussière aveuglante,2,0,4,-20% dégâts (2 tours) + ralentit 1 pm (1 tour),18,Debuff,0,0,0,0,0,0,0,0,0
 Géomancien,Invoquer Muraille,3,0,4,Érige une muraille robuste de 3 cases : bloque le passage et la vue (permanente jusqu'à destruction ou rappel; compte pour 1 construction),22,Invocation,0,0,0,0,0,0,0,0,0
 Géomancien,Glyphe de roche,3,0,4,Trace un glyphe (3x3; 3 tours) : alliés +15% défense | ennemis ralentis 1 pm,20,Buff,0,0,0,0,0,0,0,0,0
@@ -261,7 +262,7 @@ Géomancien,Avalanche,3,0,5,47 dégâts en ligne [zone ligne 4],30,Attaque,0,47,
 Géomancien,Rempart de pierre,2,0,3,+30% défense (2 tours; allié),32,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Éboulement,3,0,5,33 dégâts magiques [min 2],35,Attaque,33,0,0,0,0,0,0,0,0
 Géomancien,Regard de pierre,2,0,3,-20% dégâts (2 tours),36,Debuff,0,0,0,0,0,0,0,0,0
-Géomancien,Entrave sismique,3,0,5,58 dégâts magiques + immobilise (1 tour),42,Attaque,0,58,0,0,0,0,0,0,0
+Géomancien,Entrave sismique,3,0,5,58 dégâts magiques + immobilise (1 tour) [min 2],42,Attaque,0,58,0,0,0,0,0,0,0
 Géomancien,Fracture,3,0,5,69 dégâts magiques (ignore 40% défense) [diagonale],45,Attaque,0,69,0,0,0,0,0,0,0
 Géomancien,Glyphe sismique,3,0,5,Trace un glyphe (3x3; 3 tours) : ennemis 30 dégâts magiques + -25% défense,50,Attaque,0,30,0,0,0,0,0,0,0
 Géomancien,Colonne d'ambre,4,0,5,100 dégâts magiques [Combo ralentissement : bonus 50%] [ligne],55,Attaque,0,100,0,0,0,0,0,0,0
@@ -270,10 +271,10 @@ Géomancien,Éruption,4,0,5,80 dégâts en croix [Combo immobilisation : bonus 4
 Géomancien,Tempête de sable,4,0,5,65 dégâts en losange [zone losange 2],65,Attaque,0,65,0,0,0,0,0,0,0
 Géomancien,Grondement,4,0,5,64 dégâts à tous les ennemis + ralentit 1 pm (1 tour),70,Attaque,0,64,0,0,0,0,0,0,0
 Géomancien,Écrasement,4,0,6,138 dégâts magiques [Enchaînement après Lance de cristal : bonus 40%] [min 3],75,Attaque,0,138,0,0,0,0,0,0,0
-Géomancien,Séisme ambré,4,0,4,58 dégâts magiques + étourdit 1 tour (30%),80,Attaque,58,0,0,0,0,0,0,0,0
+Géomancien,Séisme ambré,4,0,4,58 dégâts magiques + étourdit 1 tour (30%) [min 2],80,Attaque,58,0,0,0,0,0,0,0,0
 Géomancien,Pierre vivante,3,0,0,Immunité aux dégâts physiques (1 tour),88,Buff,0,0,0,0,0,0,0,0,0
-Géomancien,Fracas des montagnes,4,0,7,129 dégâts en carré 4x4 + immobilise (1 tour) [zone carre 4] [tir ami],95,Attaque,0,129,0,0,0,0,0,0,0
-Géomancien,Cataclysme minéral,4,0,7,122 dégâts en carré 4x4 [zone carre 4],100,Attaque,0,122,0,0,0,0,0,0,0
+Géomancien,Fracas des montagnes,4,0,7,129 dégâts en carré 4x4 + immobilise (1 tour) [zone carre 4] [tir ami] [min 3],95,Attaque,0,129,0,0,0,0,0,0,0
+Géomancien,Cataclysme minéral,4,0,7,122 dégâts en carré 4x4 [zone carre 4] [min 3],100,Attaque,0,122,0,0,0,0,0,0,0
 Artificier,Déclencheur,1,0,6,Déclenche l'effet d'un de vos mécanismes (bombe; mine; tourelle; glyphe; balise de transposition),1,Buff,0,0,0,0,0,0,0,0,0
 Artificier,Pistolet à ressort,2,0,5,14 dégâts,1,Attaque,14,0,0,0,0,0,0,0,0
 Artificier,Poser Bombe,2,0,4,Pose une bombe niveau 1 : elle gagne un niveau à chaque fin de tour de l'Artificier (explosion ×1.3 puis ×1.65 puis ×2) et explose (3 cases autour) dès qu'on la déclenche ou la détruit; touche ennemis et autres bombes; alliés moitié moins,1,Invocation,0,0,0,0,0,0,0,0,0
@@ -317,7 +318,7 @@ Tank,Ancrage,4,0,4,95 dégâts + attire de 2 cases + étourdit 1 tour (40%) [lig
 Tank,Frénésie sanglante,2,0,0,+35% dégâts et +2 PM (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
 Tank,Tourbillon d'acier,4,0,1,80 dégâts à tous les ennemis adjacents + saignement (12 dégâts/tour; 2 tours),55,Attaque,80,0,0,0,0,0,0,0,0
 Tank,Coup fatal,4,0,1,150 dégâts + tue si <20% PV,75,Attaque,150,0,0,0,0,0,0,0,0
-Tank,Onde de fracas,3,0,4,60 dégâts en croix + ralentit 1 pm (2 tours) [zone croix 2],40,Attaque,60,0,0,0,0,0,0,0,0
+Tank,Onde de fracas,3,0,4,60 dégâts en croix + ralentit 1 pm (2 tours) [zone croix 2] [croix],40,Attaque,60,0,0,0,0,0,0,0,0
 Tank,Brise-armure,3,0,1,90 dégâts (ignore 50% défense) + -20% dégâts (2 tours),55,Attaque,90,0,0,0,0,0,0,0,0
 Tank,Charge du titan,4,0,4,115 dégâts + repousse de 3 cases + -20% dégâts (1 tour) [ligne],75,Attaque,115,0,0,0,0,0,0,0,0
 Tank,Glyphe de ralliement,2,0,3,Trace un glyphe (3x3; 3 tours) : alliés +20% défense et +20% résistance,40,Buff,0,0,0,0,0,0,0,0,0
@@ -343,7 +344,7 @@ Chasseur,Piège à mâchoires,2,0,6,Pose un piège : 60 dégâts + immobilise,40
 Chasseur,Collet empoisonné,2,0,6,Pose un piège : 40 dégâts + poison (20 dégâts/tour; 3 tours),55,Attaque,40,0,0,0,0,0,0,0,0
 Chasseur,Glyphe de capture,3,0,6,Trace un glyphe (3x3; 3 tours) : ennemis 45 dégâts + immobilisés,75,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Lasso renforcé,2,0,6,50 dégâts + attire de 3 cases + ralentit 1 pm (1 tour) [min 2] [2/tour],40,Attaque,50,0,0,0,0,0,0,0,0
-Chasseur,Flèche de traque,3,0,8,70 dégâts + -20% dégâts (2 tours) (critique si dos tourné) [min 3] [po evolutive],55,Attaque,70,0,0,0,0,0,0,0,0
+Chasseur,Flèche de traque,3,0,8,70 dégâts + -20% dégâts (2 tours) (critique si dos tourné) [min 3] [po evolutive] [crit +8%],55,Attaque,70,0,0,0,0,0,0,0,0
 Chasseur,Filet d'acier,4,0,6,60 dégâts en anneau + immobilise (1 tour) [zone anneau 2],75,Attaque,60,0,0,0,0,0,0,0,0
 Mage,Météore,4,0,7,70 dégâts magiques en croix + étourdit 1 tour (25%) [zone croix 2] [tir ami] [min 3],40,Attaque,0,70,0,0,0,0,0,0,0
 Mage,Nova arcanique,3,0,1,80 dégâts magiques à tous les ennemis adjacents + repousse de 1 case [soi],55,Attaque,0,80,0,0,0,0,0,0,0
@@ -411,7 +412,7 @@ Géomancien,Rune de pierre,3,0,4,Trace un glyphe (3x3; 3 tours) : alliés +25% d
 Géomancien,Peau de diamant,2,0,0,Immunité aux dégâts physiques et +20% dégâts (1 tour),55,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Forteresse de pierre,4,0,0,+40% résistance pour l'équipe (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
 Géomancien,Cage de cristal,3,0,5,Immobilise l'ennemi (2 tours) + -20% dégâts (1 tour),40,Debuff,0,0,0,0,0,0,0,0,0
-Géomancien,Éclats de quartz,3,0,5,55 dégâts magiques (saute sur 3 ennemis) + ralentit 1 pm (1 tour),55,Attaque,0,55,0,0,0,0,0,0,0
+Géomancien,Éclats de quartz,3,0,5,55 dégâts magiques (saute sur 3 ennemis) + ralentit 1 pm (1 tour) [min 2],55,Attaque,0,55,0,0,0,0,0,0,0
 Géomancien,Pétrification,4,0,5,90 dégâts magiques + étourdit 1 tour (60%) [min 2],75,Attaque,0,90,0,0,0,0,0,0,0
 Géomancien,Faille sismique,3,0,5,70 dégâts magiques en ligne + repousse de 1 case [zone ligne 4],40,Attaque,0,70,0,0,0,0,0,0,0
 Géomancien,Magma,4,0,5,80 dégâts magiques à tous les ennemis + brûle (12 dégâts/tour; 2 tours),55,Attaque,0,80,0,0,0,0,0,0,0

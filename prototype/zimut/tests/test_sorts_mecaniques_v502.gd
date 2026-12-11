@@ -111,13 +111,15 @@ func _boot() -> void:
 			evolutive += 1
 		if low.contains("[soi]"):
 			soi += 1
+		# Les téléportations ne tirent pas : leur portée courte n'entre pas dans la règle d'allonge.
+		var attaque: bool = not low.contains("téléport")
 		if String(c[0]) == "Chasseur":
 			ch_max = maxi(ch_max, rng)
-			if rng >= 2 and rng < 5:
+			if attaque and rng >= 2 and rng < 5:
 				courtes.append("Chasseur/" + String(c[1]))
 		if String(c[0]) == "Mage":
 			mg_max = maxi(mg_max, rng)
-			if rng >= 2 and rng < 5 and not low.contains("[soi]"):
+			if attaque and rng >= 2 and rng < 5 and not low.contains("[soi]"):
 				courtes.append("Mage/" + String(c[1]))
 	check(limite >= 5, "sorts à lancers limités dans les données (%d)" % limite)
 	check(evolutive >= 4, "sorts à portée évolutive dans les données (%d)" % evolutive)
