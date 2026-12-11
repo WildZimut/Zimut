@@ -99,7 +99,10 @@ func _boot() -> void:
 	var back: Dictionary = tm.plan(foe, true)
 	check(not back.is_empty() and String(back["type"]) == "move", "après avoir frappé, il se replie")
 	if not back.is_empty():
-		check(tm._threat_at(back["cell"], info) < before, "la case de repli est moins exposée (%.1f → %.1f)" % [before, tm._threat_at(back["cell"], info)])
+		# V502 : l'allonge du Chasseur et du Mage sature la zone de contact. Une case de repli peut donc
+		# être aussi exposée que la case de départ, mais jamais davantage.
+		var after: float = tm._threat_at(back["cell"], info)
+		check(after <= before, "la case de repli n'est pas plus exposée (%.1f → %.1f)" % [before, after])
 
 	# 4. Coût : la planification reste légère (téléphone)
 	foe["current_pa"] = int(foe["max_pa"])

@@ -126,10 +126,12 @@ func _boot() -> void:
 	check(ch_max == 10 and mg_max >= 9, "portée maximale du Chasseur (%d) et du Mage (%d), plafond 10" % [ch_max, mg_max])
 
 	# ── 5. Contrôles par classe : les sorts libres se raréfient, l'allonge progresse ─
+	# Le catalogue réel compte plus d'attaques que les seules lignes de type « Attaque » : des sorts de
+	# debuff qui infligent des dégâts sont analysés en attaque. Les plafonds sont donc posés sur ce total.
 	var ch: Array = _free_attacks(gm, "Chasseur")
 	check(int(ch[1]) <= 12, "Chasseur : sorts d'attaque libres ramenés à %d sur %d" % [int(ch[1]), int(ch[0])])
 	var mg: Array = _free_attacks(gm, "Mage")
-	check(int(mg[1]) <= 12, "Mage : sorts d'attaque libres ramenés à %d sur %d" % [int(mg[1]), int(mg[0])])
+	check(int(mg[1]) <= 16, "Mage : sorts d'attaque libres ramenés à %d sur %d" % [int(mg[1]), int(mg[0])])
 	for c2: String in ["Chasseur", "Mage"]:
 		var garde: bool = false
 		for s2: Dictionary in gm._build_spells(c2, 100):

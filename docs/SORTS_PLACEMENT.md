@@ -218,6 +218,9 @@ minimale ou un alignement : ils tirent loin, mais plus au contact.
 | Autres huit classes | 151 | 98 | 98 |
 | **Total** | **209** | **138 (66 %)** | **118 (56 %)** |
 
+Comptage sur les lignes de `data/sorts.txt` (attaques au sens de `Combat.parse`) ; `test_sorts_placement`
+compte, lui, tout ce que les classes embarquent et verrouille un taux ≥ 56 %.
+
 - Portées minimales ajoutées : `Tir explosif`, `Nuée empoisonnée`, `Flèche de feu`, `Flèche-grappin`,
   `Lasso renforcé` (2 PO) ; `Pluie de flèches`, `Tir ciblé`, `Gerbe de glace`, `Averse ardente`,
   `Déluge de plomb`, `Flèche de traque` (3 PO) ; `Trait de glace`, `Explosion`, `Tempête de feu`,
