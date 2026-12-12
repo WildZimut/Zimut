@@ -231,7 +231,39 @@ static var _fill_tex: Texture2D = null
 ## Cases de déplacement et de sort : couleur pleine et opaque, joint sombre entre cases pour que chaque
 ## case reste distincte même dans une grande zone foncée. Opaque car le mélange se fait en espace
 ## linéaire : 10 % d'herbe claire suffisaient à éclaircir le bleu foncé en gris-bleu (78,113,147).
-const STRONG_STATES := ["move", "range", "target", "ally"]
+const STRONG_STATES := ["move", "range", "target", "ally", "aoe_range"]
+
+
+static func _is_range_state(st: String) -> bool:
+	return st == "range" or st == "target" or st == "ally"
+
+
+## Case de portée couverte par la zone d'effet : le bleu de la portée reste lisible, la zone se lit
+## par un contour orange épais et des hachures orange (avant, l'orange recouvrait le bleu).
+static var _aoe_range_texs: Dictionary = {}
+static func _aoe_range_texture(fill: Color, aoe: Color) -> Texture2D:
+	var key: String = fill.to_html(false)
+	if _aoe_range_texs.has(key):
+		return _aoe_range_texs[key]
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			var c: Color
+			if d < 2:
+				c = Color(0.0, 0.0, 0.0, 0.9)
+			elif d < 9:
+				c = Color(aoe.r, aoe.g, aoe.b, 1.0)          # contour orange de la zone
+			elif (x + y) % 14 < 4:
+				c = Color(aoe.r, aoe.g, aoe.b, 1.0)          # hachures orange
+			else:
+				c = Color(fill.r, fill.g, fill.b, 1.0)       # bleu de portée
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_aoe_range_texs[key] = t
+	return t
 static var _strong_tex: Texture2D = null
 static func _strong_fill_texture() -> Texture2D:
 	if _strong_tex != null:
@@ -396,7 +428,7 @@ func refresh_highlights() -> void:
 				var push_n: int = int(p2.get("push", 0)) if int(p2.get("push", 0)) > 0 else int(p2.get("pull", 0))
 				var pushes: Array = []
 				for c3: Vector2i in game_manager.get_aoe_cells(e, spell, hover_cell):
-					state[c3] = "aoe"
+					state[c3] = "aoe_range" if _is_range_state(String(state.get(c3, ""))) else "aoe"
 					var t: Dictionary = game_manager.entity_at(c3)
 					var tv: Node3D = _view(t) if not t.is_empty() else null
 					if tv == null:
@@ -440,6 +472,47 @@ func refresh_highlights() -> void:
 	_update_danger_marks(dz_cells)
 	for c5: Vector2i in _cells.keys():
 		_paint(c5, String(state[c5]))
+	_declutter_previews()
+
+
+## Aperçus de dégâts de deux créatures voisines qui se chevauchent à l'écran : on décale vers le haut
+## celui qui est le plus haut (le plus loin), d'une ligne de texte à chaque collision.
+func _declutter_previews() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var items: Array = []
+	for v: Node3D in views.values():
+		var pv: Label3D = v.get_node_or_null("Preview")
+		if pv == null:
+			continue
+		pv.position.y = float(v.get_meta("height", 2.0)) + 0.85
+		if pv.text == "":
+			continue
+		items.append({"lbl": pv, "sp": cam.unproject_position(pv.global_position)})
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["sp"] as Vector2).y > (b["sp"] as Vector2).y)
+	var placed: Array = []
+	for it: Dictionary in items:
+		var pv2: Label3D = it["lbl"]
+		var sp: Vector2 = it["sp"]
+		var w: float = float(pv2.text.length()) * float(pv2.font_size) * 0.55 * 0.5
+		var guard: int = 0
+		var moved: bool = true
+		while moved and guard < 4:
+			moved = false
+			for q: Dictionary in placed:
+				var qs: Vector2 = q["sp"]
+				if absf(qs.x - sp.x) < w + float(q["w"]) and absf(qs.y - sp.y) < float(pv2.font_size) * 1.05:
+					sp.y = qs.y - float(pv2.font_size) * 1.1
+					moved = true
+			guard += 1
+		var dy: float = (it["sp"] as Vector2).y - sp.y
+		if dy > 0.5:
+			# décalage d'écran converti en hauteur monde
+			var d: float = cam.global_position.distance_to(pv2.global_position)
+			var world_per_px: float = (cam.size / float(get_viewport().get_visible_rect().size.y)) if cam.projection == Camera3D.PROJECTION_ORTHOGONAL else (2.0 * d * tan(deg_to_rad(cam.fov * 0.5)) / float(get_viewport().get_visible_rect().size.y))
+			pv2.position.y += dy * world_per_px / maxf(0.3, cam.global_transform.basis.y.y)   # caméra inclinée
+		placed.append({"sp": sp, "w": w})
 
 
 ## Petits « ! » rouges qui pulsent au-dessus des zones préparées.
@@ -497,7 +570,8 @@ func _paint(c: Vector2i, st: String) -> void:
 		"nolos": col = BoardColors.with_alpha(BoardColors.NOLOS, 0.45)     # dans la portée mais sans ligne de vue : gris-bleu
 		"ally": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
 		"aoe": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
-		"aoe_echo": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)    # zone répliquée par une balise : même orange que la zone visée
+		"aoe_echo": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
+		"aoe_range": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)  # zone sur la portée : bleu + contour et trame orange    # zone répliquée par une balise : même orange que la zone visée
 		"push": col = Color(0.85, 0.45, 1.0, 0.9)           # trajet de la cible poussée / attirée
 		"push_hit": col = Color(1.0, 0.25, 0.75, 1.0)       # arrivée avec choc
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)
@@ -533,7 +607,10 @@ func _paint(c: Vector2i, st: String) -> void:
 		return
 	mat.albedo_color = col
 	if st in STRONG_STATES:
-		if st == "target" or st == "ally":
+		if st == "aoe_range":
+			mat.albedo_color = Color(1, 1, 1, 1)
+			mat.albedo_texture = _aoe_range_texture(Color(col.r, col.g, col.b).lightened(0.15 if c == hover_cell else 0.0), BoardColors.AOE)
+		elif st == "target" or st == "ally":
 			# contour allumé, cuit dans la texture (la couleur du matériau ne multiplie plus rien)
 			var lit: Color = col.lightened(0.25) if c == hover_cell else col
 			mat.albedo_color = Color(1, 1, 1, col.a)
@@ -1510,7 +1587,10 @@ func _preview_beacons(e: Dictionary, spell: Dictionary, cell: Vector2i, state: D
 			cover[int(t0["uid"])] = 1
 	for z: Dictionary in zones:
 		for c2: Vector2i in z["cells"]:
-			if String(state.get(c2, "")) != "aoe":
+			var st0: String = String(state.get(c2, ""))
+			if _is_range_state(st0):
+				state[c2] = "aoe_range"
+			elif st0 != "aoe" and st0 != "aoe_range":
 				state[c2] = "aoe_echo"
 			var t: Dictionary = game_manager.entity_at(c2)
 			if not t.is_empty():

@@ -405,8 +405,14 @@ func _draw() -> void:
 		if rim.a > 0.0:
 			_outline(_diamond(0.84), rim, BoardColors.edge_width(3.5))    # contour allumé : le sort peut partir ici
 	if aoe_hl:
-		draw_colored_polygon(_diamond(0.9), BoardColors.with_alpha(BoardColors.AOE, 0.40 + 0.15 * pulse))
-		_outline(_diamond(0.9), BoardColors.with_alpha(BoardColors.edge(BoardColors.AOE), 0.95), BoardColors.edge_width(2.5))
+		if in_spell_range:
+			# Zone d'effet sur une case de portée : le bleu reste visible (on voit toujours où le sort peut
+			# partir), la zone se lit par un contour orange épais et une trame orange.
+			_hatch(BoardColors.with_alpha(BoardColors.AOE, 0.75 + 0.2 * pulse), 0.0)
+			_outline(_diamond(0.86), BoardColors.with_alpha(BoardColors.AOE, 0.95), BoardColors.edge_width(4.0))
+		else:
+			draw_colored_polygon(_diamond(0.9), BoardColors.with_alpha(BoardColors.AOE, 0.40 + 0.15 * pulse))
+			_outline(_diamond(0.9), BoardColors.with_alpha(BoardColors.edge(BoardColors.AOE), 0.95), BoardColors.edge_width(2.5))
 	if path_hl:
 		draw_colored_polygon(_diamond(0.38), BoardColors.with_alpha(BoardColors.PATH, 0.9))
 		_outline(_diamond(0.38), Color(0.15, 0.35, 0.0, 0.6), 1.5)
