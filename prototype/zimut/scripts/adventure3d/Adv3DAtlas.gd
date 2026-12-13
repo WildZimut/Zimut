@@ -244,6 +244,14 @@ func _ensure_world() -> void:
 	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_world_holder.add_child(map)
 	map.setup(_save, _adv, _zone)
+	map.nation_picked.connect(_open_nation_tab)
+
+
+## Toucher une nation sur la carte du monde bascule sur son onglet.
+func _open_nation_tab(zone: String) -> void:
+	var i: int = _ids.find(zone)
+	if i > 0:
+		select_tab(i)
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -496,6 +504,16 @@ func _ensure_global() -> void:
 	_line(partie, "Victoires : %d · temps de jeu : %s" % [g["victories"], _fmt_time(int(g["playtime"]))], U.C_TXT)
 	_line(partie, "Compagnie : %d héros débloqués" % int(g["heroes"]), U.C_TXT)
 
+	var step := _card(box, "🎯 Prochaine étape")
+	var goal: Dictionary = next_nation_goal(_adv)
+	if goal.is_empty():
+		_line(step, "Toutes les nations sont découvertes : terminez les donjons et rendez les quêtes en cours.", U.C_GOOD)
+	else:
+		_line(step, "Ouvrir %s — %s" % [String(goal["name"]), String(goal["reason"])], U.C_GOLD)
+	var cur: Dictionary = nation_summary(_adv, _zone)
+	if int(cur["quests_active"]) > 0:
+		_line(step, "Ici, %d quête(s) en cours sur %s." % [int(cur["quests_active"]), String(cur["name"])], U.C_TXT)
+
 	var adv := _card(box, "🧭 Aventure")
 	_line(adv, "Nations découvertes : %d/%d" % [g["nations_unlocked"], g["nations_total"]], U.C_TXT)
 	_line(adv, "Lieux accomplis : %d/%d (%d %%)" % [g["pois_done"], g["pois_total"], g["pois_pct"]], U.C_TXT)
@@ -578,6 +596,16 @@ static func nation_summary(adv: Dictionary, zone: String) -> Dictionary:
 		"quests_done": q_done, "quests_total": q_total, "quests_active": q_active,
 		"gates_open": g_open, "gates_total": gates.size(),
 	}
+
+
+## Première nation encore verrouillée : la prochaine étape de la partie ({} si tout est découvert).
+static func next_nation_goal(adv: Dictionary) -> Dictionary:
+	var pm: Node = _pm()
+	var unlocked: Array = adv.get("zones_unlocked", ["foret_sylve"])
+	for z: String in pm.adventure_chain():
+		if not unlocked.has(z):
+			return nation_summary(adv, z)
+	return {}
 
 
 ## Résumé de la partie entière (onglet Progression).

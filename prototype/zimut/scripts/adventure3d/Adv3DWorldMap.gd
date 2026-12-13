@@ -18,6 +18,11 @@ const NATION_POS := {
 	"rouages_atelier": Vector2(0.93, 0.10), "portes_donjon": Vector2(0.63, 0.40),
 }
 var _tex: Texture2D = null
+## V504 : toucher un médaillon ouvre l'onglet de sa nation dans la carte des nations.
+signal nation_picked(zone: String)
+## Centres des médaillons, relevés au dessin (coordonnées locales de la carte).
+var _hits: Dictionary = {}
+var _hit_r: float = 30.0
 
 
 func setup(save: Dictionary, state: Dictionary, current_zone: String) -> void:
@@ -25,6 +30,27 @@ func setup(save: Dictionary, state: Dictionary, current_zone: String) -> void:
 	_state = state
 	_current = current_zone
 	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var at := Vector2.INF
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed or t.canceled:
+			return
+		at = t.position
+	elif event is InputEventMouseButton:
+		var b := event as InputEventMouseButton
+		if b.device == InputEvent.DEVICE_ID_EMULATION or b.button_index != MOUSE_BUTTON_LEFT or b.pressed:
+			return
+		at = b.position
+	else:
+		return
+	for z: String in _hits.keys():
+		if at.distance_to(_hits[z] as Vector2) <= _hit_r:
+			nation_picked.emit(z)
+			accept_event()
+			return
 
 
 func _draw() -> void:
@@ -70,6 +96,8 @@ func _draw() -> void:
 				draw_line(pts[i], pts[i + 1], col, 4.0)
 	# Nations : médaillon de la couleur du biome, nom + niveau
 	var fs: int = int(clampf(r_map.size.x * 0.017, 13.0, 24.0))
+	_hits = {}
+	_hit_r = fs * 2.2
 	for z3: String in zones.keys():
 		var meta: Dictionary = zones[z3]
 		var c: Vector2 = pos[z3]
@@ -78,6 +106,7 @@ func _draw() -> void:
 		var is_cur: bool = z3 == _current
 		var is_unlocked: bool = unlocked.has(z3)
 		var rad: float = fs * 1.15
+		_hits[z3] = c
 		if not is_unlocked:
 			base = base.darkened(0.6)
 		draw_circle(c, rad + 4.0, Color(0, 0, 0, 0.55))
@@ -119,6 +148,7 @@ func _draw() -> void:
 	draw_string(f, Vector2(394, ly + 6), "nation courante", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.9, 0.9))
 	draw_string(f, Vector2(780, ly + 6), "anneau vert = lieux accomplis", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.9, 0.9))
 	draw_string(f, Vector2(564, ly + 6), "🔒 nation verrouillée", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.9, 0.9))
+	draw_string(f, Vector2(1020, ly + 6), "toucher une nation ouvre son onglet", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.9, 0.9))
 
 
 ## Courbe (Bézier quadratique) entre deux Nations, bombée du côté qui s'éloigne le plus des autres médaillons.

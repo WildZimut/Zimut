@@ -8,7 +8,9 @@ extends SceneTree
 ## Lancement : godot --headless --path . -s tests/test_carte_nations_v504.gd
 
 var fails: int = 0
-var Atlas = load("res://scripts/adventure3d/Adv3DAtlas.gd")
+## Chargé dans _boot : au tout premier instant du SceneTree de test, les autoloads (dont
+## ProgressionManager) ne sont pas encore enregistrés et le script ne compilerait pas.
+var Atlas: GDScript = null
 
 
 func check(c: bool, m: String) -> void:
@@ -21,8 +23,27 @@ func _init() -> void:
 	_boot.call_deferred()
 
 
+## Carte du monde de l'onglet « Monde ». Reconnue par le chemin de son script : nommer la classe ici
+## obligerait à la compiler au chargement du test, avant l'enregistrement des autoloads qu'elle utilise.
+func _world_map(n: Node) -> Control:
+	for c: Node in n.get_children():
+		var sc: Script = c.get_script()
+		if sc != null and String(sc.resource_path).ends_with("Adv3DWorldMap.gd"):
+			return c as Control
+		var deeper: Control = _world_map(c)
+		if deeper != null:
+			return deeper
+	return null
+
+
 func _boot() -> void:
 	await process_frame
+	Atlas = load("res://scripts/adventure3d/Adv3DAtlas.gd")
+	if Atlas == null:
+		check(false, "le script de l'atlas se charge")
+		print("ÉCHECS : ", fails)
+		quit(1)
+		return
 	var gm: Node = root.get_node("GameManager")
 	var pm: Node = root.get_node("ProgressionManager")
 	var d: Dictionary = pm.new_game(4, "Test carte")
@@ -50,13 +71,32 @@ func _boot() -> void:
 		int(s0["total"]), int(s0["quests_total"]), int(s0["dungeons_total"])])
 	check(not bool(s0["locked"]), "la première nation est ouverte d'emblée")
 	check(int(s0["quests_total"]) > 0, "des quêtes existent dans la Sylve (%d étapes)" % int(s0["quests_total"]))
-	check(int(s0["gates_total"]) >= 1 and int(s0["gates_open"]) >= 1, "la Sylve a un portail ouvert (%d/%d)" % [
-		int(s0["gates_open"]), int(s0["gates_total"])])
+	var gz: Dictionary = pm.adventure_gates("foret_sylve")
+	var g_open: int = 0
+	for c: Vector2i in gz.keys():
+		var to: String = String((gz[c] as Dictionary).get("to", ""))
+		if to != "" and pm.adventure_gate_open(adv, "foret_sylve", to):
+			g_open += 1
+	check(gz.size() >= 1, "la Sylve a %d portail(s) vers d'autres nations" % gz.size())
+	check(int(s0["gates_total"]) == gz.size() and int(s0["gates_open"]) == g_open,
+		"les portails de la Sylve suivent adventure_gate_open (%d/%d)" % [int(s0["gates_open"]), int(s0["gates_total"])])
 
 	var last: String = String(chain[chain.size() - 1])
 	var sl: Dictionary = Atlas.nation_summary(adv, last)
 	check(bool(sl["locked"]), "la dernière nation est verrouillée au départ (%s)" % String(sl["name"]))
 	check(String(sl["reason"]) != "", "sa raison est expliquée : « %s »" % String(sl["reason"]))
+	var unlocked: Array = adv.get("zones_unlocked", ["foret_sylve"])
+	var expect_goal: String = ""
+	for z: String in chain:
+		if not unlocked.has(z):
+			expect_goal = z
+			break
+	var goal: Dictionary = Atlas.next_nation_goal(adv)
+	check(not goal.is_empty() and bool(goal["locked"]) and String(goal["name"]) == pm.adventure_zone_name(expect_goal),
+		"la prochaine étape de la partie est %s" % String(goal.get("name", "aucune")))
+	adv["zones_unlocked"] = zones.duplicate()
+	check(Atlas.next_nation_goal(adv).is_empty(), "toutes les nations découvertes : plus d'étape proposée")
+	adv["zones_unlocked"] = ["foret_sylve"]
 
 	# ── 2. Les compteurs bougent avec la progression ────────────────────────────────
 	var key: String = String(pm.pois_of("foret_sylve").keys()[0])
@@ -115,6 +155,14 @@ func _boot() -> void:
 		"la nation courante est ouverte par défaut (%s)" % atlas.tab_title(atlas.current_tab()))
 	atlas.select_tab(0)
 	check(atlas.current_tab() == 0, "aller à l'onglet Monde")
+	# Toucher une nation sur la carte du monde ouvre son onglet.
+	var wm: Control = _world_map(atlas)
+	check(wm != null, "la carte du monde est montée dans l'onglet Monde")
+	if wm != null:
+		var pick: String = String(chain[2])
+		wm.nation_picked.emit(pick)
+		check(atlas.current_tab() == 1 + chain.find(pick),
+			"toucher une nation ouvre son onglet (%s)" % atlas.tab_title(atlas.current_tab()))
 	atlas.select_tab(atlas.tab_count() - 1)
 	check(atlas.current_tab() == atlas.tab_count() - 1, "aller à l'onglet Progression")
 	atlas.next_tab()
