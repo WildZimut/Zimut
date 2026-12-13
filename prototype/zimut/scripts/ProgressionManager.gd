@@ -185,44 +185,44 @@ const ADVENTURE_ZONES := {
 	"foret_sylve": {
 		"name": "Grande Forêt de la Sylve", "biome": "Forêt", "size": [92, 56], "shape": "ile", "grid": [0, 0],
 		"start": [3, 6], "unlock": "", "key_poi": "10,3",
-		"reveals": ["clairiere", "village_brume", "pont_mousse", "abbaye_ronce", "ruines_lierre", "citadelle_ronce", "marais_spectres", "vieille_tour", "fort_racine", "bois_lune", "sanctuaire_mousse"],
+		"reveals": ["clairiere", "village_brume", "pont_mousse", "abbaye_ronce", "ruines_lierre", "citadelle_ronce", "marais_spectres", "vieille_tour", "fort_racine", "bois_lune", "sanctuaire_mousse", "hutaie_doree"],
 	},
 	"brasier_cendres": {
 		"name": "Terres de Cendre", "biome": "Brasier", "size": [92, 56], "shape": "ile", "grid": [1, 0],
-		"start": [3, 6], "unlock": "foret_sylve", "key_poi": "9,6", "reveals": ["fort_cendre", "citadelle_sable"],
+		"start": [3, 6], "unlock": "foret_sylve", "key_poi": "9,6", "reveals": ["fort_cendre", "citadelle_sable", "cratere_forges", "fournaise"],
 	},
 	"brumes_marais": {
 		"name": "Marais des Brumes", "biome": "Brumes", "size": [92, 56], "shape": "ile", "grid": [2, 0],
-		"start": [3, 6], "unlock": "brasier_cendres", "key_poi": "9,3", "reveals": ["village_brume", "marais_spectres", "bois_lune"],
+		"start": [3, 6], "unlock": "brasier_cendres", "key_poi": "9,3", "reveals": ["village_brume", "marais_spectres", "bois_lune", "riziere_brume"],
 	},
 	"montagne_pics": {
 		"name": "Hauts Pics du Givre", "biome": "Montagne", "size": [92, 56], "shape": "ile", "grid": [3, 0],
 		"start": [3, 6], "unlock": "brumes_marais", "key_poi": "8,3",
-		"reveals": ["hameau_pin", "col_givre", "garnison", "mine_cristal", "bastion_orage", "forge_givre", "pic_foudroyant", "observatoire", "temple_soleil", "fort_cendre"],
+		"reveals": ["hameau_pin", "col_givre", "garnison", "mine_cristal", "bastion_orage", "forge_givre", "pic_foudroyant", "observatoire", "temple_soleil", "fort_cendre", "refuge_corniche", "tour_guet_givre"],
 	},
 	"vents_plateau": {
 		"name": "Plateau des Vents", "biome": "Vents", "size": [92, 56], "shape": "ile", "grid": [4, 0],
-		"start": [3, 6], "unlock": "montagne_pics", "key_poi": "9,4", "reveals": ["bastion_orage", "pic_foudroyant"],
+		"start": [3, 6], "unlock": "montagne_pics", "key_poi": "9,4", "reveals": ["bastion_orage", "pic_foudroyant", "moulin_vents", "autel_vent"],
 	},
 	"ombres_necropole": {
 		"name": "Nécropole d'Ombre", "biome": "Ombres", "size": [92, 56], "shape": "ile", "grid": [5, 0],
-		"start": [3, 6], "unlock": "vents_plateau", "key_poi": "8,4", "reveals": ["abbaye_ronce", "citadelle_ronce", "ruines_lierre"],
+		"start": [3, 6], "unlock": "vents_plateau", "key_poi": "8,4", "reveals": ["abbaye_ronce", "citadelle_ronce", "ruines_lierre", "crypte_oubliee"],
 	},
 	"desert_dunes": {
 		"name": "Dunes Perdues", "biome": "Désert", "size": [92, 56], "shape": "ile", "grid": [5, 1],
-		"start": [3, 6], "unlock": "ombres_necropole", "key_poi": "6,4", "reveals": ["oasis", "caravanserail", "tour_sable"],
+		"start": [3, 6], "unlock": "ombres_necropole", "key_poi": "6,4", "reveals": ["oasis", "caravanserail", "tour_sable", "caravane_dunes"],
 	},
 	"marees_cotes": {
 		"name": "Côtes des Marées", "biome": "Marées", "size": [92, 56], "shape": "ile", "grid": [5, 2],
-		"start": [3, 6], "unlock": "desert_dunes", "key_poi": "9,3", "reveals": ["port_sable", "caravanserail"],
+		"start": [3, 6], "unlock": "desert_dunes", "key_poi": "9,3", "reveals": ["port_sable", "caravanserail", "phare_perle", "havre_maree"],
 	},
 	"cristaux_caverne": {
 		"name": "Caverne de Cristal", "biome": "Cristaux", "size": [92, 56], "shape": "ile", "grid": [4, 2],
-		"start": [3, 6], "unlock": "marees_cotes", "key_poi": "9,4", "reveals": ["mine_cristal", "forge_givre"],
+		"start": [3, 6], "unlock": "marees_cotes", "key_poi": "9,4", "reveals": ["mine_cristal", "forge_givre", "geode_eclat", "spire_prisme"],
 	},
 	"rouages_atelier": {
 		"name": "Ateliers des Rouages", "biome": "Rouages", "size": [92, 56], "shape": "ile", "grid": [3, 2],
-		"start": [3, 6], "unlock": "cristaux_caverne", "key_poi": "9,4", "reveals": ["atelier_cuivre", "citadelle_engrenages"],
+		"start": [3, 6], "unlock": "cristaux_caverne", "key_poi": "9,4", "reveals": ["atelier_cuivre", "citadelle_engrenages", "hangar_engrenages", "tour_horloger"],
 	},
 	"portes_donjon": {
 		"name": "Portes du Donjon", "biome": "Donjon", "size": [30, 21], "shape": "ile", "grid": [2, 2],
