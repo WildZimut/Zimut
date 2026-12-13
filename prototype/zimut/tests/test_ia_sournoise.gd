@@ -54,6 +54,9 @@ func _boot() -> void:
 	gm.init_grid()
 	gm.init_entities()
 	gm.obstacles.clear()
+	# V504 : le terrain (hautes herbes +6, eau -4) est tiré au hasard à chaque combat ; les notes de
+	# case testées ici doivent être reproductibles, sinon la marge du contournement varie au hasard.
+	gm.terrain.clear()
 	var tm: Node = (load("res://scripts/TurnManager.gd") as GDScript).new()
 	tm.game_manager = gm
 	tm.legacy_teams = []

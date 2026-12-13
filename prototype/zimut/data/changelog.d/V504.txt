@@ -1,0 +1,3 @@
+V504|La carte de l'Aventure devient la « Carte des nations » : un onglet par nation, avec ses lieux, ses donjons, ses portails et ses quêtes.
+V504|Un onglet Monde montre toutes les nations reliées par leurs portails, avec l'avancement et le compte de donjons de chacune ; toucher une nation ouvre son onglet.
+V504|Un onglet Progression rassemble l'ensemble de la partie : héros, Aventure, Conquête, succès en cours, bestiaire et Pierres élémentaires.

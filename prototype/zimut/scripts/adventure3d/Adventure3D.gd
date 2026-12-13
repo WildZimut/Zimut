@@ -56,6 +56,7 @@ var _toast_panel: PanelContainer = null
 var _toast_title: Label = null
 var _act_poi_key: String = ""
 var _modal_root: Control = null
+var _atlas: Adv3DAtlas = null               # V504 : carte des nations (fenêtre à onglets)
 var _drag_index: int = -1
 var _touches: Dictionary = {}         # doigts actuellement posés (index -> true)
 var _btn_touch: Dictionary = {}       # doigt secondaire -> bouton visé
@@ -1040,44 +1041,19 @@ func _button_at(p: Vector2) -> Button:
 
 
 ## Carte en plein écran (toucher la mini-carte) : relief, lieux, monstres, joueur et légende.
+## V504 : fenêtre « Carte des nations » — onglets Monde, une Nation chacun, Progression.
 func _open_full_map() -> void:
 	if _modal_root != null:
 		return
 	explorer.stick_input = Vector2.ZERO
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.06, 0.93)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_hud.add_child(dim)
-	_modal_root = dim
-	var vs: Vector2 = get_viewport().get_visible_rect().size
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 30.0
-	box.offset_right = -30.0
-	box.offset_top = 20.0
-	box.offset_bottom = -20.0
-	box.add_theme_constant_override("separation", 12)
-	dim.add_child(box)
-	var head := HBoxContainer.new()
-	box.add_child(head)
-	var title: Label = U.lbl("Carte — " + manager.zone_name(), 34, U.C_GOLD, true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var close: Button = _btn("✕  Fermer", U.C_BORDER, 26, Vector2(240, 80))
-	close.pressed.connect(_close_modal)
-	head.add_child(close)
-	var big := Adv3DMinimap.new()
-	big.full = true
-	big.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	big.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	big.custom_minimum_size = Vector2(vs.x - 60.0, vs.y - 160.0)
-	box.add_child(big)
-	big.setup(terrain, Adv3DWorld.palette(String(terrain["biome"])))
-	# mêmes marqueurs que la mini-carte
-	_refresh_minimap_markers()
-	big.set_markers(_minimap._pois, _minimap._gates, _minimap._mobs)
-	big.set_player(Vector2(explorer.position.x, explorer.position.z) / Adv3DWorld.CELL, explorer.yaw)
+	var atlas := Adv3DAtlas.new()
+	atlas.name = "Atlas"
+	_hud.add_child(atlas)
+	atlas.closed.connect(_close_modal)
+	atlas.setup(GameManager.active_save, manager.state, zone_id,
+		{"cell": Vector2(explorer.position.x, explorer.position.z) / Adv3DWorld.CELL, "yaw": explorer.yaw})
+	_atlas = atlas
+	_modal_root = atlas
 
 
 func _cycle_map_mode() -> void:
@@ -1186,3 +1162,4 @@ func _close_modal() -> void:
 	if _modal_root != null and is_instance_valid(_modal_root):
 		_modal_root.queue_free()
 	_modal_root = null
+	_atlas = null

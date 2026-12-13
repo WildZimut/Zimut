@@ -73,14 +73,8 @@ var _btn_touch: Dictionary = {}       # doigt secondaire -> bouton visé
 var _dirty: bool = false
 var _since_persist: float = 0.0
 var _left: bool = false
-var _full_map_big: Adv3DMinimap = null      # onglet « Instance » de la carte plein écran
-var _full_map_world: Adv3DWorldMap = null   # onglet « Monde » (toutes les nations)
-var _full_map_title: Label = null
-var _full_map_prog_lbl: Label = null
-var _full_map_prog_bar: ProgressBar = null
+var _atlas: Adv3DAtlas = null               # V504 : carte des nations (fenêtre à onglets)
 var _minimap_badge: Label = null
-var _full_map_tab_btn: Button = null
-var _full_map_tab: int = 0                  # 0 = instance (nation courante), 1 = monde
 
 
 func _ready() -> void:
@@ -1203,116 +1197,26 @@ func _button_at(p: Vector2) -> Button:
 ## Carte en plein écran (toucher la mini-carte ronde) — V81 : deux onglets,
 ## « Instance » (la nation courante, avec lieux / monstres / portails) et « Monde »
 ## (toutes les nations et leurs portails).
+## V504 : fenêtre « Carte des nations » — onglets Monde, une Nation chacun, Progression.
 func _open_full_map() -> void:
 	if _modal_root != null:
 		return
 	explorer.stick_input = Vector2.ZERO
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.06, 0.93)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_hud.add_child(dim)
-	_modal_root = dim
-	var vs: Vector2 = get_viewport().get_visible_rect().size
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 30.0
-	box.offset_right = -30.0
-	box.offset_top = 20.0
-	box.offset_bottom = -20.0
-	box.add_theme_constant_override("separation", 12)
-	dim.add_child(box)
-	var head := HBoxContainer.new()
-	box.add_child(head)
-	_full_map_title = U.lbl("Carte — " + manager.zone_name(), 34, U.C_GOLD, true)
-	_full_map_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_full_map_title)
-	_full_map_tab_btn = _btn("🌍 Monde", U.C_BORDER, 24, Vector2(200, 76))
-	_full_map_tab_btn.pressed.connect(_toggle_full_map_tab)
-	head.add_child(_full_map_tab_btn)
-	var close: Button = _btn("✕  Fermer", U.C_BORDER, 26, Vector2(240, 80))
-	close.pressed.connect(_close_modal)
-	head.add_child(close)
-	# V456 : bandeau de progression de la découverte (nation courante / monde)
-	var prow := HBoxContainer.new()
-	prow.add_theme_constant_override("separation", 14)
-	box.add_child(prow)
-	_full_map_prog_lbl = U.lbl("", 24, Color(0.75, 0.95, 0.80), true)
-	prow.add_child(_full_map_prog_lbl)
-	_full_map_prog_bar = ProgressBar.new()
-	_full_map_prog_bar.show_percentage = false
-	_full_map_prog_bar.custom_minimum_size = Vector2(0, 26)
-	_full_map_prog_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_full_map_prog_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var bgs := StyleBoxFlat.new()
-	bgs.bg_color = Color(0.10, 0.13, 0.18)
-	bgs.set_corner_radius_all(8)
-	_full_map_prog_bar.add_theme_stylebox_override("background", bgs)
-	var fgs := StyleBoxFlat.new()
-	fgs.bg_color = Color(0.30, 0.90, 0.55)
-	fgs.set_corner_radius_all(8)
-	_full_map_prog_bar.add_theme_stylebox_override("fill", fgs)
-	prow.add_child(_full_map_prog_bar)
-	# Onglet 0 : la carte de l'instance courante (la nation), plein écran, avec légende.
-	_full_map_big = Adv3DMinimap.new()
-	_full_map_big.player_portrait = _explorer_portrait()
-	_full_map_big.full = true
-	_full_map_big.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_full_map_big.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_full_map_big.custom_minimum_size = Vector2(vs.x - 60.0, vs.y - 215.0)
-	box.add_child(_full_map_big)
-	_full_map_big.setup(terrain, Adv3DWorld.palette(String(terrain["biome"])))
-	_refresh_minimap_markers()
-	_full_map_big.set_markers(_minimap._pois, _minimap._gates, _minimap._mobs)
-	_full_map_big.set_player(Vector2(explorer.position.x, explorer.position.z) / Adv3DWorld.CELL, explorer.yaw)
-	# Onglet 1 : la carte du monde total (toutes les nations, portails ouverts/fermés).
-	_full_map_world = Adv3DWorldMap.new()
-	_full_map_world.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_full_map_world.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_full_map_world.custom_minimum_size = Vector2(vs.x - 60.0, vs.y - 215.0)
-	_full_map_world.visible = false
-	box.add_child(_full_map_world)
-	_full_map_world.setup(GameManager.active_save, manager.state, zone_id)
-	_full_map_tab = 0
-	_update_full_map_progress()
+	var atlas := Adv3DAtlas.new()
+	atlas.name = "Atlas"
+	_hud.add_child(atlas)
+	atlas.closed.connect(_close_modal)
+	atlas.setup(GameManager.active_save, manager.state, zone_id,
+		{"cell": Vector2(explorer.position.x, explorer.position.z) / Adv3DWorld.CELL, "yaw": explorer.yaw},
+		_explorer_portrait())
+	_atlas = atlas
+	_modal_root = atlas
 
 
-## V456 : texte + barre de progression de l'onglet affiché.
-func _update_full_map_progress() -> void:
-	if _full_map_prog_lbl == null or _full_map_prog_bar == null:
-		return
-	var adv: Dictionary = manager.state
-	if _full_map_tab == 0:
-		var p: Dictionary = ProgressionManager.adventure_zone_progress(adv, zone_id)
-		_full_map_prog_lbl.text = "🧭 Exploration : %d/%d lieux (%d %%) · donjons %d/%d" % [p["done"], p["total"], p["pct"], p["dungeons_done"], p["dungeons_total"]]
-		_full_map_prog_bar.max_value = maxf(1.0, float(p["total"]))
-		_full_map_prog_bar.value = float(p["done"])
-	else:
-		var d: int = 0
-		var t: int = 0
-		var zs: Array = ProgressionManager.ADVENTURE_ZONES.keys()
-		var unlocked: Array = adv.get("zones_unlocked", ["foret_sylve"])
-		for z: String in zs:
-			var pz: Dictionary = ProgressionManager.adventure_zone_progress(adv, z)
-			d += int(pz["done"])
-			t += int(pz["total"])
-		_full_map_prog_lbl.text = "🌍 Monde : %d/%d lieux · nations découvertes %d/%d" % [d, t, unlocked.size(), zs.size()]
-		_full_map_prog_bar.max_value = maxf(1.0, float(t))
-		_full_map_prog_bar.value = float(d)
-
-
-## Bascule la carte plein écran entre l'instance courante et le monde total.
+## Outils de capture et tests : passe à l'onglet suivant de la carte des nations.
 func _toggle_full_map_tab() -> void:
-	if _full_map_big == null or not is_instance_valid(_full_map_big):
-		return
-	_full_map_tab = 1 - _full_map_tab
-	_full_map_big.visible = _full_map_tab == 0
-	_full_map_world.visible = _full_map_tab == 1
-	if _full_map_title != null:
-		_full_map_title.text = ("Carte — " + manager.zone_name()) if _full_map_tab == 0 else "Carte du monde — Zimut"
-	if _full_map_tab_btn != null:
-		_full_map_tab_btn.text = "🌍 Monde" if _full_map_tab == 0 else "🗺  Instance"
-	_update_full_map_progress()
+	if _atlas != null and is_instance_valid(_atlas):
+		_atlas.next_tab()
 
 
 func _cycle_map_mode() -> void:
@@ -1435,12 +1339,7 @@ func _close_modal() -> void:
 	if _modal_root != null and is_instance_valid(_modal_root):
 		_modal_root.queue_free()
 	_modal_root = null
-	_full_map_big = null
-	_full_map_world = null
-	_full_map_title = null
-	_full_map_prog_lbl = null
-	_full_map_prog_bar = null
-	_full_map_tab_btn = null
+	_atlas = null
 
 
 ## Visage du héros explorateur pour le repère « Vous » de la carte.

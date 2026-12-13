@@ -18,6 +18,11 @@ const NATION_POS := {
 	"rouages_atelier": Vector2(0.93, 0.10), "portes_donjon": Vector2(0.63, 0.40),
 }
 var _tex: Texture2D = null
+## V504 : toucher un médaillon ouvre l'onglet de sa nation dans la carte des nations.
+signal nation_picked(zone: String)
+## Centres des médaillons, relevés au dessin (coordonnées locales de la carte).
+var _hits: Dictionary = {}
+var _hit_r: float = 30.0
 
 
 func setup(save: Dictionary, state: Dictionary, current_zone: String) -> void:
@@ -25,6 +30,27 @@ func setup(save: Dictionary, state: Dictionary, current_zone: String) -> void:
 	_state = state
 	_current = current_zone
 	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var at := Vector2.INF
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed or t.canceled:
+			return
+		at = t.position
+	elif event is InputEventMouseButton:
+		var b := event as InputEventMouseButton
+		if b.device == InputEvent.DEVICE_ID_EMULATION or b.button_index != MOUSE_BUTTON_LEFT or b.pressed:
+			return
+		at = b.position
+	else:
+		return
+	for z: String in _hits.keys():
+		if at.distance_to(_hits[z] as Vector2) <= _hit_r:
+			nation_picked.emit(z)
+			accept_event()
+			return
 
 
 func _draw() -> void:
@@ -70,6 +96,8 @@ func _draw() -> void:
 				draw_line(pts[i], pts[i + 1], col, 4.0)
 	# Nations : médaillon de la couleur du biome, nom + niveau
 	var fs: int = int(clampf(r_map.size.x * 0.017, 13.0, 24.0))
+	_hits = {}
+	_hit_r = fs * 2.2
 	for z3: String in zones.keys():
 		var meta: Dictionary = zones[z3]
 		var c: Vector2 = pos[z3]
@@ -78,6 +106,7 @@ func _draw() -> void:
 		var is_cur: bool = z3 == _current
 		var is_unlocked: bool = unlocked.has(z3)
 		var rad: float = fs * 1.15
+		_hits[z3] = c
 		if not is_unlocked:
 			base = base.darkened(0.6)
 		draw_circle(c, rad + 4.0, Color(0, 0, 0, 0.55))
@@ -96,11 +125,15 @@ func _draw() -> void:
 		var lvl_txt: String = "niv %d" % ProgressionManager.adventure_zone_level(z3)
 		if is_unlocked and int(prog["total"]) > 0:
 			lvl_txt += " · %d %%" % int(prog["pct"])
+		# V504 : les donjons de la nation, au même endroit que son avancement.
+		if is_unlocked and int(prog["dungeons_total"]) > 0:
+			lvl_txt += " · 🏰 %d/%d" % [int(prog["dungeons_done"]), int(prog["dungeons_total"])]
 		var wl: float = f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var plate := Rect2(c + Vector2(-wl * 0.5 - 8.0, rad + 4.0), Vector2(wl + 16.0, fs * 2.3))
+		var wv: float = f.get_string_size(lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2).x
+		var pw: float = maxf(wl, wv) + 16.0
+		var plate := Rect2(c + Vector2(-pw * 0.5, rad + 4.0), Vector2(pw, fs * 2.3))
 		draw_rect(plate, Color(0.05, 0.07, 0.12, 0.78))
 		draw_string(f, plate.position + Vector2(8.0, fs * 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1) if is_unlocked else Color(0.75, 0.75, 0.78))
-		var wv: float = f.get_string_size(lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2).x
 		draw_string(f, plate.position + Vector2((plate.size.x - wv) * 0.5, fs * 2.05), lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2, Color(1.0, 0.9, 0.5) if is_unlocked else Color(0.7, 0.7, 0.72))
 		if is_cur:
 			var t: Vector2 = c + Vector2(0, -rad - 12.0)
@@ -115,6 +148,7 @@ func _draw() -> void:
 	draw_string(f, Vector2(394, ly + 6), "nation courante", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.9, 0.9))
 	draw_string(f, Vector2(780, ly + 6), "anneau vert = lieux accomplis", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.9, 0.9))
 	draw_string(f, Vector2(564, ly + 6), "🔒 nation verrouillée", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.9, 0.9))
+	draw_string(f, Vector2(1020, ly + 6), "toucher une nation ouvre son onglet", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.9, 0.9))
 
 
 ## Courbe (Bézier quadratique) entre deux Nations, bombée du côté qui s'éloigne le plus des autres médaillons.
