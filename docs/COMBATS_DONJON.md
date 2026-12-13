@@ -5,77 +5,75 @@ l'endroit de la rencontre » mais **dans la salle intérieure du château ou du 
 Aventure, le décor *est* l'aire de combat ; une fois la salle nettoyée, un portail s'allume dans la porte du
 fond et mène à la salle suivante.
 
-## Ce qui existe déjà
+## Ce qui tourne aujourd'hui
+
+Tout le circuit est branché sur la vue Iso du mode Aventure (`AdventureIso` → `IsoCombat`), sans dépendre des
+planches : la salle est construite avec les ouvrages de fortification déjà installés.
 
 | Élément | Où |
 |---|---|
-| Salle courante d'un donjon (1..4), noms, difficulté | `prototype/zimut/scripts/Dungeons.gd` (`ROOMS`, `ROOM_NAMES`, `current_room`, `begin`, `win_room`) |
-| Numéro de salle du combat en cours (0 hors donjon) | `prototype/zimut/scripts/GameManager.gd:617` (`fight_dungeon_room`) |
-| Arène découpée sur la carte + contraste du plateau | `prototype/zimut/scripts/adventure_iso/IsoCombat.gd` (`pending`, `layout`, `show_arena`) |
-| Décors de fortification déjà en jeu (château, muraille, pont-levis, portail) | `prototype/zimut/scripts/adventure_iso/AdvIsoWorld.gd` (familles `chateau`, `muraille`, `levi`, portails) |
-| Avancement de l'expédition à la victoire | `prototype/zimut/scripts/ProgressionManager.gd:2724` (`Dungeons.win_room`) |
-| Planches des salles | `prompts_sprites/interieurs/` + `tools/planches_salles.py` |
+| Salle courante d'un donjon (1..4), noms, paliers | `prototype/zimut/scripts/Dungeons.gd` |
+| Construction de la salle (sol, murs, porte, portail éteint) | `prototype/zimut/scripts/adventure_iso/AdvIsoRoom.gd` |
+| Combat en mode salle, portail, enchaînement | `prototype/zimut/scripts/adventure_iso/IsoCombat.gd` |
+| Entrée du donjon sans écran d'équipe | `AdventureIso._enter_dungeon` |
+| Test headless | `prototype/zimut/tests/test_dungeon_salles.gd` (inscrit par `tests/ci/test_dungeon_salles.ci`) |
 
-## L'arène de salle
+## La salle
 
-Une planche `interieurs/<nation>_salles_<type>.png` donne quatre salles en 2 × 2. Après découpe
-(`tools/planches_salles.py`), chaque salle est une image carrée **gardée entière** :
+`AdvIsoRoom.build(biome, type, salle)` renvoie `{root, layout, portal_node, door, background}` :
 
-```
-prototype/zimut/assets/sprites/decor/salles/<nation>/<chateau|donjon>/salle_1..4.png
-prototype/zimut/assets/sprites/decor/salles/<nation>/<chateau|donjon>/salles.json
-```
+- **plateau** de `N = 10` cases (`IsoGridView.STEP`), posé à l'origine, sans aucun obstacle : `layout` est
+  exactement ce qu'`IsoCombat` attend d'une arène de carte (`origin`, `n`, `obs`, `free`) ;
+- **sol** pavé : le shader de sol des Nations (`AdvIsoWorld.GROUND_SHADER`) avec un masque plein (pavés
+  partout) et une ombre de contact au pied des murs ;
+- **deux murs arrière** (côtés −x et −z, ceux que la caméra a dans le dos) : segments d'ouvrage de la Nation
+  (`mur_01`…`mur_16`), hauteur 4,2 m, place laissée libre au coin du fond pour la porte ;
+- **porte fermée** au coin du fond (`donjon_portail_ferme`, ou l'équivalent de la Nation) : aucune lueur tant
+  que la salle n'est pas gagnée ;
+- **portail éteint** : le portail de la Nation (`portails/`), caché, posé dans la porte ;
+- **accessoires** de la Nation (caisses, tonneaux, statues, lanternes, étals) rangés le long des murs,
+  uniquement dans la marge d'une case — rien sur le plateau ;
+- **pas d'ajourage** sur ces cartes (`fade_radius = 0`) : les murs ne s'effacent pas quand un combattant
+  passe devant ;
+- tout est **déterministe** (graine = biome + type + salle) : une salle a toujours le même décor.
 
-`salles.json` porte la géométrie verrouillée du prompt, en fractions de la case : `floor` (les quatre coins du
-losange de sol), `arena` (l'ellipse laissée vide), `portal` (la porte du coin haut), `grid` (12 cases de
-large), `roles` (les quatre salles). La projection est celle du mode Iso : vue orthographique, lacet 45°,
-inclinaison telle que le losange 2:1 du sol corresponde aux quatre coins déclarés — même principe que
-`paint` d'une île peinte (`prototype/zimut/tools/painted_biome.py`).
-
-Conséquences, identiques aux combats sur la carte :
-
-- la grille de combat est posée sur le losange de sol, bornée par les quatre coins (`grid` cases de large) ;
-- les murs arrière et les accessoires sont des obstacles (`arena_obstacles`), l'ellipse centrale reste libre ;
-- le décor au-delà du losange est hors zone, et l'extérieur de la salle s'assombrit (contraste `iso_arena`
-  déjà en place), donc la salle se lit comme un plateau, pas comme une vignette.
+Le type de salle suit le palier : salles hautes du château pour le donjon final (celui du Gardien et de la
+Pierre), salles basses (crypte, oubliettes, réserve, antre) pour les paliers intermédiaires.
 
 ## Le portail de fin de salle
 
-1. La porte du coin haut est **peinte fermée** dans les quatre salles (aucune lueur) : aucune image à changer
-   selon l'état de la salle.
-2. À la victoire (`ProgressionManager._dungeon_victory` → `Dungeons.win_room`, qui avance déjà
-   `current_room`), `IsoCombat` affiche le portail de la Nation — les images existent
-   (`prompts_sprites/portails/`, famille lue par `AdvIsoWorld`), posées sur `salles.json.portal` — avec un
-   halo et une animation d'allumage (~0,6 s), pendant que la fenêtre de résultat reste ouverte.
-3. Cliquer le portail (ou la fenêtre de résultat) relance la scène de combat avec
-   `Dungeons.current_room()` : on enchaîne directement sur la salle suivante, sans repasser par la carte.
-   Après la 4e salle (Gardien vaincu), le portail ramène à la carte — l'expédition est terminée.
-4. Si la planche de la Nation n'est pas encore livrée, on garde le comportement actuel (arène découpée sur la
-   carte) : le portail n'apparaît pas, la fenêtre de résultat ramène à la carte comme aujourd'hui.
+1. La porte est peinte fermée : une seule image, aucun état à charger pendant le combat.
+2. À la victoire, `GameManager.game_ended(true)` déclenche `IsoCombat._on_game_ended` : après
+   `PORTAL_DELAY` (1,1 s, le temps que la fenêtre de résultat s'ouvre), `show_portal()` affiche le portail de
+   la Nation avec un halo de la couleur du biome et une animation d'allumage (0,6 s), et propose un bouton
+   « SALLE 2/4 — Galerie » (ou « SORTIR DU DONJON » après la 4e).
+3. `through_portal()` : `Dungeons.begin()` prépare la salle suivante (`current_room` a déjà été avancé par
+   `Dungeons.win_room` pendant la victoire) puis la scène de combat est rechargée — on enchaîne sans repasser
+   par la carte, avec les ennemis, le niveau et l'effet de salle (`ROOM_POWER`) de la nouvelle salle.
+4. Après la 4e salle, le portail ramène à la carte (`GameSettings.adventure_scene()`), l'expédition est
+   terminée.
+5. La fenêtre de résultat garde son bouton « RETOUR À L'AVENTURE » : quitter le donjon reste possible à tout
+   moment, la progression est conservée salle par salle.
 
-## Plan d'implémentation (quand les planches sont là)
+## Ce qui reste
 
-1. `IsoCombat.pending` reçoit deux clés : `"room"` (1..4, 0 hors donjon) et `"dungeon"` (clé de donjon
-   `Forêt`, `Forêt#1`…). `AdventureIso._go_combat` les remplit depuis `GameManager.fight_dungeon_room` et
-   `Dungeons.pending_room`.
-2. `IsoCombat._ready` : si `room > 0` **et** la salle existe sur le disque, construire l'arène de salle
-   (`AdvIsoWorld.build_room(nation, type, salle)` + `layout_room(salles.json)`) au lieu de
-   `AdvIsoWorld.build(zone_id)` ; sinon comportement actuel inchangé.
-3. `AdvIsoWorld` : `build_room` pose le sol de la salle (plan texturé, projection du losange), les murs et
-   accessoires en calques debout (même technique que les occluders d'une île peinte), et le fond de la case
-   comme couleur d'ambiance.
-4. `IsoCombat` : à la victoire, `_show_portal()` place le portail de la Nation sur `portal`, joue le halo, et
-   `_next_room()` relance la scène de combat sur `Dungeons.current_room()` — ou revient à la carte si
-   l'expédition est finie.
+- **Reprise par les planches peintes** : `prompts_sprites/interieurs/` + `tools/planches_salles.py` écrivent
+  `assets/sprites/decor/salles/<nation_du_jeu>/<type>/salle_N.png` + `salles.json`. Quand une Nation aura sa
+  planche, `AdvIsoRoom.build` prendra cette image (et le `salles.json` : coins du losange de sol, porte,
+  largeur de grille) à la place du sol pavé et des murs procéduraux. Le reste — plateau, combat, portail —
+  ne bouge pas : c'est le verrou de géométrie des fiches qui garantit la correspondance.
+- **Vue Monde ouvert 3D** (`Adventure3D`, `AdventureOpen3D`) : l'entrée de donjon y passe encore par
+  l'écran d'équipe puis le combat Tactique. Router cette vue vers la salle suppose d'appliquer le même décor
+  au plateau Tactique (`GridManager`) ; c'est une étape séparée.
 
-## Vérifications prévues
+## Vérifications
 
 ```bash
 cd prototype/zimut
-godot --headless --path . -s tests/test_iso_combat.gd          # arène de carte : non régressée
-godot --headless --path . -s tests/test_dungeon_salles.gd      # salle : grille bornée, portail après victoire
+godot --headless --path . -s tests/test_dungeon_salles.gd    # salle, portail, enchaînement
+godot --headless --path . -s tests/test_iso_combat.gd        # combat sur la carte : non régressé
 ```
 
-Points de contrôle du test de salle : la grille tient dans les quatre coins de `salles.json`, les murs sont des
-obstacles, aucun héros ne démarre dans un mur, le portail n'est pas actif avant la victoire et mène à la salle
-suivante après, la 4e salle ramène à la carte.
+Le test de salle contrôle : le type de salle par palier, le plateau 10 × 10 sans obstacle, le sol, les murs,
+la porte, le portail éteint avant la victoire, puis en jeu (scène `IsoCombat` chargée depuis `AdventureIso`)
+le plateau de la salle, l'allumage du portail et le passage à la salle 2.

@@ -5,7 +5,7 @@
 
 Entrée : planche 2048 × 2048, grille 2 × 2, une salle complète par case (voir
 `prompts_sprites/interieurs/README.md`). Sortie par défaut : les quatre cases entières, JAMAIS recadrées,
-dans `prototype/zimut/assets/sprites/decor/salles/<nation>/<type>/` :
+dans `prototype/zimut/assets/sprites/decor/salles/<dossier de la Nation>/<type>/` :
 
     salle_1.png … salle_4.png    fond blanc retiré (alpha), case de 1024 px conservée telle quelle
     salles.json                  géométrie de l'arène, identique pour les quatre salles
@@ -31,6 +31,12 @@ from scipy import ndimage as ndi
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 GAME = os.path.join(ROOT, "prototype", "zimut")
 DST = os.path.join(GAME, "assets", "sprites", "decor", "salles")
+
+# Dossier de décor de la Nation dans le jeu (AdvIsoWorld.NATION_DIR, suffixe « _wk ») : c'est là que le jeu
+# cherchera les salles quand les planches remplaceront les murs construits en code.
+NATION = {"sylvestre": "sylve_wk", "brasier": "brasier_wk", "brumes": "brumes_wk", "cimes": "cimes_wk",
+          "vents": "vents_wk", "ombres": "ombres_wk", "sables": "sables_wk", "marees": "marees_wk",
+          "cristaux": "cristaux_wk", "rouages": "rouages_wk"}
 
 SHEET = 2048
 GRID = 2
@@ -124,7 +130,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("planche")
     ap.add_argument("--check", action="store_true", help="contrôle seulement, n'écrit rien")
-    ap.add_argument("--out", default="", help="dossier de sortie (défaut : decor/salles/<nation>/<type>)")
+    ap.add_argument("--out", default="", help="dossier de sortie (défaut : decor/salles/<nation_du_jeu>/<type>)")
     args = ap.parse_args()
 
     if not os.path.isfile(args.planche):
@@ -146,7 +152,7 @@ def main() -> int:
         print("%s : OK (4 salles, géométrie identique)" % stem)
         return 0
 
-    out = args.out or os.path.join(DST, nation, kind)
+    out = args.out or os.path.join(DST, NATION.get(nation, nation), kind)
     os.makedirs(out, exist_ok=True)
     for i, q in enumerate(cells(sheet)):
         Image.fromarray(key_white(q), "RGBA").save(os.path.join(out, "salle_%d.png" % (i + 1)))

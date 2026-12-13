@@ -50,7 +50,8 @@ Verrou (voir le détail dans chaque fiche) :
 1. Générer la planche depuis la fiche `<nation>.md` (bloc « Prompt à copier tel quel »), une planche à la fois.
 2. Déposer le PNG 2048 × 2048 dans ce dossier, sous le nom exact du tableau ci-dessus.
 3. Découper : `python3 tools/planches_salles.py prompts_sprites/interieurs/<fichier>.png`
-   → `prototype/zimut/assets/sprites/decor/salles/<nation>/<type>/salle_1..4.png` + `salles.json`.
+   → `prototype/zimut/assets/sprites/decor/salles/<dossier de la Nation>/<type>/salle_1..4.png`
+   + `salles.json` (dossier du jeu : `sylve_wk`, `cimes_wk`… comme le reste du décor).
 4. Contrôler : `python3 tools/planches_salles.py <fichier> --check` (empreinte identique dans les 4 cases,
    aire jouable vide, quatre composantes, aucun pixel au bord).
 5. Ne pas retoucher une planche d'une autre Nation : une correction reste ciblée sur une case.
@@ -64,6 +65,13 @@ Verrou (voir le détail dans chaque fiche) :
 4. **Aucun personnage, aucun monstre, aucun texte** : le jeu place lui-même les combattants.
 5. **Porte fermée** dans toutes les cases : c'est le jeu qui l'allume en portail (image de portail de la
    Nation déjà livrée dans `prompts_sprites/portails/`).
+
+## En jeu, tant que les planches ne sont pas livrées
+
+Les salles existent déjà, construites avec les ouvrages de fortification installés (`AdvIsoRoom.gd` :
+sol pavé de la Nation, murs arrière, porte fermée, portail éteint) : les combats de donjon du mode
+Aventure se jouent donc dans une salle dès maintenant. Une planche découpée remplacera ensuite le sol et
+les murs de sa Nation, sans changement de règle — c'est la géométrie verrouillée ci-dessus qui le permet.
 
 ## Régénérer les fiches
 
