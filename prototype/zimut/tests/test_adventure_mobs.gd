@@ -114,10 +114,18 @@ func _run() -> void:
 	check(mgr.rest_at_camp("test,camp") > 0, "repos de nouveau possible après %d pas" % mgr.CAMP_REST_STEPS)
 	# Maîtrise
 	check(mgr.check_mastery().is_empty(), "pas de maîtrise sans tout explorer")
-	for k2: String in pm.adventure_zone_pois(zone).keys():
+	var pois: Dictionary = pm.adventure_zone_pois(zone)
+	for k2: String in pois.keys():
 		var key: String = "%s,%s" % [zone, k2]
 		if not (data["adventure"]["completed"] as Array).has(key):
 			data["adventure"]["completed"].append(key)
+	# Un donjon ne compte pas parce que sa case est dans « completed » : il compte dès sa première
+	# victoire (Dungeons.clears), donc la maîtrise exige de les avoir tous terminés.
+	var dj: Dictionary = data["adventure"].get("dungeons", {})
+	for k3: String in pois.keys():
+		if Dungeons.is_dungeon(pois[k3]):
+			dj[String((pois[k3] as Dictionary).get("guardian", ""))] = {"clears": 1, "boss_kills": 1}
+	data["adventure"]["dungeons"] = dj
 	for fp: Vector2i in AdventureTerrain.finds_of(zone).keys():
 		data["adventure"]["finds"].append("%s,%d,%d" % [zone, fp.x, fp.y])
 	var inv1: int = data["inventory"].size()

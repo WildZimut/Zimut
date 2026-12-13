@@ -158,14 +158,21 @@ static var _flat: Dictionary = {}          # coin → facteur 0..1 (0 = plat) ; 
 static var _anchors: Array[Vector2] = []   # cases à aplanir (lieux, départ, portes)
 
 
+## Autoload ProgressionManager, relu par le nœud racine : un test qui nomme cette classe est compilé
+## avant l'enregistrement des autoloads et l'accès direct y échoue.
+static func _pm() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("ProgressionManager")
+
+
 static func set_relief(zone_id: String, open_world: bool) -> void:
+	var pm: Node = _pm()
 	_open = open_world
 	_flat = {}
 	_anchors = []
 	if not open_world:
 		_amp = HEIGHT_AMPLITUDE
 		return
-	var biome: String = String(ProgressionManager.ADVENTURE_ZONES.get(zone_id, {}).get("biome", "Forêt"))
+	var biome: String = String(pm.ADVENTURE_ZONES.get(zone_id, {}).get("biome", "Forêt"))
 	_amp = float(OPEN_AMPLITUDE.get(biome, 1.6))
 	if _hills == null:
 		_hills = FastNoiseLite.new()
@@ -174,9 +181,9 @@ static func set_relief(zone_id: String, open_world: bool) -> void:
 		_hills.fractal_octaves = 2
 	# Le relief diffère d'une nation à l'autre (décalage du bruit)
 	_hills.offset = Vector3(float(absi(zone_id.hash()) % 997), float(absi(zone_id.hash() / 7) % 991), 0.0)
-	for k: String in ProgressionManager.pois_of(zone_id).keys():
+	for k: String in pm.pois_of(zone_id).keys():
 		_anchors.append(Vector2(AdventureTerrain.parse(k)))
-	var meta: Dictionary = ProgressionManager.ADVENTURE_ZONES.get(zone_id, {})
+	var meta: Dictionary = pm.ADVENTURE_ZONES.get(zone_id, {})
 	var st: Array = meta.get("start", [1, 3])
 	_anchors.append(Vector2(float(st[0]), float(st[1])))
 	for g: Vector2i in AdventureTerrain.gates_of(zone_id).keys():

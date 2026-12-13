@@ -1,0 +1,3 @@
+V505|Chaque belvédère d'une nation révèle aussi les villes de Conquête de son biome : seize villes qui n'étaient atteignables que par les missions de cartographie s'ouvrent maintenant en explorant.
+V505|Les tests d'Aventure (monde 3D, groupes errants, monde ouvert) tournent sans écran et entrent en CI ; celui du déplacement reste hors CI, il dure plus d'une minute.
+V505|Adv3DWorld relit ProgressionManager par le nœud racine : la classe se compile même avant l'enregistrement des autoloads, comme AdventureTerrain et Achievements.

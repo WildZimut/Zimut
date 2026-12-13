@@ -1,7 +1,9 @@
 extends SceneTree
 ## Déplacement en Aventure : appui unique (V22), brouillard → case connue
 ## la plus proche, joystick / clavier (un pas).
-## Lancement : xvfb-run -a godot --rendering-method gl_compatibility --path . -s tests/test_adventure_move.gd
+## Lancement : godot --headless --path . -s tests/test_adventure_move.gd
+## Hors CI : la marche réelle du héros (plusieurs trajets complets) prend plus d'une minute, au-delà
+## du délai de 60 s par test de la CI ; les trois autres tests d'Aventure y sont inscrits.
 var fails: int = 0
 func check(c: bool, m: String) -> void:
 	print(("  ok  " if c else "  ÉCHEC  ") + m)
@@ -35,20 +37,35 @@ func _boot() -> void:
 	sc._on_cell_tapped(far, true)
 	await process_frame
 	check(sc._walking and sc._board.preview.size() >= 1, "1 appui : le héros part aussitôt, trajet affiché")
-	await create_timer(3.0).timeout
+	# La marche dure autant que le trajet (0,24 s par case sur une planche, accélérée au-delà de
+	# huit cases) : on attend son arrêt, borné, au lieu d'un délai fixe trop court pour un long chemin.
+	var walk_wait: float = 0.0
+	while walk_wait < 30.0 and sc._walking and mgr.hero_pos() != far and sc._modal_root == null:
+		await create_timer(0.2).timeout
+		walk_wait += 0.2
 	check(mgr.hero_pos() == far or not sc._walking, "le héros marche vers la case")
 	check(mgr.hero_pos() != start, "le héros a quitté la case de départ")
 	if sc._modal_root != null:
 		sc._close_modal()
-	# Brouillard : case cachée → on avance au plus près
-	var fog: Vector2i = Vector2i(-1, -1)
+	var stop_wait: float = 0.0
+	while stop_wait < 10.0 and sc._walking:
+		await create_timer(0.2).timeout
+		stop_wait += 0.2
+	# V83 : une carte dessinée est visible en entier, il n'y a plus de case dans la brume ; la case
+	# connue la plus proche reste cherchée pour une destination quelconque.
+	var corner_a := Vector2i(1, 1)
+	var corner_b := Vector2i(mgr.zone_size().x - 2, mgr.zone_size().y - 2)
+	check(mgr.cell_discovered(corner_a) and mgr.cell_discovered(corner_b),
+		"planche dessinée : aucune case cachée (V83)")
+	var far_cell: Vector2i = Vector2i(-1, -1)
 	for y2: int in range(mgr.zone_size().y):
 		for x2: int in range(mgr.zone_size().x):
 			var c2 := Vector2i(x2, y2)
-			if fog.x < 0 and not mgr.cell_discovered(c2) and AdventureTerrain.walkable(mgr.zone_id(), c2):
-				fog = c2
-	check(fog.x >= 0, "case dans la brume trouvée")
-	var near: Vector2i = sc._nearest_reachable(fog)
+			if far_cell.x < 0 and mgr.cell_discovered(c2) and AdventureTerrain.walkable(mgr.zone_id(), c2) \
+					and c2.distance_to(Vector2(mgr.hero_pos())) > 3.0:
+				far_cell = c2
+	check(far_cell.x >= 0, "case lointaine connue trouvée")
+	var near: Vector2i = sc._nearest_reachable(far_cell)
 	check(near.x >= 0 and mgr.cell_discovered(near), "brume : une case connue accessible est proposée")
 	# Joystick : le vecteur écran donne la bonne direction de grille
 	check(ZJoystick.grid_dirs(Vector2(1, 1), false) == [Vector2i(1, 0)], "joystick ↘ -> (1,0)")
@@ -67,26 +84,43 @@ func _boot() -> void:
 		var d: Vector2i = ZJoystick.grid_dirs(v, false)[0]
 		if mgr.can_move_to(here + d):
 			sc._joy_step(v)
-			await create_timer(0.6).timeout
+			var step_wait: float = 0.0
+			while step_wait < 6.0 and mgr.hero_pos() != here + d and sc._walking:
+				await create_timer(0.2).timeout
+				step_wait += 0.2
 			moved = mgr.hero_pos() == here + d
 			break
 	check(moved, "joystick : un pas dans la direction poussée")
 	# V22 : redirection pendant la marche
 	if sc._modal_root != null:
 		sc._close_modal()
-	var cells: Array[Vector2i] = []
+	# Un appui est ignoré tant que la marche précédente n'est pas finie : on attend l'arrêt.
+	var idle_wait: float = 0.0
+	while idle_wait < 6.0 and sc._walking:
+		await create_timer(0.2).timeout
+		idle_wait += 0.2
+	# La nouvelle destination est prise sur le trajet lui-même, à trois pas du départ : elle reste
+	# atteignable quelle que soit la case où la marche s'interrompt (une case lointaine, choisie au
+	# hasard, pouvait être inaccessible depuis le milieu du trajet).
+	var a: Vector2i = Vector2i(-1, -1)
+	var route: Array[Vector2i] = []
 	for y3: int in range(mgr.zone_size().y):
 		for x3: int in range(mgr.zone_size().x):
 			var c3 := Vector2i(x3, y3)
-			if mgr.cell_discovered(c3) and mgr.poi_at(c3).is_empty() and mgr.gate_at(c3).is_empty() and mgr.path_to(c3).size() >= 2:
-				cells.append(c3)
-	if cells.size() >= 2:
-		var a: Vector2i = cells[0]
-		var b: Vector2i = cells[cells.size() - 1]
+			if a.x >= 0 or not mgr.cell_discovered(c3) or not mgr.poi_at(c3).is_empty() or not mgr.gate_at(c3).is_empty():
+				continue
+			var rt: Array[Vector2i] = mgr.path_to(c3)
+			if rt.size() >= 6:
+				a = c3
+				route = rt
+	check(a.x >= 0, "trajet de redirection trouvé (%d pas)" % route.size())
+	if a.x >= 0:
+		var b: Vector2i = route[2]
 		sc._on_cell_tapped(a)
+		await process_frame
 		sc._redirect = b
 		var w2: float = 0.0
-		while (sc._walking or mgr.hero_pos() != b) and w2 < 8.0:
+		while (sc._walking or mgr.hero_pos() != b) and w2 < 20.0:
 			await create_timer(0.2).timeout
 			w2 += 0.2
 			if sc._modal_root != null:
