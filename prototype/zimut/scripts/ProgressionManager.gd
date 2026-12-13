@@ -179,49 +179,49 @@ const ADVENTURE_BASE_XP := 60
 const ADVENTURE_ZONES := {
 	# V81 : UNE grande zone instanciée par NATION, reliées par 1 à 2 portails
 	# maximum (cases de grille adjacentes), dans l'ordre de progression des niveaux.
-	# V542 : cartes agrandies (72 × 48) pour accueillir châteaux, murailles, marchés et relief.
+	# V542 : cartes agrandies (92 × 56) pour accueillir châteaux, murailles, marchés, hameaux et relief.
 	# Les anciennes petites cartes (foret_ronces, lisiere_col, cretes_givre, piemont_ocre)
 	# ont été fondues dans la zone de leur nation.
 	"foret_sylve": {
-		"name": "Grande Forêt de la Sylve", "biome": "Forêt", "size": [72, 48], "shape": "ile", "grid": [0, 0],
+		"name": "Grande Forêt de la Sylve", "biome": "Forêt", "size": [92, 56], "shape": "ile", "grid": [0, 0],
 		"start": [3, 6], "unlock": "", "key_poi": "10,3",
 		"reveals": ["clairiere", "village_brume", "pont_mousse", "abbaye_ronce", "ruines_lierre", "citadelle_ronce", "marais_spectres", "vieille_tour", "fort_racine", "bois_lune", "sanctuaire_mousse"],
 	},
 	"brasier_cendres": {
-		"name": "Terres de Cendre", "biome": "Brasier", "size": [72, 48], "shape": "ile", "grid": [1, 0],
+		"name": "Terres de Cendre", "biome": "Brasier", "size": [92, 56], "shape": "ile", "grid": [1, 0],
 		"start": [3, 6], "unlock": "foret_sylve", "key_poi": "9,6", "reveals": ["fort_cendre", "citadelle_sable"],
 	},
 	"brumes_marais": {
-		"name": "Marais des Brumes", "biome": "Brumes", "size": [72, 48], "shape": "ile", "grid": [2, 0],
+		"name": "Marais des Brumes", "biome": "Brumes", "size": [92, 56], "shape": "ile", "grid": [2, 0],
 		"start": [3, 6], "unlock": "brasier_cendres", "key_poi": "9,3", "reveals": ["village_brume", "marais_spectres", "bois_lune"],
 	},
 	"montagne_pics": {
-		"name": "Hauts Pics du Givre", "biome": "Montagne", "size": [72, 48], "shape": "ile", "grid": [3, 0],
+		"name": "Hauts Pics du Givre", "biome": "Montagne", "size": [92, 56], "shape": "ile", "grid": [3, 0],
 		"start": [3, 6], "unlock": "brumes_marais", "key_poi": "8,3",
 		"reveals": ["hameau_pin", "col_givre", "garnison", "mine_cristal", "bastion_orage", "forge_givre", "pic_foudroyant", "observatoire", "temple_soleil", "fort_cendre"],
 	},
 	"vents_plateau": {
-		"name": "Plateau des Vents", "biome": "Vents", "size": [72, 48], "shape": "ile", "grid": [4, 0],
+		"name": "Plateau des Vents", "biome": "Vents", "size": [92, 56], "shape": "ile", "grid": [4, 0],
 		"start": [3, 6], "unlock": "montagne_pics", "key_poi": "9,4", "reveals": ["bastion_orage", "pic_foudroyant"],
 	},
 	"ombres_necropole": {
-		"name": "Nécropole d'Ombre", "biome": "Ombres", "size": [72, 48], "shape": "ile", "grid": [5, 0],
+		"name": "Nécropole d'Ombre", "biome": "Ombres", "size": [92, 56], "shape": "ile", "grid": [5, 0],
 		"start": [3, 6], "unlock": "vents_plateau", "key_poi": "8,4", "reveals": ["abbaye_ronce", "citadelle_ronce", "ruines_lierre"],
 	},
 	"desert_dunes": {
-		"name": "Dunes Perdues", "biome": "Désert", "size": [72, 48], "shape": "ile", "grid": [5, 1],
+		"name": "Dunes Perdues", "biome": "Désert", "size": [92, 56], "shape": "ile", "grid": [5, 1],
 		"start": [3, 6], "unlock": "ombres_necropole", "key_poi": "6,4", "reveals": ["oasis", "caravanserail", "tour_sable"],
 	},
 	"marees_cotes": {
-		"name": "Côtes des Marées", "biome": "Marées", "size": [72, 48], "shape": "ile", "grid": [5, 2],
+		"name": "Côtes des Marées", "biome": "Marées", "size": [92, 56], "shape": "ile", "grid": [5, 2],
 		"start": [3, 6], "unlock": "desert_dunes", "key_poi": "9,3", "reveals": ["port_sable", "caravanserail"],
 	},
 	"cristaux_caverne": {
-		"name": "Caverne de Cristal", "biome": "Cristaux", "size": [72, 48], "shape": "ile", "grid": [4, 2],
+		"name": "Caverne de Cristal", "biome": "Cristaux", "size": [92, 56], "shape": "ile", "grid": [4, 2],
 		"start": [3, 6], "unlock": "marees_cotes", "key_poi": "9,4", "reveals": ["mine_cristal", "forge_givre"],
 	},
 	"rouages_atelier": {
-		"name": "Ateliers des Rouages", "biome": "Rouages", "size": [72, 48], "shape": "ile", "grid": [3, 2],
+		"name": "Ateliers des Rouages", "biome": "Rouages", "size": [92, 56], "shape": "ile", "grid": [3, 2],
 		"start": [3, 6], "unlock": "cristaux_caverne", "key_poi": "9,4", "reveals": ["atelier_cuivre", "citadelle_engrenages"],
 	},
 	"portes_donjon": {
@@ -2921,7 +2921,7 @@ static var _pois_cache: Dictionary = {}
 
 ## V81 : POI d'une zone = catalogue écrit à la main (ADVENTURE_POIS : donjons, POI clés,
 ## énigmes) + lieux générés de façon DÉTERMINISTE pour remplir les grandes zones par
-## nation (54 × 36). Le cache garantit des clés stables d'une frame à l'autre (et d'une
+## nation (92 × 56 depuis V542). Le cache garantit des clés stables d'une frame à l'autre (et d'une
 ## sauvegarde à l'autre, puisque la génération ne dépend que de zone_id).
 static func pois_of(zone_id: String) -> Dictionary:
 	if not BoardArt.def(zone_id).is_empty():
@@ -2960,7 +2960,8 @@ static func pois_of(zone_id: String) -> Dictionary:
 		}
 		var n: int = 0
 		var guard: int = 0
-		while n < 12 and guard < 800:
+		var want: int = clampi(int(12.0 * float(w) * float(h) / float(72 * 48)), 12, 24)   # ~17 lieux générés sur 92 × 56
+		while n < want and guard < 1600:
 			guard += 1
 			var c := Vector2i(rng.randi_range(3, w - 4), rng.randi_range(3, h - 4))
 			var key := "%d,%d" % [c.x, c.y]

@@ -241,16 +241,16 @@ const NATION_FAMILY := {
 const HAMLET_RADIUS := 3
 ## Villages (t["villages"]) : rayon, bâtisses, grands bâtiments.
 const VILLAGE_RADIUS := 6
-const VILLAGE_MAX := 14
-const VILLAGE_GRANDS := 3
+const VILLAGE_MAX := 16
+const VILLAGE_GRANDS := 4
 const VILLAGE_GRAND_RADIUS := 7
-const HAMLET_MAX := 5
+const HAMLET_MAX := 6
 ## Puis, autour du hameau, ce nombre d'obstacles devient champs, meules et clôtures (si la Nation en a).
 const FARM_MAX := 4
 ## Grands bâtiments (2 × 2 cases, parvis compris) : cherchés à cette distance d'un lieu ; sites dans les massifs.
 const GRAND_RADIUS := 5
 ## Grands bâtiments par lieu (s'il reste des blocs 2 × 2 libres).
-const GRAND_PER_POI := 2
+const GRAND_PER_POI := 3
 const SITE_MAX := 5
 const SITE1_MAX := 5
 const SITE_GAP := 10
@@ -1736,9 +1736,9 @@ static func _fort_decor(t: Dictionary, out: Array) -> void:
 	var obstacles: Dictionary = t["obstacles"]
 	var paths: Dictionary = t["paths"]
 	var placed: int = 0
-	for dy: int in range(-3, 4):
-		for dx: int in range(-3, 4):
-			if placed >= 8:
+	for dy: int in range(-4, 5):
+		for dx: int in range(-4, 5):
+			if placed >= 12:
 				break
 			var c := best + Vector2i(dx, dy)
 			if c == best or c.x < 0 or c.y < 0 or c.x >= size.x or c.y >= size.y:

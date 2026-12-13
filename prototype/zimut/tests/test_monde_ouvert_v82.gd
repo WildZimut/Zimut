@@ -1,5 +1,5 @@
 extends SceneTree
-## V82 : monde ouvert — zones de nation agrandies (72×48), relief par nation, 3 donjons à paliers
+## V82 : monde ouvert — zones de nation agrandies (92×56), relief par nation, 3 donjons à paliers
 ## par nation (Pierre seulement au palier 3), lieux/énigmes cohérents.
 ## Lancement : xvfb-run -a godot --rendering-method gl_compatibility --path . -s tests/test_monde_ouvert_v82.gd
 var fails: int = 0
@@ -19,13 +19,13 @@ func _boot() -> void:
 	for z: String in nations:
 		var meta: Dictionary = pm.ADVENTURE_ZONES[z]
 		var sz: Array = meta["size"]
-		check(sz == [72, 48], "%s : zone 72×48" % z)
+		check(sz == [92, 56], "%s : zone 92×56" % z)
 		var pois: Dictionary = pm.pois_of(z)
 		var tiers: Dictionary = {}
 		var inside := true
 		for k: String in pois.keys():
 			var p: Vector2i = AT.parse(k)
-			if p.x < 0 or p.y < 0 or p.x >= 72 or p.y >= 48:
+			if p.x < 0 or p.y < 0 or p.x >= 92 or p.y >= 56:
 				inside = false
 			var g: String = String(pois[k].get("guardian", ""))
 			if g != "":
@@ -59,8 +59,8 @@ func _boot() -> void:
 	W.set_relief("montagne_pics", true)
 	var hmin: float = 99.0
 	var hmax: float = -99.0
-	for x: int in range(0, 72, 2):
-		for y: int in range(0, 48, 2):
+	for x: int in range(0, 92, 2):
+		for y: int in range(0, 56, 2):
 			var h: float = W.corner_h(x, y)
 			hmin = minf(hmin, h)
 			hmax = maxf(hmax, h)

@@ -35,11 +35,11 @@ static var _water_cache: Dictionary = {}
 const NO_RIVER := ["Vents"]
 ## Villages : cartes assez grandes seulement ; nombre, rayon, maisons et grands bâtiments par village.
 const VILLAGE_MIN_W := 30
-const VILLAGE_COUNT := 3
+const VILLAGE_COUNT := 5
 const VILLAGE_R := 5
-const VILLAGE_HOUSES := 12
-const VILLAGE_GRANDS := 3
-const VILLAGE_GAP := 13.0
+const VILLAGE_HOUSES := 16
+const VILLAGE_GRANDS := 4
+const VILLAGE_GAP := 15.0
 ## Pas de monstre en ville ni à ses portes : un combat déclenché ici aurait les maisons dans l'aire de combat.
 const TOWN_SAFE_R := VILLAGE_R + 4.0
 
@@ -499,7 +499,7 @@ static func zone_terrain(zone_id: String) -> Dictionary:
 			gate_mouth[g + d] = true
 	var wanted: int = int(float(size.x * size.y) * OBSTACLE_RATIO)
 	var guard: int = 0
-	while obstacles.size() < wanted and guard < 400:
+	while obstacles.size() < wanted and guard < 1200:
 		guard += 1
 		var c := Vector2i(rng.randi_range(0, size.x - 1), rng.randi_range(0, size.y - 1))
 		if voids.has(c) or paths.has(c) or gate_mouth.has(c) or pois.has(c) or gates.has(c) or obstacles.has(c) or bridge_clear.has(c) or c.distance_to(Vector2(start)) < 1.5:

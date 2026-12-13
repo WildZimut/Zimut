@@ -25,28 +25,28 @@ const MODELS := ["Druide", "Mage", "Chasseur", "Heal", "Géomancien", "Invocateu
 
 ## Noms de villages et de PNJ par Nation (biome de la carte).
 const VILLAGES := {
-	"Forêt": ["Clairmousse", "Bois-Fendu", "Val-aux-Fougères"],
-	"Brasier": ["Braiseval", "Forge-Rouge", "Cendrelune"],
-	"Brumes": ["Roselière", "Brumefond", "Pont-aux-Saules"],
-	"Montagne": ["Givrecol", "Roc-Blanc", "Haute-Combe"],
-	"Vents": ["Ventvif", "Plume-Haute", "Tour-des-Brises"],
-	"Ombres": ["Noirval", "Croix-Pâle", "Sombreclos"],
-	"Désert": ["Oasis-Clair", "Sablerouge", "Puits-d'Ambre"],
-	"Marées": ["Port-Écume", "Anse-Grise", "Récif-Doré"],
-	"Cristaux": ["Prismeau", "Géode-Basse", "Lucerne"],
-	"Rouages": ["Engrenage", "Valve-Neuve", "Soudure"],
+	"Forêt": ["Clairmousse", "Bois-Fendu", "Val-aux-Fougères", "Ruisseau-Libre", "Fond-Combe"],
+	"Brasier": ["Braiseval", "Forge-Rouge", "Cendrelune", "Cendreloup", "Pierrache"],
+	"Brumes": ["Roselière", "Brumefond", "Pont-aux-Saules", "Mare-aux-Brises", "Gué-du-Brouillard"],
+	"Montagne": ["Givrecol", "Roc-Blanc", "Haute-Combe", "Col-du-Givre", "Refuge-Haute"],
+	"Vents": ["Ventvif", "Plume-Haute", "Tour-des-Brises", "Platevent", "Hautes-Herbes"],
+	"Ombres": ["Noirval", "Croix-Pâle", "Sombreclos", "Croix-Noire", "Val-Mort"],
+	"Désert": ["Oasis-Clair", "Sablerouge", "Puits-d'Ambre", "Oasis-du-Soir", "Roche-Sèche"],
+	"Marées": ["Port-Écume", "Anse-Grise", "Récif-Doré", "Cap-des-Mouettes", "Banc-de-Sable"],
+	"Cristaux": ["Prismeau", "Géode-Basse", "Lucerne", "Éclat-Rose", "Faille-Bleue"],
+	"Rouages": ["Engrenage", "Valve-Neuve", "Soudure", "Piston-Vieux", "Bielle-Rouge"],
 }
 const NAMES := {
-	"Forêt": ["Maëlle la cueilleuse", "Fenwick le bûcheron", "Ysolde l'herboriste"],
-	"Brasier": ["Brann le forgeron", "Sélène des cendres", "Ignace le souffleur"],
-	"Brumes": ["Odile la passeuse", "Gaspard le pêcheur", "Nérée la guérisseuse"],
-	"Montagne": ["Torvald le guide", "Elka la trappeuse", "Halvar le mineur"],
-	"Vents": ["Zéphyrine la vigie", "Aloïs le cerf-voliste", "Brise l'archère"],
-	"Ombres": ["Mortimer le fossoyeur", "Lys la veilleuse", "Corvin le lettré"],
-	"Désert": ["Sahel le caravanier", "Amira la sourcière", "Kader le marchand"],
-	"Marées": ["Marin le calfat", "Perle la plongeuse", "Ancre le vieux loup"],
-	"Cristaux": ["Opaline la tailleuse", "Quartz le prospecteur", "Iris la lanterne"],
-	"Rouages": ["Gédéon le mécano", "Bielle l'inventrice", "Rivet l'apprenti"],
+	"Forêt": ["Maëlle la cueilleuse", "Fenwick le bûcheron", "Ysolde l'herboriste", "Rowan le pisteur", "Elara la bergère"],
+	"Brasier": ["Brann le forgeron", "Sélène des cendres", "Ignace le souffleur", "Vulca la fondeuse", "Pyr le veilleur"],
+	"Brumes": ["Odile la passeuse", "Gaspard le pêcheur", "Nérée la guérisseuse", "Thibaut le vannier", "Léna la fileuse"],
+	"Montagne": ["Torvald le guide", "Elka la trappeuse", "Halvar le mineur", "Sigrid la forgeronne", "Bror le sonneur"],
+	"Vents": ["Zéphyrine la vigie", "Aloïs le cerf-voliste", "Brise l'archère", "Nora la girouette", "Cassian le meunier"],
+	"Ombres": ["Mortimer le fossoyeur", "Lys la veilleuse", "Corvin le lettré", "Vesper la gardienne", "Anselme le porteur"],
+	"Désert": ["Sahel le caravanier", "Amira la sourcière", "Kader le marchand", "Zohra la conteuse", "Nadir le pisteur"],
+	"Marées": ["Marin le calfat", "Perle la plongeuse", "Ancre le vieux loup", "Teko le gabier", "Lise la saleuse"],
+	"Cristaux": ["Opaline la tailleuse", "Quartz le prospecteur", "Iris la lanterne", "Fulgur le polisseur", "Ambre la réflectrice"],
+	"Rouages": ["Gédéon le mécano", "Bielle l'inventrice", "Rivet l'apprenti", "Clovis le graisseur", "Manivelle la soudeuse"],
 }
 ## Ce que l'on chasse, pour les textes (par Nation).
 const FOES := {
@@ -62,6 +62,8 @@ const CHAINS := [
 	[{"kind": HUNT, "n": 2}, {"kind": MESSAGE, "n": 1}, {"kind": HUNT, "n": 4}],
 	[{"kind": EXPLORE, "n": 2}, {"kind": FIND, "n": 2}, {"kind": MESSAGE, "n": 1}],
 	[{"kind": FIND, "n": 2}, {"kind": HUNT, "n": 3}, {"kind": EXPLORE, "n": 3}],
+	[{"kind": EXPLORE, "n": 3}, {"kind": HUNT, "n": 2}, {"kind": MESSAGE, "n": 2}],
+	[{"kind": FIND, "n": 3}, {"kind": MESSAGE, "n": 3}, {"kind": HUNT, "n": 3}],
 ]
 ## Aldric (Sylve) : quêtes d'initiation.
 const ALDRIC_CHAIN := [{"kind": HUNT, "n": 1}, {"kind": MESSAGE, "n": 1}, {"kind": FIND, "n": 1}]
@@ -81,7 +83,7 @@ static func npcs_of(zone: String, biome: String, villages: Array, start: Vector2
 		out.append({"id": ALDRIC_ID, "name": "Aldric, druide de la Sylve", "model": "Druide", "village": start,
 			"village_name": "", "chain": ALDRIC_CHAIN})
 	var h: int = absi(hash(zone))
-	for i: int in range(mini(villages.size(), 3)):
+	for i: int in range(mini(villages.size(), 5)):
 		var mi: int = (h + i * 3) % MODELS.size()
 		if zone == "foret_sylve" and String(MODELS[mi]) == "Druide":
 			mi = (mi + 1) % MODELS.size()
