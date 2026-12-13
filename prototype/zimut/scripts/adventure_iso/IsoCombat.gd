@@ -13,9 +13,15 @@ extends Node3D
 ## et le dehors de la tache des cases « void » ; seule la plus grande région d'un seul tenant est jouable.
 ## Les héros se placent du côté du joueur, les monstres du côté du groupe rencontré.
 ## En fin de combat, la fenêtre de résultat ramène à la carte (GameSettings.adventure_scene() → vue iso).
+##
+## Salle de donjon (mode Aventure) : quand `pending` porte `room` (1..4) et `dungeon` (clé du donjon, « Forêt » ou
+## « Forêt#2 »), la scène ne découpe plus la carte mais construit la SALLE INTÉRIEURE (AdvIsoRoom) : le sol, les
+## murs et la porte du fond sont l'arène. Une fois la salle nettoyée, le portail de la Nation s'allume dans la
+## porte et mène à la salle suivante ; la 4e salle ramène à la carte (expédition terminée).
 
 ## Rencontre à jouer, posée par AdventureIso avant le changement de scène :
-## {zone_id, center: Vector3, player: Vector3, mob: Vector3}
+## {zone_id, center: Vector3, player: Vector3, mob: Vector3, room: int, dungeon: String}
+## `room` = 0 hors donjon (combat sur la carte) ; `dungeon` = clé du donjon (« Forêt », « Forêt#2 »…).
 static var pending: Dictionary = {}
 
 const MIN_FREE := 40                 # cases libres minimales, sinon plateau dégagé
@@ -27,6 +33,9 @@ const ENEMY_HP_ISO := 1.2            # monstres plus résistants sur la carte
 const EXTRA_UNTIL := 4               # un monstre de plus si le groupe en compte moins
 const ALT_STARTS := 2                # placement : cases de départ en plus par héros
 const CAM_SIZE := 20.0               # hauteur visible (m) : toute la tache jouable tient à l'écran
+const ROOM_CAM_SIZE := 21.0          # salle : tout le plateau (10 cases) tient à l'écran
+const PITCH_ROOM := -PI / 6.0        # salle : même plongée 2:1 que la carte (30°)
+const PORTAL_DELAY := 1.1            # délai (s) avant que le portail s'allume, la fenêtre de résultat ouverte
 
 var gm: Node = null
 var grid_view: IsoGridView = null
@@ -38,6 +47,10 @@ var terrain: Dictionary = {}
 var world_root: Node3D = null
 var _info: Dictionary = {}
 var _layout: Dictionary = {}
+var room_no: int = 0                 # salle de donjon jouée (0 = combat sur la carte)
+var dungeon_key: String = ""         # clé du donjon (« Forêt », « Forêt#2 »…), "" hors donjon
+var _room: Dictionary = {}           # salle construite (AdvIsoRoom.build) : root, layout, portal_node
+var _portal_layer: CanvasLayer = null
 static var _rules_shown: bool = false
 
 
@@ -58,32 +71,49 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/Main.tscn")
 		return
 	zone_id = String(_info["zone_id"])
+	room_no = int(_info.get("room", 0))
+	dungeon_key = String(_info.get("dungeon", ""))
 	terrain = AdventureTerrain.zone_terrain(zone_id)
-	gm.grid_size = ISO_N
-	AdvIsoWorld.make_environment(self, AdvIsoWorld.background_for(zone_id))
-	world_root = AdvIsoWorld.build(zone_id)
+	if _room_mode():
+		_room = AdvIsoRoom.build(String(gm.fight_biome), AdvIsoRoom.kind_for(dungeon_key), room_no)
+	if _room.is_empty():
+		gm.grid_size = ISO_N
+		AdvIsoWorld.make_environment(self, AdvIsoWorld.background_for(zone_id))
+		world_root = AdvIsoWorld.build(zone_id)
+	else:
+		gm.grid_size = int((_room["layout"] as Dictionary)["n"])
+		AdvIsoWorld.make_environment(self, _room["background"])
+		world_root = _room["root"]
 	add_child(world_root)
 
 	grid_view = IsoGridView.new()
 	grid_view.name = "GridManager"
 	var center: Vector3 = _info["center"]      # déjà choisi par AdventureIso (best_center)
-	_layout = layout(terrain, center)
+	if _room.is_empty():
+		_layout = layout(terrain, center)
+	else:
+		_layout = (_room["layout"] as Dictionary).duplicate()
 	grid_view.origin = _layout["origin"]
 	grid_view.apply_biome(String(gm.fight_biome))
 	add_child(grid_view)
-	# Contraste façon Wakfu : le plateau ressort, le décor autour s'efface.
-	show_arena(_layout)
-	AdvIsoWorld.set_arena_strength(0.0)
-	create_tween().tween_method(AdvIsoWorld.set_arena_strength, 0.0, 1.0, 0.45)
+	if _room.is_empty():
+		# Contraste façon Wakfu : le plateau ressort, le décor autour s'efface.
+		show_arena(_layout)
+		AdvIsoWorld.set_arena_strength(0.0)
+		create_tween().tween_method(AdvIsoWorld.set_arena_strength, 0.0, 1.0, 0.45)
+	else:
+		# La salle est le décor : pas de contraste, tout le plateau est déjà éclairé.
+		AdvIsoWorld.set_arena_strength(0.0)
 
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = maxf(CAM_SIZE, AdvIsoWorld.zoom_for(zone_id, CAM_SIZE))
+	camera.size = ROOM_CAM_SIZE if not _room.is_empty() else maxf(CAM_SIZE, AdvIsoWorld.zoom_for(zone_id, CAM_SIZE))
 	camera.near = 1.0
 	camera.far = 200.0
 	add_child(camera)
 	var look: Vector3 = arena_centroid() + Vector3(0.0, 0.6, 0.0)
-	var offset: Vector3 = Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Basis(Vector3.RIGHT, AdvIsoWorld.pitch_for(zone_id)) * Vector3(0.0, 0.0, AdvIsoExplorer.CAM_BACK)
+	var pitch: float = AdvIsoWorld.pitch_for(zone_id) if _room.is_empty() else PITCH_ROOM
+	var offset: Vector3 = Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Basis(Vector3.RIGHT, pitch) * Vector3(0.0, 0.0, AdvIsoExplorer.CAM_BACK)
 	camera.global_position = look + offset
 	camera.look_at(look, Vector3.UP)
 	camera.current = true
@@ -292,6 +322,90 @@ func _connect_signals() -> void:
 	gm.entity_moved.connect(refresh)
 	gm.entity_attacked.connect(refresh)
 	gm.spell_casted.connect(refresh)
+	if not gm.game_ended.is_connected(_on_game_ended):
+		gm.game_ended.connect(_on_game_ended)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Salle de donjon : le portail s'allume une fois la salle nettoyée
+# ═══════════════════════════════════════════════════════════════════════
+
+## Combat dans une salle intérieure (donjon de Nation) plutôt que sur la carte.
+func _room_mode() -> bool:
+	return room_no > 0 and dungeon_key != ""
+
+
+func _on_game_ended(victory: bool) -> void:
+	if not _room_mode() or not victory:
+		return
+	await get_tree().create_timer(PORTAL_DELAY).timeout
+	if not is_inside_tree():
+		return                        # le joueur a quitté le donjon avant l'allumage
+	show_portal()
+
+
+## Allume le portail de la Nation dans la porte du fond et propose la salle suivante.
+func show_portal() -> void:
+	var node: Node3D = _room.get("portal_node") as Node3D
+	if node != null and is_instance_valid(node):
+		node.visible = true
+		node.scale = Vector3(0.08, 0.08, 0.08)
+		create_tween().tween_property(node, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_build_portal_button()
+
+
+func _build_portal_button() -> void:
+	if _portal_layer != null and is_instance_valid(_portal_layer):
+		return
+	_portal_layer = CanvasLayer.new()
+	_portal_layer.name = "PortailSalle"
+	_portal_layer.layer = 60
+	add_child(_portal_layer)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	box.offset_top = -250.0
+	box.offset_bottom = -120.0
+	box.offset_left = -420.0
+	box.offset_right = 420.0
+	box.add_theme_constant_override("separation", 10)
+	_portal_layer.add_child(box)
+	var lbl := Label.new()
+	lbl.text = "🌀 Le portail de la salle s'est allumé."
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 24)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	lbl.add_theme_constant_override("outline_size", 8)
+	box.add_child(lbl)
+	var go := Button.new()
+	go.name = "Portail"
+	var last: bool = room_no >= Dungeons.ROOMS
+	go.text = "🏰  SORTIR DU DONJON" if last else "🌀  SALLE %d/%d — %s" % [room_no + 1, Dungeons.ROOMS, Dungeons.room_name(room_no + 1)]
+	go.custom_minimum_size = Vector2(560, 80)
+	go.add_theme_font_size_override("font_size", 26)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.pressed.connect(through_portal)
+	box.add_child(go)
+
+
+## Traverse le portail : salle suivante, ou retour à la carte après la salle du Gardien.
+func through_portal() -> void:
+	var adv: Dictionary = gm.active_save.get("adventure", {}) if not gm.active_save.is_empty() else {}
+	if adv.is_empty() or _room.is_empty() or room_no >= Dungeons.ROOMS:
+		exit_to_map()
+		return
+	var next: int = Dungeons.begin(adv, dungeon_key)
+	room_no = next
+	pending["room"] = next
+	pending["dungeon"] = dungeon_key
+	_info["room"] = next
+	get_tree().reload_current_scene()
+
+
+## Retour à la carte d'Aventure (fin d'expédition, ou Nation sans salle intérieure).
+func exit_to_map() -> void:
+	PlayTimer.flush()
+	get_tree().change_scene_to_file(GameSettings.adventure_scene())
 
 
 ## Centre (monde) des cases jouables : la caméra vise la tache, pas le cadre.

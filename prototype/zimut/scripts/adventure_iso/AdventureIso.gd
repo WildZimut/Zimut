@@ -1027,6 +1027,31 @@ static func combat_team() -> Array:
 	return out
 
 
+## Entrée dans un donjon de Nation : la salle intérieure sert d'arène (AdvIsoRoom), sans écran d'équipe —
+## le combat se joue dans la salle comme les rencontres se jouent sur la carte.
+func _enter_dungeon(key: String, poi: Dictionary) -> void:
+	var biome: String = String(poi.get("guardian", ""))
+	var cell: Vector2i = AdventureTerrain.parse(key)
+	manager.state["hero_pos"] = [cell.x, cell.y]
+	manager.interact()
+	Dungeons.begin(manager.state, biome)
+	_emote("colere")
+	_save_position()
+	GameManager.fight_biome = manager.zone_biome()
+	var room: int = Dungeons.current_room(manager.state, biome)
+	_show_toast("🏰 %s — salle %d/%d · %s" % [String(poi.get("name", "Donjon")), room, Dungeons.ROOMS,
+		Dungeons.room_name(room)])
+	var team: Array = combat_team()
+	if team.is_empty():
+		_leave_to("res://scenes/TeamSelection.tscn")
+		return
+	GameManager.set_custom_team(team)
+	# center ne sert qu'au repli (Nation sans ouvrage de fortification) : combat sur la carte, au lieu du donjon.
+	IsoCombat.pending = {"zone_id": zone_id, "center": explorer.position, "player": explorer.position,
+		"mob": explorer.position, "room": room, "dungeon": biome}
+	_leave_to("res://scenes/IsoCombat.tscn")
+
+
 ## Cases du plateau de combat (le même découpage qu'IsoCombat), allumées en vague depuis le centre.
 func _light_arena(center: Vector3) -> void:
 	var root := Node3D.new()

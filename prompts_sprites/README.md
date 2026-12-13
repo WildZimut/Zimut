@@ -13,6 +13,7 @@
 | `nations/`, `familiers.md`, `mecanismes.md` | prompts de sprites de combat (générés) | `generer_prompts.py`, `verifier_prompts.py` |
 | `generer_prompts.py`, `identites.py`, `verifier_prompts.py` | générateur des prompts, cartes d'identité, contrôles | — |
 | `villes/` | prompts et découpe des bâtiments de ville (Conquête) | voir `villes/README.md` |
+| `interieurs/` | planches des **salles intérieures** de château et de donjon, 2 × 2 : une case = une salle = une arène de combat | `tools/planches_salles.py` → `assets/sprites/decor/salles/<nation>/` (voir `interieurs/README.md`) |
 | `corrections_v2/` | prompts de correction des héros (2 × 2) | voir son `README.md` |
 | `notes/` | retours et suivis : sprites validés / à corriger, corrections V72, héros V2-V3 | — |
 
@@ -175,3 +176,26 @@ Ordre conseillé : commencer par un personnage (ex. Chasseur du Brasier), valide
 - Mage (héros Cristaux) : le **grimoire** (cuir brun, coins dorés, gemme saphir, main GAUCHE) est dans la fiche d'identité.
 - Cristaux : repos + sorts (face/dos) intégrés depuis les planches Gemini (`tools/mappings/cristaux_v58.json`) ; il reste attaques et marche.
 - Marées : héros (`heal`) intégré depuis la planche ChatGPT, 14 poses (`tools/mappings/marees_heros_v58.json`) ; ennemis et boss à faire.
+
+## Salles intérieures : les arènes des combats de donjon
+
+Nouveau dossier `interieurs/` : deux planches par Nation (2 × 2, 2048 × 2048), `salles_chateau` et
+`salles_donjon`. Une case n'est pas un objet de décor mais **une salle jouable entière** : c'est l'arène du
+combat de donjon du mode Aventure, comme l'aire de combat des rencontres de carte est la carte elle-même.
+
+| Case | `salles_chateau` | `salles_donjon` |
+|---|---|---|
+| 1 | vestibule d'entrée | crypte |
+| 2 | galerie | oubliettes |
+| 3 | sanctuaire intérieur | réserve |
+| 4 | salle du Gardien | antre du Gardien |
+
+**Verrou de géométrie** (même dans les 4 cases, d'une planche à l'autre) : losange de sol aux coins
+(50 %/16 %), (5 %/50 %), (95 %/50 %), (50 %/88 %) ; ellipse centrale de 60 % × 34 % laissée **vide** (les
+combattants s'y placent) ; deux murs arrière seulement ; une porte **fermée** au coin haut, largeur 18 %,
+hauteur 22 % — c'est le futur portail, que le jeu allume une fois la salle nettoyée ; accessoires collés aux
+murs, jamais sur le sol jouable ; aucun personnage, aucun texte.
+
+Pipeline : fiche `<nation>.md` → PNG 2048 × 2048 déposé dans `interieurs/` → `python3 tools/planches_salles.py
+prompts_sprites/interieurs/<fichier>.png` (case gardée entière, `salles.json` de géométrie écrit à côté) →
+contrôle `--check` (quatre cases, rien sur les bords, mêmes empreintes). Détail : `interieurs/README.md`.
