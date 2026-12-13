@@ -72,20 +72,26 @@ func _boot() -> void:
 			bad.append("%s → « %s » (attendu « %s »)" % [String(c[0]), st, String(c[5])])
 	check(bad.is_empty(), "les familles d'effet des sorts sont reconnues et jouables %s" % str(bad))
 
-	# ── 3. Toutes les familles se jouent sans erreur sur un nœud nu ─────────────────
+	# ── 3. Les familles se jouent sans erreur sur un nœud nu ────────────────────────
 	var node: Node2D = (Vfx as GDScript).new()
 	root.add_child(node)
-	var styles: Array = ["rock", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal",
+	var all_styles: Array = ["rock", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal",
 		"ice", "shield", "arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble",
 		"glyph", "hammer", "tornado", "dagger", "orb", "angel", "bullet", "shock", "trap", "banner"]
+	var unsupported: Array = all_styles.filter(func(st: String) -> bool: return not Vfx.supports(st))
+	check(unsupported.is_empty(), "les %d familles d'effet ont leurs images %s" % [all_styles.size(), str(unsupported)])
+	# Une famille de chaque genre est jouée en entier (le reste est couvert par « supports » : jouer
+	# les vingt-neuf animations complètes coûtait un quart du temps de la CI).
+	var played_styles: Array = ["rock", "meteor", "lightning", "plant", "ice", "holy", "arrow", "slash",
+		"heal", "shield", "tornado", "banner"]
 	var broken: Array = []
-	for st2: String in styles:
+	for st2: String in played_styles:
 		var played: bool = await node.call("play", st2, Vector2.ZERO, Vector2(40, 20),
 			[Vector2(40, 20), Vector2(80, 40)], Color(1.0, 0.6, 0.2), Color(1.0, 1.0, 0.8), "Test")
 		if not played:
 			broken.append(st2)
-	check(broken.is_empty(), "les %d familles d'effet se jouent %s" % [styles.size(), str(broken)])
-	await create_timer(2.0).timeout
+	check(broken.is_empty(), "les %d familles jouées se déroulent %s" % [played_styles.size(), str(broken)])
+	await create_timer(1.2).timeout
 	check(node.get_child_count() == 0, "les sprites d'effet se libèrent d'eux-mêmes")
 	node.queue_free()
 
