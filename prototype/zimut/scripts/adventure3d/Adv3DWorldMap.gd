@@ -96,11 +96,15 @@ func _draw() -> void:
 		var lvl_txt: String = "niv %d" % ProgressionManager.adventure_zone_level(z3)
 		if is_unlocked and int(prog["total"]) > 0:
 			lvl_txt += " · %d %%" % int(prog["pct"])
+		# V504 : les donjons de la nation, au même endroit que son avancement.
+		if is_unlocked and int(prog["dungeons_total"]) > 0:
+			lvl_txt += " · 🏰 %d/%d" % [int(prog["dungeons_done"]), int(prog["dungeons_total"])]
 		var wl: float = f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var plate := Rect2(c + Vector2(-wl * 0.5 - 8.0, rad + 4.0), Vector2(wl + 16.0, fs * 2.3))
+		var wv: float = f.get_string_size(lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2).x
+		var pw: float = maxf(wl, wv) + 16.0
+		var plate := Rect2(c + Vector2(-pw * 0.5, rad + 4.0), Vector2(pw, fs * 2.3))
 		draw_rect(plate, Color(0.05, 0.07, 0.12, 0.78))
 		draw_string(f, plate.position + Vector2(8.0, fs * 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1) if is_unlocked else Color(0.75, 0.75, 0.78))
-		var wv: float = f.get_string_size(lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2).x
 		draw_string(f, plate.position + Vector2((plate.size.x - wv) * 0.5, fs * 2.05), lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2, Color(1.0, 0.9, 0.5) if is_unlocked else Color(0.7, 0.7, 0.72))
 		if is_cur:
 			var t: Vector2 = c + Vector2(0, -rad - 12.0)

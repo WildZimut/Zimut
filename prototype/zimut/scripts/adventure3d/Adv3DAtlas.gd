@@ -1,0 +1,718 @@
+class_name Adv3DAtlas
+extends Control
+## Adv3DAtlas.gd — « Carte des nations » (V504) : la fenêtre plein écran ouverte en touchant la
+## mini-carte de l'Aventure.
+##
+## Trois familles d'onglets :
+##   • 🌍 Monde       — la carte du monde total (toutes les nations, portails ouverts ou scellés) ;
+##   • une Nation    — sa carte détaillée (lieux, donjons, portails, quêtes) et sa progression ;
+##   • 🏆 Progression — la partie entière : héros, Aventure, Conquête, succès, bestiaire, Pierres.
+##
+## Tous les compteurs viennent de ProgressionManager / Dungeons / Quests, jamais d'un état local :
+## la fenêtre est donc juste après un combat, une quête rendue ou un donjon terminé, et reste
+## testable hors rendu (voir nation_summary / global_summary).
+##
+## Utilisation :
+##   var atlas := Adv3DAtlas.new()
+##   parent.add_child(atlas)
+##   atlas.setup(GameManager.active_save, manager.state, zone_id, {"cell": Vector2(...), "yaw": 0.0})
+##   atlas.closed.connect(_close_modal)
+
+const U = preload("res://scripts/UiKit.gd")
+
+signal closed
+
+const TAB_WORLD := "world"
+const TAB_GLOBAL := "global"
+## Icône et libellé de chaque famille de lieu de l'Aventure.
+const POI_ICONS := {
+	"combat": "⚔", "chest": "🎁", "camp": "🔥", "puzzle": "🧩", "reveal": "🔭",
+	"exit": "🚪", "shop": "🛒", "guardian": "👑",
+}
+const POI_LABELS := {
+	"combat": "Combat", "chest": "Coffre", "camp": "Camp", "puzzle": "Énigme", "reveal": "Belvédère",
+	"exit": "Sortie", "shop": "Boutique", "guardian": "Donjon",
+}
+const QUEST_LABELS := {
+	"chasse": "Chasse", "lieux": "Exploration", "trouvailles": "Trouvailles", "message": "Message",
+}
+
+## PNJ d'une nation : la génération est déterministe, on la garde une fois par nation.
+static var _npcs_cache: Dictionary = {}
+
+var _save: Dictionary = {}
+var _adv: Dictionary = {}
+var _zone: String = ""
+var _player: Dictionary = {}
+var _portrait: Texture2D = null
+
+var _ids: Array[String] = []
+var _chain: Array[String] = []
+var _buttons: Array[Button] = []
+var _panels: Array[Control] = []
+var _content: Control = null
+var _title: Label = null
+var _subtitle: Label = null
+var _world_holder: Control = null
+var _global_holder: ScrollContainer = null
+var _nation_panels: Dictionary = {}
+var _current: int = 0
+
+
+# ══════════════════════════════════════════════════════════════════════════
+#  Mise en place
+# ══════════════════════════════════════════════════════════════════════════
+
+## `save` = sauvegarde entière, `adv` = état d'Aventure, `zone` = nation courante,
+## `player` = {"cell": Vector2 en cases, "yaw": float} (facultatif), `portrait` = visage du héros.
+func setup(save: Dictionary, adv: Dictionary, zone: String, player: Dictionary = {},
+		portrait: Texture2D = null) -> void:
+	_save = save
+	_adv = adv
+	_zone = zone
+	_player = player
+	_portrait = portrait
+	_chain = ProgressionManager.adventure_chain()
+	_ids = [TAB_WORLD]
+	for z: String in _chain:
+		_ids.append(z)
+	_ids.append(TAB_GLOBAL)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_build()
+	var start: int = _ids.find(_zone)
+	select_tab(start if start > 0 else 0)
+
+
+## Nombre d'onglets (Monde + une Nation chacun + Progression).
+func tab_count() -> int:
+	return _ids.size()
+
+
+## Onglet affiché (index).
+func current_tab() -> int:
+	return _current
+
+
+## Titre d'un onglet (« Monde », nom de Nation, « Progression »).
+func tab_title(i: int) -> String:
+	if i < 0 or i >= _ids.size():
+		return ""
+	var id: String = _ids[i]
+	if id == TAB_WORLD:
+		return "Monde"
+	if id == TAB_GLOBAL:
+		return "Progression"
+	return ProgressionManager.adventure_zone_name(id)
+
+
+## Onglet suivant (outils de capture, tests).
+func next_tab() -> void:
+	select_tab((_current + 1) % maxi(1, _ids.size()))
+
+
+func select_tab(i: int) -> void:
+	if _ids.is_empty():
+		return
+	_current = clampi(i, 0, _ids.size() - 1)
+	for k: int in range(_buttons.size()):
+		var on: bool = k == _current
+		_buttons[k].modulate = Color(1.0, 1.0, 1.0) if on else Color(0.78, 0.80, 0.86)
+		_buttons[k].add_theme_color_override("font_color", U.C_GOLD if on else U.C_DIM)
+	var id: String = _ids[_current]
+	for p: Control in _panels:
+		if is_instance_valid(p):
+			p.visible = false
+	if id == TAB_WORLD:
+		_ensure_world()
+		_world_holder.visible = true
+	elif id == TAB_GLOBAL:
+		_ensure_global()
+		_global_holder.visible = true
+	else:
+		var np: Control = _ensure_nation(id)
+		np.visible = true
+	_update_subtitle(id)
+
+
+# ══════════════════════════════════════════════════════════════════════════
+#  Ossature de la fenêtre
+# ══════════════════════════════════════════════════════════════════════════
+
+func _build() -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.06, 0.94)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 26)
+	margin.add_theme_constant_override("margin_right", 26)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	add_child(margin)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	# ── En-tête : titre, sous-titre, fermeture
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	vb.add_child(head)
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_theme_constant_override("separation", 2)
+	head.add_child(titles)
+	_title = U.lbl("🗺  Carte des nations", 34, U.C_GOLD, true)
+	titles.add_child(_title)
+	_subtitle = U.lbl("", 20, U.C_DIM)
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	titles.add_child(_subtitle)
+	var close: Button = U.btn("✕  Fermer", U.C_BORDER, 24, Vector2(214, 66))
+	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close.pressed.connect(_on_close)
+	head.add_child(close)
+
+	# ── Onglets (défilement horizontal : onze nations + Monde + Progression)
+	var tabs := ScrollContainer.new()
+	tabs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	tabs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.custom_minimum_size = Vector2(0, 76)
+	vb.add_child(tabs)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	tabs.add_child(row)
+	for i: int in range(_ids.size()):
+		var b: Button = U.btn(_tab_label(i), U.C_BORDER, 20, Vector2(0, 62))
+		b.pressed.connect(func() -> void: select_tab(i))
+		row.add_child(b)
+		_buttons.append(b)
+
+	# ── Contenu (un panneau par onglet, construit à la première ouverture)
+	_content = Control.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(_content)
+
+	var foot: Label = U.lbl("Touchez une nation pour voir ses lieux, ses donjons et ses quêtes · les donjons se débloquent dans l'ordre · un portail scellé indique ce qu'il reste à terminer.", 17, U.C_DIM)
+	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(foot)
+
+
+func _tab_label(i: int) -> String:
+	var id: String = _ids[i]
+	if id == TAB_WORLD:
+		return "🌍  Monde"
+	if id == TAB_GLOBAL:
+		return "🏆  Progression"
+	var unlocked: bool = (_adv.get("zones_unlocked", ["foret_sylve"]) as Array).has(id)
+	var pre: String = "📍 " if id == _zone else ("" if unlocked else "🔒 ")
+	return pre + ProgressionManager.adventure_zone_name(id)
+
+
+func _on_close() -> void:
+	closed.emit()
+
+
+func _update_subtitle(id: String) -> void:
+	if _subtitle == null:
+		return
+	if id == TAB_WORLD:
+		var g: Dictionary = global_summary(_save, _adv)
+		_subtitle.text = "Toutes les nations reliées par leurs portails — %d/%d découvertes, %d/%d lieux accomplis." % [
+			g["nations_unlocked"], g["nations_total"], g["pois_done"], g["pois_total"]]
+	elif id == TAB_GLOBAL:
+		_subtitle.text = "Progression d'ensemble de la partie : héros, Aventure, Conquête, succès, bestiaire."
+	else:
+		var s: Dictionary = nation_summary(_adv, id)
+		var etat: String = "nation courante" if id == _zone else ("découverte" if not bool(s["locked"]) else "verrouillée")
+		_subtitle.text = "%s · %s · %s" % [String(s["biome"]), etat, String(s["layer"])]
+
+
+## Carte du monde total (onglet Monde).
+func _ensure_world() -> void:
+	if _world_holder != null and is_instance_valid(_world_holder):
+		return
+	_world_holder = Control.new()
+	_world_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_content.add_child(_world_holder)
+	_panels.append(_world_holder)
+	var map := Adv3DWorldMap.new()
+	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_world_holder.add_child(map)
+	map.setup(_save, _adv, _zone)
+
+
+# ══════════════════════════════════════════════════════════════════════════
+#  Onglet d'une nation
+# ══════════════════════════════════════════════════════════════════════════
+
+func _ensure_nation(zone: String) -> Control:
+	if _nation_panels.has(zone) and is_instance_valid(_nation_panels[zone]):
+		return _nation_panels[zone]
+	var holder := Control.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_content.add_child(holder)
+	_nation_panels[zone] = holder
+	_panels.append(holder)
+
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.add_theme_constant_override("separation", 16)
+	holder.add_child(row)
+
+	# ── Colonne carte
+	var map_col := VBoxContainer.new()
+	map_col.custom_minimum_size = Vector2(520, 0)
+	map_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_col.add_theme_constant_override("separation", 8)
+	row.add_child(map_col)
+	var mm := Adv3DMinimap.new()
+	mm.full = true
+	mm.player_portrait = _portrait
+	mm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mm.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_col.add_child(mm)
+	_setup_nation_map(mm, zone)
+	var s: Dictionary = nation_summary(_adv, zone)
+	map_col.add_child(_bar(float(s["done"]), float(maxi(1, int(s["total"]))), Color(0.30, 0.90, 0.55)))
+	var line: Label = U.lbl("🧭 %d/%d lieux · 🏰 %d/%d donjons · 🧾 %d/%d quêtes" % [
+		s["done"], s["total"], s["dungeons_done"], s["dungeons_total"], s["quests_done"], s["quests_total"]],
+		20, Color(0.75, 0.95, 0.80), true)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	map_col.add_child(line)
+
+	# ── Colonne détails
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(430, 0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	row.add_child(scroll)
+	var det := VBoxContainer.new()
+	det.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	det.add_theme_constant_override("separation", 10)
+	scroll.add_child(det)
+	_fill_nation_details(det, zone)
+	return holder
+
+
+func _setup_nation_map(mm: Adv3DMinimap, zone: String) -> void:
+	var meta: Dictionary = ProgressionManager.ADVENTURE_ZONES.get(zone, {})
+	var terrain: Dictionary = AdventureTerrain.zone_terrain(zone)
+	mm.setup(terrain, Adv3DWorld.palette(String(meta.get("biome", "Forêt"))))
+	var defs: Dictionary = ProgressionManager.pois_of(zone)
+	var pois: Array = []
+	for key: String in defs.keys():
+		var poi: Dictionary = defs[key]
+		var is_d: bool = Dungeons.is_dungeon(poi)
+		var guardian: String = String(poi.get("guardian", ""))
+		var cleared: bool = is_d and Dungeons.clears(_adv, guardian) > 0
+		var locked: bool = is_d and not cleared and not Dungeons.locked_by(_adv, defs, guardian).is_empty()
+		var done: bool = _poi_done(zone, key) or cleared
+		pois.append({"cell": AdventureTerrain.parse(key), "kind": String(poi.get("kind", "")), "dungeon": is_d,
+			"locked": locked, "done": done})
+	var gates: Array = []
+	var gd: Dictionary = ProgressionManager.adventure_gates(zone)
+	for c: Vector2i in gd.keys():
+		var to: String = String((gd[c] as Dictionary).get("to", ""))
+		gates.append({"cell": c, "open": ProgressionManager.adventure_gate_open(_adv, zone, to), "to": to,
+			"name": ProgressionManager.adventure_zone_name(to), "level": 0,
+			"visited": (_adv.get("zones_unlocked", []) as Array).has(to)})
+	# Carte dessinée (vue Iso) : les sentiers vers une autre nation tiennent lieu de portes.
+	if BoardArt.is_painted(zone):
+		var unlocked: Array = _adv.get("zones_unlocked", [])
+		for key2: String in defs.keys():
+			var ex: Dictionary = defs[key2]
+			var to2: String = String(ex.get("to", ""))
+			if String(ex.get("kind", "")) == "exit" and to2 != "":
+				gates.append({"cell": AdventureTerrain.parse(key2), "open": bool(ex.get("back", false)) or unlocked.has(to2),
+					"to": to2, "name": ProgressionManager.adventure_zone_name(to2),
+					"level": int(ex.get("level", 0)), "visited": unlocked.has(to2)})
+	mm.set_markers(pois, gates, [])
+	if zone == _zone and not _player.is_empty():
+		mm.set_player(Vector2(_player.get("cell", Vector2.ZERO)), float(_player.get("yaw", 0.0)))
+
+
+func _fill_nation_details(det: VBoxContainer, zone: String) -> void:
+	var s: Dictionary = nation_summary(_adv, zone)
+	# Fiche d'identité : pastille du biome, nom, état.
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	det.add_child(head)
+	var swatch := ColorRect.new()
+	swatch.custom_minimum_size = Vector2(22, 44)
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var pal: Dictionary = Adv3DWorld.palette(String(s["biome"]))
+	var ground: Array = pal.get("ground", [Color(0.4, 0.6, 0.4)])
+	swatch.color = (ground[0] as Color) if ground.size() > 0 else Color(0.4, 0.6, 0.4)
+	head.add_child(swatch)
+	var names := VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_theme_constant_override("separation", 0)
+	head.add_child(names)
+	var nm: Label = U.lbl(String(s["name"]), 26, U.C_GOLD, true)
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	names.add_child(nm)
+	var etat: String = "📍 nation courante" if zone == _zone else ("✅ découverte" if not bool(s["locked"]) else "🔒 verrouillée")
+	names.add_child(U.lbl("%s · %s · niveaux %d et plus" % [String(s["biome"]), etat, int(s["level"])], 18, U.C_DIM))
+
+	# Chiffres clés.
+	var stats := _card(det, "Chiffres de la nation")
+	_line(stats, "🧭 Lieux accomplis : %d/%d (%d %%)" % [s["done"], s["total"], s["pct"]], U.C_TXT)
+	_line(stats, "🏰 Donjons terminés : %d/%d" % [s["dungeons_done"], s["dungeons_total"]], U.C_TXT)
+	_line(stats, "🧾 Quêtes rendues : %d/%d · en cours : %d" % [s["quests_done"], s["quests_total"], s["quests_active"]], U.C_TXT)
+	_line(stats, "🚪 Portails ouverts : %d/%d" % [s["gates_open"], s["gates_total"]], U.C_TXT)
+	stats.add_child(_bar(float(s["done"]), float(maxi(1, int(s["total"]))), Color(0.30, 0.90, 0.55)))
+	if bool(s["locked"]):
+		var why: Label = U.lbl("🔒 %s" % String(s["reason"]), 18, U.C_BAD)
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		det.add_child(why)
+
+	# Lieux : accomplis d'abord, puis par niveau.
+	var defs: Dictionary = ProgressionManager.pois_of(zone)
+	var keys: Array[String] = []
+	for k: String in defs.keys():
+		keys.append(k)
+	keys.sort_custom(func(a: String, b: String) -> bool:
+		var da: bool = _poi_done(zone, a)
+		var db: bool = _poi_done(zone, b)
+		if da != db:
+			return db
+		return int((defs[a] as Dictionary).get("level", 0)) < int((defs[b] as Dictionary).get("level", 0)))
+	var box := _card(det, "🧭 Lieux (%d)" % keys.size())
+	for k2: String in keys:
+		box.add_child(_poi_row(zone, k2, defs[k2]))
+
+	# Donjons.
+	var dkeys: Array[String] = []
+	for k3: String in defs.keys():
+		if Dungeons.is_dungeon(defs[k3]):
+			dkeys.append(k3)
+	if not dkeys.is_empty():
+		var dbox := _card(det, "🏰 Donjons (%d)" % dkeys.size())
+		for k4: String in dkeys:
+			dbox.add_child(_dungeon_row(defs, k4))
+
+	# Portails.
+	var gates: Dictionary = ProgressionManager.adventure_gates(zone)
+	if not gates.is_empty():
+		var gbox := _card(det, "🚪 Portails (%d)" % gates.size())
+		for c: Vector2i in gates.keys():
+			var gi: Dictionary = gates[c]
+			var to: String = String(gi.get("to", ""))
+			var open: bool = ProgressionManager.adventure_gate_open(_adv, zone, to)
+			var dir: String = String(ProgressionManager.ADVENTURE_DIR_LABEL.get(String(gi.get("dir", "")), "?"))
+			_line(gbox, "→ %s (au %s) : %s" % [ProgressionManager.adventure_zone_name(to), dir,
+				"ouvert" if open else "scellé"], U.C_GOOD if open else U.C_BAD)
+			if not open:
+				var reason: String = ProgressionManager.adventure_gate_lock_reason(_adv, zone, to)
+				if reason != "":
+					var rl: Label = U.lbl(reason, 16, U.C_DIM)
+					rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					gbox.add_child(rl)
+
+	# Quêtes.
+	var npcs: Array = _npcs_of(zone)
+	var qbox := _card(det, "🧾 Quêtes (%d PNJ)" % npcs.size())
+	var tracked: Array = Quests.tracked(_adv, zone, String(s["biome"]), npcs)
+	if tracked.is_empty():
+		_line(qbox, "Aucune quête en cours ici : parlez aux habitants des villages.", U.C_DIM)
+	for q: Dictionary in tracked:
+		var kind: String = String(QUEST_LABELS.get(String(q.get("kind", "")), String(q.get("kind", ""))))
+		var stt: String = String(q.get("st", ""))
+		var etat_q: String = "à rendre" if stt == "ready" else ("en cours" if stt == "active" else stt)
+		_line(qbox, "%s — %s (%s) · %d/%d · %s" % [String(q.get("npc_name", "")), String(q.get("title", "")), kind,
+			int(q.get("have", 0)), int(q.get("need", 1)), etat_q], U.C_GOLD if stt == "ready" else U.C_TXT)
+
+
+func _poi_row(zone: String, key: String, poi: Dictionary) -> Control:
+	var is_d: bool = Dungeons.is_dungeon(poi)
+	var guardian: String = String(poi.get("guardian", ""))
+	var kind: String = "guardian" if is_d else String(poi.get("kind", ""))
+	var done: bool = _poi_done(zone, key) or (is_d and Dungeons.clears(_adv, guardian) > 0)
+	var locked: bool = is_d and not done and not Dungeons.locked_by(_adv, ProgressionManager.pois_of(zone), guardian).is_empty()
+	var etat: String = "✅ accompli" if done else ("🔒 à débloquer" if locked else "○ à découvrir")
+	var col: Color = U.C_GOOD if done else (U.C_BAD if locked else U.C_TXT)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var ic: Label = U.lbl(String(POI_ICONS.get(kind, "•")), 20, col)
+	ic.custom_minimum_size = Vector2(30, 0)
+	row.add_child(ic)
+	var txt: Label = U.lbl("%s — %s · niv %d · %s" % [String(poi.get("name", key)), String(POI_LABELS.get(kind, kind)),
+		int(poi.get("level", 1)), etat], 18, col)
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(txt)
+	return row
+
+
+func _dungeon_row(defs: Dictionary, key: String) -> Control:
+	var poi: Dictionary = defs[key]
+	var guardian: String = String(poi.get("guardian", ""))
+	var clears: int = Dungeons.clears(_adv, guardian)
+	var room: int = Dungeons.current_room(_adv, guardian)
+	var blocker: Dictionary = Dungeons.locked_by(_adv, defs, guardian)
+	var etat: String = "○ ouvert — salle 1/%d" % Dungeons.ROOMS
+	var col: Color = U.C_TXT
+	if clears > 0:
+		etat = "✅ terminé %d fois" % clears
+		col = U.C_GOOD
+	elif room > 1:
+		etat = "⏳ en cours — salle %d/%d (%s)" % [room, Dungeons.ROOMS, Dungeons.room_name(room)]
+		col = U.C_GOLD
+	elif not blocker.is_empty():
+		etat = "🔒 à terminer d'abord : %s" % String(blocker.get("name", "?"))
+		col = U.C_BAD
+	var txt: Label = U.lbl("%s · palier %d/5 · niv %d-%d · %s" % [String(poi.get("name", key)), Dungeons.tier(guardian),
+		Dungeons.room_level(guardian, 1), Dungeons.tier_top(guardian), etat], 18, col)
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return txt
+
+
+# ══════════════════════════════════════════════════════════════════════════
+#  Onglet de progression globale
+# ══════════════════════════════════════════════════════════════════════════
+
+func _ensure_global() -> void:
+	if _global_holder != null and is_instance_valid(_global_holder):
+		return
+	_global_holder = ScrollContainer.new()
+	_global_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_global_holder.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_content.add_child(_global_holder)
+	_panels.append(_global_holder)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 10)
+	_global_holder.add_child(box)
+	var g: Dictionary = global_summary(_save, _adv)
+
+	var partie := _card(box, "👤 Partie — %s" % String(_save.get("name", "Partie")))
+	_line(partie, "Niveau du joueur : %d · héros le plus haut : %d · or : %d" % [g["player_level"], g["hero_level"], g["gold"]], U.C_TXT)
+	_line(partie, "Victoires : %d · temps de jeu : %s" % [g["victories"], _fmt_time(int(g["playtime"]))], U.C_TXT)
+	_line(partie, "Compagnie : %d héros débloqués" % int(g["heroes"]), U.C_TXT)
+
+	var adv := _card(box, "🧭 Aventure")
+	_line(adv, "Nations découvertes : %d/%d" % [g["nations_unlocked"], g["nations_total"]], U.C_TXT)
+	_line(adv, "Lieux accomplis : %d/%d (%d %%)" % [g["pois_done"], g["pois_total"], g["pois_pct"]], U.C_TXT)
+	_line(adv, "Donjons terminés : %d/%d · donjons distincts au tableau des succès : %d" % [g["dungeons_done"], g["dungeons_total"], g["dungeons_cleared"]], U.C_TXT)
+	_line(adv, "Quêtes rendues : %d/%d" % [g["quests_done"], g["quests_total"]], U.C_TXT)
+	_line(adv, "Pierres élémentaires : %d/10" % int(g["stones"]), U.C_GOLD if int(g["stones"]) >= 10 else U.C_TXT)
+	adv.add_child(_bar(float(g["pois_done"]), float(maxi(1, int(g["pois_total"]))), Color(0.30, 0.90, 0.55)))
+
+	var cq := _card(box, "🏰 Conquête")
+	_line(cq, "Villes contrôlées : %d · nations unies : %d" % [g["cities"], g["united"]], U.C_TXT)
+	_line(cq, "Chapitres de campagne : %d · villes défendues en personne : %d" % [g["chapters"], g["defended"]], U.C_TXT)
+
+	var ac := _card(box, "🏆 Succès — %d/%d" % [g["achievements_done"], g["achievements_total"]])
+	ac.add_child(_bar(float(g["achievements_done"]), float(maxi(1, int(g["achievements_total"]))), U.C_GOLD))
+	var next: Array = next_achievements(_save, 4)
+	if next.is_empty():
+		_line(ac, "Aucun succès en cours : tout est débloqué ou pas encore commencé.", U.C_DIM)
+	for a: Dictionary in next:
+		_line(ac, "%s — %s (%d/%d)" % [String(a["name"]), String(a["desc"]), int(a["have"]), int(a["need"])], U.C_DIM)
+
+	var be := _card(box, "📖 Bestiaire")
+	_line(be, "Ennemis rencontrés : %d · ennemis vaincus : %d" % [g["bestiary"], g["kills"]], U.C_TXT)
+
+
+# ══════════════════════════════════════════════════════════════════════════
+#  Données (testables sans rendu)
+# ══════════════════════════════════════════════════════════════════════════
+
+## Autoload ProgressionManager : un accès direct est refusé depuis une fonction statique.
+static func _pm() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("ProgressionManager")
+
+## Résumé d'une nation : lieux, donjons, quêtes, portails, état et niveau d'entrée.
+static func nation_summary(adv: Dictionary, zone: String) -> Dictionary:
+	var pm: Node = _pm()
+	var meta: Dictionary = pm.ADVENTURE_ZONES.get(zone, {})
+	var prog: Dictionary = pm.adventure_zone_progress(adv, zone)
+	var unlocked: Array = adv.get("zones_unlocked", ["foret_sylve"])
+	var locked: bool = not unlocked.has(zone)
+	var reason: String = ""
+	if locked:
+		var from_zone: String = String(meta.get("unlock", ""))
+		var left: Array = pm.adventure_dungeons_left(adv, from_zone) if from_zone != "" else []
+		if from_zone == "":
+			reason = "Nation non découverte."
+		elif left.is_empty():
+			reason = "Nation non découverte : franchissez le portail depuis %s." % pm.adventure_zone_name(from_zone)
+		else:
+			reason = "Terminez les donjons de %s pour ouvrir ce chemin : il reste %s." % [
+				pm.adventure_zone_name(from_zone), ", ".join(PackedStringArray(left))]
+	var npcs: Array = _npcs_of(zone)
+	var quests: Dictionary = adv.get("quests", {})
+	var q_done: int = 0
+	var q_total: int = 0
+	var q_active: int = 0
+	for npc: Dictionary in npcs:
+		var chain: Array = npc.get("chain", [])
+		q_total += chain.size()
+		for step: int in range(chain.size()):
+			var st: String = String((quests.get(Quests.qid(zone, String(npc["id"]), step), {}) as Dictionary).get("st", ""))
+			if st == "done":
+				q_done += 1
+			elif st == "active" or st == "ready":
+				q_active += 1
+	var gates: Dictionary = pm.adventure_gates(zone)
+	var g_open: int = 0
+	for c: Vector2i in gates.keys():
+		var to: String = String((gates[c] as Dictionary).get("to", ""))
+		if to != "" and pm.adventure_gate_open(adv, zone, to):
+			g_open += 1
+	var biome: String = String(meta.get("biome", "Forêt"))
+	var layer: int = int(pm.ADVENTURE_LAYER.get(biome, 0))
+	return {
+		"name": pm.adventure_zone_name(zone), "biome": biome,
+		"layer": String(pm.ADVENTURE_LAYER_NAME.get(layer, "Surface")),
+		"level": pm.adventure_zone_level(zone),
+		"locked": locked, "reason": reason,
+		"done": int(prog["done"]), "total": int(prog["total"]), "pct": int(prog["pct"]),
+		"dungeons_done": int(prog["dungeons_done"]), "dungeons_total": int(prog["dungeons_total"]),
+		"quests_done": q_done, "quests_total": q_total, "quests_active": q_active,
+		"gates_open": g_open, "gates_total": gates.size(),
+	}
+
+
+## Résumé de la partie entière (onglet Progression).
+static func global_summary(save: Dictionary, adv: Dictionary) -> Dictionary:
+	var zones: Array = _pm().ADVENTURE_ZONES.keys()
+	var unlocked: Array = adv.get("zones_unlocked", ["foret_sylve"])
+	var p_done: int = 0
+	var p_total: int = 0
+	var d_done: int = 0
+	var d_total: int = 0
+	var q_done: int = 0
+	var q_total: int = 0
+	for z: String in zones:
+		var s: Dictionary = nation_summary(adv, z)
+		p_done += int(s["done"])
+		p_total += int(s["total"])
+		d_done += int(s["dungeons_done"])
+		d_total += int(s["dungeons_total"])
+		q_done += int(s["quests_done"])
+		q_total += int(s["quests_total"])
+	var ach_done: int = 0
+	for e: Array in Achievements.LIST:
+		if Achievements.is_unlocked(save, String(e[0])):
+			ach_done += 1
+	return {
+		"name": String(save.get("name", "")), "player_level": int((save.get("player", {}) as Dictionary).get("level", 1)),
+		"hero_level": Achievements.stat(save, "max_level"), "gold": int(save.get("gold", 0)),
+		"victories": int(save.get("victories", 0)), "playtime": int(save.get("playtime", 0)),
+		"heroes": (save.get("heroes_unlocked", []) as Array).size(),
+		"nations_unlocked": unlocked.size(), "nations_total": zones.size(),
+		"pois_done": p_done, "pois_total": p_total,
+		"pois_pct": int(round(100.0 * float(p_done) / float(maxi(1, p_total)))),
+		"dungeons_done": d_done, "dungeons_total": d_total,
+		"dungeons_cleared": Achievements.stat(save, "dungeons"),
+		"quests_done": q_done, "quests_total": q_total,
+		"stones": Achievements.stat(save, "stones"),
+		"cities": Achievements.stat(save, "cities"), "united": Achievements.stat(save, "united"),
+		"chapters": Achievements.stat(save, "chapters"), "defended": Achievements.stat(save, "defended"),
+		"achievements_done": ach_done, "achievements_total": Achievements.LIST.size(),
+		"bestiary": Achievements.stat(save, "bestiary"), "kills": Achievements.stat(save, "kills"),
+	}
+
+
+## Succès les plus proches d'aboutir : [{id, name, desc, have, need}] (déjà débloqués exclus).
+static func next_achievements(save: Dictionary, n: int = 3) -> Array:
+	var rows: Array = []
+	for e: Array in Achievements.LIST:
+		if e.size() < 5 or Achievements.is_unlocked(save, String(e[0])):
+			continue
+		var have: int = Achievements.stat(save, String(e[3]))
+		var need: int = maxi(1, int(e[4]))
+		if have <= 0 or have >= need:
+			continue
+		rows.append({"id": String(e[0]), "name": String(e[1]), "desc": String(e[2]), "have": have, "need": need,
+			"ratio": float(have) / float(need)})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["ratio"]) > float(b["ratio"]))
+	return rows.slice(0, mini(n, rows.size()))
+
+
+## Un lieu est accompli : la sauvegarde porte la clé brute (« 10,3 ») ou préfixée par la nation.
+func _poi_done(zone: String, key: String) -> bool:
+	return ProgressionManager.adventure_poi_completed(_adv, key) \
+		or ProgressionManager.adventure_poi_completed(_adv, zone + ":" + key)
+
+
+## PNJ d'une nation, exactement comme AdventureManager : mêmes villages, mêmes identifiants.
+static func _npcs_of(zone: String) -> Array:
+	if _npcs_cache.has(zone):
+		return _npcs_cache[zone]
+	var pm: Node = _pm()
+	var meta: Dictionary = pm.ADVENTURE_ZONES.get(zone, {})
+	var st: Array = meta.get("start", [1, 3])
+	var start := Vector2i(int(st[0]), int(st[1]))
+	var villages: Array = []
+	# Une planche dessinée n'a pas de villages générés (AdventureTerrain._board_terrain) : rien à recalculer.
+	if BoardArt.def(zone).is_empty():
+		var sz: Array = meta.get("size", [14, 10])
+		var size := Vector2i(int(sz[0]), int(sz[1]))
+		if size.x >= AdventureTerrain.VILLAGE_MIN_W:
+			var pois: Array[Vector2i] = []
+			for k: String in pm.pois_of(zone).keys():
+				pois.append(AdventureTerrain.parse(k))
+			villages = AdventureTerrain._village_centers(size, pois, start, AdventureTerrain.voids_of(zone))
+	else:
+		start = BoardArt.start(zone)
+	var out: Array = Quests.npcs_of(zone, String(meta.get("biome", "Forêt")), villages, start)
+	_npcs_cache[zone] = out
+	return out
+
+
+# ══════════════════════════════════════════════════════════════════════════
+#  Petits éléments d'interface
+# ══════════════════════════════════════════════════════════════════════════
+
+func _card(parent: VBoxContainer, title: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", U.box(Color(0.08, 0.10, 0.16, 0.96), U.C_BORDER, 14, 2, 12))
+	parent.add_child(panel)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 5)
+	panel.add_child(inner)
+	inner.add_child(U.lbl(title, 22, U.C_GOLD, true))
+	return inner
+
+
+func _line(parent: VBoxContainer, text: String, col: Color) -> Label:
+	var l: Label = U.lbl(text, 18, col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(l)
+	return l
+
+
+func _bar(value: float, top: float, col: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.max_value = maxf(1.0, top)
+	bar.value = clampf(value, 0.0, bar.max_value)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 22)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bgs := StyleBoxFlat.new()
+	bgs.bg_color = Color(0.10, 0.13, 0.18)
+	bgs.set_corner_radius_all(8)
+	bar.add_theme_stylebox_override("background", bgs)
+	var fgs := StyleBoxFlat.new()
+	fgs.bg_color = col
+	fgs.set_corner_radius_all(8)
+	bar.add_theme_stylebox_override("fill", fgs)
+	return bar
+
+
+static func _fmt_time(seconds: int) -> String:
+	if seconds <= 0:
+		return "0 min"
+	var h: int = seconds / 3600
+	var m: int = (seconds % 3600) / 60
+	if h <= 0:
+		return "%d min" % m
+	return "%d h %02d min" % [h, m]

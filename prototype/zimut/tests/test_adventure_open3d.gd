@@ -149,16 +149,19 @@ func _run() -> void:
 			later.pressed.emit()
 			ck(scene._modal_root == null and scene._declined_mobs.has(int(g0["id"])),
 				"« PLUS TARD » ferme la fenêtre et laisse passer le groupe")
-	# Carte plein écran : onglet instance (nation) + onglet monde (toutes les nations)
+	# V504 : carte des nations — onglets Monde, une nation chacun, Progression
 	scene._open_full_map()
-	ck(scene._modal_root != null and scene._full_map_big != null, "carte plein écran : onglet instance ouvert")
-	ck(scene._full_map_world != null and not scene._full_map_world.visible, "onglet monde présent (masqué au départ)")
+	await process_frame
+	ck(scene._modal_root != null and scene._atlas != null, "carte des nations ouverte")
+	ck(scene._atlas.tab_count() == pm.ADVENTURE_ZONES.size() + 2,
+		"%d onglets : Monde + %d nations + Progression" % [scene._atlas.tab_count(), pm.ADVENTURE_ZONES.size()])
+	var tab0: int = scene._atlas.current_tab()
+	ck(scene._atlas.tab_title(tab0) == pm.adventure_zone_name(scene.zone_id),
+		"la nation courante est ouverte par défaut (%s)" % scene._atlas.tab_title(tab0))
 	scene._toggle_full_map_tab()
-	ck(scene._full_map_world.visible and not scene._full_map_big.visible, "bascule vers la carte du monde total")
-	scene._toggle_full_map_tab()
-	ck(scene._full_map_big.visible and not scene._full_map_world.visible, "retour à la carte de l'instance (nation)")
+	ck(scene._atlas.current_tab() != tab0, "la bascule change d'onglet (%d → %d)" % [tab0, scene._atlas.current_tab()])
 	scene._close_modal()
-	ck(scene._modal_root == null, "la carte plein écran se ferme")
+	ck(scene._modal_root == null, "la carte des nations se ferme")
 	scene.queue_free()
 	await process_frame
 	gs.adventure_models_3d = true

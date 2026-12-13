@@ -42,11 +42,15 @@ func _run() -> void:
 	pm.adventure_complete_poi(scene.manager.state, key, "")
 	var p1: Dictionary = pm.adventure_zone_progress(scene.manager.state, scene.zone_id)
 	ck(int(p1["done"]) == 1 and int(p1["pct"]) > 0, "un lieu accompli → %d/%d (%d %%)" % [p1["done"], p1["total"], p1["pct"]])
-	# carte plein écran : bandeau + barre
+	# V504 : carte des nations (fenêtre à onglets Monde / nations / Progression)
 	scene._open_full_map()
-	ck(scene._full_map_prog_lbl != null and scene._full_map_prog_lbl.text.contains("Exploration"), "carte plein écran : « %s »" % scene._full_map_prog_lbl.text)
+	await process_frame
+	ck(scene._atlas != null, "carte des nations ouverte")
+	var nb_zones: int = pm.ADVENTURE_ZONES.size()
+	ck(scene._atlas.tab_count() == nb_zones + 2, "%d onglets : Monde + %d nations + Progression" % [scene._atlas.tab_count(), nb_zones])
+	var before: int = scene._atlas.current_tab()
 	scene._toggle_full_map_tab()
-	ck(scene._full_map_prog_lbl.text.contains("Monde"), "onglet Monde : « %s »" % scene._full_map_prog_lbl.text)
+	ck(scene._atlas.current_tab() != before, "les outils de capture changent d'onglet (%d → %d)" % [before, scene._atlas.current_tab()])
 	scene._close_modal()
 	print("FIN – %d échec(s)" % fails)
 	quit(1 if fails > 0 else 0)
