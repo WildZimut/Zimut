@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://6ymy540wtdz0ehp"
+path="res://.godot/imported/mur_02.webp-1723627f1162f0c005d0e9fabbb719ea.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/marees_wk/mur_02.webp"
+dest_files=["res://.godot/imported/mur_02.webp-1723627f1162f0c005d0e9fabbb719ea.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

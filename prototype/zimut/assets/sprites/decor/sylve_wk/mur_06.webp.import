@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://zok1923nzpmipzr"
+path="res://.godot/imported/mur_06.webp-766e9dc0bc19271c0901b7e82c77bef4.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/sylve_wk/mur_06.webp"
+dest_files=["res://.godot/imported/mur_06.webp-766e9dc0bc19271c0901b7e82c77bef4.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

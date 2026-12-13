@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://hqmh313n0qof44s"
+path="res://.godot/imported/mar_07.webp-477be0cf5f13810b2d9658f5eb25f380.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/sables_wk/mar_07.webp"
+dest_files=["res://.godot/imported/mar_07.webp-477be0cf5f13810b2d9658f5eb25f380.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

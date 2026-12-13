@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://kr0n5s6fgdhnk0w"
+path="res://.godot/imported/mur_06.webp-5c8d42e5558dd0bf51872017145be518.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/cristaux_wk/mur_06.webp"
+dest_files=["res://.godot/imported/mur_06.webp-5c8d42e5558dd0bf51872017145be518.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

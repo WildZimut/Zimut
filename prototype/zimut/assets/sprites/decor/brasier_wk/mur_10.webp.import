@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://wd3mtkab0epckm8"
+path="res://.godot/imported/mur_10.webp-a140c0f8efdbb62fa0e9b2fc19034fc5.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/brasier_wk/mur_10.webp"
+dest_files=["res://.godot/imported/mur_10.webp-a140c0f8efdbb62fa0e9b2fc19034fc5.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

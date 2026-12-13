@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://diasiwsgv07tyad"
+path="res://.godot/imported/mar_02.webp-498b16939d5ae8e9fc1e9e4b83f89af2.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/brumes_wk/mar_02.webp"
+dest_files=["res://.godot/imported/mar_02.webp-498b16939d5ae8e9fc1e9e4b83f89af2.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

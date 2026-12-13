@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://2sji0bhto8r8i0i"
+path="res://.godot/imported/fort_16.webp-a8235daaa5f0056fb9b88d9960aa171c.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/rouages_wk/fort_16.webp"
+dest_files=["res://.godot/imported/fort_16.webp-a8235daaa5f0056fb9b88d9960aa171c.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

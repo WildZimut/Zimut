@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://d5qeqlot5s95ofw"
+path="res://.godot/imported/fort_14.webp-6eee8a1a62a794f7d7833c747adaa59b.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/sables_wk/fort_14.webp"
+dest_files=["res://.godot/imported/fort_14.webp-6eee8a1a62a794f7d7833c747adaa59b.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

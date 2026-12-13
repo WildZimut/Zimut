@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://b149c8pnvhdvvt5"
+path="res://.godot/imported/levi_11.webp-af99c8d03b0adbe2ed9df6d645454e2b.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/sylve_wk/levi_11.webp"
+dest_files=["res://.godot/imported/levi_11.webp-af99c8d03b0adbe2ed9df6d645454e2b.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

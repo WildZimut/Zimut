@@ -86,7 +86,7 @@ func _go() -> void:
 	sc = current_scene
 	ck(is_instance_valid(sc) and sc.explorer != null, "scène Iso ouverte")
 	if is_instance_valid(sc) and sc.explorer != null:
-		ck(sc._npcs.size() == 4, "4 PNJ placés dans la Sylve (%d)" % sc._npcs.size())
+		ck(sc._npcs.size() == 6, "6 PNJ placés dans la Sylve : Aldric + 5 villages (%d)" % sc._npcs.size())
 		ck(sc._npc != null and String(sc._npc.model_key) == "Druide", "Aldric en premier")
 		ck(String((sc._npcs[1]["node"]).model_key) == "sprite", "habitants : PNJ dessinés (planche Mistral)")
 		ck(sc._villagers.size() >= 6, "figurants dans les villages (%d)" % sc._villagers.size())

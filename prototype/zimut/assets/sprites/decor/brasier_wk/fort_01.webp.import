@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://32clvottnhaup47"
+path="res://.godot/imported/fort_01.webp-73d5609cff08d4a2cde51e24fd14dbfc.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/brasier_wk/fort_01.webp"
+dest_files=["res://.godot/imported/fort_01.webp-73d5609cff08d4a2cde51e24fd14dbfc.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

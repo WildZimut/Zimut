@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://syi3uzmeu9v9hv2"
+path="res://.godot/imported/fort_12.webp-09bde1d30d2b87a4448d93accd411ec9.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/cristaux_wk/fort_12.webp"
+dest_files=["res://.godot/imported/fort_12.webp-09bde1d30d2b87a4448d93accd411ec9.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

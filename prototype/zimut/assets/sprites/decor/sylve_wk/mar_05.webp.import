@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://ez8mbnnaafccvls"
+path="res://.godot/imported/mar_05.webp-76ef972ecec9f332a6344a7a9f5d16cf.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/sylve_wk/mar_05.webp"
+dest_files=["res://.godot/imported/mar_05.webp-76ef972ecec9f332a6344a7a9f5d16cf.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

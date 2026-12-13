@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://h6cwj95qv9588ac"
+path="res://.godot/imported/levi_09.webp-cae464ee5184658d0ad640d96f89e4cf.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/cristaux_wk/levi_09.webp"
+dest_files=["res://.godot/imported/levi_09.webp-cae464ee5184658d0ad640d96f89e4cf.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

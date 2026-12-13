@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://7bybw22ycmx8wpv"
+path="res://.godot/imported/mur_04.webp-54d98da9ac36e1f80fb02271597b8d64.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/cimes_wk/mur_04.webp"
+dest_files=["res://.godot/imported/mur_04.webp-54d98da9ac36e1f80fb02271597b8d64.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

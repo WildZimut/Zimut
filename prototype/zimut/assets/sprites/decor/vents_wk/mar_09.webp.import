@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://are7y0q6t513083"
+path="res://.godot/imported/mar_09.webp-0503ed34d0b49ed0d7058b0dcc4d6f58.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/vents_wk/mar_09.webp"
+dest_files=["res://.godot/imported/mar_09.webp-0503ed34d0b49ed0d7058b0dcc4d6f58.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

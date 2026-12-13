@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://utu7zojb1zpbipl"
+path="res://.godot/imported/mar_05.webp-275c905b79619dec2e117aa87303edd1.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/cristaux_wk/mar_05.webp"
+dest_files=["res://.godot/imported/mar_05.webp-275c905b79619dec2e117aa87303edd1.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

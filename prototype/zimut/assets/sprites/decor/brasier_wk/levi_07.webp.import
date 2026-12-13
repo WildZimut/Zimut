@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://7j90xj4w3loopjo"
+path="res://.godot/imported/levi_07.webp-b1b0d4fa5ad3b733259c62170dccf5a0.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/brasier_wk/levi_07.webp"
+dest_files=["res://.godot/imported/levi_07.webp-b1b0d4fa5ad3b733259c62170dccf5a0.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

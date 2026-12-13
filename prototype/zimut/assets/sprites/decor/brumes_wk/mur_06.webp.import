@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://lg8m7vg1tb4er0i"
+path="res://.godot/imported/mur_06.webp-e34bdae708fcfb2c4dd928586fbc1509.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/brumes_wk/mur_06.webp"
+dest_files=["res://.godot/imported/mur_06.webp-e34bdae708fcfb2c4dd928586fbc1509.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

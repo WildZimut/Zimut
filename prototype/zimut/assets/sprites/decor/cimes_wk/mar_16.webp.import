@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://jp1z0clami27mrn"
+path="res://.godot/imported/mar_16.webp-ff4183b8af4b6b8610371340f3b80ca6.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/cimes_wk/mar_16.webp"
+dest_files=["res://.godot/imported/mar_16.webp-ff4183b8af4b6b8610371340f3b80ca6.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
