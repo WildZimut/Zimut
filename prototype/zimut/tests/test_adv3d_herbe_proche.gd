@@ -29,7 +29,7 @@ func _run() -> void:
 	var far: Array = _count(world, "Herbes")
 	ck(int(near[0]) > 4 and int(near[1]) > int(far[1]) * 2, "tapis d'herbe rase nettement plus dense que l'herbe haute (%d contre %d)" % [near[1], far[1]])
 	ck(float(near[2]) == W.NEAR_GRASS_RANGE and float(near[2]) < float(far[2]), "dessiné seulement près du joueur (%d m contre %d m)" % [int(near[2]), int(far[2])])
-	ck(int(near[1]) < 80000, "nombre de touffes borné (%d)" % int(near[1]))
+	ck(int(near[1]) < 120000, "nombre de touffes borné (%d)" % int(near[1]))   # plafond mis à l’échelle des cartes 92 × 56
 	var shadow_ok: bool = true
 	for n in world.find_children("HerbesProches*", "MultiMeshInstance3D", true, false):
 		shadow_ok = shadow_ok and (n as MultiMeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
