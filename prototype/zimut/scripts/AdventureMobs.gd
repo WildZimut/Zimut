@@ -6,6 +6,7 @@ class_name AdventureMobs
 ##   adv["mob_next"][zone]  = pas (adv.moves) à partir duquel un nouveau groupe peut apparaître
 ##   adv["mob_seq"]         = compteur d'identifiants
 ##   adv["mob_kills"][zone] = groupes vaincus sur la carte
+##   adv["boss_kills"][zone] = Gardiens errants vaincus ; adv["boss_next"][zone] = seuil suivant
 ##   adv["contracts"][zone] = contrat actif {kind, need, have, level, elite_id}
 ##   adv["contracts_done"]  = nombre de contrats remplis
 ##
@@ -20,6 +21,10 @@ const WANDER_CHANCE := 0.35
 const MIN_SPAWN_DIST := 3
 const ELITE_BONUS_LEVEL := 4      # élite : haut de la fourchette + ELITE_BONUS_LEVEL / 2
 const CONTRACT_EVERY_ELITE := 3     # un contrat sur trois est un contrat d'élite
+## V506 : Gardien errant — un groupe de boss (le Gardien de la Nation, seul avec ses sbires)
+## apparaît tous les BOSS_EVERY_KILLS groupes vaincus sur la carte.
+const BOSS_EVERY_KILLS := 5
+const BOSS_BONUS_LEVEL := 6       # au-dessus du haut de la fourchette de la carte
 
 
 ## ProgressionManager (autoload) résolu à l'exécution : ProgressionManager dépend de ce
@@ -115,14 +120,29 @@ static func zone_level(zone: String) -> int:
 
 
 ## Tire un nouveau groupe (sans position).
-static func roll_group(adv: Dictionary, zone: String, rng: RandomNumberGenerator, elite: bool = false) -> Dictionary:
+static func roll_group(adv: Dictionary, zone: String, rng: RandomNumberGenerator, elite: bool = false,
+		boss: bool = false) -> Dictionary:
 	var seq: int = int(adv.get("mob_seq", 0)) + 1
 	adv["mob_seq"] = seq
 	var rg: Vector2i = level_range(zone)
-	var count: int = 4 if elite else [2, 2, 3, 3, 4][rng.randi_range(0, 4)]
-	# Les gros groupes tirent vers le haut de la fourchette.
-	var level: int = rg.y + ELITE_BONUS_LEVEL / 2 if elite else rng.randi_range(rg.x, rg.y - (2 if count < 4 and rg.y - rg.x > 3 else 0))
-	return {"id": seq, "x": 0, "y": 0, "level": maxi(1, level), "count": count, "elite": elite}
+	# Les gros groupes tirent vers le haut de la fourchette ; le Gardien errant se bat seul.
+	var count: int = 1 if boss else (4 if elite else [2, 2, 3, 3, 4][rng.randi_range(0, 4)])
+	var level: int
+	if boss:
+		level = rg.y + BOSS_BONUS_LEVEL
+	elif elite:
+		level = rg.y + ELITE_BONUS_LEVEL / 2
+	else:
+		level = rng.randi_range(rg.x, rg.y - (2 if count < 4 and rg.y - rg.x > 3 else 0))
+	var g: Dictionary = {"id": seq, "x": 0, "y": 0, "level": maxi(1, level), "count": count, "elite": elite}
+	if boss:
+		g["boss"] = true
+	return g
+
+
+## Ce groupe est-il un Gardien errant (groupe de boss) ?
+static func is_boss(g: Dictionary) -> bool:
+	return bool(g.get("boss", false))
 
 
 ## Place un groupe sur une case libre loin du héros. Retourne false s'il n'y a pas de place.
@@ -179,13 +199,38 @@ static func ensure(adv: Dictionary, zone: String, hero: Vector2i, rng: RandomNum
 			added.append(g)
 			normal += 1
 		nxt[zone] = moves + RESPAWN_STEPS
+		ensure_boss(adv, zone, hero, rng, added)
 		return added
 	if normal < target and moves >= int(nxt[zone]):
 		var g2: Dictionary = roll_group(adv, zone, rng)
 		if place(adv, zone, g2, hero, rng):
 			added.append(g2)
 		nxt[zone] = moves + RESPAWN_STEPS
+	ensure_boss(adv, zone, hero, rng, added)
 	return added
+
+
+## V506 : place le Gardien errant de la carte quand assez de groupes y ont été vaincus. Un seul à
+## la fois ; il ne flâne pas, se bat seul et lâche une récompense de boss.
+static func ensure_boss(adv: Dictionary, zone: String, hero: Vector2i, rng: RandomNumberGenerator,
+		added: Array = []) -> Dictionary:
+	for g: Dictionary in groups(adv, zone):
+		if is_boss(g):
+			return {}
+	if not adv.has("boss_next") or not (adv["boss_next"] is Dictionary):
+		adv["boss_next"] = {}
+	var nxt: Dictionary = adv["boss_next"]
+	var kills: int = int((adv.get("mob_kills", {}) as Dictionary).get(zone, 0))
+	var need: int = int(nxt.get(zone, BOSS_EVERY_KILLS))
+	if kills < need:
+		return {}
+	var boss: Dictionary = roll_group(adv, zone, rng, false, true)
+	if not place(adv, zone, boss, hero, rng):
+		return {}
+	nxt[zone] = kills + BOSS_EVERY_KILLS
+	adv["boss_next"] = nxt
+	added.append(boss)
+	return boss
 
 
 ## Les groupes flânent d'une case (sauf les élites et le groupe visé `frozen_id`).
@@ -193,7 +238,7 @@ static func ensure(adv: Dictionary, zone: String, hero: Vector2i, rng: RandomNum
 static func wander(adv: Dictionary, zone: String, hero: Vector2i, rng: RandomNumberGenerator, frozen_id: int = -1) -> Array:
 	var moved: Array = []
 	for g: Dictionary in groups(adv, zone):
-		if bool(g.get("elite", false)) or int(g.get("id", -1)) == frozen_id:
+		if bool(g.get("elite", false)) or is_boss(g) or int(g.get("id", -1)) == frozen_id:
 			continue
 		if rng.randf() > WANDER_CHANCE:
 			continue
@@ -224,6 +269,10 @@ static func defeat(adv: Dictionary, zone: String, id: int) -> Dictionary:
 	var kills: Dictionary = adv.get("mob_kills", {})
 	kills[zone] = int(kills.get(zone, 0)) + 1
 	adv["mob_kills"] = kills
+	if is_boss(gone):
+		var bosses: Dictionary = adv.get("boss_kills", {})
+		bosses[zone] = int(bosses.get(zone, 0)) + 1
+		adv["boss_kills"] = bosses
 	if not adv.has("mob_next") or not (adv["mob_next"] is Dictionary):
 		adv["mob_next"] = {}
 	adv["mob_next"][zone] = int(adv.get("moves", 0)) + RESPAWN_STEPS
@@ -250,6 +299,9 @@ static func label(g: Dictionary, biome: String) -> String:
 	var t0: String = types[0] if not types.is_empty() else "monstres"
 	var nl: String = Nations.enemy_label(t0, biome)
 	var who: String = nl if nl != "" else t0
+	if is_boss(g):
+		var bt: String = String(Nations.boss_title(biome))
+		return "👑 Gardien : %s" % (bt if bt != "" else "Gardien errant")
 	if bool(g.get("elite", false)):
 		return "Élite : bande de %s" % who
 	return "Groupe de %d · %s" % [int(g.get("count", 3)), who]

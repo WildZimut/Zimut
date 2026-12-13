@@ -2680,6 +2680,8 @@ func _apply_campaign_victory(data: Dictionary) -> void:
 			var mz: String = String(mob["zone"])
 			var gone: Dictionary = AdventureMobs.defeat(adventure, mz, int(mob["id"]))
 			if not gone.is_empty():
+				if AdventureMobs.is_boss(gone):
+					adventure["last_boss"] = adventure_boss_reward(data, mz)
 				Quests.on_mob_defeated(adventure, mz)     # quêtes de chasse des PNJ de la carte
 				var filled: Dictionary = AdventureMobs.progress(adventure, mz, gone)
 				if not filled.is_empty():
@@ -2689,6 +2691,7 @@ func _apply_campaign_victory(data: Dictionary) -> void:
 			adventure.erase("pending_level")
 			adventure.erase("pending_name")
 			adventure.erase("pending_count")
+			adventure.erase("pending_boss")
 			data["adventure"] = adventure
 		elif adventure_dungeon_biome(data) != "":
 			_dungeon_victory(data, adventure, pending_challenge, adventure_dungeon_biome(data))
@@ -2701,6 +2704,7 @@ func _apply_campaign_victory(data: Dictionary) -> void:
 			adventure.erase("pending_level")
 			adventure.erase("pending_name")
 			adventure.erase("pending_count")
+			adventure.erase("pending_boss")
 			data["adventure"] = adventure
 
 ## V43 : Nation du donjon dont le défi d'Aventure est en cours ("" si ce n'est pas un donjon).
@@ -2821,6 +2825,24 @@ func adventure_mastery_reward(data: Dictionary, zone: String) -> Dictionary:
 	return out
 
 # ═══════════════════════════════════════════════════════════════════════
+## V506 : récompense d'un Gardien errant vaincu sur la carte d'Aventure — or, ressources et un objet.
+func adventure_boss_reward(data: Dictionary, zone: String) -> Dictionary:
+	var lvl: int = adventure_zone_level(zone)
+	var gold: int = 90 + 12 * lvl
+	data["gold"] = int(data.get("gold", 0)) + gold
+	var biome: String = adventure_zone_biome(zone)
+	var res_name: String = String(CONQUEST_BIOME_RESOURCE.get(biome, Nations.resource_of(biome)))
+	var res: Dictionary = {res_key(res_name, 2): 2 + lvl / 15}
+	add_resources(data, res)
+	var out: Dictionary = {"zone": zone, "gold": gold, "resources": res}
+	var drops: Array = _roll_loots(lvl + 4, true)
+	if not drops.is_empty():
+		var inv: Array = data.get("inventory", [])
+		inv.append(drops[0])
+		data["inventory"] = inv
+		out["item"] = drops[0]
+	return out
+
 #  MODE AVENTURE — état, brouillard de guerre et pont vers la Conquête
 # ═══════════════════════════════════════════════════════════════════════
 

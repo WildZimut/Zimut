@@ -31,6 +31,7 @@ var _pit_bake_pending: bool = false
 var _biome: String = ""
 var _entity_layer: Node2D
 var _fx_layer: Node2D
+var vfx: SpellVfx2D = null            # V506 : effets de sorts dessinés du combat d'Aventure
 var _ground_fx: Node2D = null
 var _reactions: CellReactions = null
 var _hit_stopping: bool = false
@@ -184,6 +185,10 @@ func _build_layers() -> void:
 	_fx_layer.name = "FX"
 	_fx_layer.z_index = 200
 	add_child(_fx_layer)
+	vfx = SpellVfx2D.new()
+	vfx.name = "SpellVfx"
+	vfx.host = self
+	add_child(vfx)
 	# V61 : décor de contour un cran plus sombre → le plateau jouable ressort.
 	if _scenery != null:
 		_scenery.modulate = Color(0.80, 0.82, 0.86)
@@ -1235,6 +1240,14 @@ func _rain_drop(start: Vector2, end: Vector2, elem: String, phys: bool, col2: Co
 	_burst(end, col2, 6, 110.0, 0.25, 3.0)
 
 
+## V506 : cases d'une zone, en coordonnées écran, pour les effets dessinés (SpellVfx2D).
+func _fx_cells(cells: Array) -> Array:
+	var out: Array = []
+	for c: Vector2i in cells:
+		out.append(grid_to_screen(c.x, c.y) + Vector2(0, -14))
+	return out
+
+
 func _play_cast(d: Dictionary) -> void:
 	var caster: Dictionary = d["caster"]
 	var v: EntityView = _view(caster)
@@ -1246,6 +1259,11 @@ func _play_cast(d: Dictionary) -> void:
 	var cols: Array = SpellFx.colors(elem)
 	var col: Color = cols[0]
 	var to_pos: Vector2 = grid_to_screen(to.x, to.y) + Vector2(0, -26)
+	# V506 : famille d'effet du sort (la même que le combat d'Aventure) ; vide = effets génériques.
+	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), kind, String(d["dtype"]),
+		bool(d["ranged"]), String(caster.get("classe", "")))
+	if not SpellVfx2D.supports(style) or vfx == null:
+		style = ""
 	if v != null:
 		v.face_screen_dx(to_pos.x - v.position.x)
 	# Zone d'effet : flash des cases
@@ -1274,7 +1292,11 @@ func _play_cast(d: Dictionary) -> void:
 			_glow(start, cols[1] if not phys else col, 5.0, 38.0, 0.26)   # V391 : éclat au départ du sort
 			if not phys:
 				_burst(start, col, 8, 90.0, 0.3, 3.0)
-			if multi and IsoSpellVfx.style_for(String(d.get("spell", "")), kind, String(d["dtype"]), true, String(caster.get("classe", ""))) == "arrow":
+			var played: bool = false
+			if style != "":
+				played = await vfx.play(style, start, to_pos + Vector2(0, 26), _fx_cells(d["cells"]), col, cols[1],
+					String(d.get("spell", "")))
+			if not played and multi and style == "arrow":
 				# Volée / pluie de flèches : tir vers le ciel, puis les flèches retombent sur toute la zone
 				await _projectile_el(start, start + Vector2(40.0, -260.0), elem, phys)
 				var k: int = 0
@@ -1283,7 +1305,7 @@ func _play_cast(d: Dictionary) -> void:
 					get_tree().create_timer(0.04 * k).timeout.connect(_rain_drop.bind(zend + Vector2(60.0, -420.0), zend, elem, phys, cols[1]))
 					k += 1
 				await _wait(0.3 + 0.04 * k)
-			else:
+			elif not played:
 				await _projectile_el(start, to_pos, elem, phys)
 		elif v != null:
 			if elem != "physical":
@@ -1291,7 +1313,13 @@ func _play_cast(d: Dictionary) -> void:
 			Sfx.play("slash")
 			v.lunge(grid_to_screen(to.x, to.y), String(d.get("spell", "")))
 			await get_tree().create_timer(maxf(0.1, v.impact_delay("attack"))).timeout
-			_slash(to_pos, col)
+			var melee_played: bool = false
+			if style != "":
+				var tip: Vector2 = v.tip_position(v.position + Vector2(0, -50))
+				melee_played = await vfx.play(style, tip, to_pos + Vector2(0, 26), _fx_cells(d["cells"]), col,
+					cols[1], String(d.get("spell", "")))
+			if not melee_played:
+				_slash(to_pos, col)
 			await get_tree().create_timer(0.08).timeout
 		else:
 			await _wait(0.1)
@@ -1311,6 +1339,9 @@ func _play_cast(d: Dictionary) -> void:
 			if (kind == "heal" or kind == "buff") and from != to and v.position.distance_to(to_pos) > 90.0:
 				await _wait(maxf(0.12, v.impact_delay("cast")))
 				await _support_wisp(v.tip_position(v.position + Vector2(0, -50)), to_pos, col, cols[1])
+			if style != "":
+				await vfx.play(style, v.position + Vector2(0, -40), to_pos + Vector2(0, 26), _fx_cells(d["cells"]),
+					col, cols[1], String(d.get("spell", "")))
 		if multi:
 			_aoe_ripple(d["cells"], to, col, elem)
 		await _wait(0.2)

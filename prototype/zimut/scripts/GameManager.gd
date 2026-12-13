@@ -600,6 +600,12 @@ func init_entities() -> void:
 	if campaign_mode in ["adventure", "conquest"]:
 		boss_fight = false
 		fight_is_boss = false
+	# V506 : grouper un Gardien errant sur la carte d'Aventure ouvre un combat de boss
+	# (le Gardien de la Nation, ses sorts et sa récompense).
+	if campaign_mode == "adventure" and not active_save.is_empty() \
+			and bool((active_save.get("adventure", {}) as Dictionary).get("pending_boss", false)):
+		boss_fight = true
+		fight_is_boss = true
 	fight_nation_boss = ""
 	fight_dungeon_room = 0
 	# V43 : donjon de Nation (Aventure) : 4 salles ; les 3 premières opposent des groupes de plus en

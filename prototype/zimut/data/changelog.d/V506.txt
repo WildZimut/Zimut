@@ -1,0 +1,3 @@
+V506|Les combats tactiques jouent les effets de sorts du mode Aventure : rocher qui tombe, météore, éclairs, plante carnivore, glace, rayon sacré, tornade et vingt autres familles, choisies par le nom du sort comme en Aventure.
+V506|Un Gardien errant rôde sur chaque carte d'Aventure : tous les cinq groupes vaincus, le Gardien de la Nation apparaît seul, avec ses sorts de boss, et lâche or, ressources et butin.
+V506|Deux tests rejoignent la CI : les effets de sorts tactiques et le Gardien errant.

@@ -513,7 +513,8 @@ func _sync_mobs(snap: bool) -> void:
 func _make_mob_group(g: Dictionary) -> Node3D:
 	var n := Node3D.new()
 	var count: int = clampi(int(g.get("count", 3)), 1, 6)
-	var elite: bool = bool(g.get("elite", false))
+	var boss: bool = bool(g.get("boss", false))
+	var elite: bool = bool(g.get("elite", false)) or boss
 	var shown: int = 1 if count <= 1 else (2 if count <= 3 else 3)
 	var offsets: Array = [Vector3.ZERO, Vector3(-0.85, 0.0, 0.55), Vector3(0.6, 0.0, 0.85)]
 	var shadows: Array = []
@@ -535,15 +536,16 @@ func _make_mob_group(g: Dictionary) -> Node3D:
 		shadows.append(Vector3(a.position.x, a.position.z, 0.5))
 	n.add_child(AdvIsoWorld.make_shadows(shadows))
 	var lbl := Label3D.new()
-	lbl.text = "%s · niv. %d%s" % [AdventureMobs.label(g, manager.zone_biome()).split("·")[-1].strip_edges(), int(g.get("level", 1)),
-		("  ×%d" % count) if count > 1 else ""]
+	var lab: String = AdventureMobs.label(g, manager.zone_biome())
+	var short: String = String(lab) if boss else lab.split("·")[-1].strip_edges()
+	lbl.text = "%s · niv. %d%s" % [short, int(g.get("level", 1)), ("  ×%d" % count) if count > 1 else ""]
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.no_depth_test = true
 	lbl.fixed_size = true
 	lbl.pixel_size = 0.0016
 	lbl.font_size = 34
 	lbl.outline_size = 12
-	lbl.modulate = Color(1.0, 0.82, 0.74) if not elite else Color(1.0, 0.55, 0.45)
+	lbl.modulate = Color(1.0, 0.62, 0.30) if boss else (Color(1.0, 0.82, 0.74) if not elite else Color(1.0, 0.55, 0.45))
 	lbl.outline_modulate = Color(0.18, 0.04, 0.03, 0.95)
 	lbl.position = Vector3(0.0, 2.5 if elite else 2.1, 0.0)
 	n.add_child(lbl)
