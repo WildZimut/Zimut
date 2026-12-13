@@ -138,7 +138,7 @@ Paramètres globaux de shader `iso_arena` (plateau en mètres) et `iso_arena_on`
   (3 → 5 par Nation, plus de maisons et de grands bâtiments), hameaux, portes de bord (`gate_cell`), paliers de donjon
   (ancres remises à l'échelle) et sentiers suivent la nouvelle taille.
 - **Planches « fortifications » découpées** par `tools/fort_wk.py` dans `assets/sprites/decor/<nation>_wk/` :
-  `fort_01..16` (châteaux), `mur_01..16` (murailles), `levi_01..16` (ponts levis), `mar_01..16` (marchés).
+  `fort_01..25` (châteaux, planche 5×5 uniforme), `mur_01..16` (murailles), `levi_01..16` (ponts levis), `mar_01..16` (marchés).
 - **Pose** (`AdvIsoWorld`) : un **château** au lieu le plus éloigné du départ (donjon de la Nation), cerné de
   **murailles** sur les obstacles du pourtour ; un **pont-levis** devant chaque **portail** inter-Nations ;
   quelques **étals de marché** autour de chaque centre de village.
