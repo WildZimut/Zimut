@@ -34,7 +34,9 @@ jobs:
   tests-headless:
     name: Tests headless (GDScript)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # V506 : la suite compte ~150 tests à quelques secondes chacun ; 15 min de job et 10 min d'étape
+    # suffisaient tout juste — un test de plus faisait tomber le verdict par expiration, pas par échec.
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -54,7 +56,7 @@ jobs:
           godot --headless --editor --path . --import
 
       - name: Run headless tests (GDScript)
-        timeout-minutes: 10
+        timeout-minutes: 18
         run: |
           cd prototype/zimut
           set -o pipefail

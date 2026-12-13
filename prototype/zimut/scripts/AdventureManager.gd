@@ -578,6 +578,7 @@ func start_mob_combat(g: Dictionary) -> void:
 	state["pending_level"] = int(g.get("level", 1))
 	state["pending_count"] = int(g.get("count", 3))
 	state["pending_name"] = AdventureMobs.label(g, zone_biome())
+	state["pending_boss"] = AdventureMobs.is_boss(g)     # V506 : combat de Gardien errant
 	persist()
 
 func contract() -> Dictionary:

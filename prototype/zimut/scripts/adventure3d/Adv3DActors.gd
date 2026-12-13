@@ -595,7 +595,7 @@ static func _mob_glow() -> ShaderMaterial:
 
 static func make_mob_group(g: Dictionary, title: String, biome: String = "") -> Node3D:
 	var n := Node3D.new()
-	var elite: bool = bool(g.get("elite", false))
+	var elite: bool = bool(g.get("elite", false)) or bool(g.get("boss", false))
 	var count: int = clampi(int(g.get("count", 3)), 1, 6)
 	var sc: float = 1.4 if elite else 1.0
 	var key: String = "mob_%s" % elite

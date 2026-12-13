@@ -2339,6 +2339,7 @@ func _sync_mobs(animate: bool) -> void:
 			mn.level = int(g.get("level", 1))
 			mn.count = int(g.get("count", 3))
 			mn.elite = bool(g.get("elite", false))
+			mn.boss = bool(g.get("boss", false))
 			var types: Array[String] = ProgressionManager.biome_enemy_types(manager.zone_biome())
 			for i: int in range(mini(3, mn.count)):
 				var et: String = types[(id + i) % types.size()] if not types.is_empty() else "Gobelin"
@@ -2379,9 +2380,11 @@ func _sync_mobs(animate: bool) -> void:
 
 func _confirm_mob(g: Dictionary) -> void:
 	var lvl: int = int(g.get("level", 1))
-	var elite: bool = bool(g.get("elite", false))
-	var accent: Color = Color(1.0, 0.80, 0.30) if elite else POI_COLOR["combat"]
-	var box: VBoxContainer = _modal(("★  " if elite else "⚔  ") + AdventureMobs.label(g, manager.zone_biome()), accent)
+	var boss: bool = bool(g.get("boss", false))
+	var elite: bool = bool(g.get("elite", false)) or boss
+	var accent: Color = Color(1.0, 0.55, 0.25) if boss else (Color(1.0, 0.80, 0.30) if elite else POI_COLOR["combat"])
+	var mark: String = "" if boss else ("★  " if elite else "⚔  ")
+	var box: VBoxContainer = _modal(mark + AdventureMobs.label(g, manager.zone_biome()), accent)
 	var diff: int = lvl - _team_level()
 	var risk: String = "Facile" if diff <= -3 else ("Équilibré" if diff <= 1 else ("Risqué" if diff <= 4 else "Très dangereux"))
 	var risk_col: Color = U.C_GOOD if diff <= 1 else (Color(1.0, 0.75, 0.35) if diff <= 4 else U.C_BAD)
@@ -4416,6 +4419,7 @@ class MobNode extends Node2D:
 	var level: int = 1
 	var count: int = 3
 	var elite: bool = false
+	var boss: bool = false
 	var danger: int = 0
 	var cell: Vector2i = Vector2i.ZERO
 	var _flip: bool = false
@@ -4498,11 +4502,14 @@ class MobNode extends Node2D:
 			_flip = dx < 0.0
 
 	func _draw() -> void:
-		var col: Color = Color(1.0, 0.82, 0.30) if elite else Color(1.0, 0.42, 0.36)
+		var big: bool = elite or boss
+		var col: Color = Color(1.0, 0.55, 0.25) if boss else (Color(1.0, 0.82, 0.30) if elite else Color(1.0, 0.42, 0.36))
 		var pulse: float = 0.5 + 0.5 * sin(_t * 2.6)
 		draw_set_transform(Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
 		draw_circle(Vector2.ZERO, 44.0, Color(0, 0, 0, 0.25))
-		draw_arc(Vector2.ZERO, 44.0 + pulse * 3.0, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.55 + 0.3 * pulse), 3.0 if not elite else 5.0, true)
+		draw_arc(Vector2.ZERO, 44.0 + pulse * 3.0, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.55 + 0.3 * pulse), 3.0 if not big else 5.0, true)
+		if boss:
+			draw_arc(Vector2.ZERO, 52.0 + pulse * 4.0, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.30 + 0.25 * pulse), 2.0, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var offs: Array = [Vector2(0, 0), Vector2(-26, -8), Vector2(24, -10)]
 		var n: int = texes.size()
@@ -4521,7 +4528,7 @@ class MobNode extends Node2D:
 					var gait_step: int = int(_gait_t / 0.12)
 					display_tex = walk_pool[(gait_step >> 1) % walk_pool.size()]
 			var breathe: float = 1.0 + sin(phase) * (0.018 if i == 0 else 0.026)
-			var h: float = (84.0 if i == 0 else 66.0) * (1.12 if elite else 1.0) * breathe
+			var h: float = (84.0 if i == 0 else 66.0) * (1.18 if boss else (1.12 if elite else 1.0)) * breathe
 			var sc: float = h / float(display_tex.get_height())
 			var w: float = float(display_tex.get_width()) * sc
 			var bob: float = sin(phase) * (2.2 if i == 0 else 2.8)
@@ -4539,9 +4546,9 @@ class MobNode extends Node2D:
 		# Badge : niveau + effectif
 		var bcol: Color = Color(0.45, 0.88, 0.50) if danger <= 1 else (Color(1.0, 0.72, 0.30) if danger <= 4 else Color(1.0, 0.40, 0.36))
 		var font: Font = ThemeDB.fallback_font
-		var txt: String = "%sniv %d · ×%d" % ["★ " if elite else "", level, count]
+		var txt: String = "%sniv %d · ×%d" % ["👑 " if boss else ("★ " if elite else ""), level, count]
 		var tw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18.0
-		var r := Rect2(Vector2(-tw * 0.5, -(94.0 if elite else 86.0) - 30.0), Vector2(tw, 26))
+		var r := Rect2(Vector2(-tw * 0.5, -(94.0 if boss or elite else 86.0) - 30.0), Vector2(tw, 26))
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.05, 0.07, 0.12, 0.90)
 		sb.border_color = bcol
