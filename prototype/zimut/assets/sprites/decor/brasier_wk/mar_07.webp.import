@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://hqfzlsqyiyzum97"
+path="res://.godot/imported/mar_07.webp-00336d5f67f76a7209a5bb1d0314f4cd.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/brasier_wk/mar_07.webp"
+dest_files=["res://.godot/imported/mar_07.webp-00336d5f67f76a7209a5bb1d0314f4cd.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

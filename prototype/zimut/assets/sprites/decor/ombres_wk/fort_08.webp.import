@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://s3jq16t58wxan4h"
+path="res://.godot/imported/fort_08.webp-8be3fce5690583a97369a6215c3b6700.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/ombres_wk/fort_08.webp"
+dest_files=["res://.godot/imported/fort_08.webp-8be3fce5690583a97369a6215c3b6700.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

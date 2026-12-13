@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://j1j9c9fb40j9wt5"
+path="res://.godot/imported/mur_01.webp-86b937caab824da2078509d36e10d8c0.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/ombres_wk/mur_01.webp"
+dest_files=["res://.godot/imported/mur_01.webp-86b937caab824da2078509d36e10d8c0.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

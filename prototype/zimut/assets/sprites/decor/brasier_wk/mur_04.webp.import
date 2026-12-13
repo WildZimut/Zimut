@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://eleanfj237i24xy"
+path="res://.godot/imported/mur_04.webp-1c95e3f47a3bffba519c1d29662e6ab5.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/brasier_wk/mur_04.webp"
+dest_files=["res://.godot/imported/mur_04.webp-1c95e3f47a3bffba519c1d29662e6ab5.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

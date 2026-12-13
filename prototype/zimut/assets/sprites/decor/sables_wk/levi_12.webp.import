@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://us7k5em63b7qfk1"
+path="res://.godot/imported/levi_12.webp-0d313ea5e49d604ca785386c9e631850.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/sables_wk/levi_12.webp"
+dest_files=["res://.godot/imported/levi_12.webp-0d313ea5e49d604ca785386c9e631850.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

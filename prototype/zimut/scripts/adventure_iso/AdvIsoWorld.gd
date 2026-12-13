@@ -159,6 +159,19 @@ const ROLE_WIDTH := {
 	"eau_roseaux": 1.7, "eau_rochers": 2.0,
 	"eau_ponton": 4.4, "eau_quai": 5.2, "eau_navire": 8.4, "eau_lavoir": 3.6, "eau_cabane": 3.8, "eau_sechoir": 3.0,
 	"eau_phare": 2.8, "pl_porte_ville": 9.4, "pl_rempart": 6.4,
+	# planches « fortifications » (châteaux, murailles, ponts levis, marchés), 4 x 4 par Nation
+	"fort_01": 9.4, "fort_02": 2.9, "fort_03": 2.9, "fort_04": 6.4, "fort_05": 9.4, "fort_06": 6.4, "fort_07": 2.4,
+	"fort_08": 6.4, "fort_09": 2.4, "fort_10": 6.4, "fort_11": 6.4, "fort_12": 6.4, "fort_13": 2.5, "fort_14": 6.4,
+	"fort_15": 6.4, "fort_16": 1.0,
+	"mur_01": 6.4, "mur_02": 6.4, "mur_03": 6.4, "mur_04": 6.4, "mur_05": 6.4, "mur_06": 2.3, "mur_07": 2.2,
+	"mur_08": 6.4, "mur_09": 9.4, "mur_10": 1.6, "mur_11": 2.0, "mur_12": 9.4, "mur_13": 6.4, "mur_14": 6.4,
+	"mur_15": 6.4, "mur_16": 6.4,
+	"levi_01": 7.4, "levi_02": 7.4, "levi_03": 7.4, "levi_04": 1.6, "levi_05": 1.8, "levi_06": 1.8, "levi_07": 9.4,
+	"levi_08": 7.4, "levi_09": 7.4, "levi_10": 3.2, "levi_11": 2.2, "levi_12": 2.2, "levi_13": 9.4, "levi_14": 7.4,
+	"levi_15": 2.0, "levi_16": 7.4,
+	"mar_01": 5.6, "mar_02": 5.6, "mar_03": 5.6, "mar_04": 5.6, "mar_05": 5.6, "mar_06": 5.6, "mar_07": 5.6,
+	"mar_08": 5.6, "mar_09": 5.6, "mar_10": 5.6, "mar_11": 1.6, "mar_12": 5.6, "mar_13": 1.6, "mar_14": 1.6,
+	"mar_15": 1.8, "mar_16": 5.6,
 	"fete_wk/fete_chapiteau": 8.6, "fete_wk/fete_tente": 6.0, "fete_wk/fete_manege": 6.4, "fete_wk/fete_grande_roue": 6.6,
 	"fete_wk/fete_roulotte": 3.4, "fete_wk/fete_podium": 2.4, "fete_wk/fete_stand_jeux": 3.0, "fete_wk/fete_ballons": 1.8,
 	"fete_wk/fete_miroirs": 2.0, "fete_wk/fete_friandises": 2.8, "fete_wk/fete_guirlande": 2.4,
@@ -197,6 +210,15 @@ const NATION_FAMILY := {
 	"rive": ["eau_lavoir", "eau_cabane", "eau_sechoir", "eau_phare", "art_moulin_eau", "hab_pilotis"],
 	"porte": ["pl_porte_ville"],
 	"rempart": ["pl_rempart"],
+	# planches « fortifications »
+	"chateau": ["fort_01", "fort_05", "fort_04", "fort_10", "fort_11", "fort_12", "fort_14", "fort_15", "fort_06", "fort_08"],
+	"fort_tour": ["fort_02", "fort_03", "fort_07", "fort_09", "fort_13", "fort_16"],
+	"muraille": ["mur_01", "mur_02", "mur_03", "mur_04", "mur_05", "mur_08", "mur_12", "mur_13", "mur_14", "mur_16"],
+	"mur_small": ["mur_06", "mur_07", "mur_09", "mur_10", "mur_11", "mur_15"],
+	"levi": ["levi_01", "levi_07", "levi_08", "levi_13", "levi_14", "levi_16", "levi_02", "levi_03"],
+	"levi_small": ["levi_04", "levi_05", "levi_06", "levi_09", "levi_10", "levi_11", "levi_12", "levi_15"],
+	"marche": ["mar_01", "mar_02", "mar_03", "mar_04", "mar_05", "mar_06", "mar_07", "mar_08", "mar_09", "mar_10", "mar_12", "mar_16"],
+	"marche_small": ["mar_11", "mar_13", "mar_14", "mar_15"],
 	# obstacles bas près des lieux (les combats s'y jouent : on voit les combattants derrière)
 	"lowobs": ["acc_caisses", "acc_tonneaux", "acc_charrette", "acc_cloture", "acc_abreuvoir", "acc_bois", "acc_chariot",
 		"acc_planches", "acc_sacs", "acc_brouette"],
@@ -234,7 +256,7 @@ const SITE1_MAX := 5
 const SITE_GAP := 10
 const SITE_POI_GAP := 3
 ## Familles dessinées comme une bâtisse vue en iso (bas de l'image = coin avant de l'emprise).
-const FOOT_FAMS := ["building", "rive", "farm", "chute"]
+const FOOT_FAMS := ["building", "rive", "farm", "chute", "chateau", "muraille", "levi"]
 const FOOT_K := 0.85
 ## Objets qui bloquent même posés sur une case praticable : famille -> rayon bloquant (m, × échelle).
 const SOLID_DECOR := {
@@ -245,6 +267,7 @@ const SOLID_DECOR := {
 const FAMILY_SCALE := {
 	"building": 1.3, "grand": 1.2, "site": 1.1, "site1": 1.2, "rive": 1.3, "fete_main": 0.95,
 	"acc": 0.72, "lowobs": 0.72, "plaza": 0.78, "prop": 0.85, "boat": 0.85, "fete": 0.95,
+	"chateau": 1.15, "muraille": 1.1, "levi": 1.1, "marche": 0.8, "marche_small": 0.8,
 }
 ## Ouvrages de rive (lavoir, cabane de pêcheur…) par zone, à la place d'arbres au bord de l'eau.
 const RIVE_MAX := 4
@@ -256,7 +279,8 @@ const PLAZA_MAX := 4
 ## Pont : recul du pied de la carte vers la caméra (m), pour que le tablier tombe sur ses deux cases.
 const BRIDGE_FOOT := 0.0
 ## Familles d'eau et de village : ignorées si la Nation n'a pas l'élément (pas de repli Sylve).
-const WATER_FAMS := ["bloc", "chute", "bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main"]
+const WATER_FAMS := ["bloc", "chute", "bridge", "boat", "bank", "ponton", "quai", "navire", "rive", "porte", "rempart", "lowobs", "plaza", "fete", "fete_main",
+	"chateau", "fort_tour", "muraille", "mur_small", "levi", "levi_small", "marche", "marche_small"]
 ## Portail entre Nations : variante de la planche par Nation (1 grand anneau, 2 mur, 3 petit anneau, 4 porte)
 ## et largeur de l'image (m) ; l'ouverture dépasse la taille du héros.
 const PORTAL_PICK := {"ombres_wk": 4, "sables_wk": 2, "cimes_wk": 1}
@@ -1331,6 +1355,8 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var low_ok: bool = nation_has(String(t["biome"]), "lowobs")
 	_gates_decor(t, out)
 	_plaza_decor(t, rng, out, hamlet)
+	_fort_decor(t, out)
+	_marche_decor(t, rng, out, hamlet)
 	for cy: int in range(-RING, size.y + RING):
 		for cx: int in range(-RING, size.x + RING):
 			var c := Vector2i(cx, cy)
@@ -1644,8 +1670,24 @@ static func portal_for(dest_biome: String, here_biome: String) -> Array:
 
 
 static func _gates_decor(t: Dictionary, out: Array) -> void:
-	if not portal_for("", String(t["biome"])).is_empty():
-		return        # portails dessinés (posés par la scène sur la case de passage) : plus de porte de ville
+	var has_portal: bool = not portal_for("", String(t["biome"])).is_empty()
+	if has_portal:
+		# portails dessinés (posés par la scène sur la case de passage) : plus de porte de ville,
+		# mais un pont-levis de la Nation devant le portail
+		if nation_has(String(t["biome"]), "levi"):
+			var cs2: float = Adv3DWorld.CELL
+			var size2: Vector2i = t["size"]
+			for g: Vector2i in (t["gates"] as Array):
+				var outward := Vector2i(0, 1)
+				if g.x <= 0:
+					outward = Vector2i(-1, 0)
+				elif g.x >= size2.x - 1:
+					outward = Vector2i(1, 0)
+				elif g.y <= 0:
+					outward = Vector2i(0, -1)
+				var base := Vector2(g) + Vector2(0.5, 0.5) + Vector2(outward) * (GATE_BACK + 0.8)
+				out.append(["levi", (base.x + 0.9) * cs2, (base.y + 0.9) * cs2, 1.0])
+		return
 	if not nation_has(String(t["biome"]), "porte"):
 		return
 	var cs: float = Adv3DWorld.CELL
@@ -1667,6 +1709,68 @@ static func _gates_decor(t: Dictionary, out: Array) -> void:
 			for sgn: float in [-1.0, 1.0]:
 				var rp := base + Vector2(along) * sgn * 3.2
 				out.append(["rempart:" + dir, (rp.x + 0.6) * cs, (rp.y + 0.6) * cs, 1.0])
+
+
+## Château de la Nation : au lieu le plus éloigné du départ (le donjon), un grand élément de la planche
+## « châteaux », cerné de segments de « murailles » posés sur les obstacles du pourtour (jamais sur un sentier).
+static func _fort_decor(t: Dictionary, out: Array) -> void:
+	if not nation_has(String(t["biome"]), "chateau"):
+		return
+	var cs: float = Adv3DWorld.CELL
+	var size: Vector2i = t["size"]
+	var pois: Array = t["pois"]
+	if pois.is_empty():
+		return
+	var start: Vector2i = t["start"]
+	var best: Vector2i = pois[0]
+	var bd: float = -1.0
+	for p: Vector2i in pois:
+		var d: float = Vector2(p).distance_to(Vector2(start))
+		if d > bd:
+			bd = d
+			best = p
+	# château derrière le lieu (côté opposé à la caméra : +x +z)
+	out.append(["chateau", (float(best.x) + 1.6) * cs, (float(best.y) + 1.6) * cs, 1.0])
+	if not nation_has(String(t["biome"]), "muraille"):
+		return
+	var obstacles: Dictionary = t["obstacles"]
+	var paths: Dictionary = t["paths"]
+	var placed: int = 0
+	for dy: int in range(-3, 4):
+		for dx: int in range(-3, 4):
+			if placed >= 8:
+				break
+			var c := best + Vector2i(dx, dy)
+			if c == best or c.x < 0 or c.y < 0 or c.x >= size.x or c.y >= size.y:
+				continue
+			if obstacles.has(c) and not paths.has(c) and not (t["pois"] as Array).has(c) and not (t["gates"] as Array).has(c):
+				out.append(["muraille", (float(c.x) + 0.5) * cs, (float(c.y) + 0.5) * cs, 1.0])
+				placed += 1
+
+
+## Marché : quelques étals de la planche « marchés » autour de chaque centre de village, hors sentiers et lieux.
+const MARCHE_MAX := 3
+static func _marche_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, hamlet: Dictionary) -> void:
+	if not nation_has(String(t["biome"]), "marche"):
+		return
+	var cs: float = Adv3DWorld.CELL
+	var paths: Dictionary = t["paths"]
+	var obstacles: Dictionary = t["obstacles"]
+	for v: Variant in (t.get("villages", []) as Array):
+		var vc: Vector2i = v
+		var n: int = 0
+		for dy: int in range(-2, 3):
+			for dx: int in range(-2, 3):
+				if n >= MARCHE_MAX:
+					break
+				var c := vc + Vector2i(dx, dy)
+				if c == vc or paths.has(c) or obstacles.has(c) or (t["pois"] as Array).has(c) or (t["gates"] as Array).has(c):
+					continue
+				if hamlet.get(c, "") == "skip":
+					continue
+				if in_zone(t, c):
+					out.append(["marche" if rng.randf() < 0.6 else "marche_small", (float(c.x) + 0.5) * cs + rng.randf_range(-0.4, 0.4), (float(c.y) + 0.5) * cs + rng.randf_range(-0.4, 0.4), rng.randf_range(0.9, 1.05)])
+					n += 1
 
 
 ## Place du village : autour des lieux entourés de bâtisses, quelques petits objets (lampadaire, banc,
@@ -1933,7 +2037,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			# tours, clochers et flèches très hautes : ramenés à la hauteur d'une grande maison
 			w *= BUILDING_MAX_H / h
 			h = BUILDING_MAX_H
-		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte", "bloc"] and bridge_dir == "" else 1.0
+		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte", "bloc", "chateau", "muraille", "levi"] and bridge_dir == "" else 1.0
 		var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(w * flip, h, 1.0))
 		if bridge_dir != "":
 			# Les sprites de ponts n'ont pas tous la même orientation (« / », « \ » ou presque de profil) : on mesure
@@ -1986,7 +2090,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		elif fam in ["fete_main", "site", "grand"]:
 			# grands éléments sur 2 × 2 cases : ombre sous tout le bloc (centre une case derrière le pied), ancrée au sol
 			shadows.append(Vector3(float(e[1]) - Adv3DWorld.CELL * 0.94, float(e[2]) - Adv3DWorld.CELL * 0.94, w * 0.5))
-		elif not fam in ["grass", "flowers", "grand", "site", "site1", "porte", "rempart", "fete_main"] and not fam in WATER_FAMS:
+		elif not fam in ["grass", "flowers", "grand", "site", "site1", "porte", "rempart", "fete_main", "chateau", "muraille", "levi"] and not fam in WATER_FAMS:
 			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
 	for key2: String in groups.keys():
 		var list: Array = groups[key2]

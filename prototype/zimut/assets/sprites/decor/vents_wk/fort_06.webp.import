@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://t3b4w0kixevgb32"
+path="res://.godot/imported/fort_06.webp-a3e5cd1acb3e8616961acd80958d93d2.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/vents_wk/fort_06.webp"
+dest_files=["res://.godot/imported/fort_06.webp-a3e5cd1acb3e8616961acd80958d93d2.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

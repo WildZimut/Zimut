@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://io1vgylwvz67sl2"
+path="res://.godot/imported/fort_14.webp-b18fbae4c88cb3afcb617345d22419e9.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/marees_wk/fort_14.webp"
+dest_files=["res://.godot/imported/fort_14.webp-b18fbae4c88cb3afcb617345d22419e9.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://z0ypes514993vb2"
+path="res://.godot/imported/fort_06.webp-1e5a91ce04120a6f17c0d3416792f237.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/sylve_wk/fort_06.webp"
+dest_files=["res://.godot/imported/fort_06.webp-1e5a91ce04120a6f17c0d3416792f237.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

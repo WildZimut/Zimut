@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://xqmbvgceb5r1p6w"
+path="res://.godot/imported/mar_15.webp-746bdda9fdc546fa65440e93f258ed4a.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/ombres_wk/mar_15.webp"
+dest_files=["res://.godot/imported/mar_15.webp-746bdda9fdc546fa65440e93f258ed4a.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

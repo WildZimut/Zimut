@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://nqx1i3ocku0y5hp"
+path="res://.godot/imported/levi_07.webp-bc97bf5733a9ec686c3d970d6b252019.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/ombres_wk/levi_07.webp"
+dest_files=["res://.godot/imported/levi_07.webp-bc97bf5733a9ec686c3d970d6b252019.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

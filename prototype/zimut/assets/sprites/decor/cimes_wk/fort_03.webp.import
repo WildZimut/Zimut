@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://is9naasdlemc71w"
+path="res://.godot/imported/fort_03.webp-de47fe6958921e6777ef887059ac33e7.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/cimes_wk/fort_03.webp"
+dest_files=["res://.godot/imported/fort_03.webp-de47fe6958921e6777ef887059ac33e7.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

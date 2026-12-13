@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://1qorx1en2r8pl9u"
+path="res://.godot/imported/mur_15.webp-83bfc27ff21b355c6368e55bfe1c4ba3.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/sables_wk/mur_15.webp"
+dest_files=["res://.godot/imported/mur_15.webp-83bfc27ff21b355c6368e55bfe1c4ba3.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7

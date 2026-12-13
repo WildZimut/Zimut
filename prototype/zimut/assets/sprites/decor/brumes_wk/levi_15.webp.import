@@ -1,0 +1,20 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://d3tff8ugdg76857"
+path="res://.godot/imported/levi_15.webp-c88ae513383db2e8f250f44e44eb6da9.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://res://assets/sprites/decor/brumes_wk/levi_15.webp"
+dest_files=["res://.godot/imported/levi_15.webp-c88ae513383db2e8f250f44e44eb6da9.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
