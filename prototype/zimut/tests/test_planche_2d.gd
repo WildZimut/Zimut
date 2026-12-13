@@ -21,7 +21,7 @@ func _boot() -> void:
 	check(ResourceLoader.exists(String(BA.raw(z)["image"])), "illustration présente")
 	# Hors carte 2D : aucune incidence
 	gm.active_save = {"adventure_view": "3d"}
-	check(BA.def(z).is_empty() and AT.zone_terrain(z)["size"] == Vector2i(54, 36), "vue 3D : terrain d'origine (54 × 36)")
+	check(BA.def(z).is_empty() and AT.zone_terrain(z)["size"] == Vector2i(72, 48), "vue 3D : terrain d'origine (72 × 48)")
 	gm.active_save = {"adventure_view": "open3d"}
 	check(BA.def(z).is_empty(), "monde ouvert : pas de planche")
 	# Carte 2D : planche active

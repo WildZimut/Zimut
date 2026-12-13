@@ -1,5 +1,5 @@
 extends SceneTree
-## V81 : Sylve = grande zone de nation (54 × 36) à contour irrégulier — cases « hors île »,
+## V81 : Sylve = grande zone de nation (72 × 48) à contour irrégulier — cases « hors île »,
 ## lieux (catalogue + générés) et portes accessibles, ancienne sauvegarde réparée.
 ## Lancement : godot --headless --path . -s tests/test_adventure_island.gd
 var fails: int = 0
@@ -15,7 +15,7 @@ func _boot() -> void:
 	var t: Dictionary = AdventureTerrain.zone_terrain(zid)
 	var size: Vector2i = t["size"]
 	var voids: Dictionary = t["voids"]
-	check(size == Vector2i(54, 36), "la Sylve fait 54 × 36, grande zone de nation (%s)" % str(size))
+	check(size == Vector2i(72, 48), "la Sylve fait 72 × 48, grande zone de nation (%s)" % str(size))
 	check(voids.size() >= 15, "contour irrégulier : %d cases hors île" % voids.size())
 	# La façade (dernière ligne / dernière colonne) reste pleine : la falaise est dessinée dessous.
 	var facade_ok := true
@@ -70,6 +70,6 @@ func _boot() -> void:
 	check(AdventureTerrain.walkable(zid, mgr.hero_pos()), "héros sur case vide ramené sur l'île (%s)" % str(mgr.hero_pos()))
 	# Plateau assez grand pour la vue défilante sur téléphone.
 	var ui_script: GDScript = load("res://scripts/AdventureMapUI.gd")
-	check(ui_script.scroll_needed(size, Vector2(1100, 850)), "54 × 36 : défilement activé")
+	check(ui_script.scroll_needed(size, Vector2(1100, 850)), "72 × 48 : défilement activé")
 	print("OK" if fails == 0 else "ÉCHEC")
 	quit(fails)
