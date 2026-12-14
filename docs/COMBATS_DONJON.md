@@ -99,3 +99,16 @@ godot --headless --path . -s tests/test_iso_combat.gd        # combat sur la car
 Le test de salle contrôle : le type de salle par palier, le plateau 10 × 10 sans obstacle, le sol, les murs,
 la porte, le portail éteint avant la victoire, puis en jeu (scène `IsoCombat` chargée depuis `AdventureIso`)
 le plateau de la salle, l'allumage du portail et le passage à la salle 2.
+
+## L'étage en coupe (V551)
+
+Autour de la grande salle, on voit le reste de l'étage « en coupe », comme sur un plan de donjon
+(`AdvIsoRoom._neighbours`) :
+
+- **Derrière les murs du fond** : des pièces voisines, avec leurs sols un ton plus sombres, leurs cloisons pleine
+  hauteur, leurs portes (embrasure sombre et linteau), leurs torches et leurs meubles contre la cloison du fond.
+- **Devant le plateau** : la grande salle se ferme par des murets coupés bas, à 6,5 m du plateau. Ils ont des
+  passages, dont celui du tapis. Au-delà s'ouvrent d'autres pièces, en dalles ou en parquet.
+- **Thèmes des pièces**, tirés au sort par salle : bibliothèque (rayonnages de livres dessinés), dortoir (lits),
+  réserve, armurerie (râteliers), cuisine (foyer allumé) et chapelle. Les meubles en planches Mistral
+  (`acc_*`, `sal_*`) sont utilisés quand ils existent pour la Nation.

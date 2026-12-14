@@ -100,7 +100,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	_board_floor(root, pal, span)
 	_contact_shadow(root, lo, far)
 	if kind == "chateau":
-		_carpet(root, pal, throne_x, lo + 2.9, far)
+		_carpet(root, pal, throne_x, lo + 2.9, span + ROOMS_FRONT)   # jusqu'aux murets de la grande salle
 	_wall_x(root, pal, lo, far, door_x)
 	_wall_z(root, pal, lo, far)
 	_pillars(root, pal, lo, span + DECOR_TO, [Vector2(throne_x, 3.4), Vector2(door_x, DOOR_W * 0.5 + 0.9)])
@@ -108,6 +108,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	_dais(root, pal, kind, throne_x, lo, rng)
 	_columns(root, pal, lo, span, throne_x, door_x)
 	_front_hall(root, pal, kind, span, throne_x, rng)
+	_neighbours(root, pal, kind, lo, span, throne_x, rng)
 	_torches_and_banners(root, pal, kind, lo, span + DECOR_TO, throne_x, door_x, rng)
 	_props(root, AdvIsoWorld.nation_dir(biome), lo, span + DECOR_TO, throne_x, door_x, rng)
 	var portal: Node3D = _portal(root, AdvIsoWorld.nation_dir(biome), biome, Vector3(door_x - 0.3, 0.0, lo + 1.35))   # devant le chambranle : la carte, tournée vers la caméra, ne passe pas derrière
@@ -885,12 +886,12 @@ static func _front_hall(root: Node3D, pal: Dictionary, kind: String, span: float
 	n.name = "AvantSalle"
 	n.set_meta("piece", "AvantSalle")
 	root.add_child(n)
-	var d: float = span + 3.6
+	var d: float = span + 3.2
 	# rosace
 	var rm: StandardMaterial3D = _mat(_rose_tex(pal), 1.0, Vector2.ONE)
 	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	_face(n, Vector3(span + 4.2, 0.005, span + 4.2), 6.0, 6.0, "up", rm).name = "Rosace"
+	_face(n, Vector3(span + 3.4, 0.005, span + 3.4), 5.0, 5.0, "up", rm).name = "Rosace"
 	# colonnes en coupe
 	var tex: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.12), "kind": pal["kind"], "moss": pal["moss"]})
 	var cap: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.25), "kind": "chateau", "moss": pal["moss"]})
@@ -938,8 +939,8 @@ static func _front_hall(root: Node3D, pal: Dictionary, kind: String, span: float
 	var cloth: Texture2D = _solid_tex((pal["accent"] as Color).darkened(0.1))
 	for sx: float in [-1.0, 1.0]:
 		var tx: float = throne_x + sx * 3.2
-		var z0: float = span + 2.8
-		var z1: float = span + 7.0
+		var z0: float = span + 2.4
+		var z1: float = span + 5.6
 		var tb := Node3D.new()
 		tb.name = "Table"
 		tb.set_meta("piece", "Table")
@@ -984,6 +985,300 @@ static func _rose_tex(pal: Dictionary) -> Texture2D:
 				c.a = 0.92 if r < 0.97 else 0.92 * (1.0 - r) / 0.03
 			img.set_pixel(x, y, c)
 	return _finish(img, key)
+
+
+# ── Pièces voisines (V551) ───────────────────────────────────────────────────────────────────────────────
+# La salle n'est pas seule : on voit l'étage du château « en coupe », comme sur un plan de donjon. Derrière les
+# murs du fond, des pièces voisines (leurs sols, leurs cloisons pleine hauteur, leurs portes, leurs meubles) ;
+# devant, la grande salle se ferme par des murets coupés bas (on voit par-dessus) et d'autres pièces s'ouvrent
+# au-delà, jusqu'au bord de l'écran. Les pièces voisines sont un ton plus sombres : l'œil reste sur le combat.
+
+const ROOMS_FRONT := 6.5          # les murets de la grande salle, à 6,5 m devant le plateau
+const ROOM_D := 10.0              # profondeur des pièces voisines (m)
+const CUT_H := 0.7                # hauteur des murs « coupés » de l'avant (m)
+const VOISIN := 0.62              # assombrissement des pièces voisines
+## Thèmes des pièces voisines (tirés au sort, toujours les mêmes pour une salle donnée).
+const THEMES := ["bibliotheque", "dortoir", "reserve", "armurerie", "cuisine", "chapelle"]
+
+
+static func _neighbours(root: Node3D, pal: Dictionary, kind: String, lo: float, span: float, throne_x: float,
+		rng: RandomNumberGenerator) -> void:
+	var nb := Node3D.new()
+	nb.name = "PiecesVoisines"
+	nb.set_meta("piece", "PiecesVoisines")
+	root.add_child(nb)
+	var a: float = lo - WALL_T                  # dos des murs du fond
+	var F: float = span + ROOMS_FRONT          # murets de l'avant
+	var stone: Texture2D = _stone_tex(pal)
+	var far_n: float = 46.0                     # au-delà, hors cadre
+	# ── derrière le mur du fond (z < a) et derrière le mur de gauche (x < a) ──
+	var back_z: float = a - ROOM_D
+	var back_x: float = a - ROOM_D
+	_room_floor(nb, pal, Rect2(back_x - ROOM_D, back_z - ROOM_D, far_n - back_x + ROOM_D, a - back_z + ROOM_D), false)
+	_room_floor(nb, pal, Rect2(back_x - ROOM_D, a, a - back_x + ROOM_D, far_n - a), false)
+	# cloisons parallèles (pleine hauteur) au fond des pièces voisines, avec portes
+	_partition(nb, stone, Vector2(back_x - ROOM_D, back_z - WALL_T), Vector2(far_n, back_z), WALL_H, [throne_x - 6.0, span + 6.0])
+	_partition(nb, stone, Vector2(back_x - WALL_T, back_z), Vector2(back_x, far_n), WALL_H, [span * 0.3, span + 8.0])
+	# cloisons transversales qui découpent les pièces
+	var cuts_x: Array = [-1.0, span * 0.5 + 4.2, span + 9.0]
+	for cx: float in cuts_x:
+		_partition(nb, stone, Vector2(cx - WALL_T * 0.5, back_z), Vector2(cx + WALL_T * 0.5, a), WALL_H, [(back_z + a) * 0.5])
+	var cuts_z: Array = [span * 0.5, span + 9.0]
+	for cz: float in cuts_z:
+		_partition(nb, stone, Vector2(back_x, cz - WALL_T * 0.5), Vector2(a, cz + WALL_T * 0.5), WALL_H, [(back_x + a) * 0.5])
+	_partition(nb, stone, Vector2(back_x - WALL_T, back_z - WALL_T), Vector2(a, a), WALL_H, [])     # bloc d'angle
+	# meubles des pièces du fond (dans la partie qu'on voit par-dessus les murs)
+	var themes: Array = THEMES.duplicate()
+	_shuffle(themes, rng)
+	var ti: int = 0
+	var back_rooms: Array = [
+		Rect2(-1.0, back_z, span * 0.5 + 5.2, a - back_z), Rect2(span * 0.5 + 4.2, back_z, span * 0.5 + 4.8, a - back_z),
+		Rect2(back_x, -1.0, a - back_x, span * 0.5 + 1.0), Rect2(back_x, span * 0.5, a - back_x, span * 0.5 + 9.0),
+	]
+	for r: Rect2 in back_rooms:
+		_furnish(nb, pal, String(themes[ti % themes.size()]), r, true, rng)
+		_torch(nb, Vector3(r.get_center().x, 0.0, back_z + 0.02) if r.size.x > r.size.y else Vector3(back_x + 0.02, 0.0, r.get_center().y),
+			r.size.x > r.size.y, rng)
+		ti += 1
+	# ── devant : murets coupés de la grande salle, pièces au-delà ──
+	var cut: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).darkened(0.05), "kind": pal["kind"], "moss": pal["moss"]})
+	_partition(nb, cut, Vector2(lo - 2.0, F), Vector2(F + WALL_T, F + WALL_T), CUT_H, [throne_x, span * 0.15])
+	_partition(nb, cut, Vector2(F, lo - 2.0), Vector2(F + WALL_T, F), CUT_H, [span * 0.5, span + 3.0])
+	# murs coupés qui prolongent les murs du fond vers l'avant, et cloisons des pièces de devant
+	var F2: float = F + WALL_T + ROOM_D
+	_partition(nb, cut, Vector2(lo - 2.0, F2), Vector2(F2 + WALL_T, F2 + WALL_T), CUT_H, [throne_x - 3.0])
+	_partition(nb, cut, Vector2(F2, lo - 2.0), Vector2(F2 + WALL_T, F2), CUT_H, [span * 0.6])
+	for cx2: float in [span * 0.5 - 2.2, span + 2.0]:
+		_partition(nb, cut, Vector2(cx2, F + WALL_T), Vector2(cx2 + WALL_T, F2), CUT_H, [(F + F2) * 0.5])
+	for cz2: float in [span * 0.5 + 1.5]:
+		_partition(nb, cut, Vector2(F + WALL_T, cz2), Vector2(F2, cz2 + WALL_T), CUT_H, [(F + F2) * 0.5])
+	var front_rooms: Array = [
+		Rect2(lo - 2.0, F + WALL_T, span * 0.5 - 2.2 - lo + 2.0, ROOM_D),
+		Rect2(span * 0.5 - 2.2 + WALL_T, F + WALL_T, span * 0.5 + 4.2 - WALL_T, ROOM_D),
+		Rect2(F + WALL_T, lo - 2.0, ROOM_D, span * 0.5 + 1.5 - lo + 2.0),
+		Rect2(F + WALL_T, span * 0.5 + 1.5 + WALL_T, ROOM_D, F - span * 0.5 - 1.5 - WALL_T),
+		Rect2(F + WALL_T, F + WALL_T, ROOM_D, ROOM_D),
+	]
+	for r2: Rect2 in front_rooms:
+		var wood_floor: bool = rng.randf() < 0.5
+		_room_floor(nb, pal, r2, wood_floor)
+		_furnish(nb, pal, String(themes[ti % themes.size()]), r2, false, rng)
+		ti += 1
+
+
+static func _shuffle(arr: Array, rng: RandomNumberGenerator) -> void:
+	for i: int in range(arr.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var t: Variant = arr[i]
+		arr[i] = arr[j]
+		arr[j] = t
+
+
+## Sol d'une pièce voisine : dalles (ou parquet) un ton plus sombres que la grande salle.
+static func _room_floor(parent: Node3D, pal: Dictionary, r: Rect2, wood: bool) -> void:
+	var tex: Texture2D = _wood_tex(pal) if wood else _floor_tex(pal)
+	var rep: Vector2 = Vector2(r.size.x / 2.0, r.size.y / 2.0) if wood else Vector2(r.size.x / (IsoGridView.STEP * 2.0), r.size.y / (IsoGridView.STEP * 2.0))
+	var m: StandardMaterial3D = _mat(tex, VOISIN * (0.85 if wood else 1.0), rep)
+	var f := _face(parent, Vector3(r.get_center().x, 0.003 if wood else -0.004, r.get_center().y), r.size.x, r.size.y, "up", m)
+	f.name = "SolVoisin"
+
+
+## Cloison droite (le long de x ou de z selon sa forme) de a à b, hauteur h, avec des portes (centres) :
+## ouverture de 1,8 m ; pleine hauteur → embrasure sombre et linteau, mur coupé → simple passage.
+static func _partition(parent: Node3D, tex: Texture2D, a: Vector2, b: Vector2, h: float, doors: Array) -> void:
+	var along_x: bool = (b.x - a.x) >= (b.y - a.y)
+	var t0: float = a.x if along_x else a.y
+	var t1: float = b.x if along_x else b.y
+	var gaps: Array = []
+	for dc: float in doors:
+		if dc > t0 + 1.2 and dc < t1 - 1.2:
+			gaps.append(Vector2(dc - 0.9, dc + 0.9))
+	gaps.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.x < q.x)
+	var cur: float = t0
+	var segs: Array = []
+	for g: Vector2 in gaps:
+		segs.append(Vector2(cur, g.x))
+		cur = g.y
+	segs.append(Vector2(cur, t1))
+	for sg: Vector2 in segs:
+		if sg.y - sg.x < 0.05:
+			continue
+		var lo3: Vector3 = Vector3(sg.x, 0.0, a.y) if along_x else Vector3(a.x, 0.0, sg.x)
+		var hi3: Vector3 = Vector3(sg.y, h, b.y) if along_x else Vector3(b.x, h, sg.y)
+		var bl := _block(parent, lo3, hi3, tex, 2.0, "Cloison")
+		bl.set_meta("piece", "Cloison")
+		if h < 1.5:
+			# mur coupé : la tranche se lit plus sombre
+			var top := bl.get_child(2) as MeshInstance3D
+			if top != null:
+				(top.material_override as StandardMaterial3D).albedo_color = Color(0.55, 0.52, 0.5)
+	if h >= 1.5:
+		for g2: Vector2 in gaps:
+			var dh: float = 2.6
+			var lo4: Vector3 = Vector3(g2.x, dh, a.y) if along_x else Vector3(a.x, dh, g2.x)
+			var hi4: Vector3 = Vector3(g2.y, h, b.y) if along_x else Vector3(b.x, h, g2.y)
+			_block(parent, lo4, hi4, tex, 2.0, "Linteau")
+			var dark := StandardMaterial3D.new()
+			dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			dark.albedo_color = Color(0.04, 0.035, 0.03)
+			var mid: float = (g2.x + g2.y) * 0.5
+			if along_x:
+				_face(parent, Vector3(mid, dh * 0.5, a.y + 0.02), 1.8, dh, "+z", dark).name = "Passage"
+			else:
+				_face(parent, Vector3(a.x + 0.02, dh * 0.5, mid), 1.8, dh, "+x", dark).name = "Passage"
+
+
+## Meuble une pièce voisine selon son thème. `back` : pièce du fond (on n'en voit que la partie éloignée des
+## murs de la grande salle : les meubles s'y rangent contre la cloison du fond).
+static func _furnish(parent: Node3D, pal: Dictionary, theme: String, r: Rect2, back: bool, rng: RandomNumberGenerator) -> void:
+	var nat: String = String(pal.get("nat", ""))
+	var spots: Array[Vector3] = []
+	var inset: float = 1.1
+	var n_spots: int = 5
+	for i: int in range(n_spots):
+		var u: float = (float(i) + 0.5) / float(n_spots)
+		var p: Vector3
+		if back:
+			# contre la cloison du fond de la pièce (la plus éloignée de la grande salle)
+			if r.size.x >= r.size.y:
+				p = Vector3(r.position.x + inset + u * (r.size.x - 2.0 * inset), 0.0, r.position.y + inset + rng.randf_range(0.0, 1.6))
+			else:
+				p = Vector3(r.position.x + inset + rng.randf_range(0.0, 1.6), 0.0, r.position.y + inset + u * (r.size.y - 2.0 * inset))
+		else:
+			p = Vector3(r.position.x + inset + rng.randf() * (r.size.x - 2.0 * inset), 0.0, r.position.y + inset + rng.randf() * (r.size.y - 2.0 * inset))
+		spots.append(p)
+	var rug: bool = theme in ["bibliotheque", "dortoir", "chapelle"]
+	if rug:
+		var rm: StandardMaterial3D = _mat(_cloth_tex(pal, true), 0.7, Vector2(1.0, 1.0))
+		var rugw: float = minf(r.size.x, r.size.y) * 0.5
+		_face(parent, Vector3(r.get_center().x, 0.008, r.get_center().y), rugw, rugw * 1.4, "up", rm).name = "Tapis"
+	for k: int in range(spots.size()):
+		var p2: Vector3 = spots[k]
+		match theme:
+			"bibliotheque":
+				if k % 2 == 0:
+					_bookshelf(parent, pal, p2, r.size.x >= r.size.y)
+				else:
+					_prop_at(parent, nat, ["sal_bibliotheque", "acc_table", "lanterne"], p2, 1.2, rng)
+			"dortoir":
+				if k % 2 == 0:
+					_bed(parent, pal, p2, r.size.x >= r.size.y)
+				else:
+					_prop_at(parent, nat, ["sal_coffre", "acc_caisses", "acc_sacs"], p2, 1.0, rng)
+			"reserve":
+				_prop_at(parent, nat, ["acc_tonneaux", "acc_caisses", "acc_sacs", "acc_caisse_ouverte", "sal_reserve"], p2, 1.3, rng)
+			"armurerie":
+				if k % 2 == 0:
+					_rack(parent, pal, p2, r.size.x >= r.size.y)
+				else:
+					_prop_at(parent, nat, ["sal_armure", "sal_ratelier", "statue", "acc_caisses"], p2, 1.2, rng)
+			"cuisine":
+				if k == 0:
+					_hearth(parent, pal, p2, rng)
+				else:
+					_prop_at(parent, nat, ["acc_table", "acc_tonneaux", "acc_sacs", "acc_banc"], p2, 1.2, rng)
+			_:
+				if k == 0:
+					_prop_at(parent, nat, ["sal_autel", "statue", "pl_statue"], p2, 1.4, rng)
+				else:
+					_prop_at(parent, nat, ["acc_banc", "lanterne", "sal_brasero"], p2, 1.1, rng)
+
+
+## Pose un accessoire des planches de la Nation (le premier rôle disponible au hasard parmi `roles`).
+static func _prop_at(parent: Node3D, nat: String, roles: Array, pos: Vector3, width: float, rng: RandomNumberGenerator) -> void:
+	if nat == "":
+		return
+	var pool: Array[String] = []
+	for role: String in roles:
+		if ResourceLoader.exists(AdvIsoWorld.decor_path(nat + "/" + role)):
+			pool.append(nat + "/" + role)
+	if pool.is_empty():
+		return
+	var card: MeshInstance3D = _card(pool[rng.randi_range(0, pool.size() - 1)], width * rng.randf_range(0.85, 1.1))
+	if card != null:
+		card.position = pos
+		parent.add_child(card)
+
+
+## Dos de livres de couleurs, sur trois rayons.
+static func _books_tex() -> Texture2D:
+	if _tex_cache.has("livres"):
+		return _tex_cache["livres"]
+	var w: int = 64
+	var h: int = 64
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	var cols: Array = [Color(0.55, 0.15, 0.12), Color(0.15, 0.30, 0.50), Color(0.20, 0.42, 0.20), Color(0.60, 0.45, 0.15), Color(0.35, 0.20, 0.40)]
+	for y: int in range(h):
+		var shelf: bool = y % 21 < 3
+		for x: int in range(w):
+			var c: Color
+			if shelf or x < 2 or x > w - 3:
+				c = Color(0.30, 0.19, 0.10)
+			else:
+				var book: int = (x + (y / 21) * 3) / 5
+				c = (cols[book % cols.size()] as Color) * (0.85 + 0.3 * _noise(book, y / 21, 151))
+				if x % 5 == 0:
+					c = c.darkened(0.5)
+				if y % 21 == 8:
+					c = c.lightened(0.35)
+			c.a = 1.0
+			img.set_pixel(x, y, c)
+	return _finish(img, "livres")
+
+
+static func _bookshelf(parent: Node3D, pal: Dictionary, p: Vector3, along_x: bool) -> void:
+	var w: float = 1.6
+	var d: float = 0.45
+	var lo3: Vector3 = p - (Vector3(w * 0.5, 0.0, d * 0.5) if along_x else Vector3(d * 0.5, 0.0, w * 0.5))
+	var hi3: Vector3 = p + (Vector3(w * 0.5, 2.2, d * 0.5) if along_x else Vector3(d * 0.5, 2.2, w * 0.5))
+	var b := _block(parent, lo3, hi3, _wood_tex(pal), 2.0, "Bibliotheque")
+	var bm: StandardMaterial3D = _mat(_books_tex(), 0.9, Vector2.ONE)
+	if along_x:
+		_face(b, Vector3(p.x, 1.1, hi3.z + 0.01), w - 0.12, 2.05, "+z", bm)
+	else:
+		_face(b, Vector3(hi3.x + 0.01, 1.1, p.z), w - 0.12, 2.05, "+x", bm)
+
+
+static func _bed(parent: Node3D, pal: Dictionary, p: Vector3, along_x: bool) -> void:
+	var l: float = 2.0
+	var w: float = 1.0
+	var ext: Vector3 = Vector3(w * 0.5, 0.0, l * 0.5) if along_x else Vector3(l * 0.5, 0.0, w * 0.5)
+	var bed := Node3D.new()
+	bed.name = "Lit"
+	parent.add_child(bed)
+	_block(bed, p - ext, p + ext + Vector3(0, 0.45, 0), _wood_tex(pal), 1.0)
+	_block(bed, p - ext + Vector3(0.05, 0.45, 0.05), p + ext + Vector3(-0.05, 0.6, -0.05), _solid_tex((pal["accent"] as Color).darkened(0.25)), 1.0)
+	var pil: Vector3 = (p - ext + Vector3(0.1, 0.6, 0.1))
+	var pil2: Vector3 = pil + (Vector3(w - 0.2, 0.14, 0.45) if along_x else Vector3(0.45, 0.14, w - 0.2))
+	_block(bed, pil, pil2, _solid_tex(Color(0.92, 0.9, 0.84)), 1.0)
+
+
+static func _rack(parent: Node3D, pal: Dictionary, p: Vector3, along_x: bool) -> void:
+	var w: float = 1.4
+	var rk := Node3D.new()
+	rk.name = "Ratelier"
+	parent.add_child(rk)
+	var wood: Texture2D = _wood_tex(pal)
+	var steel: Texture2D = _solid_tex(Color(0.72, 0.74, 0.78))
+	var ax: Vector3 = Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
+	var bx: Vector3 = Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
+	for s: float in [-0.5, 0.5]:
+		var c: Vector3 = p + ax * s * w
+		_block(rk, c - ax * 0.05 - bx * 0.05, c + ax * 0.05 + bx * 0.05 + Vector3(0, 1.6, 0), wood, 1.0)
+	_block(rk, p - ax * w * 0.55 - bx * 0.05 + Vector3(0, 1.3, 0), p + ax * w * 0.55 + bx * 0.05 + Vector3(0, 1.4, 0), wood, 1.0)
+	for k: int in range(4):
+		var c2: Vector3 = p + ax * (-0.45 + 0.3 * float(k)) * w + bx * 0.08
+		_block(rk, c2 - ax * 0.03 + Vector3(0, 0.1, 0), c2 + ax * 0.03 + bx * 0.03 + Vector3(0, 1.75, 0), steel, 1.0)
+
+
+static func _hearth(parent: Node3D, pal: Dictionary, p: Vector3, rng: RandomNumberGenerator) -> void:
+	var h := Node3D.new()
+	h.name = "Foyer"
+	parent.add_child(h)
+	var st: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).darkened(0.1), "kind": "chateau", "moss": pal["moss"]})
+	_block(h, p + Vector3(-0.9, 0.0, -0.6), p + Vector3(0.9, 0.35, 0.6), st, 1.0)
+	_block(h, p + Vector3(-0.45, 0.35, -0.45), p + Vector3(0.45, 0.85, 0.45), _solid_tex(Color(0.18, 0.17, 0.17)), 1.0)
+	_flame(h, p + Vector3(0.0, 0.75, 0.55), 0.9, rng)
 
 
 ## Carte verticale de la salle : comme les décors de la carte, mais sans ajourage.
