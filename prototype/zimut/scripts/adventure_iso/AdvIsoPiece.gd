@@ -14,6 +14,9 @@ extends RefCounted
 const H := 13.0                   # hauteur des murs du fond : ils sortent du cadre par le haut
 const T := 0.8                    # épaisseur des murs
 const EDGE := 4.0                 # les murs de devant (en silhouette) sont à 4 m du plateau
+const N := 12                     # cadre du plateau (cases) ; la forme jouable est découpée dedans (V554)
+const FREE_MIN := 66              # cases jouables : ni trop peu (combats étouffés)…
+const FREE_MAX := 94              # … ni trop (combats étirés)
 const THEMES := ["trone", "cachot", "bibliotheque"]
 
 ## Thème forcé (captures d'exemples) ; vide = choisi par le type de salle.
@@ -44,7 +47,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	root.name = "Salle"
 	root.set_meta("theme", theme)
 	AdvIsoWorld.decor_materials.clear()
-	var span: float = float(AdvIsoRoom.N) * IsoGridView.STEP
+	var span: float = float(N) * IsoGridView.STEP
 	var lo: float = -3.0 * IsoGridView.STEP if theme == "trone" else -1.6
 	var e: float = span + EDGE
 	var rng := RandomNumberGenerator.new()
@@ -52,14 +55,20 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	var door_x: float = span - 1.2 if theme != "trone" else span + 0.9
 	var hw: float = AdvIsoDecor.wall_h(theme)
 
+	# géométrie du combat : forme jouable découpée dans le cadre N × N, meubles posés dessus
+	var cells: Dictionary = _layout_cells(theme, sp, rng)
+	var shape: Dictionary = cells["play"]
+	var rects: Array[Rect2i] = []
+	rects.assign(cells["rects"])
 	# sol de la pièce et du plateau (même matière, le plateau plus clair et cerclé d'or)
 	var floor_style: String = "parquet" if theme == "bibliotheque" else String(sp.get("floor", "dalles"))
 	var ftex: Texture2D = AdvIsoDecor.floor_tex(floor_style, pal)
 	var rep: float = AdvIsoDecor.floor_rep(floor_style)
-	var room_floor := AdvIsoRoom._face(root, Vector3((lo + e + 1.0) * 0.5, -0.001, (lo + e + 1.0) * 0.5), e + 1.0 - lo, e + 1.0 - lo, "up",
-		AdvIsoRoom._mat(ftex, 0.62 if floor_style == "parquet" else 0.74, Vector2((e + 1.0 - lo) / rep, (e + 1.0 - lo) / rep)))
-	room_floor.name = "Sol"
-	_board(root, ftex, span, rep)
+	var fshade: float = 0.62 if floor_style == "parquet" else 0.74
+	_room_floor(root, ftex, fshade, rep, lo, e + 1.0, span)
+	var void_style: String = String(VOID_BY_THEME.get(theme, "sol"))
+	_board(root, ftex, rep, fshade, shape, void_style)
+	_void_fill(root, pal, theme, sp, void_style, shape, rng)
 	AdvIsoRoom._contact_shadow(root, lo, e)
 	var wtex: Texture2D = AdvIsoRoom._stone_tex(pal) if hand else AdvIsoDecor.wall_tex(String(sp.get("wall", "pierre")), pal)
 	_walls(root, pal, theme, lo, e, door_x, wtex, hw)
@@ -69,7 +78,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 		"cachot": _cachot(root, pal, lo, span, e, door_x, rng)
 		"bibliotheque": _bibliotheque(root, pal, lo, span, e, door_x, rng)
 		_: AdvIsoDecor.dress(root, pal, theme, lo, span, e, door_x, rng)
-	var obs: Dictionary = _board_obstacles(root, pal, theme, rng)
+	var obs: Dictionary = _place_obstacles(root, pal, theme, shape, rects, rng)
 	_shadows(root, lo, e, AdvIsoDecor.fog(theme), hw)
 	_frame(root, pal, theme, lo, span, e, rng, wtex, bool(sp.get("sky", false)))
 	if sp.has("tint"):
@@ -77,7 +86,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	var portal: Node3D = AdvIsoRoom._portal(root, AdvIsoWorld.nation_dir(biome), biome, Vector3(door_x - 0.3, 0.0, lo + 1.35))
 	return {
 		"root": root,
-		"layout": {"origin": Vector3.ZERO, "n": AdvIsoRoom.N, "obs": obs, "free": AdvIsoRoom.N * AdvIsoRoom.N - obs.size()},
+		"layout": {"origin": Vector3.ZERO, "n": N, "obs": obs, "free": N * N - obs.size()},
 		"portal_node": portal,
 		"door": door,
 		"background": AdvIsoDecor.background(theme),
@@ -104,18 +113,6 @@ static func _tint(root: Node3D, col: Color, span: float) -> void:
 	mi.position = Vector3(span * 0.5, 2.0, span * 0.5) + Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Vector3(0, 0, 20.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
-
-
-## Plateau de combat : la matière du sol, plus claire, cerclée d'un liseré doré.
-static func _board(root: Node3D, tex: Texture2D, span: float, rep: float) -> void:
-	var f := AdvIsoRoom._face(root, Vector3(span * 0.5, 0.002, span * 0.5), span, span, "up", AdvIsoRoom._mat(tex, 1.0, Vector2(span / rep, span / rep)))
-	f.name = "SolPlateau"
-	var gold := _solid(Color(0.86, 0.68, 0.30))
-	var w: float = 0.14
-	AdvIsoRoom._face(root, Vector3(span * 0.5, 0.004, -w * 0.5), span + 2.0 * w, w, "up", gold).name = "Liseré"
-	AdvIsoRoom._face(root, Vector3(span * 0.5, 0.004, span + w * 0.5), span + 2.0 * w, w, "up", gold).name = "Liseré"
-	AdvIsoRoom._face(root, Vector3(-w * 0.5, 0.004, span * 0.5), w, span, "up", gold).name = "Liseré"
-	AdvIsoRoom._face(root, Vector3(span + w * 0.5, 0.004, span * 0.5), w, span, "up", gold).name = "Liseré"
 
 
 # ── Murs hauts ───────────────────────────────────────────────────────────────────────────────────────────
@@ -694,80 +691,406 @@ static func _book(parent: Node3D, p: Vector3, rng: RandomNumberGenerator) -> voi
 # cases), retournés ou pivotés au hasard ; on vérifie que les cases libres restent d'un seul tenant.
 
 const OBSTACLE := "decor"
-## Gabarits : rectangles (x, z, largeur, profondeur) en cases.
-const TEMPLATES := [
-	[[2, 2, 1, 1], [7, 2, 1, 1], [2, 7, 1, 1], [7, 7, 1, 1]],                              # quatre coins
-	[[4, 4, 2, 2], [8, 1, 1, 1], [1, 8, 1, 1]],                                            # pièce maîtresse au centre
-	[[3, 1, 1, 2], [6, 3, 2, 1], [2, 6, 2, 1], [6, 6, 1, 2]],                              # moulinet
-	[[1, 4, 1, 1], [4, 2, 2, 1], [4, 7, 2, 1], [8, 4, 1, 1], [4, 4, 1, 1]],                # croix
-	[[2, 3, 1, 2], [7, 5, 1, 2], [4, 7, 1, 1], [5, 2, 1, 1]],                              # deux rangées décalées
-	[[1, 1, 2, 1], [7, 8, 2, 1], [4, 4, 1, 1], [5, 5, 1, 1], [8, 2, 1, 1], [1, 7, 1, 1]],  # semis
-]
+const VOID := "void"
+## Formes de plateau ; chaque fiche de salle peut donner les siennes (« shapes »).
+const SHAPES := ["rond", "losange", "croix", "deux_zones", "anneau", "grignote", "L", "ile"]
+const SHAPES_BY_THEME := {
+	"trone": ["croix", "losange", "anneau", "grignote"],
+	"cachot": ["deux_zones", "L", "grignote", "croix"],
+	"bibliotheque": ["L", "croix", "grignote", "deux_zones"],
+	"volcan": ["ile", "anneau", "deux_zones"],
+	"sommet": ["ile", "rond", "grignote", "losange"],
+	"marais": ["deux_zones", "croix", "grignote", "ile"],
+	"geode": ["anneau", "rond", "ile"],
+	"rituel": ["anneau", "rond", "losange"],
+	"sanctuaire_ombre": ["anneau", "ile", "deux_zones"],
+	"coeur_mecanique": ["anneau", "croix"],
+	"fonds_marins": ["rond", "ile", "grignote"],
+	"glacier": ["ile", "deux_zones", "grignote"],
+}
+## Ce qu'il y a dans les cases du cadre hors plateau : sol de la pièce (par défaut), lave, eau, gouffre, nuages.
+const VOID_BY_THEME := {
+	"volcan": "lave", "marais": "eau", "glacier": "eau", "aquarium": "eau", "sommet": "nuages",
+	"cachot": "gouffre", "crypte": "gouffre", "rituel": "gouffre", "sanctuaire_ombre": "gouffre", "geode": "gouffre",
+	"mine": "gouffre", "mine_cristal": "gouffre", "salle_machines": "gouffre", "coeur_mecanique": "gouffre",
+}
+const VOID_COL := {"glacier": Color(0.16, 0.28, 0.42), "aquarium": Color(0.1, 0.32, 0.42), "marais": Color(0.12, 0.2, 0.15)}
+const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 
-static func _board_obstacles(root: Node3D, pal: Dictionary, theme: String, rng: RandomNumberGenerator) -> Dictionary:
-	var n: int = AdvIsoRoom.N
-	var rects: Array[Rect2i] = []
-	for tries: int in range(6):
-		rects.clear()
-		var tpl: Array = TEMPLATES[rng.randi_range(0, TEMPLATES.size() - 1)]
-		var swap: bool = rng.randf() < 0.5
-		var mx: bool = rng.randf() < 0.5
-		var mz: bool = rng.randf() < 0.5
-		for r: Array in tpl:
-			var x: int = int(r[0])
-			var z: int = int(r[1])
-			var w: int = int(r[2])
-			var d: int = int(r[3])
-			if swap:
-				var tx: int = x
-				x = z
-				z = tx
-				var tw: int = w
-				w = d
-				d = tw
-			if mx:
-				x = n - x - w
-			if mz:
-				z = n - z - d
-			rects.append(Rect2i(x, z, w, d))
-		if _connected(rects, n):
+## Cases jouables (forme) et rectangles des meubles posés dessus : {play: {case: true}, rects: [Rect2i]}.
+static func _layout_cells(theme: String, sp: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var shapes: Array = SHAPES_BY_THEME.get(theme, SHAPES)
+	var play: Dictionary = {}
+	for tries: int in range(12):
+		var kind: String = String(shapes[rng.randi_range(0, shapes.size() - 1)]) if tries < 8 else "grignote"
+		play = _shape(kind, rng)
+		play = _clean_shape(play, rng)
+		if play.size() >= FREE_MIN and play.size() <= FREE_MAX:
 			break
+	var rects: Array[Rect2i] = _obstacle_rects(play, rng)
+	return {"play": play, "rects": rects}
+
+
+static func _in(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < N and c.y < N
+
+
+## Forme brute dans le cadre N × N, orientée au hasard.
+static func _shape(kind: String, rng: RandomNumberGenerator) -> Dictionary:
+	var out: Dictionary = {}
+	var ctr := Vector2(float(N) * 0.5 - 0.5, float(N) * 0.5 - 0.5)
+	var ph: float = rng.randf() * TAU
+	var r: float = rng.randf_range(5.0, 5.7)
+	var w: float = rng.randf_range(2.4, 3.1)
+	var dep: Array[int] = []
+	for k: int in range(4 * N):
+		dep.append(rng.randi_range(0, 2))
+	for y: int in range(N):
+		for x: int in range(N):
+			var d := Vector2(x, y) - ctr
+			var ang: float = atan2(d.y, d.x)
+			var keep: bool = false
+			match kind:
+				"rond":
+					keep = d.length() < r * (1.0 + 0.07 * sin(3.0 * ang + ph))
+				"ile":
+					keep = d.length() < (r - 0.2) * (1.0 + 0.13 * sin(3.0 * ang + ph) + 0.07 * sin(5.0 * ang - ph))
+				"losange":
+					keep = absf(d.x) + absf(d.y) < r + 1.8
+				"croix":
+					keep = (absf(d.x) < w or absf(d.y) < w) and absf(d.x) + absf(d.y) < 8.6
+				"deux_zones":
+					var a := Vector2(2.6, 2.6)
+					var b := Vector2(8.4, 8.4)
+					keep = Vector2(x, y).distance_to(a) < 3.4 or Vector2(x, y).distance_to(b) < 3.4 or (absi(x - y) <= 1 and x >= 2 and x <= 9)
+				"anneau":
+					keep = d.length() < r + 0.4 and d.length() > 1.9
+				"L":
+					keep = not (x >= 7 and y <= 4) and not (x <= 1 and y >= 10) and d.length() < 7.4
+				_:
+					# carré grignoté : bords rongés sur 0 à 3 cases, coins coupés
+					var depth_x: int = dep[x] + dep[N + x] / 2
+					var depth_y: int = dep[2 * N + y] + dep[3 * N + y] / 2
+					keep = y >= dep[x] and y < N - dep[N + x] and x >= dep[2 * N + y] and x < N - dep[3 * N + y] \
+						and absf(d.x) + absf(d.y) < 9.6 - float(depth_x + depth_y) * 0.2
+			if keep:
+				out[Vector2i(x, y)] = true
+	# orientation au hasard (échange des axes, miroirs)
+	var swap: bool = rng.randf() < 0.5
+	var mx: bool = rng.randf() < 0.5
+	var mz: bool = rng.randf() < 0.5
+	var t: Dictionary = {}
+	for c: Vector2i in out.keys():
+		var cx: int = c.y if swap else c.x
+		var cy: int = c.x if swap else c.y
+		if mx:
+			cx = N - 1 - cx
+		if mz:
+			cy = N - 1 - cy
+		t[Vector2i(cx, cy)] = true
+	return t
+
+
+## Nettoie une forme : pas de passage d'une case de large, une seule région, taille dans les bornes.
+static func _clean_shape(play: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var p: Dictionary = _unthin(play)
+	var guard: int = 0
+	while p.size() > FREE_MAX and guard < 60:
+		guard += 1
+		# trop grand : on ronge le bord, quelques cases à la fois, puis on retire les goulets ainsi créés
+		var edge: Array = []
+		for c: Vector2i in p.keys():
+			var nb: int = 0
+			for d: Vector2i in DIRS:
+				nb += 1 if p.has(c + d) else 0
+			if nb <= 3:
+				edge.append(c)
+		if edge.is_empty():
+			break
+		edge.sort()
+		for k: int in range(mini(3, p.size() - FREE_MAX)):
+			p.erase(edge[rng.randi_range(0, edge.size() - 1)])
+		p = _unthin(p)
+	return p
+
+
+## Retire les cases d'un passage d'une case de large (pas de voisin à gauche ni à droite, ou ni devant ni
+## derrière), puis garde la plus grande région ; recommence tant qu'il en reste.
+static func _unthin(play: Dictionary) -> Dictionary:
+	var p: Dictionary = play.duplicate()
+	for pass_i: int in range(12):
+		var thin: Array = []
+		for c: Vector2i in p.keys():
+			var h: bool = not p.has(c + Vector2i(1, 0)) and not p.has(c + Vector2i(-1, 0))
+			var v: bool = not p.has(c + Vector2i(0, 1)) and not p.has(c + Vector2i(0, -1))
+			if h or v:
+				thin.append(c)
+		for c2: Vector2i in thin:
+			p.erase(c2)
+		p = _largest(p)
+		if thin.is_empty():
+			break
+	return p
+
+
+static func _largest(p: Dictionary) -> Dictionary:
+	var seen: Dictionary = {}
+	var best: Array = []
+	for s: Vector2i in p.keys():
+		if seen.has(s):
+			continue
+		var comp: Array = [s]
+		var stack: Array[Vector2i] = [s]
+		seen[s] = true
+		while not stack.is_empty():
+			var c: Vector2i = stack.pop_back()
+			for d: Vector2i in DIRS:
+				var nb: Vector2i = c + d
+				if p.has(nb) and not seen.has(nb):
+					seen[nb] = true
+					comp.append(nb)
+					stack.append(nb)
+		if comp.size() > best.size():
+			best = comp
+	var out: Dictionary = {}
+	for c2: Vector2i in best:
+		out[c2] = true
+	return out
+
+
+## Meubles : 2 à 4 petits, parfois un long ou un carré, toujours entourés de cases jouables (aucun ne bouche
+## un passage) ; les cases libres restent d'un seul tenant.
+static func _obstacle_rects(play: Dictionary, rng: RandomNumberGenerator) -> Array[Rect2i]:
+	var rects: Array[Rect2i] = []
+	var taken: Dictionary = {}
+	var sizes: Array[Vector2i] = []
+	if play.size() > 84 and rng.randf() < 0.6:
+		sizes.append(Vector2i(2, 2))
+	elif rng.randf() < 0.75:
+		sizes.append(Vector2i(2, 1) if rng.randf() < 0.5 else Vector2i(1, 2))
+	for k: int in range(rng.randi_range(2, 4)):
+		sizes.append(Vector2i(1, 1))
+	var cells: Array = play.keys()
+	cells.sort()
+	for sz: Vector2i in sizes:
+		for attempt: int in range(80):
+			var o: Vector2i = cells[rng.randi_range(0, cells.size() - 1)]
+			var r := Rect2i(o, sz)
+			var ok: bool = true
+			for z: int in range(r.position.y - 1, r.end.y + 1):
+				for x: int in range(r.position.x - 1, r.end.x + 1):
+					var c := Vector2i(x, z)
+					if not play.has(c) or taken.has(c):
+						ok = false
+			if not ok:
+				continue
+			var trial: Dictionary = play.duplicate()
+			for z2: int in range(r.position.y, r.end.y):
+				for x2: int in range(r.position.x, r.end.x):
+					trial.erase(Vector2i(x2, z2))
+			for t: Vector2i in taken.keys():
+				trial.erase(t)
+			if _largest(trial).size() != trial.size():
+				continue
+			rects.append(r)
+			for z3: int in range(r.position.y, r.end.y):
+				for x3: int in range(r.position.x, r.end.x):
+					taken[Vector2i(x3, z3)] = true
+			break
+	return rects
+
+
+static func _place_obstacles(root: Node3D, pal: Dictionary, theme: String, play: Dictionary, rects: Array[Rect2i], rng: RandomNumberGenerator) -> Dictionary:
 	var obs: Dictionary = {}
+	for y: int in range(N):
+		for x: int in range(N):
+			if not play.has(Vector2i(x, y)):
+				obs[Vector2i(x, y)] = VOID
 	var holder := Node3D.new()
 	holder.name = "Obstacles"
 	holder.set_meta("piece", "Obstacles")
 	root.add_child(holder)
-	for r2: Rect2i in rects:
-		for z2: int in range(r2.position.y, r2.end.y):
-			for x2: int in range(r2.position.x, r2.end.x):
-				obs[Vector2i(x2, z2)] = OBSTACLE
-		_obstacle(holder, pal, theme, r2, rng)
+	for r: Rect2i in rects:
+		for z: int in range(r.position.y, r.end.y):
+			for x2: int in range(r.position.x, r.end.x):
+				obs[Vector2i(x2, z)] = OBSTACLE
+		_obstacle(holder, pal, theme, r, rng)
 	return obs
 
 
-static func _connected(rects: Array[Rect2i], n: int) -> bool:
-	var blocked: Dictionary = {}
-	for r: Rect2i in rects:
-		for z: int in range(r.position.y, r.end.y):
-			for x: int in range(r.position.x, r.end.x):
-				blocked[Vector2i(x, z)] = true
-	var start := Vector2i(-1, -1)
-	for z2: int in range(n):
-		for x2: int in range(n):
-			if start.x < 0 and not blocked.has(Vector2i(x2, z2)):
-				start = Vector2i(x2, z2)
-	var seen: Dictionary = {start: true}
-	var stack: Array[Vector2i] = [start]
-	while not stack.is_empty():
-		var c: Vector2i = stack.pop_back()
-		for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nb: Vector2i = c + dd
-			if nb.x < 0 or nb.y < 0 or nb.x >= n or nb.y >= n or blocked.has(nb) or seen.has(nb):
-				continue
-			seen[nb] = true
-			stack.append(nb)
-	return seen.size() == n * n - blocked.size()
+# ── Sol de la pièce, du plateau et des cases hors plateau ────────────────────────────────────────────────
+
+static func _quad(st: SurfaceTool, x0: float, z0: float, x1: float, z1: float, y: float, rep: float) -> void:
+	var a := Vector3(x0, y, z0)
+	var b := Vector3(x1, y, z0)
+	var c := Vector3(x1, y, z1)
+	var d := Vector3(x0, y, z1)
+	for v: Vector3 in [a, b, c, a, c, d]:
+		st.set_uv(Vector2(v.x / rep, v.z / rep))
+		st.add_vertex(v)
+
+
+static func _mesh_node(root: Node3D, st: SurfaceTool, mat: Material, name: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = st.commit()
+	if mat is StandardMaterial3D:
+		(mat as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	return mi
+
+
+static func _floor_mat(tex: Texture2D, shade: float) -> StandardMaterial3D:
+	var m: StandardMaterial3D = AdvIsoRoom._mat(tex, shade, Vector2.ONE)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+## Sol de la pièce autour du cadre du plateau (le cadre lui-même est dessiné case par case).
+static func _room_floor(root: Node3D, tex: Texture2D, shade: float, rep: float, lo: float, hi: float, span: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_quad(st, lo, lo, hi, 0.0, -0.001, rep)
+	_quad(st, lo, 0.0, 0.0, hi, -0.001, rep)
+	_quad(st, span, 0.0, hi, hi, -0.001, rep)
+	_quad(st, 0.0, span, span, hi, -0.001, rep)
+	_mesh_node(root, st, _floor_mat(tex, shade), "Sol")
+
+
+## Plateau : cases jouables (et sous les meubles) plus claires, liseré doré tout autour de la forme ; cases hors
+## plateau du cadre : sol de la pièce (style « sol ») ou rien (lave, eau, gouffre : dessinés par _void_fill).
+static func _board(root: Node3D, tex: Texture2D, rep: float, shade: float, play: Dictionary, void_style: String) -> void:
+	var s: float = IsoGridView.STEP
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rest := SurfaceTool.new()
+	rest.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gold := SurfaceTool.new()
+	gold.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var has_rest: bool = false
+	var w: float = 0.12
+	for y: int in range(N):
+		for x: int in range(N):
+			var c := Vector2i(x, y)
+			var x0: float = float(x) * s
+			var z0: float = float(y) * s
+			if play.has(c):
+				_quad(st, x0, z0, x0 + s, z0 + s, 0.002, rep)
+				if not play.has(c + Vector2i(1, 0)):
+					_quad(gold, x0 + s - w, z0, x0 + s, z0 + s, 0.004, 1.0)
+				if not play.has(c + Vector2i(-1, 0)):
+					_quad(gold, x0, z0, x0 + w, z0 + s, 0.004, 1.0)
+				if not play.has(c + Vector2i(0, 1)):
+					_quad(gold, x0, z0 + s - w, x0 + s, z0 + s, 0.004, 1.0)
+				if not play.has(c + Vector2i(0, -1)):
+					_quad(gold, x0, z0, x0 + s, z0 + w, 0.004, 1.0)
+			elif void_style == "sol":
+				_quad(rest, x0, z0, x0 + s, z0 + s, -0.001, rep)
+				has_rest = true
+	_mesh_node(root, st, _floor_mat(tex, 1.0), "SolPlateau")
+	_mesh_node(root, gold, _solid(Color(0.86, 0.68, 0.30)), "Liseré")
+	if has_rest:
+		_mesh_node(root, rest, _floor_mat(tex, shade), "SolHorsPlateau")
+
+
+## Cases du cadre hors plateau : lave (volcan), eau (marais, glacier), gouffre (cachot, sommet, géode…) ou sol
+## de la pièce garni de quelques accessoires.
+static func _void_fill(root: Node3D, pal: Dictionary, theme: String, sp: Dictionary, style: String, play: Dictionary, rng: RandomNumberGenerator) -> void:
+	var s: float = IsoGridView.STEP
+	var voids: Array[Vector2i] = []
+	for y: int in range(N):
+		for x: int in range(N):
+			if not play.has(Vector2i(x, y)):
+				voids.append(Vector2i(x, y))
+	if voids.is_empty():
+		return
+	var n := Node3D.new()
+	n.name = "HorsPlateau"
+	n.set_meta("piece", "HorsPlateau")
+	n.set_meta("style", style)
+	root.add_child(n)
+	match style:
+		"lave", "eau":
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for c: Vector2i in voids:
+				_quad(st, float(c.x) * s, float(c.y) * s, float(c.x + 1) * s, float(c.y + 1) * s, 0.0, 6.0)
+			var mat: StandardMaterial3D
+			if style == "lave":
+				mat = AdvIsoDecor._lava_mat()
+				mat.uv1_scale = Vector3.ONE
+			else:
+				mat = _solid(VOID_COL.get(theme, Color(0.12, 0.22, 0.2)))
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_mesh_node(n, st, mat, "Lave" if style == "lave" else "Eau")
+			var glow_c: Color = Color(1.0, 0.45, 0.08, 0.5) if style == "lave" else Color(0.6, 0.85, 1.0, 0.12)
+			for c2: Vector2i in voids:
+				if rng.randf() < (0.5 if style == "lave" else 0.25):
+					var g := AdvIsoRoom._face(n, Vector3((float(c2.x) + 0.5) * s, 0.01, (float(c2.y) + 0.5) * s), s * 2.2, s * 2.2, "up", _glow_mat(glow_c))
+					if style == "lave":
+						AdvIsoDecor._pulse(g, 0.3, 0.6, rng.randf_range(0.9, 1.6))
+				if style == "eau" and rng.randf() < 0.3:
+					AdvIsoRoom._face(n, Vector3((float(c2.x) + rng.randf()) * s, 0.012, (float(c2.y) + rng.randf()) * s), 0.55, 0.55, "up",
+						AdvIsoDecor._tex_mat(AdvIsoDecor.leaf_tex(), Color(0.3, 0.6, 0.25)))
+			# rives : pierres sombres le long du plateau
+			for c3: Vector2i in voids:
+				for d: Vector2i in DIRS:
+					if play.has(c3 + d) and rng.randf() < 0.35:
+						var p := Vector3((float(c3.x) + 0.5 + float(d.x) * 0.42) * s, 0.0, (float(c3.y) + 0.5 + float(d.y) * 0.42) * s)
+						AdvIsoDecor._rock(n, pal if style == "eau" else {"stone": Color(0.12, 0.09, 0.09), "moss": Color(0.3, 0.1, 0.05)}, p, rng.randf_range(0.35, 0.6), rng)
+		"gouffre", "nuages":
+			var depth: float = 2.2
+			var st2 := SurfaceTool.new()
+			st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for c4: Vector2i in voids:
+				_quad(st2, float(c4.x) * s, float(c4.y) * s, float(c4.x + 1) * s, float(c4.y + 1) * s, -depth, 2.0)
+			var bottom: Color = Color(0.55, 0.75, 0.95) if style == "nuages" else Color(0.015, 0.012, 0.01)
+			_mesh_node(n, st2, _solid(bottom), "Gouffre")
+			if style == "nuages":
+				for c5: Vector2i in voids:
+					if rng.randf() < 0.4:
+						var cl := AdvIsoRoom._face(n, Vector3((float(c5.x) + 0.5) * s, -depth + 0.3, (float(c5.y) + 0.5) * s), s * 2.5, s * 2.5, "up",
+							AdvIsoDecor._tex_mat(AdvIsoRoom._glow_tex(), Color(1, 1, 1, 0.7)))
+						cl.name = "Nuage"
+			# parois du gouffre : faces verticales sous les bords du plateau (et du sol de la pièce)
+			var wall: Texture2D = AdvIsoDecor.wall_tex(String(sp.get("wall", "pierre")), pal) if not (theme in AdvIsoDecor.HAND_MADE) else AdvIsoRoom._stone_tex(pal)
+			var cliff := SurfaceTool.new()
+			cliff.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for c6: Vector2i in voids:
+				var x0: float = float(c6.x) * s
+				var z0: float = float(c6.y) * s
+				# paroi du côté −x (vue de la caméra : face +x) si la case voisine n'est pas du vide
+				if play.has(c6 + Vector2i(-1, 0)) or not _in(c6 + Vector2i(-1, 0)):
+					_vquad(cliff, Vector3(x0, 0, z0), Vector3(x0, 0, z0 + s), depth)
+				if play.has(c6 + Vector2i(0, -1)) or not _in(c6 + Vector2i(0, -1)):
+					_vquad(cliff, Vector3(x0, 0, z0), Vector3(x0 + s, 0, z0), depth)
+			var cm: StandardMaterial3D = AdvIsoRoom._mat(wall, 0.45, Vector2.ONE)
+			cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_mesh_node(n, cliff, cm, "Paroi")
+			# la pièce tout autour : le sol du cadre sous le vide est remplacé par le gouffre (déjà le cas)
+		_:
+			var margin: Array = sp.get("margin", {"trone": ["brasero", "chandelles"], "bibliotheque": ["livres", "chandelles"]}.get(theme, ["chandelles", "caisses"]))
+			var k: int = 0
+			for c7: Vector2i in voids:
+				var near: bool = false
+				for d2: Vector2i in DIRS:
+					near = near or play.has(c7 + d2)
+				if near and rng.randf() < 0.22:
+					AdvIsoDecor._margin(n, pal, String(margin[k % margin.size()]), Vector3((float(c7.x) + 0.5) * s, 0.0, (float(c7.y) + 0.5) * s), rng)
+					k += 1
+
+
+## Face verticale du sol (y = 0) jusqu'à −depth, de a à b.
+static func _vquad(st: SurfaceTool, a: Vector3, b: Vector3, depth: float) -> void:
+	var a2: Vector3 = a - Vector3(0, depth, 0)
+	var b2: Vector3 = b - Vector3(0, depth, 0)
+	var l: float = a.distance_to(b)
+	for v: Array in [[a, Vector2(0, 0)], [b, Vector2(l / 2.0, 0)], [b2, Vector2(l / 2.0, depth / 2.0)], [a, Vector2(0, 0)], [b2, Vector2(l / 2.0, depth / 2.0)], [a2, Vector2(0, depth / 2.0)]]:
+		st.set_uv(v[1])
+		st.add_vertex(v[0])
 
 
 ## Un meuble qui occupe le rectangle de cases `r`, choisi selon le thème et la taille.

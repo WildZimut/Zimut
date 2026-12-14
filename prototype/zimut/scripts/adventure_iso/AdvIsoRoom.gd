@@ -20,7 +20,7 @@ extends RefCounted
 ##
 ## Tout est déterministe (graine = biome + type + salle) : la même salle a toujours le même décor.
 
-const N := 10                     # cases jouables (plateau de combat)
+const N := 12                     # cadre du plateau de combat (V554 : la forme jouable y est découpée)
 const BACK := 3                   # cases de salle entre le plateau et les murs du fond (estrade, colonnes…)
 const FRONT := 16                 # cases de sol de salle devant le plateau (jusqu'au bord de l'écran)
 const DECOR_TO := 9.0             # le décor des murs s'arrête à 9 m au-delà du plateau (hors cadre ensuite)
