@@ -56,31 +56,24 @@ DONJONS = [
     "donjon_temple", "donjon_terrier", "donjon_gouffre", "donjon_forteresse",
     "donjon_crypte_ferme", "donjon_grotte_ferme", "donjon_portail_ferme", "donjon_arbre_ferme",
 ]
-# Salles de donjon et abords (V549, prompts_sprites/mistral/salles_et_abords.md) : accessoires rangés le long
-# des murs de la salle, et éléments semés dans le paysage autour.
+# Accessoires de salle (prompts_sprites/mistral/salles_et_abords.md) : rangés le long des murs de la salle.
 SALLES = [
     "sal_trone", "sal_autel", "sal_ratelier", "sal_armure",
     "sal_brasero", "sal_coffre", "sal_sarcophage", "sal_cage",
     "sal_cranes", "sal_bibliotheque", "sal_banquet", "sal_reserve",
     "sal_eboulis", "sal_nation_1", "sal_nation_2", "sal_nation_3",
 ]
-ABORDS = [
-    "ab_rocher", "ab_bloc", "ab_tour_ruine", "ab_muraille",
-    "ab_colonne", "ab_menhir", "ab_souche", "ab_arbre_mort",
-    "ab_gravats", "ab_tente", "ab_feu", "ab_statue",
-    "ab_portique", "ab_nation_1", "ab_nation_2", "ab_nation_3",
-]
 # planche -> (côté de la grille, noms). Les planches « _v3 » / « village » remplacent les premières si présentes.
 KINDS = {
     "vegetation_v3": (5, None), "vegetation": (5, None), "village": (5, None), "elements": (5, None),
     "grands_batiments": (4, GRANDS), "sites": (4, SITES), "donjons": (4, DONJONS),
-    "salles": (4, SALLES), "abords": (4, ABORDS),
+    "salles": (4, SALLES),
 }
 OPEN = {"cloture", "pont", "arche"}
 # Pierre rose saumon (générateur) ramenée à une pierre beige-gris, cohérente avec les pavés du sol.
 RECOLOR = {"pont", "escalier", "arche", "crypte", "grotte_colline", "gouffre", "carriere", "mine",
            "cercle_pierres", "ruines", "cascade", "source_sacree", "autel", "eboulis", "cimetiere", "tombe", "mausolee",
-           "sal_eboulis", "ab_muraille", "ab_colonne", "ab_portique", "ab_tour_ruine"}
+           "sal_eboulis"}
 
 
 def recolor_stone(rgba: np.ndarray) -> np.ndarray:

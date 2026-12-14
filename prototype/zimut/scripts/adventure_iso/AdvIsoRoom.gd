@@ -10,16 +10,22 @@ extends RefCounted
 ## PAR LE CODE aux couleurs de chaque Nation : rien à générer ni à découper, la salle est toujours alignée sur la
 ## grille. Seuls les accessoires (caisses, tonneaux, statues…) viennent des planches de la Nation.
 ##
-## Salles de château (donjon final) : pierre claire, tapis, bannières. Salles de donjon (paliers
-## intermédiaires) : pierre plus sombre, mousse, fissures, pas de tapis.
+## Le plateau n'occupe qu'une partie de la salle (V550) : autour, le reste de la pièce — estrade du trône (ou de
+## l'autel dans les salles basses), tapisserie aux armoiries, étendards, braseros, statues sur socle, colonnes,
+## écus accrochés aux murs. Le sol de la salle s'étend jusqu'au bord de l'écran ; le plateau se distingue par
+## ses dalles plus claires et un liseré doré.
+##
+## Salles de château (donjon final) : pierre claire, trône, tapis, bannières. Salles de donjon (paliers
+## intermédiaires) : pierre plus sombre, mousse, fissures, autel au lieu du trône, pas de tapis.
 ##
 ## Tout est déterministe (graine = biome + type + salle) : la même salle a toujours le même décor.
 
 const N := 10                     # cases jouables (plateau de combat)
-const MARGIN := 1.0               # marge (en cases) entre le plateau et les murs
+const BACK := 3                   # cases de salle entre le plateau et les murs du fond (estrade, colonnes…)
+const FRONT := 16                 # cases de sol de salle devant le plateau (jusqu'au bord de l'écran)
+const DECOR_TO := 9.0             # le décor des murs s'arrête à 9 m au-delà du plateau (hors cadre ensuite)
 const WALL_H := 3.8               # hauteur des murs du fond (m)
 const WALL_T := 0.7               # épaisseur des murs (m)
-const PARAPET_H := 0.45           # murets de l'avant (m) : ils ferment la salle sans cacher les combattants
 const DOOR_W := 3.0               # largeur de la porte du fond (m)
 const DOOR_H := 3.0               # hauteur de la porte (m)
 const PORTAL_W := 3.4             # largeur du portail allumé (m)
@@ -83,26 +89,27 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	AdvIsoWorld.decor_materials.clear()      # comme AdvIsoWorld.build : les matériaux de l'ancienne scène partent
 	var half: float = IsoGridView.STEP
 	var span: float = float(N) * half
-	var m: float = MARGIN * half
-	var lo: float = -m                       # bord intérieur des murs du fond
-	var hi: float = span + m                 # bord des murets de l'avant
+	var lo: float = -float(BACK) * half      # nu intérieur des murs du fond
+	var far: float = span + float(FRONT) * half   # le sol de la salle file vers la caméra
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(hash(biome + "|" + kind + "|" + str(room))) + 90210
+	var throne_x: float = span * 0.5         # estrade au milieu du mur du fond (le long de x)
+	var door_x: float = span + 0.9           # porte du même mur, vers le coin du plateau (hors de l'estrade)
 
-	root.add_child(_floor(pal, lo, hi, rng))
-	_contact_shadow(root, lo, hi)
+	root.add_child(_floor(pal, lo, far, rng))
+	_board_floor(root, pal, span)
+	_contact_shadow(root, lo, far)
 	if kind == "chateau":
-		_carpet(root, pal, span)
-	var door_x: float = span * 0.5
-	# mur du fond le long de x (z = lo), percé de la porte ; mur le long de z (x = lo), plein
-	_wall_x(root, pal, lo, hi, door_x)
-	_wall_z(root, pal, lo, hi)
-	_parapets(root, pal, lo, hi)
-	_pillars(root, pal, lo, hi, door_x)
+		_carpet(root, pal, throne_x, lo + 2.9, far)
+	_wall_x(root, pal, lo, far, door_x)
+	_wall_z(root, pal, lo, far)
+	_pillars(root, pal, lo, span + DECOR_TO, [Vector2(throne_x, 3.4), Vector2(door_x, DOOR_W * 0.5 + 0.9)])
 	var door: Node3D = _door(root, pal, door_x, lo)
-	_torches_and_banners(root, pal, kind, lo, hi, door_x, rng)
-	_props(root, AdvIsoWorld.nation_dir(biome), lo, hi, door_x, rng)
-	_surroundings(root, pal, biome, lo, hi, rng)
+	_dais(root, pal, kind, throne_x, lo, rng)
+	_columns(root, pal, lo, span, throne_x, door_x)
+	_front_hall(root, pal, kind, span, throne_x, rng)
+	_torches_and_banners(root, pal, kind, lo, span + DECOR_TO, throne_x, door_x, rng)
+	_props(root, AdvIsoWorld.nation_dir(biome), lo, span + DECOR_TO, throne_x, door_x, rng)
 	var portal: Node3D = _portal(root, AdvIsoWorld.nation_dir(biome), biome, Vector3(door_x - 0.3, 0.0, lo + 1.35))   # devant le chambranle : la carte, tournée vers la caméra, ne passe pas derrière
 
 	return {
@@ -122,6 +129,7 @@ static func palette(biome: String, kind: String) -> Dictionary:
 			var c: Color = p[k]
 			p[k] = c.darkened(0.28).lerp(Color(c.get_luminance(), c.get_luminance(), c.get_luminance()), 0.2)
 	p["kind"] = kind
+	p["nat"] = AdvIsoWorld.nation_dir(biome)
 	return p
 
 
@@ -369,11 +377,27 @@ static func _floor(pal: Dictionary, lo: float, hi: float, _rng: RandomNumberGene
 	pm.size = Vector2(size, size)
 	mi.mesh = pm
 	var cells: float = size / IsoGridView.STEP
-	var m: StandardMaterial3D = _mat(_floor_tex(pal), 1.0, Vector2(cells * 0.5, cells * 0.5))
+	var m: StandardMaterial3D = _mat(_floor_tex(pal), 0.74, Vector2(cells * 0.5, cells * 0.5))   # sol de la salle, un ton sous le plateau
 	mi.material_override = m
 	mi.position = Vector3((lo + hi) * 0.5, 0.0, (lo + hi) * 0.5)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+## Plateau de combat : mêmes dalles, plus claires, cerclées d'un liseré doré — on voit où se joue le combat.
+static func _board_floor(root: Node3D, pal: Dictionary, span: float) -> void:
+	var cells: float = span / IsoGridView.STEP
+	var m: StandardMaterial3D = _mat(_floor_tex(pal), 1.0, Vector2(cells * 0.5, cells * 0.5))
+	var f := _face(root, Vector3(span * 0.5, 0.002, span * 0.5), span, span, "up", m)
+	f.name = "SolPlateau"
+	var gold := StandardMaterial3D.new()
+	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.albedo_color = Color(0.86, 0.68, 0.30)
+	var w: float = 0.14
+	_face(root, Vector3(span * 0.5, 0.004, -w * 0.5), span + 2.0 * w, w, "up", gold).name = "Liseré"
+	_face(root, Vector3(span * 0.5, 0.004, span + w * 0.5), span + 2.0 * w, w, "up", gold).name = "Liseré"
+	_face(root, Vector3(-w * 0.5, 0.004, span * 0.5), w, span, "up", gold).name = "Liseré"
+	_face(root, Vector3(span + w * 0.5, 0.004, span * 0.5), w, span, "up", gold).name = "Liseré"
 
 
 ## Ombre de contact au pied des deux murs du fond.
@@ -401,12 +425,12 @@ static func _contact_shadow(root: Node3D, lo: float, hi: float) -> void:
 			mi.rotate_y(PI * 0.5)
 
 
-## Tapis d'apparat (salles de château) : de la porte vers l'avant, trois cases de large.
-static func _carpet(root: Node3D, pal: Dictionary, span: float) -> void:
+## Tapis d'apparat (salles de château) : du pied de l'estrade vers l'avant de la salle, à travers le plateau.
+static func _carpet(root: Node3D, pal: Dictionary, x: float, z0: float, z1: float) -> void:
 	var w: float = IsoGridView.STEP * 2.4
-	var m: StandardMaterial3D = _mat(_cloth_tex(pal, true), 0.95, Vector2(1.0, span / (w * 2.0)))
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var mi := _face(root, Vector3(span * 0.5, 0.004, span * 0.5 - IsoGridView.STEP * 0.5), w, span + IsoGridView.STEP, "up", m)
+	var length: float = z1 - z0
+	var m: StandardMaterial3D = _mat(_cloth_tex(pal, true), 0.95, Vector2(1.0, length / (w * 2.0)))
+	var mi := _face(root, Vector3(x, 0.004, (z0 + z1) * 0.5), w, length, "up", m)
 	mi.name = "Tapis"
 
 
@@ -433,21 +457,19 @@ static func _wall_z(root: Node3D, pal: Dictionary, lo: float, hi: float) -> void
 	_block(root, Vector3(a, WALL_H, lo), Vector3(lo + 0.18, WALL_H + 0.22, hi + 0.3), cap, 2.0, "Corniche")
 
 
-## Murets bas de l'avant : la salle est fermée, les combattants restent visibles.
-static func _parapets(root: Node3D, pal: Dictionary, lo: float, hi: float) -> void:
-	var tex: Texture2D = _stone_tex(pal)
-	_block(root, Vector3(lo - WALL_T, 0.0, hi), Vector3(hi + WALL_T, PARAPET_H, hi + WALL_T), tex, 2.0, "Muret")
-	_block(root, Vector3(hi, 0.0, lo - WALL_T), Vector3(hi + WALL_T, PARAPET_H, hi), tex, 2.0, "Muret")
-
-
-## Piliers engagés dans les murs du fond, toutes les PILLAR_EVERY cases (pas devant la porte).
-static func _pillars(root: Node3D, pal: Dictionary, lo: float, hi: float, door_x: float) -> void:
+## Piliers engagés dans les murs du fond, toutes les PILLAR_EVERY cases ; `skip` : zones du mur le long de x
+## à laisser libres (Vector2(centre, demi-largeur) : estrade, porte).
+static func _pillars(root: Node3D, pal: Dictionary, lo: float, to: float, skip: Array) -> void:
 	var tex: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.08), "kind": pal["kind"], "moss": pal["moss"]})
 	var pw: float = 0.9
 	var depth: float = 0.45
 	var t: float = lo + IsoGridView.STEP * float(PILLAR_EVERY) * 0.5
-	while t < hi - 0.5:
-		if absf(t - door_x) > DOOR_W * 0.5 + pw:
+	while t < to:
+		var free: bool = true
+		for z: Vector2 in skip:
+			if absf(t - z.x) < z.y + pw * 0.5:
+				free = false
+		if free:
 			_block(root, Vector3(t - pw * 0.5, 0.0, lo - 0.05), Vector3(t + pw * 0.5, WALL_H + 0.5, lo + depth), tex, 2.0, "Pilier")
 		_block(root, Vector3(lo - 0.05, 0.0, t - pw * 0.5), Vector3(lo + depth, WALL_H + 0.5, t + pw * 0.5), tex, 2.0, "Pilier")
 		t += IsoGridView.STEP * float(PILLAR_EVERY)
@@ -488,23 +510,26 @@ static func _door(root: Node3D, pal: Dictionary, door_x: float, lo: float) -> No
 	return porte
 
 
-## Torches entre les piliers, et bannières aux couleurs de la Nation (salles de château).
-static func _torches_and_banners(root: Node3D, pal: Dictionary, kind: String, lo: float, hi: float, door_x: float,
-		rng: RandomNumberGenerator) -> void:
+## Murs : torches, écus aux armoiries de la Nation et (salles de château) bannières, entre les piliers ;
+## deux torches encadrent la porte. La zone de l'estrade a son propre décor.
+static func _torches_and_banners(root: Node3D, pal: Dictionary, kind: String, lo: float, to: float, throne_x: float,
+		door_x: float, rng: RandomNumberGenerator) -> void:
 	var step: float = IsoGridView.STEP * float(PILLAR_EVERY)
 	var t: float = lo + step
 	var k: int = 0
-	while t < hi - 0.5:
+	while t < to:
 		for along_x: bool in [true, false]:
-			if along_x and absf(t - door_x) < DOOR_W * 0.5 + 0.8:
-				# la porte : deux torches qui l'encadrent
+			if along_x and (absf(t - door_x) < DOOR_W * 0.5 + 0.8 or absf(t - throne_x) < 3.6):
 				continue
-			var is_banner: bool = kind == "chateau" and (k % 2 == 1)
 			var pos: Vector3 = Vector3(t, 0.0, lo + 0.02) if along_x else Vector3(lo + 0.02, 0.0, t)
-			if is_banner:
-				_banner(root, pal, pos, along_x)
-			else:
-				_torch(root, pos, along_x, rng)
+			match (k + (0 if along_x else 1)) % 3:
+				0: _torch(root, pos, along_x, rng)
+				1: _shield(root, pal, pos + Vector3(0, 2.3, 0), along_x, 1.0)
+				_:
+					if kind == "chateau":
+						_banner(root, pal, pos, along_x)
+					else:
+						_torch(root, pos, along_x, rng)
 		t += step
 		k += 1
 	_torch(root, Vector3(door_x - DOOR_W * 0.5 - 0.7, 0.0, lo + 0.02), true, rng)
@@ -572,7 +597,7 @@ static func _banner(root: Node3D, pal: Dictionary, pos: Vector3, along_x: bool) 
 
 
 ## Accessoires des planches de la Nation, rangés le long des murs dans la marge (rien sur le plateau).
-static func _props(root: Node3D, nat: String, lo: float, hi: float, door_x: float, rng: RandomNumberGenerator) -> void:
+static func _props(root: Node3D, nat: String, lo: float, hi: float, throne_x: float, door_x: float, rng: RandomNumberGenerator) -> void:
 	if nat == "":
 		return
 	var pool: Array[String] = []
@@ -592,8 +617,10 @@ static func _props(root: Node3D, nat: String, lo: float, hi: float, door_x: floa
 		for along_x: bool in [true, false]:
 			if rng.randf() < 0.45:
 				continue
-			if along_x and absf(t - door_x) < DOOR_W * 0.5 + 0.9:
+			if along_x and (absf(t - door_x) < DOOR_W * 0.5 + 0.9 or absf(t - throne_x) < 5.4):
 				continue
+			if not along_x and t > -0.5 and t < float(N) * IsoGridView.STEP + 0.5 and rng.randf() < 0.5:
+				continue     # le long du plateau, côté colonnes : moins chargé
 			var name2: String = pool[rng.randi_range(0, pool.size() - 1)]
 			var w: float = clampf(float(AdvIsoWorld.ROLE_WIDTH.get(name2.get_file(), 1.2)) * 0.7, 0.8, 1.4)
 			var card: MeshInstance3D = _card(name2, w)
@@ -603,381 +630,360 @@ static func _props(root: Node3D, nat: String, lo: float, hi: float, door_x: floa
 		t += IsoGridView.STEP * 1.5
 
 
-# ── Abords de la salle ───────────────────────────────────────────────────────────────────────────────────
-# La salle est vue en coupe, comme une maquette : enterrée dans le terrain de la Nation. Au-dessus des murs
-# du fond s'étend le sol de la Nation (herbe, cendres, neige, sable…) semé de ses arbres, rochers, ruines ;
-# devant les murets, le même sol au niveau du muret, avec seulement de petits éléments (rien ne doit couvrir
-# le plateau). Chaque Nation ajoute sa touche dessinée par le code : coulées de lave, eau qui ondule,
-# cristaux, engrenages, brumes.
+# ── Le reste de la salle : estrade, trône, armoiries, étendards, statues, colonnes ──────────────────────────
 
-const ABORDS_R := 34.0            # étendue des abords au-delà des murs (m) : plus large que le cadre caméra
-## Sol des abords : couleur de base, couleur secondaire (taches), détail (« lave », « neige », « sable »,
-## « pavés », « mousse », « eau », « cendre », « cristal »).
-const GROUND := {
-	"Forêt":    {"a": Color(0.30, 0.47, 0.19), "b": Color(0.42, 0.56, 0.24), "detail": "mousse"},
-	"Brasier":  {"a": Color(0.20, 0.15, 0.14), "b": Color(0.30, 0.22, 0.19), "detail": "lave"},
-	"Brumes":   {"a": Color(0.26, 0.36, 0.28), "b": Color(0.36, 0.44, 0.33), "detail": "mousse"},
-	"Montagne": {"a": Color(0.56, 0.59, 0.64), "b": Color(0.84, 0.87, 0.92), "detail": "neige"},
-	"Vents":    {"a": Color(0.52, 0.64, 0.38), "b": Color(0.66, 0.74, 0.48), "detail": "mousse"},
-	"Ombres":   {"a": Color(0.17, 0.14, 0.21), "b": Color(0.26, 0.21, 0.31), "detail": "cendre"},
-	"Désert":   {"a": Color(0.82, 0.68, 0.45), "b": Color(0.90, 0.78, 0.55), "detail": "sable"},
-	"Marées":   {"a": Color(0.64, 0.60, 0.48), "b": Color(0.45, 0.50, 0.47), "detail": "eau"},
-	"Cristaux": {"a": Color(0.30, 0.32, 0.42), "b": Color(0.40, 0.44, 0.58), "detail": "cristal"},
-	"Rouages":  {"a": Color(0.36, 0.31, 0.27), "b": Color(0.48, 0.40, 0.32), "detail": "pavés"},
-}
-## Éléments de décor semés sur les abords (rôles des planches de la Nation). « bas » : seuls admis devant
-## les murets.
-const ABORDS_HAUT := ["arbre", "arbre_2", "arbre_3", "arbre_4", "arbre_ancien", "rocher", "rocher_2", "rocher_mousse",
-	"pl_colonne", "souche_champignons", "statue"]   # pas de blocs de relief ni de ruines : cubes et îlots y détonnent
-const ABORDS_BAS := ["buisson", "buisson_2", "buisson_3", "fougeres", "herbe", "herbe_2", "rocher_2",
-	"ab_bloc", "ab_gravats", "ab_feu"]
-## Abords dessinés exprès (planche `<nation>_abords`) : semés derrière les murs quand ils existent.
-const ABORDS_DESSINES := ["ab_rocher", "ab_tour_ruine", "ab_muraille", "ab_colonne", "ab_menhir", "ab_souche",
-	"ab_arbre_mort", "ab_tente", "ab_statue", "ab_portique", "ab_nation_1", "ab_nation_2", "ab_nation_3"]
-## Nations sans arbres sur les abords (sol minéral).
-const SANS_ARBRES := ["Désert", "Cristaux", "Rouages", "Ombres", "Brasier", "Montagne"]
-
-
-static func _surroundings(root: Node3D, pal: Dictionary, biome: String, lo: float, hi: float, rng: RandomNumberGenerator) -> void:
-	var g: Dictionary = GROUND.get(biome, GROUND["Montagne"])
-	var a: float = lo - WALL_T
-	var r: float = ABORDS_R
-	var ab := Node3D.new()
-	ab.name = "Abords"
-	ab.set_meta("piece", "Abords")
-	root.add_child(ab)
-	var mat: StandardMaterial3D = _mat(_ground_tex(biome, g), 1.0, Vector2.ONE)
-	mat.uv1_triplanar = true                  # même grain partout, la texture couvre 10 m
-	mat.uv1_scale = Vector3(0.1, 0.1, 0.1)
-	var e: float = hi + WALL_T
-	var front_y: float = -0.02
-	# un seul sol, juste sous les dalles de la salle : pas de marche, pas de vide entre deux niveaux
-	_face(ab, Vector3((a - r + e + r) * 0.5, -0.02, (a - r + e + r) * 0.5), (e + r) - (a - r), (e + r) - (a - r), "up", mat).name = "SolAbords"
-	if String(g["detail"]) == "eau":
-		# Marées : la mer baigne l'avant de la salle, les reflets glissent
-		var wm: StandardMaterial3D = _water_mat(pal)
-		front_y = 0.04
-		_face(ab, Vector3((a - r + e + r) * 0.5, front_y, e + 0.6 + r * 0.5), (e + r) - (a - r), r, "up", wm).name = "Mer"
-		_face(ab, Vector3(e + 0.6 + r * 0.5, front_y, (a - r + e + 0.6) * 0.5), r, (e + 0.6) - (a - r), "up", wm).name = "Mer"
-		if not GfxQuality.low():
-			var tw: Tween = ab.create_tween().set_loops()
-			tw.tween_property(wm, "uv1_offset", Vector3(1.0, 0.0, 0.5), 40.0).from(Vector3.ZERO)
-	_scatter(ab, biome, a, hi, 0.0, e, front_y, rng)
-	_nation_touch(ab, biome, pal, g, a, hi, 0.0, e, front_y, rng)
-
-
-## Sème les éléments des planches : en hauteur derrière les murs, et (petits) devant les murets.
-static func _scatter(ab: Node3D, biome: String, a: float, hi: float, top: float, e: float, front_y: float,
-		rng: RandomNumberGenerator) -> void:
-	var nat: String = AdvIsoWorld.nation_dir(biome)
-	if nat == "":
-		return
-	var high: Array[String] = []
-	for role0: String in ABORDS_DESSINES:
-		if ResourceLoader.exists(AdvIsoWorld.decor_path(nat + "/" + role0)):
-			high.append(nat + "/" + role0)
-			high.append(nat + "/" + role0)       # deux fois : ils passent avant la végétation générique
-	for role: String in ABORDS_HAUT:
-		if role.begins_with("arbre") and SANS_ARBRES.has(biome):
-			continue
-		if ResourceLoader.exists(AdvIsoWorld.decor_path(nat + "/" + role)):
-			high.append(nat + "/" + role)
-	var low: Array[String] = []
-	for role2: String in ABORDS_BAS:
-		if ResourceLoader.exists(AdvIsoWorld.decor_path(nat + "/" + role2)):
-			low.append(nat + "/" + role2)
-	# derrière les murs : une rangée serrée le long du couronnement, puis plus clairsemé
-	var placed: int = 0
-	var tries: int = 0
-	while placed < 26 and tries < 200 and not high.is_empty():
-		tries += 1
-		var depth: float = rng.randf_range(1.0, 14.0)
-		var along: float = rng.randf_range(a - 10.0, hi + 6.0)
-		var on_x: bool = rng.randf() < 0.5
-		var pos: Vector3 = Vector3(along, top, a - depth) if on_x else Vector3(a - depth, top, along)
-		var nm: String = high[rng.randi_range(0, high.size() - 1)]
-		var w: float = float(AdvIsoWorld.ROLE_WIDTH.get(nm.get_file(), 2.2)) * rng.randf_range(0.85, 1.25)
-		w = minf(w, 4.2)
-		var card: MeshInstance3D = _card(nm, w)
-		if card != null:
-			card.position = pos
-			ab.add_child(card)
-			placed += 1
-	# devant : petits éléments, à 2 m au moins des murets (rien ne doit couvrir le plateau)
-	if front_y > 0.0:
-		return     # devant, c'est la mer (Marées)
-	for i: int in range(12):
-		if low.is_empty():
-			break
-		var depth2: float = rng.randf_range(2.2, 9.0)
-		var along2: float = rng.randf_range(a - 4.0, e + 8.0)
-		var pos2: Vector3 = Vector3(along2, front_y, e + depth2) if rng.randf() < 0.5 else Vector3(e + depth2, front_y, along2)
-		var nm2: String = low[rng.randi_range(0, low.size() - 1)]
-		var card2: MeshInstance3D = _card(nm2, float(AdvIsoWorld.ROLE_WIDTH.get(nm2.get_file(), 1.4)) * 0.8)
-		if card2 != null:
-			card2.position = pos2
-			ab.add_child(card2)
-
-
-## Touche propre à chaque Nation, dessinée par le code.
-static func _nation_touch(ab: Node3D, biome: String, pal: Dictionary, g: Dictionary, a: float, hi: float, top: float,
-		e: float, front_y: float, rng: RandomNumberGenerator) -> void:
-	match String(g["detail"]):
-		"lave":
-			# coulées de lave qui respirent, en hauteur et devant
-			var lm := StandardMaterial3D.new()
-			lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			lm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			lm.albedo_texture = _lava_tex()
-			lm.albedo_color = Color(1.0, 0.55, 0.2, 0.9)
-			lm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-			for i: int in range(5):
-				var on_x: bool = i % 2 == 0
-				var d: float = rng.randf_range(2.0, 9.0)
-				var t: float = rng.randf_range(a - 6.0, hi)
-				var pos: Vector3 = Vector3(t, top + 0.02, a - d) if on_x else Vector3(a - d, top + 0.02, t)
-				var f := _face(ab, pos, rng.randf_range(5.0, 9.0), rng.randf_range(1.2, 2.2), "up", lm)
-				f.rotation.y = rng.randf_range(-0.6, 0.6)
-			if not GfxQuality.low():
-				var tw: Tween = ab.create_tween().set_loops()
-				tw.tween_property(lm, "albedo_color:a", 0.55, 1.6).set_trans(Tween.TRANS_SINE)
-				tw.tween_property(lm, "albedo_color:a", 0.95, 1.6).set_trans(Tween.TRANS_SINE)
-		"cristal":
-			# amas de cristaux taillés (prismes), translucides, qui percent le sol des abords
-			var cm := StandardMaterial3D.new()
-			cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			cm.albedo_color = Color(0.55, 0.78, 1.0, 0.82)
-			var cm2: StandardMaterial3D = cm.duplicate() as StandardMaterial3D
-			cm2.albedo_color = Color(0.78, 0.62, 1.0, 0.82)
-			for i: int in range(9):
-				var on_x2: bool = i % 2 == 0
-				var d2: float = rng.randf_range(1.5, 10.0)
-				var t2: float = rng.randf_range(a - 6.0, hi + 2.0)
-				var base: Vector3 = Vector3(t2, top, a - d2) if on_x2 else Vector3(a - d2, top, t2)
-				_crystal_cluster(ab, base, cm if i % 3 else cm2, rng)
-		"pavés":
-			# engrenages qui tournent, à demi enterrés derrière les murs
-			for i: int in range(4):
-				var on_x3: bool = i % 2 == 0
-				var t3: float = rng.randf_range(a, hi - 1.0)
-				var rr: float = rng.randf_range(1.2, 2.2)
-				var c3: Vector3 = Vector3(t3, top + rr * 0.35, a - rng.randf_range(1.5, 4.0)) if on_x3 else Vector3(a - rng.randf_range(1.5, 4.0), top + rr * 0.35, t3)
-				_gear(ab, c3, rr, on_x3, pal, i % 2 == 0)
-		"eau":
-			pass   # l'eau est le sol de l'avant (_water_mat)
-		"neige", "sable", "mousse", "cendre":
-			pass   # le détail est peint dans le sol
-	if biome == "Brumes" or biome == "Ombres":
-		_mists(ab, a, hi, top, e, front_y, Color(0.75, 0.85, 0.80, 0.22) if biome == "Brumes" else Color(0.55, 0.35, 0.75, 0.22), rng)
-
-
-## Sol des abords : bruit doux à deux couleurs + détail de la Nation. Texture répétable couvrant 6 m.
-static func _ground_tex(biome: String, g: Dictionary) -> Texture2D:
-	var key: String = "abords" + biome
+## Texture unie (petite) : pour les pièces taillées d'un bloc (or, coussins, fer).
+static func _solid_tex(c: Color) -> Texture2D:
+	var key: String = "uni" + c.to_html(false)
 	if _tex_cache.has(key):
 		return _tex_cache[key]
-	var n: int = TEX
-	var ca: Color = g["a"]
-	var cb: Color = g["b"]
-	var detail: String = g["detail"]
-	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
-	for y: int in range(n):
-		for x: int in range(n):
-			var v: float = _smooth_noise(x, y, 32, 61) * 0.5 + _smooth_noise(x, y, 16, 67) * 0.3 + _smooth_noise(x, y, 8, 69) * 0.15 + _noise(x, y, 71) * 0.05
-			var c: Color = ca.lerp(cb, clampf((v - 0.35) * 1.6, 0.0, 1.0))
-			match detail:
-				"neige":
-					c = ca.lerp(cb, smoothstep(0.42, 0.56, v))     # plaques de neige aux bords doux
-				"lave":
-					var crack: float = absf(_smooth_noise(x, y, 16, 73) * 0.7 + _smooth_noise(x, y, 8, 75) * 0.3 - 0.5)
-					if crack < 0.02:
-						c = Color(1.0, 0.45, 0.10)
-					elif crack < 0.045:
-						c = c.lerp(Color(0.7, 0.2, 0.05), 0.6)
-				"sable":
-					var ripple: float = sin(float(x + y) * 0.35 + _smooth_noise(x, y, 32, 79) * 6.0)
-					c = c.lightened(0.06 * ripple) if ripple > 0.0 else c.darkened(-0.06 * ripple)
-				"pavés":
-					var px: int = (x + ((y / 16) % 2) * 8) % 16
-					if y % 16 < 2 or px < 2:
-						c = ca.darkened(0.5)
-				"cristal":
-					if _noise(x / 3, y / 3, 83) > 0.97:
-						c = Color(0.65, 0.85, 1.0)
-				"cendre":
-					if _noise(x, y, 89) > 0.985:
-						c = Color(0.6, 0.45, 0.8)
-				"mousse":
-					if _noise(x, y, 97) > 0.992:
-						c = Color(0.95, 0.9, 0.55)   # petites fleurs
-				_:
-					pass
-			c = c * (0.94 + 0.12 * _noise(x, y, 101))
-			c.a = 1.0
-			img.set_pixel(x, y, c)
+	var img := Image.create(8, 8, false, Image.FORMAT_RGB8)
+	for y: int in range(8):
+		for x: int in range(8):
+			var v: float = 1.0 + (0.06 if (x + y) % 5 == 0 else 0.0) - (0.05 if y == 7 else 0.0)
+			img.set_pixel(x, y, Color(c.r * v, c.g * v, c.b * v))
 	return _finish(img, key)
 
 
-## Bruit de valeur lissé, répétable (cellules de `cell` px sur une texture de TEX px). Les valeurs des
-## nœuds sont précalculées une fois par (cell, graine) : un appel par pixel ne coûte qu'une interpolation.
-static var _grids: Dictionary = {}
-static func _smooth_noise(x: int, y: int, cell: int, seed: int) -> float:
-	var cells: int = TEX / cell
-	var gk: int = cell * 100000 + seed
-	var grid: PackedFloat32Array
-	if _grids.has(gk):
-		grid = _grids[gk]
-	else:
-		grid = PackedFloat32Array()
-		grid.resize(cells * cells)
-		for j: int in range(cells):
-			for i: int in range(cells):
-				grid[j * cells + i] = _noise(i, j, seed)
-		_grids[gk] = grid
-	var gx: int = x / cell
-	var gy: int = y / cell
-	var gx1: int = (gx + 1) % cells
-	var gy1: int = (gy + 1) % cells
-	var fx: float = float(x % cell) / float(cell)
-	var fy: float = float(y % cell) / float(cell)
-	fx = fx * fx * (3.0 - 2.0 * fx)
-	fy = fy * fy * (3.0 - 2.0 * fy)
-	var r0: int = (gy % cells) * cells
-	var r1: int = gy1 * cells
-	return lerpf(lerpf(grid[r0 + gx % cells], grid[r0 + gx1], fx), lerpf(grid[r1 + gx % cells], grid[r1 + gx1], fx), fy)
-
-
-static func _lava_tex() -> Texture2D:
-	if _tex_cache.has("lave"):
-		return _tex_cache["lave"]
-	var w: int = 128
-	var h: int = 32
+## Écu aux armoiries de la Nation : champ à la couleur d'apparat, chevron et trois besants d'or, bordure d'or.
+static func _shield_tex(pal: Dictionary) -> Texture2D:
+	var base: Color = pal["accent"]
+	var key: String = "ecu" + base.to_html(false)
+	if _tex_cache.has(key):
+		return _tex_cache[key]
+	var w: int = 64
+	var h: int = 76
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var gold := Color(0.93, 0.77, 0.33)
+	var field: Color = base.darkened(0.05)
 	for y: int in range(h):
 		for x: int in range(w):
-			var center: float = h * 0.5 + sin(float(x) * 0.09) * 5.0 + sin(float(x) * 0.23) * 2.0
-			var width: float = 4.0 + 2.5 * sin(float(x) * 0.05 + 1.0)
-			var d: float = absf(float(y) - center) / width
-			var edge: float = minf(float(x), float(w - 1 - x)) / 18.0
-			var a: float = clampf(1.0 - d, 0.0, 1.0) * clampf(edge, 0.0, 1.0)
-			var c: Color = Color(1.0, 0.85, 0.45).lerp(Color(1.0, 0.35, 0.05), clampf(d * 1.3, 0.0, 1.0))
-			img.set_pixel(x, y, Color(c.r, c.g, c.b, a))
-	return _finish(img, "lave")
+			var fx: float = (float(x) - w * 0.5) / (w * 0.5)
+			var fy: float = float(y) / float(h)
+			# contour de l'écu : droit sur 55 %, puis s'arrondit jusqu'à la pointe
+			var half: float = 1.0 if fy < 0.55 else sqrt(maxf(0.0, 1.0 - pow((fy - 0.55) / 0.45, 2.0)))
+			var inside: bool = absf(fx) <= half * 0.96 and fy > 0.02
+			if not inside:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var border: bool = absf(fx) > half * 0.96 - 0.12 or fy < 0.08 or (fy > 0.55 and absf(fx) > half * 0.96 - 0.14)
+			var c: Color = field
+			# chevron d'or
+			var chev: float = fy - (0.62 - absf(fx) * 0.42)
+			if chev > 0.0 and chev < 0.11:
+				c = gold
+			# trois besants
+			for b: Vector2 in [Vector2(-0.45, 0.24), Vector2(0.45, 0.24), Vector2(0.0, 0.8)]:
+				if Vector2(fx - b.x, (fy - b.y) * 2.2).length() < 0.16:
+					c = gold
+			if border:
+				c = gold.darkened(0.1)
+			# lumière venant du haut à gauche
+			c = c.lightened(0.12 * clampf(-fx * 0.5 + (0.5 - fy), 0.0, 1.0))
+			img.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
+	return _finish(img, key)
 
 
-## Eau de l'avant (Marées) : bleu-vert, reflets qui glissent lentement.
-static func _water_mat(pal: Dictionary) -> StandardMaterial3D:
-	var key: String = "eau"
-	var tex: Texture2D
-	if _tex_cache.has(key):
-		tex = _tex_cache[key]
-	else:
-		var n: int = TEX
-		var img := Image.create(n, n, false, Image.FORMAT_RGB8)
-		var deep: Color = (pal["accent"] as Color).darkened(0.35)
-		for y: int in range(n):
-			for x: int in range(n):
-				var v: float = _smooth_noise(x, y, 16, 107) * 0.7 + _smooth_noise(x, y, 8, 109) * 0.3
-				var c: Color = deep.lerp(deep.lightened(0.25), v)
-				var wave: float = sin(float(x) * 0.2 + _smooth_noise(x, y, 32, 113) * 8.0)
-				if wave > 0.93:
-					c = c.lerp(Color(0.85, 0.95, 1.0), 0.6)
-				img.set_pixel(x, y, c)
-		tex = _finish(img, key)
-	var m: StandardMaterial3D = _mat(tex, 1.0, Vector2.ONE)
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(1.0 / 5.0, 1.0 / 5.0, 1.0 / 5.0)
-	return m
-
-
-## Amas de 3 à 5 prismes hexagonaux effilés, penchés.
-static func _crystal_cluster(ab: Node3D, base: Vector3, mat: Material, rng: RandomNumberGenerator) -> void:
-	var count: int = rng.randi_range(3, 5)
-	for i: int in range(count):
-		var h: float = rng.randf_range(1.0, 2.8)
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.02
-		cyl.bottom_radius = rng.randf_range(0.22, 0.42)
-		cyl.height = h
-		cyl.radial_segments = 6
-		cyl.rings = 1
-		var mi := MeshInstance3D.new()
-		mi.mesh = cyl
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = base + Vector3(rng.randf_range(-0.5, 0.5), h * 0.4, rng.randf_range(-0.5, 0.5))
-		mi.rotation = Vector3(rng.randf_range(-0.45, 0.45), rng.randf_range(0.0, TAU), rng.randf_range(-0.45, 0.45))
-		ab.add_child(mi)
-
-
-## Engrenage dessiné (disque denté), dressé à la verticale, qui tourne lentement.
-static func _gear(ab: Node3D, center: Vector3, radius: float, along_x: bool, pal: Dictionary, cw: bool) -> void:
-	var key: String = "engrenage"
-	var tex: Texture2D
-	if _tex_cache.has(key):
-		tex = _tex_cache[key]
-	else:
-		var n: int = 128
-		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-		var brass := Color(0.78, 0.58, 0.26)
-		for y: int in range(n):
-			for x: int in range(n):
-				var dx: float = float(x) - 63.5
-				var dy: float = float(y) - 63.5
-				var r: float = sqrt(dx * dx + dy * dy) / 63.5
-				var ang: float = atan2(dy, dx)
-				var teeth: float = 0.86 + (0.12 if fmod(ang * 12.0 / TAU + 10.0, 1.0) < 0.5 else 0.0)
-				var c := Color(0, 0, 0, 0)
-				if r < teeth and r > 0.18:
-					c = brass.darkened(0.15 if r > 0.78 else 0.0)
-					if r < 0.62 and r > 0.3 and fmod(ang * 6.0 / TAU + 10.0, 1.0) < 0.55:
-						c = Color(0, 0, 0, 0)          # ajours entre les rayons
-					if r > 0.8 or (r < 0.34 and r > 0.18):
-						c = c.lightened(0.15)
-				elif r <= 0.18 and r > 0.1:
-					c = brass.darkened(0.45)
-				img.set_pixel(x, y, c)
-		tex = _finish(img, key)
+static func _shield(root: Node3D, pal: Dictionary, pos: Vector3, along_x: bool, scale: float) -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.alpha_scissor_threshold = 0.5
-	m.albedo_texture = tex
-	m.albedo_color = Color(0.92, 0.92, 0.92) if along_x else Color(0.72, 0.72, 0.72)
-	var g := _face(ab, center, radius * 2.0, radius * 2.0, "+z" if along_x else "+x", m)
-	g.name = "Engrenage"
+	m.albedo_texture = _shield_tex(pal)
+	m.albedo_color = Color(1, 1, 1) if along_x else Color(0.82, 0.82, 0.82)
+	var off: Vector3 = Vector3(0, 0, 0.07) if along_x else Vector3(0.07, 0, 0)
+	var f := _face(root, pos + off, 1.0 * scale, 1.19 * scale, "+z" if along_x else "+x", m)
+	f.name = "Armoiries"
+	f.set_meta("piece", "Armoiries")
+
+
+## Estrade au milieu du mur du fond : trois marches, trône (salles de château) ou autel (salles basses),
+## tapisserie aux grandes armoiries derrière, deux braseros, deux étendards, deux statues sur socle.
+static func _dais(root: Node3D, pal: Dictionary, kind: String, x: float, lo: float, rng: RandomNumberGenerator) -> void:
+	var n := Node3D.new()
+	n.name = "Estrade"
+	n.set_meta("piece", "Estrade")
+	root.add_child(n)
+	var step_tex: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.16), "kind": "chateau", "moss": pal["moss"]})
+	var widths: Array = [2.7, 2.2, 1.7]
+	var depths: Array = [2.9, 2.3, 1.7]
+	for i: int in range(3):
+		_block(n, Vector3(x - float(widths[i]), 0.2 * float(i), lo), Vector3(x + float(widths[i]), 0.2 * float(i + 1), lo + float(depths[i])), step_tex, 1.5)
+	var top: float = 0.6
+	# tapisserie derrière, aux grandes armoiries
+	var tap: StandardMaterial3D = _mat(_cloth_tex(pal, false), 0.92, Vector2(1.0, 1.0))
+	tap.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	tap.alpha_scissor_threshold = 0.5
+	_face(n, Vector3(x, 2.15, lo + 0.05), 2.4, 3.1, "+z", tap).name = "Tapisserie"
+	_shield(n, pal, Vector3(x, 2.55, lo + 0.03), true, 1.15)
+	var gold: Texture2D = _solid_tex(Color(0.85, 0.66, 0.28))
+	var cushion: Texture2D = _solid_tex((pal["accent"] as Color).darkened(0.1))
+	var wood: Texture2D = _wood_tex(pal)
+	if kind == "chateau":
+		# trône : dossier haut à pinacles, accoudoirs, assise et coussins à la couleur d'apparat
+		var t := Node3D.new()
+		t.name = "Trone"
+		t.set_meta("piece", "Trone")
+		n.add_child(t)
+		var z0: float = lo + 0.45
+		_block(t, Vector3(x - 0.75, top, z0), Vector3(x + 0.75, top + 2.5, z0 + 0.28), gold, 1.0)            # dossier
+		_block(t, Vector3(x - 0.55, top + 0.6, z0 + 0.28), Vector3(x + 0.55, top + 2.25, z0 + 0.36), cushion, 1.0)
+		_block(t, Vector3(x - 0.75, top, z0 + 0.28), Vector3(x + 0.75, top + 0.55, z0 + 1.15), wood, 1.0)      # assise
+		_block(t, Vector3(x - 0.6, top + 0.55, z0 + 0.36), Vector3(x + 0.6, top + 0.68, z0 + 1.1), cushion, 1.0)
+		for sx: float in [-1.0, 1.0]:
+			_block(t, Vector3(x + sx * 0.75 - (0.0 if sx > 0 else 0.18), top, z0 + 0.28), Vector3(x + sx * 0.75 + (0.18 if sx > 0 else 0.0), top + 0.95, z0 + 1.15), gold, 1.0)
+			_block(t, Vector3(x + sx * 0.62 - 0.09, top + 2.5, z0), Vector3(x + sx * 0.62 + 0.09, top + 2.85, z0 + 0.2), gold, 1.0)   # pinacles
+	else:
+		# autel : table de pierre, nappe à la couleur d'apparat, chandelles
+		var al := Node3D.new()
+		al.name = "Autel"
+		al.set_meta("piece", "Autel")
+		n.add_child(al)
+		var alt_tex: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.25), "kind": "chateau", "moss": pal["moss"]})
+		_block(al, Vector3(x - 1.1, top, lo + 0.5), Vector3(x + 1.1, top + 1.0, lo + 1.4), alt_tex, 1.0)
+		_block(al, Vector3(x - 0.45, top + 0.02, lo + 1.4), Vector3(x + 0.45, top + 0.95, lo + 1.43), cushion, 1.0)
+		for cx: float in [-0.7, -0.35, 0.35, 0.7]:
+			_block(al, Vector3(x + cx - 0.05, top + 1.0, lo + 0.85), Vector3(x + cx + 0.05, top + 1.3, lo + 0.95), _solid_tex(Color(0.95, 0.92, 0.82)), 1.0)
+			_flame(al, Vector3(x + cx, top + 1.42, lo + 0.9), 0.22, rng)
+	# braseros et étendards de part et d'autre, statues sur socle aux extrémités
+	for sx2: float in [-1.0, 1.0]:
+		_brazier(n, Vector3(x + sx2 * 3.25, 0.0, lo + 1.2), rng)
+		_standard(n, pal, Vector3(x + sx2 * 2.0, 0.0, lo + 3.35))
+	var nat_dir: String = String(pal.get("nat", ""))
+	_statue(n, nat_dir, pal, Vector3(x - 4.6, 0.0, lo + 1.0), rng)
+	_statue(n, nat_dir, pal, Vector3(x + 4.6, 0.0, lo + 1.0), rng)
+
+
+## Petite flamme (billboard) qui vacille.
+static func _flame(parent: Node3D, pos: Vector3, size: float, rng: RandomNumberGenerator) -> MeshInstance3D:
+	var flame := MeshInstance3D.new()
+	flame.name = "Flamme"
+	var q := QuadMesh.new()
+	q.size = Vector2(size * 0.7, size)
+	flame.mesh = q
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fm.albedo_texture = _flame_tex()
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	fm.billboard_keep_scale = true
+	flame.material_override = fm
+	flame.position = pos
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(flame)
 	if not GfxQuality.low():
-		var tw: Tween = g.create_tween().set_loops()
-		var axis: String = "rotation:z" if along_x else "rotation:x"
-		var start: float = 0.0
-		tw.tween_property(g, axis, start + (TAU if cw else -TAU), 24.0 / radius).from(start)
+		var tw: Tween = flame.create_tween().set_loops()
+		var d: float = rng.randf_range(0.16, 0.24)
+		tw.tween_property(flame, "scale", Vector3(0.9, 1.12, 1.0), d)
+		tw.tween_property(flame, "scale", Vector3(1.06, 0.92, 1.0), d * 1.3)
+	return flame
 
 
-## Nappes de brume qui dérivent au-dessus des abords (Brumes, Ombres).
-static func _mists(ab: Node3D, a: float, hi: float, top: float, e: float, front_y: float, col: Color,
-		rng: RandomNumberGenerator) -> void:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = _glow_tex()
-	m.albedo_color = col
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	for i: int in range(6):
-		var behind: bool = i < 4
-		var pos: Vector3
-		if behind:
-			pos = Vector3(rng.randf_range(a - 8.0, hi), top + 0.6, a - rng.randf_range(2.0, 8.0)) if i % 2 == 0 \
-				else Vector3(a - rng.randf_range(2.0, 8.0), top + 0.6, rng.randf_range(a - 8.0, hi))
-		else:
-			pos = Vector3(rng.randf_range(a, e + 6.0), front_y + 0.3, e + rng.randf_range(3.0, 8.0))
-		var f := _face(ab, pos, rng.randf_range(7.0, 11.0), rng.randf_range(3.0, 5.0), "up", m)
-		if not GfxQuality.low():
-			var tw: Tween = f.create_tween().set_loops()
-			var dx: float = rng.randf_range(1.5, 3.0)
-			tw.tween_property(f, "position:x", pos.x + dx, rng.randf_range(6.0, 9.0)).set_trans(Tween.TRANS_SINE)
-			tw.tween_property(f, "position:x", pos.x, rng.randf_range(6.0, 9.0)).set_trans(Tween.TRANS_SINE)
+## Brasero sur trépied : pieds de fer, vasque, feu et halo au sol.
+static func _brazier(parent: Node3D, pos: Vector3, rng: RandomNumberGenerator) -> void:
+	var iron: Texture2D = _solid_tex(Color(0.22, 0.19, 0.17))
+	var b := Node3D.new()
+	b.name = "Brasero"
+	b.set_meta("piece", "Brasero")
+	b.position = pos
+	parent.add_child(b)
+	for lx: float in [-0.28, 0.22]:
+		_block(b, Vector3(lx, 0.0, -0.04), Vector3(lx + 0.07, 1.05, 0.04), iron, 1.0)
+	_block(b, Vector3(-0.42, 1.0, -0.42), Vector3(0.42, 1.28, 0.42), _solid_tex(Color(0.35, 0.28, 0.20)), 1.0)
+	_flame(b, Vector3(0.0, 1.75, 0.0), 1.1, rng)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.albedo_texture = _glow_tex()
+	glow.albedo_color = Color(1.0, 0.55, 0.2, 0.55)
+	glow.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_face(b, Vector3(0.0, 0.01, 0.0), 3.4, 3.4, "up", glow)
+
+
+## Étendard planté : hampe, traverse dorée, étoffe aux couleurs de la Nation.
+static func _standard(parent: Node3D, pal: Dictionary, pos: Vector3) -> void:
+	var f := Node3D.new()
+	f.name = "Etendard"
+	f.set_meta("piece", "Etendard")
+	f.position = pos
+	parent.add_child(f)
+	var pole: Texture2D = _solid_tex((pal["wood"] as Color).darkened(0.1))
+	_block(f, Vector3(-0.05, 0.0, -0.05), Vector3(0.05, 3.3, 0.05), pole, 1.0)
+	_block(f, Vector3(-0.55, 3.0, -0.04), Vector3(0.55, 3.08, 0.04), _solid_tex(Color(0.85, 0.66, 0.28)), 1.0)
+	var m: StandardMaterial3D = _mat(_cloth_tex(pal, false), 0.95, Vector2(1.0, 1.0))
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	_face(f, Vector3(0.0, 2.15, 0.06), 1.0, 1.75, "+z", m)
+	_block(f, Vector3(-0.1, 3.3, -0.1), Vector3(0.1, 3.45, 0.1), _solid_tex(Color(0.85, 0.66, 0.28)), 1.0)
+
+
+## Statue sur socle : statue des planches de la Nation (sinon une silhouette taillée dans la pierre).
+static func _statue(parent: Node3D, nat: String, pal: Dictionary, pos: Vector3, rng: RandomNumberGenerator) -> void:
+	var s := Node3D.new()
+	s.name = "Statue"
+	s.set_meta("piece", "Statue")
+	s.position = pos
+	parent.add_child(s)
+	var plinth: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.2), "kind": "chateau", "moss": pal["moss"]})
+	_block(s, Vector3(-0.6, 0.0, -0.6), Vector3(0.6, 0.75, 0.6), plinth, 1.0)
+	var pool: Array[String] = []
+	for role: String in ["sal_armure", "statue", "pl_statue"]:
+		if nat != "" and ResourceLoader.exists(AdvIsoWorld.decor_path(nat + "/" + role)):
+			pool.append(nat + "/" + role)
+	if not pool.is_empty():
+		var card: MeshInstance3D = _card(pool[rng.randi_range(0, pool.size() - 1)], 1.3)
+		if card != null:
+			card.position = Vector3(0.0, 0.75, 0.0)
+			s.add_child(card)
+			return
+	var stone: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.3), "kind": "chateau", "moss": pal["moss"]})
+	_block(s, Vector3(-0.3, 0.75, -0.25), Vector3(0.3, 2.3, 0.25), stone, 1.0)
+	_block(s, Vector3(-0.18, 2.3, -0.18), Vector3(0.18, 2.7, 0.18), stone, 1.0)
+
+
+## Colonnes rondes entre les murs et le plateau (pas devant : elles cacheraient des cases).
+static func _columns(root: Node3D, pal: Dictionary, lo: float, span: float, throne_x: float, door_x: float) -> void:
+	var tex: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.12), "kind": pal["kind"], "moss": pal["moss"]})
+	var cap: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.25), "kind": "chateau", "moss": pal["moss"]})
+	var d: float = lo + 2.6
+	var spots: Array[Vector3] = []
+	for t: float in [span * 0.1, span * 0.5, span * 0.9]:
+		spots.append(Vector3(d, 0.0, t))                    # rangée le long du mur de gauche
+	for t2: float in [span * 0.05, span * 0.95]:
+		if absf(t2 - throne_x) > 4.0 and absf(t2 - door_x) > 2.6:
+			spots.append(Vector3(t2, 0.0, d))               # le long du mur du fond, hors estrade et porte
+	for p: Vector3 in spots:
+		var c := Node3D.new()
+		c.name = "Colonne"
+		c.set_meta("piece", "Colonne")
+		c.position = p
+		root.add_child(c)
+		_block(c, Vector3(-0.62, 0.0, -0.62), Vector3(0.62, 0.35, 0.62), cap, 1.0)
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.42
+		cyl.bottom_radius = 0.46
+		cyl.height = WALL_H - 0.7
+		cyl.radial_segments = 12
+		cyl.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cyl
+		var m: StandardMaterial3D = _mat(tex, 0.85, Vector2(2.0, 1.6))
+		mi.material_override = m
+		mi.position = Vector3(0.0, 0.35 + (WALL_H - 0.7) * 0.5, 0.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.add_child(mi)
+		_block(c, Vector3(-0.6, WALL_H - 0.35, -0.6), Vector3(0.6, WALL_H, 0.6), cap, 1.0)
+
+
+## Avant de la salle (entre le plateau et le bas de l'écran) : rien de haut, pour ne jamais couvrir une case —
+## rosace de pierre au sol, colonnes vues « en coupe » (base et fût tronqué, comme sur une maquette) et, dans les
+## salles de château, deux tables de banquet basses de part et d'autre du tapis.
+static func _front_hall(root: Node3D, pal: Dictionary, kind: String, span: float, throne_x: float, rng: RandomNumberGenerator) -> void:
+	var n := Node3D.new()
+	n.name = "AvantSalle"
+	n.set_meta("piece", "AvantSalle")
+	root.add_child(n)
+	var d: float = span + 3.6
+	# rosace
+	var rm: StandardMaterial3D = _mat(_rose_tex(pal), 1.0, Vector2.ONE)
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_face(n, Vector3(span + 4.2, 0.005, span + 4.2), 6.0, 6.0, "up", rm).name = "Rosace"
+	# colonnes en coupe
+	var tex: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.12), "kind": pal["kind"], "moss": pal["moss"]})
+	var cap: Texture2D = _stone_tex({"stone": (pal["stone"] as Color).lightened(0.25), "kind": "chateau", "moss": pal["moss"]})
+	var cut: Texture2D = _solid_tex((pal["stone"] as Color).darkened(0.25))
+	var spots: Array[Vector3] = []
+	for t: float in [span * 0.1, span * 0.5, span * 0.9]:
+		spots.append(Vector3(d, 0.0, t))
+		if absf(t - throne_x) > 2.5:
+			spots.append(Vector3(t, 0.0, d))
+	for p: Vector3 in spots:
+		var c := Node3D.new()
+		c.name = "ColonneCoupee"
+		c.set_meta("piece", "ColonneCoupee")
+		c.position = p
+		n.add_child(c)
+		_block(c, Vector3(-0.62, 0.0, -0.62), Vector3(0.62, 0.35, 0.62), cap, 1.0)
+		var h: float = rng.randf_range(0.55, 0.9)
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.44
+		cyl.bottom_radius = 0.46
+		cyl.height = h
+		cyl.radial_segments = 12
+		cyl.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cyl
+		mi.material_override = _mat(tex, 0.85, Vector2(2.0, 0.4))
+		mi.position = Vector3(0.0, 0.35 + h * 0.5, 0.0)
+		c.add_child(mi)
+		# section : disque sombre (on voit la colonne tranchée)
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.44
+		disc.bottom_radius = 0.44
+		disc.height = 0.02
+		disc.radial_segments = 12
+		var di := MeshInstance3D.new()
+		di.mesh = disc
+		var dm: StandardMaterial3D = _mat(cut, 1.0, Vector2.ONE)
+		di.material_override = dm
+		di.position = Vector3(0.0, 0.35 + h + 0.01, 0.0)
+		c.add_child(di)
+	if kind != "chateau":
+		return
+	# tables de banquet basses, nappe aux couleurs de la Nation, chandelles
+	var wood: Texture2D = _wood_tex(pal)
+	var cloth: Texture2D = _solid_tex((pal["accent"] as Color).darkened(0.1))
+	for sx: float in [-1.0, 1.0]:
+		var tx: float = throne_x + sx * 3.2
+		var z0: float = span + 2.8
+		var z1: float = span + 7.0
+		var tb := Node3D.new()
+		tb.name = "Table"
+		tb.set_meta("piece", "Table")
+		n.add_child(tb)
+		_block(tb, Vector3(tx - 0.6, 0.72, z0), Vector3(tx + 0.6, 0.82, z1), wood, 1.0)
+		_block(tb, Vector3(tx - 0.62, 0.62, z0 - 0.02), Vector3(tx - 0.3, 0.83, z1 + 0.02), cloth, 1.0)
+		for lz: float in [z0 + 0.2, z1 - 0.3]:
+			for lx: float in [tx - 0.5, tx + 0.4]:
+				_block(tb, Vector3(lx, 0.0, lz), Vector3(lx + 0.1, 0.72, lz + 0.1), wood, 1.0)
+		for k: int in range(3):
+			var cz: float = lerpf(z0 + 0.6, z1 - 0.6, float(k) / 2.0)
+			_block(tb, Vector3(tx - 0.04, 0.82, cz - 0.04), Vector3(tx + 0.04, 1.05, cz + 0.04), _solid_tex(Color(0.95, 0.92, 0.82)), 1.0)
+			_flame(tb, Vector3(tx, 1.16, cz), 0.2, rng)
+
+
+## Rosace de pierre (sol) : cercles concentriques, pétales à la couleur d'apparat, liserés d'or.
+static func _rose_tex(pal: Dictionary) -> Texture2D:
+	var base: Color = pal["accent"]
+	var key: String = "rosace" + base.to_html(false)
+	if _tex_cache.has(key):
+		return _tex_cache[key]
+	var n: int = 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var stone: Color = (pal["floor"] as Color).lightened(0.15)
+	var gold := Color(0.86, 0.68, 0.30)
+	for y: int in range(n):
+		for x: int in range(n):
+			var dx: float = (float(x) - 63.5) / 63.5
+			var dy: float = (float(y) - 63.5) / 63.5
+			var r: float = sqrt(dx * dx + dy * dy)
+			var ang: float = atan2(dy, dx)
+			var c := Color(0, 0, 0, 0)
+			if r < 1.0:
+				c = stone
+				var petal: float = absf(cos(ang * 4.0))
+				if r < 0.78 and r > 0.2 and r < 0.2 + 0.58 * petal:
+					c = base.darkened(0.1)
+				if absf(r - 0.95) < 0.035 or absf(r - 0.8) < 0.025 or absf(r - 0.2) < 0.03:
+					c = gold
+				if r < 0.12:
+					c = gold.lightened(0.15)
+				c.a = 0.92 if r < 0.97 else 0.92 * (1.0 - r) / 0.03
+			img.set_pixel(x, y, c)
+	return _finish(img, key)
 
 
 ## Carte verticale de la salle : comme les décors de la carte, mais sans ajourage.

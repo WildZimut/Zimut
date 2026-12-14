@@ -1,0 +1,3 @@
+V550|Le plateau de combat n'occupe plus qu'une partie de la salle de donjon : autour, le reste de la pièce, avec son estrade, son trône doré (ou un autel à chandelles dans les salles basses) et une grande tapisserie aux armoiries de la Nation.
+V550|Étendards, braseros, statues sur socle, colonnes, écus accrochés aux murs ; devant, des colonnes vues en coupe, une rosace de pierre au sol et des tables de banquet, sans jamais cacher une case.
+V550|Le plateau se distingue par des dalles plus claires et un liseré doré ; la porte et son portail passent vers le coin du plateau.
