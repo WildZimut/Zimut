@@ -11,6 +11,24 @@ func ck(c: bool, m: String) -> void:
 		fails += 1
 
 
+func _connected(obs: Dictionary, n: int) -> bool:
+	var start := Vector2i(-1, -1)
+	for z: int in range(n):
+		for x: int in range(n):
+			if start.x < 0 and not obs.has(Vector2i(x, z)):
+				start = Vector2i(x, z)
+	var seen: Dictionary = {start: true}
+	var st: Array = [start]
+	while not st.is_empty():
+		var c: Vector2i = st.pop_back()
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nb: Vector2i = c + d
+			if nb.x >= 0 and nb.y >= 0 and nb.x < n and nb.y < n and not obs.has(nb) and not seen.has(nb):
+				seen[nb] = true
+				st.append(nb)
+	return seen.size() == n * n - obs.size()
+
+
 func _init() -> void:
 	_run.call_deferred()
 
@@ -33,56 +51,57 @@ func _run() -> void:
 	ck(not built.is_empty(), "salle construite pour la Forêt")
 	var lay: Dictionary = built.get("layout", {})
 	ck(int(lay.get("n", 0)) == int(AR.N), "plateau de salle %d × %d" % [int(AR.N), int(AR.N)])
-	ck((lay.get("obs", {}) as Dictionary).is_empty(), "aucun obstacle sur le plateau de la salle")
-	ck(int(lay.get("free", 0)) == int(AR.N) * int(AR.N), "%d cases jouables" % (int(AR.N) * int(AR.N)))
+	# V552 : la salle est une pièce entière cadrée, avec des meubles SUR le plateau (obstacles « decor »)
+	var obs0: Dictionary = lay.get("obs", {})
+	ck(obs0.size() >= 3 and obs0.size() <= 16, "meubles sur le plateau : %d cases d'obstacle" % obs0.size())
+	var only_decor: bool = true
+	for v: Variant in obs0.values():
+		only_decor = only_decor and String(v) == "decor"
+	ck(only_decor, "obstacles de salle de type « decor » (dessinés par la salle, pas de dalle)")
+	ck(int(lay.get("free", 0)) == int(AR.N) * int(AR.N) - obs0.size(), "%d cases jouables" % int(lay.get("free", 0)))
+	ck(_connected(obs0, int(AR.N)), "cases libres d'un seul tenant (aucun héros enfermé)")
 	var scene_root: Node3D = built.get("root") as Node3D
 	ck(scene_root != null and scene_root.get_node_or_null("Sol") != null, "sol de la salle posé")
-	var cards: int = 0
 	if scene_root != null:
-		for c: Node in scene_root.get_children():
-			if c is MeshInstance3D and String(c.name) != "Sol":
-				cards += 1
-	ck(cards >= 4, "murs, porte et accessoires dressés (%d images)" % cards)
-	var portal: Node3D = built.get("portal_node") as Node3D
-	ck(portal != null and not portal.visible, "portail éteint tant que la salle n'est pas gagnée")
-	ck(built.get("background") is Color, "ambiance de salle (fond sombre)")
-	# Kit modulaire (déc. 2026) : murs, piliers, porte à battants, torches ; tapis seulement dans les salles de château
-	if scene_root != null:
+		ck(String(scene_root.get_meta("theme", "")) == "trone", "donjon final : salle du trône")
 		ck(scene_root.get_node_or_null("MurFond") != null and scene_root.get_node_or_null("MurCote") != null, "deux murs de pierre au fond")
 		var pieces: Dictionary = {}
-		for ch: Node in scene_root.get_children():
+		for ch: Node in scene_root.find_children("*", "", true, false):
 			var pc: String = String(ch.get_meta("piece", ""))
 			pieces[pc] = int(pieces.get(pc, 0)) + 1
-		ck(int(pieces.get("Pilier", 0)) >= 4, "piliers le long des murs (%d)" % int(pieces.get("Pilier", 0)))
-		ck(int(pieces.get("Torche", 0)) >= 3, "torches aux murs (%d)" % int(pieces.get("Torche", 0)))
-		ck(scene_root.get_node_or_null("Tapis") != null, "salle de château : tapis d'apparat")
-		ck(int(pieces.get("Estrade", 0)) == 1, "estrade au fond de la salle")
-		var est: Node = scene_root.get_node_or_null("Estrade")
-		ck(est != null and est.get_node_or_null("Trone") != null, "salle de château : un trône sur l'estrade")
-		ck(int(pieces.get("Armoiries", 0)) >= 2, "écus aux armoiries sur les murs (%d)" % int(pieces.get("Armoiries", 0)))
-		# V551 : l'étage en coupe autour de la salle (pièces voisines, cloisons, portes, meubles)
-		var nb: Node = scene_root.get_node_or_null("PiecesVoisines")
-		ck(nb != null, "pièces voisines autour de la grande salle")
-		if nb != null:
-			var cnt: Dictionary = {}
-			for d: Node in nb.get_children():
-				var nm: String = String(d.name).rstrip("0123456789").trim_suffix("@")
-				for key: String in ["SolVoisin", "Cloison", "Passage", "Bibliotheque", "Lit", "Ratelier", "Foyer"]:
-					if nm.begins_with(key) or String(d.name).contains(key) or String(d.get_meta("piece", "")) == key:
-						cnt[key] = int(cnt.get(key, 0)) + 1
-			ck(int(cnt.get("SolVoisin", 0)) >= 6, "sols des pièces voisines (%d)" % int(cnt.get("SolVoisin", 0)))
-			ck(int(cnt.get("Cloison", 0)) >= 10, "cloisons des pièces voisines (%d)" % int(cnt.get("Cloison", 0)))
-			ck(int(cnt.get("Passage", 0)) >= 4, "portes entre les pièces (%d)" % int(cnt.get("Passage", 0)))
-		ck(int(pieces.get("Colonne", 0)) >= 3, "colonnes autour du plateau (%d)" % int(pieces.get("Colonne", 0)))
-		ck(est != null and est.find_children("*", "", false, false).filter(func(x: Node) -> bool: return String(x.get_meta("piece", "")) == "Etendard").size() == 2, "deux étendards au pied de l'estrade")
+		ck(int(pieces.get("MurAvant", 0)) >= 10, "murs de devant en silhouette qui ferment la pièce (%d)" % int(pieces.get("MurAvant", 0)))
+		ck(int(pieces.get("Obstacle", 0)) >= 3, "meubles posés sur le plateau (%d)" % int(pieces.get("Obstacle", 0)))
+		ck(int(pieces.get("Estrade", 0)) == 1 and int(pieces.get("Trone", 0)) == 1, "estrade et trône au fond")
+		ck(int(pieces.get("Fenetre", 0)) >= 3, "hautes fenêtres (%d)" % int(pieces.get("Fenetre", 0)))
+		ck(int(pieces.get("Lustre", 0)) >= 1, "lustres suspendus")
+		ck(int(pieces.get("Torche", 0)) >= 2, "torches aux murs (%d)" % int(pieces.get("Torche", 0)))
+		ck(scene_root.get_node_or_null("Tapis") != null, "salle du trône : tapis d'apparat")
 		ck(scene_root.get_node_or_null("SolPlateau") != null, "plateau de combat distingué du reste de la salle")
 		ck(built.get("door") is Node3D and (built["door"] as Node3D).visible, "porte à battants fermée")
 		scene_root.free()
-	var low: Dictionary = AR.build("Forêt", "donjon", 2)
-	ck(not low.is_empty() and (low["root"] as Node3D).get_node_or_null("Tapis") == null, "salle basse : pas de tapis")
-	var low_est: Node = (low["root"] as Node3D).get_node_or_null("Estrade")
-	ck(low_est != null and low_est.get_node_or_null("Autel") != null, "salle basse : un autel à la place du trône")
-	(low["root"] as Node3D).free()
+	# salles basses : cachot et bibliothèque, chacune avec ses meubles propres ; géométries variées
+	var themes_seen: Dictionary = {}
+	var shapes: Dictionary = {}
+	for rm: int in range(1, 7):
+		var low: Dictionary = AR.build("Forêt", "donjon", rm)
+		var lr: Node3D = low["root"] as Node3D
+		var th: String = String(lr.get_meta("theme", ""))
+		themes_seen[th] = true
+		var keys: Array = (low["layout"]["obs"] as Dictionary).keys()
+		keys.sort()
+		shapes[str(keys)] = true
+		var pcs: Dictionary = {}
+		for ch2: Node in lr.find_children("*", "", true, false):
+			pcs[String(ch2.get_meta("piece", ""))] = true
+		if th == "cachot":
+			ck(pcs.has("Chaine") and pcs.has("Toile") and pcs.has("Trappe"), "cachot %d : chaînes, toiles, trappe" % rm)
+		elif th == "bibliotheque":
+			ck(pcs.has("Rayonnage") and pcs.has("Galerie") and pcs.has("Echelle"), "bibliothèque %d : rayonnages, galerie, échelles" % rm)
+		ck(lr.get_node_or_null("Tapis") == null, "salle basse %d : pas de tapis d'apparat" % rm)
+		ck(_connected(low["layout"]["obs"], int(AR.N)), "salle basse %d : cases libres d'un seul tenant" % rm)
+		lr.free()
+	ck(themes_seen.has("cachot") and themes_seen.has("bibliotheque"), "salles basses : cachots et bibliothèques")
+	ck(shapes.size() >= 3, "géométries de combat variées (%d formes sur 6 salles)" % shapes.size())
 	var all_ok: bool = true
 	for b: String in ["Forêt", "Brasier", "Brumes", "Montagne", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages"]:
 		var r: Dictionary = AR.build(b, "chateau", 1)

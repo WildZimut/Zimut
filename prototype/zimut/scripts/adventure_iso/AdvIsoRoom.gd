@@ -82,7 +82,13 @@ static func background(biome: String) -> Color:
 ## Salle d'un donjon : {root, layout, portal_node, door, background}.
 ## layout est le plateau attendu par IsoCombat ({origin, n, obs, free}) ; portal_node est le portail éteint,
 ## que IsoCombat affiche quand la salle est gagnée (la porte, `door`, s'efface alors).
+## Style des salles : "piece" (V552, une pièce entière cadrée, AdvIsoPiece) ou "salle" (grande salle + étage en coupe).
+const STYLE := "piece"
+
+
 static func build(biome: String, kind: String, room: int) -> Dictionary:
+	if STYLE == "piece":
+		return AdvIsoPiece.build(biome, kind, room)
 	var pal: Dictionary = palette(biome, kind)
 	var root := Node3D.new()
 	root.name = "Salle"
