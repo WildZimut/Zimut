@@ -42,18 +42,23 @@ bâtie pièce par pièce, à la façon des donjons de Dofus — rien n'est gén�
 - matériaux sans éclairage, relief peint (face +z claire, face +x plus sombre, dessus éclairé) ;
 - tout est **déterministe** (graine = biome + type + salle) : une salle a toujours le même décor.
 
-### Les abords (V549)
+### Le reste de la salle (V550)
 
-La salle est vue comme une maquette posée dans le **paysage de sa Nation** (`_surroundings`) : un sol unique
-juste sous les dalles, dessiné par le code (`GROUND` : herbe, cendres et lave, neige, sable, pavés, mer…),
-semé des arbres, rochers, colonnes et statues des planches de la Nation — les grands derrière les murs, les
-petits devant les murets et à 2 m au moins (rien ne couvre le plateau). Touche de chaque Nation, dessinée par
-le code : coulées de lave qui respirent (Brasier), mer aux reflets qui glissent devant la salle (Marées), amas
-de cristaux (Cristaux), engrenages qui tournent (Rouages), nappes de brume (Brumes, Ombres).
+Le plateau n'occupe qu'une partie de la pièce : 3 cases de salle derrière lui jusqu'aux murs, et le sol de la
+salle file jusqu'au bas de l'écran. Le plateau se distingue par ses dalles plus claires et un liseré doré.
+Autour (tout dessiné par le code) :
 
-Planches facultatives pour Mistral : `prompts_sprites/mistral/salles_et_abords.md` — accessoires de salle
-(`sal_*`, le long des murs) et abords de donjon (`ab_*`, dans le paysage), découpés par `tools/decor_wk.py` et
-utilisés dès qu'ils existent.
+- **estrade** au milieu du mur du fond, trois marches : **trône** doré à coussins (salles de château) ou
+  **autel** à chandelles (salles basses), **tapisserie** aux grandes armoiries derrière, deux **braseros**,
+  deux **étendards**, deux **statues sur socle** (statues des planches de la Nation, sinon silhouette de pierre) ;
+- **écus aux armoiries** de la Nation (champ couleur d'apparat, chevron et besants d'or) entre les torches et
+  les bannières des murs ; **colonnes** rondes entre les murs et le plateau ;
+- **avant de la salle** (rien de haut, pour ne jamais couvrir une case) : colonnes vues en coupe, rosace de
+  pierre au sol, tables de banquet basses de part et d'autre du tapis (salles de château) ;
+- la **porte** est dans le mur du fond, au-delà du coin du plateau ; le portail s'y allume à la victoire.
+
+Planche facultative pour Mistral : `prompts_sprites/mistral/salles_et_abords.md` — accessoires de salle (`sal_*`),
+découpés par `tools/decor_wk.py` et rangés le long des murs dès qu'ils existent.
 
 Le type de salle suit le palier : salles hautes du château pour le donjon final (celui du Gardien et de la
 Pierre), salles basses (crypte, oubliettes, réserve, antre) pour les paliers intermédiaires.
