@@ -57,6 +57,8 @@ var _explore: bool = false
 var _walker: Dictionary = {}
 var _walking: bool = false
 var _hint: Label = null
+var _chest: Node3D = null              # V558 : coffre de salle à ramasser pendant la promenade
+var _chest_cell: Vector2i = Vector2i(-1, -1)
 static var _rules_shown: bool = false
 
 
@@ -453,6 +455,7 @@ func _start_explore() -> void:
 		tw.tween_property(v, "scale", Vector3(0.05, 0.05, 0.05), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		tw.tween_callback(v.hide)
 	grid_view.set_explore_mode(true)
+	_spawn_chest()
 	if ui != null and ui.has_method("set_suppressed"):
 		ui.call("set_suppressed", true)   # plus de combat : on range le tableau de bord (sorts, timeline, fin du tour)
 	if _hint != null and is_instance_valid(_hint):
@@ -555,6 +558,8 @@ func _walk(path: Array[Vector2i], to_portal: bool) -> void:
 			return
 		_walker["x"] = c.x
 		_walker["y"] = c.y
+		if c == _chest_cell:
+			_open_chest()
 	if to_portal:
 		var portal: Node3D = _room.get("portal_node") as Node3D
 		if portal != null:
@@ -577,6 +582,71 @@ func _walk(path: Array[Vector2i], to_portal: bool) -> void:
 	var portal2: Node3D = _room.get("portal_node") as Node3D
 	if portal2 != null and v.position.distance_to(portal2.global_position * Vector3(1, 0, 1)) < 2.4:
 		walk_to_portal()
+
+
+## Coffre de salle : posé sur une case du plateau loin du héros ; il s'ouvre quand le héros y passe et donne un
+## peu d'or et une ressource de la Nation. Une fois par salle gagnée.
+func _spawn_chest() -> void:
+	if _chest != null:
+		return
+	var from: Vector2i = gm.pos_of(_walker)
+	var best := Vector2i(-1, -1)
+	var best_d: int = -1
+	var n: int = int(_layout.get("n", ISO_N))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash(dungeon_key + str(room_no))) + 17
+	for y: int in range(n):
+		for x: int in range(n):
+			var c := Vector2i(x, y)
+			if not _walkable(c) or c == from:
+				continue
+			var steps: int = _path(from, c).size()
+			if steps == 0:
+				continue
+			var d: int = mini(steps, 7) * 10 + rng.randi_range(0, 9)
+			if d > best_d:
+				best_d = d
+				best = c
+	if best.x < 0:
+		return
+	_chest_cell = best
+	_chest = Node3D.new()
+	_chest.name = "CoffreSalle"
+	_chest.position = grid_view.cell_world(best)
+	if world_root != null:
+		world_root.add_child(_chest)
+	else:
+		add_child(_chest)
+	var pal: Dictionary = AdvIsoRoom.palette(String(gm.fight_biome), "donjon")
+	AdvIsoDecor._chest(_chest, pal, Vector3.ZERO, false)
+	_chest.rotation.y = AdvIsoWorld.CAM_YAW
+	var g := AdvIsoRoom._face(_chest, Vector3(0, 0.02, 0), 2.2, 2.2, "up", AdvIsoPiece._glow_mat(Color(1.0, 0.85, 0.35, 0.6)))
+	AdvIsoDecor._pulse(g, 0.3, 0.7, 0.9)
+	_chest.scale = Vector3(0.05, 0.05, 0.05)
+	create_tween().tween_property(_chest, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _open_chest() -> void:
+	if _chest == null or _chest_cell.x < 0:
+		return
+	_chest_cell = Vector2i(-1, -1)
+	var lvl: int = int(ProgressionManager.enemy_level_for(gm.active_save)) if not gm.active_save.is_empty() else 1
+	var gold: int = 15 + 3 * lvl + 5 * room_no
+	var res_name: String = String(ProgressionManager.RES_TYPES[absi(hash(dungeon_key + str(room_no))) % ProgressionManager.RES_TYPES.size()])
+	var key: String = ProgressionManager.res_key(res_name, 2)
+	if not gm.active_save.is_empty():
+		gm.active_save["gold"] = int(gm.active_save.get("gold", 0)) + gold
+		ProgressionManager.add_resources(gm.active_save, {key: 1})
+		if gm.active_slot >= 0:
+			ProgressionManager.write_save(gm.active_slot, gm.active_save)
+	# le couvercle s'ouvre, l'or jaillit
+	AdvIsoDecor._gold_pile(_chest, Vector3(0, 0.45, 0), 0.35, null)
+	var tw: Tween = create_tween()
+	tw.tween_property(_chest, "scale", Vector3(1.15, 0.9, 1.15), 0.12)
+	tw.tween_property(_chest, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK)
+	Sfx.play("chime")
+	if _hint != null and is_instance_valid(_hint):
+		_hint.text = "🪙 Coffre de la salle : +%d or · +1 %s R2 — direction le portail !" % [gold, res_name]
 
 
 ## Toucher hors du plateau : le portail (on y va), le reste est ignoré.

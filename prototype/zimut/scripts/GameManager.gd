@@ -1172,7 +1172,7 @@ func _setup_objective_and_synergies() -> void:
 	_rune_lost = false
 	if not fight_objective.is_empty() and String(fight_objective["kind"]) == "hold":
 		objective_cell = _pick_rune_cell()
-		message_requested.emit("◆ Objectif : tenir la rune en %s à chaque fin de round (à partir du round 3)." % _cell_label(objective_cell))
+		message_requested.emit("◆ Objectif : tenir la rune dorée (marquée au sol) à chaque fin de round, à partir du round 3.")
 	if not fight_objective.is_empty():
 		var lab: String = String(fight_objective["label"])
 		if String(fight_objective["kind"]) == "chief" and not chief.is_empty():
@@ -1244,7 +1244,7 @@ func objectives_status() -> Array:
 				o["detail"] = "%d / %d héros" % [hit, players.size()]
 			"hold":
 				o["state"] = "ko" if _rune_lost else ("ok" if _rune_held() else "pending")
-				o["detail"] = "rune %s : %s" % [_cell_label(objective_cell), "tenue" if _rune_held() else "libre"]
+				o["detail"] = "rune dorée : %s" % ("tenue" if _rune_held() else "libre")
 		out.append(o)
 	if not active_save.is_empty() and String(active_save.get("campaign_mode", "")) == "conquest":
 		var city: String = String(active_save.get("conquest", {}).get("pending_city", ""))

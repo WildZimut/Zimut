@@ -270,6 +270,13 @@ func _run() -> void:
 	ck(not (ui_n as CanvasLayer).visible, "tableau de bord du combat rangé pendant la promenade")
 	ck(not (cs.call("_path", dest, Vector2i(-1, 0)) as Array).size() > 0, "on ne marche pas hors du plateau")
 	ck(cs.has_method("walk_to_portal"), "toucher le portail (ou son bouton) y conduit le héros")
+	# V558 : coffre de salle sur le chemin
+	var chest_c: Vector2i = cs.get("_chest_cell")
+	ck(chest_c.x >= 0 and cs.get("_chest") != null, "un coffre de salle attend sur le plateau")
+	var gold0: int = int(gm.active_save.get("gold", 0))
+	cs.call("_explore_click", chest_c)
+	await create_timer(4.0).timeout
+	ck(int(gm.active_save.get("gold", 0)) > gold0 and (cs.get("_chest_cell") as Vector2i).x < 0, "passer sur le coffre l'ouvre : or et ressource (+%d or)" % (int(gm.active_save.get("gold", 0)) - gold0))
 
 	var adv: Dictionary = gm.active_save.get("adventure", {})
 	Dungeons.win_room(adv, String(IC.pending.get("dungeon", "")), 0.99, true)
