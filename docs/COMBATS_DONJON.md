@@ -166,3 +166,24 @@ décrites par une fiche (`AdvIsoDecor.SPECS`) :
 
 Toutes les textures sont procédurales, aux couleurs de la Nation. Les accessoires des planches de la Nation sont
 utilisés quand ils existent. Construire une salle prend 0,35 s au plus sur PC, textures comprises.
+
+## Plateaux de forme libre (V554)
+
+Le plateau de salle n'est plus un carré de 10 × 10. Une forme jouable est découpée dans un cadre de 12 × 12
+(`AdvIsoPiece._layout_cells`) :
+
+- **Formes** : rond, île, losange, croix, deux zones reliées par un couloir, anneau autour d'un vide central, L,
+  carré grignoté. Chaque forme est orientée au hasard, avec une graine fixe par salle. Chaque thème a ses formes
+  préférées : île ou anneau au volcan, deux zones au marais et au cachot, anneau au rituel et à la géode…
+- **Garde-fous** :
+  - de 66 à 94 cases jouables, pour que les combats durent comme avant ;
+  - une seule région, sans aucun passage d'une seule case de large ;
+  - les meubles (2 à 4 petits, parfois un long ou un 2 × 2) sont toujours entourés de cases jouables.
+- **Cases hors plateau** : de type `void`, comme sur la carte. On ne peut pas y marcher (sauf en volant) et elles
+  ne coupent pas la vue. Leur aspect dépend du thème :
+  - lave (volcan) ;
+  - eau (marais, glacier, aquarium) ;
+  - nuages sous le vide (sommet) ;
+  - gouffre avec ses parois (cachot, crypte, rituel, mines, géode, salles des machines…) ;
+  - ailleurs, le sol de la pièce garni de quelques accessoires.
+- **Rendu** : le sol clair du plateau et le liseré doré suivent le contour case par case, en un seul maillage.

@@ -1,0 +1,3 @@
+V554|Donjons : les plateaux de combat prennent des formes variées (île, croix, anneau, deux zones reliées…)
+V554|Les cases hors plateau suivent la salle : lave au volcan, eau au marais, gouffres au cachot, nuages au sommet
+V554|Toujours de 66 à 94 cases jouables, sans goulet d’une seule case

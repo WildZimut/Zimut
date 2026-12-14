@@ -1590,7 +1590,7 @@ static func _fx(n: Node3D, pal: Dictionary, kind: String, lo: float, span: float
 				t += 0.8
 		"cercle_rituel", "cercle_astral":
 			var col: Color = Color(0.7, 0.3, 1.0, 0.75) if kind == "cercle_rituel" else Color(0.9, 0.8, 0.45, 0.6)
-			var c2 := AdvIsoRoom._face(n, Vector3(span * 0.5, 0.012, span * 0.5), span * 0.75, span * 0.75, "up", _tex_mat(rune_tex(), col, true))
+			var c2 := AdvIsoRoom._face(n, Vector3(span * 0.5, 0.012, span * 0.5), span * 0.55, span * 0.55, "up", _tex_mat(rune_tex(), col, true))
 			c2.name = "Cercle"
 			c2.set_meta("piece", "Cercle")
 			_pulse(c2, col.a * 0.5, col.a, 2.2)

@@ -40,6 +40,18 @@ func _pieces(r: Node3D) -> Dictionary:
 	return out
 
 
+func _no_thin(obs: Dictionary, n: int) -> bool:
+	for z: int in range(n):
+		for x: int in range(n):
+			var c := Vector2i(x, z)
+			if obs.has(c) and String(obs[c]) == "void":
+				continue
+			var free_c := func(q: Vector2i) -> bool: return q.x >= 0 and q.y >= 0 and q.x < n and q.y < n and not (obs.has(q) and String(obs[q]) == "void")
+			if (not free_c.call(c + Vector2i(1, 0)) and not free_c.call(c + Vector2i(-1, 0))) or (not free_c.call(c + Vector2i(0, 1)) and not free_c.call(c + Vector2i(0, -1))):
+				return false
+	return true
+
+
 func _init() -> void:
 	_run.call_deferred()
 
@@ -64,13 +76,21 @@ func _run() -> void:
 	ck(int(lay.get("n", 0)) == int(AR.N), "plateau de salle %d × %d" % [int(AR.N), int(AR.N)])
 	# V552 : la salle est une pièce entière cadrée, avec des meubles SUR le plateau (obstacles « decor »)
 	var obs0: Dictionary = lay.get("obs", {})
-	ck(obs0.size() >= 3 and obs0.size() <= 16, "meubles sur le plateau : %d cases d'obstacle" % obs0.size())
-	var only_decor: bool = true
+	var n_decor: int = 0
+	var n_void: int = 0
+	var kinds_ok: bool = true
 	for v: Variant in obs0.values():
-		only_decor = only_decor and String(v) == "decor"
-	ck(only_decor, "obstacles de salle de type « decor » (dessinés par la salle, pas de dalle)")
-	ck(int(lay.get("free", 0)) == int(AR.N) * int(AR.N) - obs0.size(), "%d cases jouables" % int(lay.get("free", 0)))
+		match String(v):
+			"decor": n_decor += 1
+			"void": n_void += 1
+			_: kinds_ok = false
+	ck(kinds_ok, "cases du cadre : jouables, meubles (« decor ») ou hors plateau (« void »)")
+	ck(n_decor >= 2 and n_decor <= 10, "meubles sur le plateau : %d cases" % n_decor)
+	ck(n_void >= 30, "V554 : forme irrégulière découpée dans le cadre (%d cases hors plateau)" % n_void)
+	var free0: int = int(lay.get("free", 0))
+	ck(free0 == int(AR.N) * int(AR.N) - obs0.size() and free0 >= 56 and free0 <= 94, "%d cases jouables (entre 56 et 94)" % free0)
 	ck(_connected(obs0, int(AR.N)), "cases libres d'un seul tenant (aucun héros enfermé)")
+	ck(_no_thin(obs0, int(AR.N)), "aucun passage d'une seule case de large")
 	var scene_root: Node3D = built.get("root") as Node3D
 	ck(scene_root != null and scene_root.get_node_or_null("Sol") != null, "sol de la salle posé")
 	if scene_root != null:
@@ -99,7 +119,7 @@ func _run() -> void:
 			if String(lr.get_meta("theme", "")) != expect or r0.get("portal_node") == null:
 				all_rooms = false
 				print("   salle inattendue : ", b0, " ", rm, " ", lr.get_meta("theme", ""))
-			if not _connected(r0["layout"]["obs"], int(AR.N)) or (r0["layout"]["obs"] as Dictionary).size() < 3:
+			if not _connected(r0["layout"]["obs"], int(AR.N)) or not _no_thin(r0["layout"]["obs"], int(AR.N)) or int(r0["layout"]["free"]) < 56 or int(r0["layout"]["free"]) > 94:
 				all_connected = false
 				print("   plateau fermé : ", b0, " ", rm)
 			var keys: Array = (r0["layout"]["obs"] as Dictionary).keys()
@@ -109,9 +129,18 @@ func _run() -> void:
 				bosses[expect] = true
 			lr.free()
 	ck(all_rooms, "les 40 salles (10 Nations × 4) se construisent avec leur thème")
-	ck(all_connected, "chaque plateau garde ses cases libres d'un seul tenant")
+	ck(all_connected, "chaque plateau : d'un seul tenant, sans goulet d'une case, 56 à 94 cases jouables")
 	ck(bosses.size() == 10, "dix salles du Gardien différentes, une par Nation (%d)" % bosses.size())
-	ck(shapes.size() >= 12, "géométries de combat variées (%d formes sur 40 salles)" % shapes.size())
+	ck(shapes.size() >= 30, "géométries de combat variées (%d formes sur 40 salles)" % shapes.size())
+	var styles: Dictionary = {}
+	for pair: Array in [["Brasier", 4], ["Brumes", 4], ["Vents", 4], ["Brumes", 2], ["Brasier", 1]]:
+		var rs: Dictionary = AR.build(String(pair[0]), "donjon", int(pair[1]))
+		var hp: Node = (rs["root"] as Node3D).get_node_or_null("HorsPlateau")
+		if hp != null:
+			styles[String(hp.get_meta("style", ""))] = true
+		(rs["root"] as Node3D).free()
+	ck(styles.has("lave") and styles.has("eau") and styles.has("nuages") and styles.has("gouffre") and styles.has("sol"),
+		"cases hors plateau à thème : lave, eau, nuages, gouffre, sol de la pièce (%s)" % str(styles.keys()))
 	var checks: Array = [["Brasier", 1, "Forge"], ["Brasier", 4, "Lave"], ["Marées", 1, "Aquarium"], ["Marées", 4, "Corail"],
 		["Rouages", 4, "Engrenage"], ["Forêt", 4, "TroncAncien"], ["Brumes", 4, "Eau"], ["Désert", 1, "Or"], ["Vents", 4, "Ciel"],
 		["Ombres", 3, "Cercle"], ["Cristaux", 4, "Cristal"], ["Montagne", 4, "Stalactite"]]
