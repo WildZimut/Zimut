@@ -1,0 +1,3 @@
+V549|Les salles de donjon sont posées dans le paysage de leur Nation : herbe, cendres et lave, neige, sable, pavés ou mer autour des murs, avec arbres, rochers et statues de la Nation.
+V549|Chaque Nation a sa touche : coulées de lave qui respirent, mer aux reflets qui glissent, amas de cristaux, engrenages qui tournent, nappes de brume.
+V549|Fiches de commande pour Mistral : accessoires de salle (trône, autel, râtelier, sarcophage…) et abords de donjon, utilisés par le jeu dès qu'ils sont découpés.
