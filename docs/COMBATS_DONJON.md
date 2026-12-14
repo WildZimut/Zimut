@@ -134,3 +134,35 @@ Dofus (`AdvIsoPiece`, appelé par `AdvIsoRoom.build`). L'étage en coupe de V551
   - cachot : chevalet, piloris, vierge de fer, cage, billot, brasero à fers, étai, fosse à pointes ;
   - trône : statues, colonnes brisées, armures, braseros, table de banquet, muret, bassin ;
   - bibliothèque : rayonnages bas, tables de lecture, globes, piles de livres, pupitres, colonnes.
+
+## Les salles de chaque Nation (V553)
+
+Chaque Nation a ses quatre salles : Vestibule, Galerie, Sanctuaire intérieur et Salle du Gardien
+(`AdvIsoDecor.NATION_ROOMS`). La salle du Gardien a toujours le décor emblématique de la Nation.
+
+| Nation | Vestibule | Galerie | Sanctuaire | Gardien |
+|---|---|---|---|---|
+| Forêt | serre | bibliothèque | trône | arbre ancien |
+| Brasier | forge | cachot | trône | volcan |
+| Brumes | apothicaire | crypte | bibliothèque | marais |
+| Montagne | mine | forge | trône | glacier |
+| Vents | volière | observatoire | bibliothèque | sommet (ciel ouvert) |
+| Ombres | cachot | crypte | rituel | sanctuaire des ombres |
+| Désert | salle au trésor | bibliothèque | tombeau | temple solaire |
+| Marées | aquarium | entrepôt | cachot | fonds marins |
+| Cristaux | laboratoire | mine de cristaux | bibliothèque | géode |
+| Rouages | atelier | entrepôt | salle des machines | cœur mécanique |
+
+Le trône, le cachot et la bibliothèque restent dessinés à la main (`AdvIsoPiece`). Les autres salles sont
+décrites par une fiche (`AdvIsoDecor.SPECS`) :
+
+- **Matières** : matière des murs (pierre, roche, bois, métal, glace, grès, corail, cristal) et du sol.
+- **Murs** : éléments verticaux, bandeau haut (verrières, vitraux, coulées de lave, hiéroglyphes, engrenages,
+  stalactites…) et objets accrochés aux murs.
+- **Pièce** : accessoires des marges, suspensions et effets (lave, braises, brume, bulles, poissons, rayons,
+  lucioles, vapeur…).
+- **Plateau** : meubles posés sur le plateau, avec une liste pour 1 case, 2 cases et 2 × 2.
+- **Ambiance** : fond, voile d'ombre et teinte (bleu sous l'eau, rouge au volcan).
+
+Toutes les textures sont procédurales, aux couleurs de la Nation. Les accessoires des planches de la Nation sont
+utilisés quand ils existent. Construire une salle prend 0,35 s au plus sur PC, textures comprises.

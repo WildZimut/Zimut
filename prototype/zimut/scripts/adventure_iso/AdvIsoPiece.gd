@@ -18,21 +18,28 @@ const THEMES := ["trone", "cachot", "bibliotheque"]
 
 ## Thème forcé (captures d'exemples) ; vide = choisi par le type de salle.
 static var force_theme: String = ""
+## Nation forcée (captures d'exemples) ; vide = celle du donjon.
+static var force_biome: String = ""
 
 
-static func theme_for(kind: String, room: int) -> String:
+## V553 : chaque Nation a ses quatre salles (AdvIsoDecor.NATION_ROOMS).
+static func theme_for(biome: String, room: int) -> String:
 	if force_theme != "":
 		return force_theme
-	if kind == "chateau":
-		return "trone"
-	return "cachot" if room % 2 == 1 else "bibliotheque"
+	return AdvIsoDecor.theme_for(biome, room)
 
 
 static func build(biome: String, kind: String, room: int) -> Dictionary:
+	if force_biome != "":
+		biome = force_biome
 	var pal: Dictionary = AdvIsoRoom.palette(biome, kind)
-	var theme: String = theme_for(kind, room)
+	var theme: String = theme_for(biome, room)
+	var hand: bool = theme in AdvIsoDecor.HAND_MADE
+	var sp: Dictionary = AdvIsoDecor.spec(theme)
 	if theme == "cachot":
 		pal["stone"] = (pal["stone"] as Color).darkened(0.12)
+	pal["theme"] = theme
+	pal["wall_style"] = String(sp.get("wall", "pierre"))
 	var root := Node3D.new()
 	root.name = "Salle"
 	root.set_meta("theme", theme)
@@ -43,46 +50,90 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(hash(biome + "|" + kind + "|" + str(room) + "|" + theme)) + 4242
 	var door_x: float = span - 1.2 if theme != "trone" else span + 0.9
+	var hw: float = AdvIsoDecor.wall_h(theme)
 
-	var fl: MeshInstance3D = AdvIsoRoom._floor(pal, lo, e + 1.0, rng)
-	root.add_child(fl)
-	if theme == "bibliotheque":
-		var wf: StandardMaterial3D = AdvIsoRoom._mat(AdvIsoRoom._wood_tex(pal), 0.62, Vector2((e - lo) / 2.0, (e - lo) / 2.0))
-		AdvIsoRoom._face(root, Vector3((lo + e) * 0.5, -0.001, (lo + e) * 0.5), e - lo, e - lo, "up", wf).name = "Parquet"
-		fl.visible = false
-	AdvIsoRoom._board_floor(root, pal, span)
+	# sol de la pièce et du plateau (même matière, le plateau plus clair et cerclé d'or)
+	var floor_style: String = "parquet" if theme == "bibliotheque" else String(sp.get("floor", "dalles"))
+	var ftex: Texture2D = AdvIsoDecor.floor_tex(floor_style, pal)
+	var rep: float = AdvIsoDecor.floor_rep(floor_style)
+	var room_floor := AdvIsoRoom._face(root, Vector3((lo + e + 1.0) * 0.5, -0.001, (lo + e + 1.0) * 0.5), e + 1.0 - lo, e + 1.0 - lo, "up",
+		AdvIsoRoom._mat(ftex, 0.62 if floor_style == "parquet" else 0.74, Vector2((e + 1.0 - lo) / rep, (e + 1.0 - lo) / rep)))
+	room_floor.name = "Sol"
+	_board(root, ftex, span, rep)
 	AdvIsoRoom._contact_shadow(root, lo, e)
-	_walls(root, pal, theme, lo, e, door_x)
+	var wtex: Texture2D = AdvIsoRoom._stone_tex(pal) if hand else AdvIsoDecor.wall_tex(String(sp.get("wall", "pierre")), pal)
+	_walls(root, pal, theme, lo, e, door_x, wtex, hw)
 	var door: Node3D = AdvIsoRoom._door(root, pal, door_x, lo)
 	match theme:
 		"trone": _trone(root, pal, kind, lo, span, e, door_x, rng)
 		"cachot": _cachot(root, pal, lo, span, e, door_x, rng)
-		_: _bibliotheque(root, pal, lo, span, e, door_x, rng)
+		"bibliotheque": _bibliotheque(root, pal, lo, span, e, door_x, rng)
+		_: AdvIsoDecor.dress(root, pal, theme, lo, span, e, door_x, rng)
 	var obs: Dictionary = _board_obstacles(root, pal, theme, rng)
-	_shadows(root, lo, e)
-	_frame(root, pal, theme, lo, span, e, rng)
+	_shadows(root, lo, e, AdvIsoDecor.fog(theme), hw)
+	_frame(root, pal, theme, lo, span, e, rng, wtex, bool(sp.get("sky", false)))
+	if sp.has("tint"):
+		_tint(root, sp["tint"], span)
 	var portal: Node3D = AdvIsoRoom._portal(root, AdvIsoWorld.nation_dir(biome), biome, Vector3(door_x - 0.3, 0.0, lo + 1.35))
 	return {
 		"root": root,
 		"layout": {"origin": Vector3.ZERO, "n": AdvIsoRoom.N, "obs": obs, "free": AdvIsoRoom.N * AdvIsoRoom.N - obs.size()},
 		"portal_node": portal,
 		"door": door,
-		"background": Color(0.02, 0.018, 0.015),
+		"background": AdvIsoDecor.background(theme),
 	}
+
+
+## Voile de couleur sur toute la scène (sous l'eau : bleu ; volcan : rouge) — une grande carte tournée vers la
+## caméra, dessinée après tout le reste (personnages compris).
+static func _tint(root: Node3D, col: Color, span: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Voile"
+	var q := QuadMesh.new()
+	q.size = Vector2(400.0, 400.0)
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = col
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.no_depth_test = true
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.render_priority = 100
+	mi.material_override = m
+	mi.position = Vector3(span * 0.5, 2.0, span * 0.5) + Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Vector3(0, 0, 20.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+
+## Plateau de combat : la matière du sol, plus claire, cerclée d'un liseré doré.
+static func _board(root: Node3D, tex: Texture2D, span: float, rep: float) -> void:
+	var f := AdvIsoRoom._face(root, Vector3(span * 0.5, 0.002, span * 0.5), span, span, "up", AdvIsoRoom._mat(tex, 1.0, Vector2(span / rep, span / rep)))
+	f.name = "SolPlateau"
+	var gold := _solid(Color(0.86, 0.68, 0.30))
+	var w: float = 0.14
+	AdvIsoRoom._face(root, Vector3(span * 0.5, 0.004, -w * 0.5), span + 2.0 * w, w, "up", gold).name = "Liseré"
+	AdvIsoRoom._face(root, Vector3(span * 0.5, 0.004, span + w * 0.5), span + 2.0 * w, w, "up", gold).name = "Liseré"
+	AdvIsoRoom._face(root, Vector3(-w * 0.5, 0.004, span * 0.5), w, span, "up", gold).name = "Liseré"
+	AdvIsoRoom._face(root, Vector3(span + w * 0.5, 0.004, span * 0.5), w, span, "up", gold).name = "Liseré"
 
 
 # ── Murs hauts ───────────────────────────────────────────────────────────────────────────────────────────
 
-static func _walls(root: Node3D, pal: Dictionary, theme: String, lo: float, e: float, door_x: float) -> void:
-	var tex: Texture2D = AdvIsoRoom._stone_tex(pal)
+static func _walls(root: Node3D, pal: Dictionary, theme: String, lo: float, e: float, door_x: float, tex: Texture2D, hw: float) -> void:
 	var a: float = lo - T
 	var hi: float = e + 1.2          # les murs du fond s'arrêtent dans les murs de devant
 	var d0: float = door_x - AdvIsoRoom.DOOR_W * 0.5
 	var d1: float = door_x + AdvIsoRoom.DOOR_W * 0.5
-	AdvIsoRoom._block(root, Vector3(a, 0.0, a), Vector3(d0, H, lo), tex, 2.0, "MurFond")
-	AdvIsoRoom._block(root, Vector3(d1, 0.0, a), Vector3(hi, H, lo), tex, 2.0, "MurFond")
-	AdvIsoRoom._block(root, Vector3(d0, AdvIsoRoom.DOOR_H, a), Vector3(d1, H, lo), tex, 2.0, "Linteau")
-	AdvIsoRoom._block(root, Vector3(a, 0.0, lo), Vector3(lo, H, hi), tex, 2.0, "MurCote")
+	AdvIsoRoom._block(root, Vector3(a, 0.0, a), Vector3(d0, hw, lo), tex, 2.0, "MurFond")
+	AdvIsoRoom._block(root, Vector3(d1, 0.0, a), Vector3(hi, hw, lo), tex, 2.0, "MurFond")
+	if hw > AdvIsoRoom.DOOR_H:
+		AdvIsoRoom._block(root, Vector3(d0, AdvIsoRoom.DOOR_H, a), Vector3(d1, hw, lo), tex, 2.0, "Linteau")
+	AdvIsoRoom._block(root, Vector3(a, 0.0, lo), Vector3(lo, hw, hi), tex, 2.0, "MurCote")
+	if String(pal.get("wall_style", "pierre")) in ["roche", "glace", "corail", "cristal"] and not (theme in AdvIsoDecor.HAND_MADE):
+		return                                   # parois naturelles : pas de soubassement taillé
+	if hw < 2.0:
+		return
 	# soubassement : lambris (bibliothèque) ou pierre plus sombre
 	var base_tex: Texture2D = AdvIsoRoom._wood_tex(pal) if theme == "bibliotheque" else AdvIsoRoom._stone_tex(
 		{"stone": (pal["stone"] as Color).darkened(0.18), "kind": pal["kind"], "moss": pal["moss"]})
@@ -93,8 +144,8 @@ static func _walls(root: Node3D, pal: Dictionary, theme: String, lo: float, e: f
 
 
 ## Le haut des murs se perd dans l'ombre (et le bas du sol, devant, aussi) : la lumière est au centre.
-static func _shadows(root: Node3D, lo: float, e: float) -> void:
-	var g: Texture2D = _grad_tex()
+static func _shadows(root: Node3D, lo: float, e: float, col: Color, hw: float) -> void:
+	var g: Texture2D = _grad_tex(col)
 	var hi: float = e + 1.2
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -104,8 +155,9 @@ static func _shadows(root: Node3D, lo: float, e: float) -> void:
 	m.render_priority = 2
 	var top: float = 3.6
 	var hh: float = H - top + 0.4
-	AdvIsoRoom._face(root, Vector3((lo - T + hi) * 0.5, top + hh * 0.5, lo + 0.6), hi - lo + T, hh, "+z", m).name = "OmbreHaute"
-	AdvIsoRoom._face(root, Vector3(lo + 0.6, top + hh * 0.5, (lo + hi) * 0.5), hi - lo, hh, "+x", m).name = "OmbreHaute"
+	if hw > 4.0:
+		AdvIsoRoom._face(root, Vector3((lo - T + hi) * 0.5, top + hh * 0.5, lo + 0.6), hi - lo + T, hh, "+z", m).name = "OmbreHaute"
+		AdvIsoRoom._face(root, Vector3(lo + 0.6, top + hh * 0.5, (lo + hi) * 0.5), hi - lo, hh, "+x", m).name = "OmbreHaute"
 	# devant, le sol s'assombrit vers le bord
 	var fm: StandardMaterial3D = m.duplicate()
 	var depth: float = 2.2
@@ -119,25 +171,31 @@ static func _shadows(root: Node3D, lo: float, e: float) -> void:
 
 
 ## Dégradé vertical : transparent en bas, noir en haut.
-static func _grad_tex() -> Texture2D:
-	if AdvIsoRoom._tex_cache.has("degrade"):
-		return AdvIsoRoom._tex_cache["degrade"]
+static func _grad_tex(col: Color = Color(0.01, 0.008, 0.006)) -> Texture2D:
+	var key: String = "degrade" + col.to_html(false)
+	if AdvIsoRoom._tex_cache.has(key):
+		return AdvIsoRoom._tex_cache[key]
 	var img := Image.create(4, 64, false, Image.FORMAT_RGBA8)
 	for y: int in range(64):
 		var t: float = 1.0 - float(y) / 63.0
 		var a: float = smoothstep(0.0, 1.0, t) * 0.93
 		for x: int in range(4):
-			img.set_pixel(x, y, Color(0.01, 0.008, 0.006, a))
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
 	var tex := ImageTexture.create_from_image(img)
-	AdvIsoRoom._tex_cache["degrade"] = tex
+	AdvIsoRoom._tex_cache[key] = tex
 	return tex
 
 
 ## Le cadre : les deux murs de devant, vus de dos et en silhouette sombre — bas et ébréchés devant le plateau
 ## (rien ne cache une case), ils remontent jusqu'en haut aux deux bords de l'écran et ferment la pièce.
 ## Au-delà, le noir.
-static func _frame(root: Node3D, pal: Dictionary, theme: String, lo: float, span: float, e: float, rng: RandomNumberGenerator) -> void:
+static func _frame(root: Node3D, pal: Dictionary, theme: String, lo: float, span: float, e: float, rng: RandomNumberGenerator,
+		wtex: Texture2D = null, sky: bool = false) -> void:
 	var dark: Texture2D = AdvIsoRoom._stone_tex({"stone": (pal["stone"] as Color).darkened(0.82), "kind": "donjon", "moss": (pal["moss"] as Color).darkened(0.8)})
+	var shade: float = 1.0
+	if wtex != null and not (theme in AdvIsoDecor.HAND_MADE) and String(pal.get("wall_style", "pierre")) != "pierre":
+		dark = wtex                      # même matière que les murs (roche, bois, métal…), très assombrie
+		shade = 0.16
 	var n := Node3D.new()
 	n.name = "Cadre"
 	n.set_meta("piece", "Cadre")
@@ -148,14 +206,25 @@ static func _frame(root: Node3D, pal: Dictionary, theme: String, lo: float, span
 		while t < e + th:
 			var w: float = rng.randf_range(0.7, 1.6)
 			var rise: float = clampf((1.2 - t) / (1.2 - (lo - T)), 0.0, 1.0)          # vers le bord de l'écran : plus haut
-			var h: float = rng.randf_range(0.5, 1.1) + pow(rise, 0.6) * (H - 1.0)
+			var h: float = rng.randf_range(0.5, 1.1) + (0.0 if sky else pow(rise, 0.6) * (H - 1.0))
+			var blk: Node3D
 			if along_x:
-				AdvIsoRoom._block(n, Vector3(t, 0.0, e), Vector3(t + w + 0.02, h, e + th), dark, 2.0, "MurAvant")
+				blk = AdvIsoRoom._block(n, Vector3(t, 0.0, e), Vector3(t + w + 0.02, h, e + th), dark, 2.0, "MurAvant")
 			else:
-				AdvIsoRoom._block(n, Vector3(e, 0.0, t), Vector3(e + th, h, t + w + 0.02), dark, 2.0, "MurAvant")
+				blk = AdvIsoRoom._block(n, Vector3(e, 0.0, t), Vector3(e + th, h, t + w + 0.02), dark, 2.0, "MurAvant")
+			if shade < 1.0:
+				for f: Node in blk.get_children():
+					var mm: StandardMaterial3D = (f as MeshInstance3D).material_override as StandardMaterial3D
+					mm.albedo_color = mm.albedo_color * shade
+					mm.albedo_color.a = 1.0
 			t += w
 	# angle de devant : un pilier tronqué
-	AdvIsoRoom._block(n, Vector3(e - 0.1, 0.0, e - 0.1), Vector3(e + th + 0.2, 1.6, e + th + 0.2), dark, 2.0, "MurAvant")
+	var corner: Node3D = AdvIsoRoom._block(n, Vector3(e - 0.1, 0.0, e - 0.1), Vector3(e + th + 0.2, 1.6, e + th + 0.2), dark, 2.0, "MurAvant")
+	if shade < 1.0:
+		for f2: Node in corner.get_children():
+			var mm2: StandardMaterial3D = (f2 as MeshInstance3D).material_override as StandardMaterial3D
+			mm2.albedo_color = mm2.albedo_color * shade
+			mm2.albedo_color.a = 1.0
 	if theme == "cachot":
 		# poutre tombée, appuyée sur le muret de gauche
 		_beam(n, Vector3(lo + 0.5, 5.5, e + 0.4), Vector3(span * 0.3, 0.3, e + 0.6), 0.5, AdvIsoRoom._solid_tex(Color(0.07, 0.05, 0.04)))
@@ -724,8 +793,12 @@ static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i,
 			kinds = ["fosse"] if square else (["chevalet", "pilori_double"] if big else ["vierge", "pilori", "cage", "billot", "brasero", "etai"])
 		"trone":
 			kinds = ["bassin"] if square else (["banquet", "muret"] if big else ["statue", "colonne", "brasero", "armure"])
-		_:
+		"bibliotheque":
 			kinds = ["grande_table"] if square else (["rayonnage", "table_lecture"] if big else ["globe", "pile", "pupitre", "colonne"])
+		_:
+			kinds = AdvIsoDecor.obstacle_kinds(theme, "square" if square else ("big" if big else "small"))
+			if kinds.is_empty():
+				kinds = ["pupitre"]
 	var kind: String = String(kinds[rng.randi_range(0, kinds.size() - 1)])
 	n.set_meta("kind", kind)
 	var wood: Texture2D = AdvIsoRoom._wood_tex(pal)
@@ -867,8 +940,11 @@ static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i,
 			for k8: int in range(7):
 				_book(n, c + Vector3(rng.randf_range(-0.15, 0.15), 0.07 * float(k8) * 2.0, rng.randf_range(-0.15, 0.15)), rng)
 			_candles(n, c + Vector3(0.45, 0, 0.45), 2, rng)
-		_:
+		"pupitre":
 			_lectern(n, pal, c, rng)
+		_:
+			if not AdvIsoDecor.obstacle(n, pal, kind, c, size, along_x, rng):
+				_lectern(n, pal, c, rng)
 
 
 static func _box(parent: Node3D, a: Vector3, b: Vector3, tex: Texture2D) -> Node3D:
