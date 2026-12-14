@@ -56,11 +56,18 @@ func _run() -> void:
 		ck(int(pieces.get("Pilier", 0)) >= 4, "piliers le long des murs (%d)" % int(pieces.get("Pilier", 0)))
 		ck(int(pieces.get("Torche", 0)) >= 3, "torches aux murs (%d)" % int(pieces.get("Torche", 0)))
 		ck(scene_root.get_node_or_null("Tapis") != null, "salle de château : tapis d'apparat")
+		var ab: Node = scene_root.get_node_or_null("Abords")
+		ck(ab != null and ab.get_node_or_null("SolAbords") != null, "la salle est posée dans le paysage de la Nation (abords)")
+		ck(ab != null and ab.get_child_count() >= 10, "abords garnis (sol, arbres, rochers… : %d éléments)" % (ab.get_child_count() if ab != null else 0))
 		ck(built.get("door") is Node3D and (built["door"] as Node3D).visible, "porte à battants fermée")
 		scene_root.free()
 	var low: Dictionary = AR.build("Forêt", "donjon", 2)
 	ck(not low.is_empty() and (low["root"] as Node3D).get_node_or_null("Tapis") == null, "salle basse : pas de tapis")
 	(low["root"] as Node3D).free()
+	var sea: Dictionary = AR.build("Marées", "chateau", 1)
+	var sea_ab: Node = (sea["root"] as Node3D).get_node_or_null("Abords")
+	ck(sea_ab != null and sea_ab.get_node_or_null("Mer") != null, "Marées : la mer baigne l'avant de la salle")
+	(sea["root"] as Node3D).free()
 	var all_ok: bool = true
 	for b: String in ["Forêt", "Brasier", "Brumes", "Montagne", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages"]:
 		var r: Dictionary = AR.build(b, "chateau", 1)

@@ -42,6 +42,19 @@ bâtie pièce par pièce, à la façon des donjons de Dofus — rien n'est gén�
 - matériaux sans éclairage, relief peint (face +z claire, face +x plus sombre, dessus éclairé) ;
 - tout est **déterministe** (graine = biome + type + salle) : une salle a toujours le même décor.
 
+### Les abords (V549)
+
+La salle est vue comme une maquette posée dans le **paysage de sa Nation** (`_surroundings`) : un sol unique
+juste sous les dalles, dessiné par le code (`GROUND` : herbe, cendres et lave, neige, sable, pavés, mer…),
+semé des arbres, rochers, colonnes et statues des planches de la Nation — les grands derrière les murs, les
+petits devant les murets et à 2 m au moins (rien ne couvre le plateau). Touche de chaque Nation, dessinée par
+le code : coulées de lave qui respirent (Brasier), mer aux reflets qui glissent devant la salle (Marées), amas
+de cristaux (Cristaux), engrenages qui tournent (Rouages), nappes de brume (Brumes, Ombres).
+
+Planches facultatives pour Mistral : `prompts_sprites/mistral/salles_et_abords.md` — accessoires de salle
+(`sal_*`, le long des murs) et abords de donjon (`ab_*`, dans le paysage), découpés par `tools/decor_wk.py` et
+utilisés dès qu'ils existent.
+
 Le type de salle suit le palier : salles hautes du château pour le donjon final (celui du Gardien et de la
 Pierre), salles basses (crypte, oubliettes, réserve, antre) pour les paliers intermédiaires.
 
