@@ -1,0 +1,3 @@
+V555|Donjons : après une salle gagnée, on reste dans la salle et on prend le portail pour continuer
+V555|La fenêtre de résultat propose « Continuer dans le donjon » au lieu du retour à l’Aventure
+V555|Le bouton du portail apparaît une fois la fenêtre de résultat fermée

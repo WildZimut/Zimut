@@ -11,6 +11,7 @@ signal end_turn_requested
 signal wait_requested          # V478 : « Attendre » (céder sa place une fois par round)
 signal pivot_requested         # V484 : « Pivoter » (quart de tour, 1 PM)
 signal restart_requested
+signal result_closed(victory: bool)  # V555 : fenêtre de résultat fermée sans quitter la scène (salle de donjon)
 signal spell_selected(spell)
 
 const COL_PANEL := Color(0.94, 0.89, 0.78, 0.94)
@@ -2465,7 +2466,13 @@ func _show_result_window(victory: bool) -> void:
 
 	var back_mode: String = String(save.get("campaign_mode", ""))
 	var cont_txt: String = "CONTINUER"
-	if back_mode == "adventure":
+	# V555 : salle de donjon gagnée → on reste dans la salle, la suite passe par le portail
+	var scene: Node = get_tree().current_scene
+	var stay_in_room: bool = victory and back_mode == "adventure" and not dg.is_empty() and not bool(dg.get("lost", false)) \
+		and scene != null and scene.has_method("room_mode") and bool(scene.call("room_mode"))
+	if stay_in_room:
+		cont_txt = "CONTINUER DANS LE DONJON"
+	elif back_mode == "adventure":
 		cont_txt = "RETOUR À L'AVENTURE"
 	elif back_mode == "conquest":
 		cont_txt = "RETOUR À LA CARTE DE CONQUÊTE"
@@ -2475,7 +2482,9 @@ func _show_result_window(victory: bool) -> void:
 		dim.queue_free()
 		holder.queue_free()
 		PlayTimer.flush()
-		if back_mode == "adventure":
+		if stay_in_room:
+			result_closed.emit(victory)
+		elif back_mode == "adventure":
 			get_tree().change_scene_to_file(GameSettings.adventure_scene())
 		elif back_mode == "conquest":
 			get_tree().change_scene_to_file("res://scenes/ConquestMap.tscn")
