@@ -29,6 +29,17 @@ func _connected(obs: Dictionary, n: int) -> bool:
 	return seen.size() == n * n - obs.size()
 
 
+func _pieces(r: Node3D) -> Dictionary:
+	var out: Dictionary = {}
+	for ch: Node in r.find_children("*", "", true, false):
+		var pc: String = String(ch.get_meta("piece", ""))
+		out[pc] = int(out.get(pc, 0)) + 1
+		var nm: String = String(ch.name)
+		if not nm.begins_with("@"):
+			out[nm] = int(out.get(nm, 0)) + (1 if pc != nm else 0)
+	return out
+
+
 func _init() -> void:
 	_run.call_deferred()
 
@@ -63,45 +74,58 @@ func _run() -> void:
 	var scene_root: Node3D = built.get("root") as Node3D
 	ck(scene_root != null and scene_root.get_node_or_null("Sol") != null, "sol de la salle posé")
 	if scene_root != null:
-		ck(String(scene_root.get_meta("theme", "")) == "trone", "donjon final : salle du trône")
-		ck(scene_root.get_node_or_null("MurFond") != null and scene_root.get_node_or_null("MurCote") != null, "deux murs de pierre au fond")
-		var pieces: Dictionary = {}
-		for ch: Node in scene_root.find_children("*", "", true, false):
-			var pc: String = String(ch.get_meta("piece", ""))
-			pieces[pc] = int(pieces.get(pc, 0)) + 1
+		ck(String(scene_root.get_meta("theme", "")) == "serre", "Forêt, Vestibule : la serre")
+		ck(scene_root.get_node_or_null("MurFond") != null and scene_root.get_node_or_null("MurCote") != null, "deux murs au fond")
+		var pieces: Dictionary = _pieces(scene_root)
 		ck(int(pieces.get("MurAvant", 0)) >= 10, "murs de devant en silhouette qui ferment la pièce (%d)" % int(pieces.get("MurAvant", 0)))
 		ck(int(pieces.get("Obstacle", 0)) >= 3, "meubles posés sur le plateau (%d)" % int(pieces.get("Obstacle", 0)))
-		ck(int(pieces.get("Estrade", 0)) == 1 and int(pieces.get("Trone", 0)) == 1, "estrade et trône au fond")
-		ck(int(pieces.get("Fenetre", 0)) >= 3, "hautes fenêtres (%d)" % int(pieces.get("Fenetre", 0)))
-		ck(int(pieces.get("Lustre", 0)) >= 1, "lustres suspendus")
-		ck(int(pieces.get("Torche", 0)) >= 2, "torches aux murs (%d)" % int(pieces.get("Torche", 0)))
-		ck(scene_root.get_node_or_null("Tapis") != null, "salle du trône : tapis d'apparat")
+		ck(int(pieces.get("Fenetre", 0)) >= 3, "serre : verrières (%d)" % int(pieces.get("Fenetre", 0)))
+		ck(int(pieces.get("Liane", 0)) >= 2, "serre : plantes grimpantes (%d)" % int(pieces.get("Liane", 0)))
 		ck(scene_root.get_node_or_null("SolPlateau") != null, "plateau de combat distingué du reste de la salle")
 		ck(built.get("door") is Node3D and (built["door"] as Node3D).visible, "porte à battants fermée")
 		scene_root.free()
-	# salles basses : cachot et bibliothèque, chacune avec ses meubles propres ; géométries variées
-	var themes_seen: Dictionary = {}
+	# V553 : quatre salles propres à chaque Nation ; la salle du Gardien a toujours son décor de Nation
+	var D: GDScript = load("res://scripts/adventure_iso/AdvIsoDecor.gd")
+	var nations: Array = ["Forêt", "Brasier", "Brumes", "Montagne", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages"]
+	var bosses: Dictionary = {}
 	var shapes: Dictionary = {}
-	for rm: int in range(1, 7):
-		var low: Dictionary = AR.build("Forêt", "donjon", rm)
-		var lr: Node3D = low["root"] as Node3D
-		var th: String = String(lr.get_meta("theme", ""))
-		themes_seen[th] = true
-		var keys: Array = (low["layout"]["obs"] as Dictionary).keys()
-		keys.sort()
-		shapes[str(keys)] = true
-		var pcs: Dictionary = {}
-		for ch2: Node in lr.find_children("*", "", true, false):
-			pcs[String(ch2.get_meta("piece", ""))] = true
-		if th == "cachot":
-			ck(pcs.has("Chaine") and pcs.has("Toile") and pcs.has("Trappe"), "cachot %d : chaînes, toiles, trappe" % rm)
-		elif th == "bibliotheque":
-			ck(pcs.has("Rayonnage") and pcs.has("Galerie") and pcs.has("Echelle"), "bibliothèque %d : rayonnages, galerie, échelles" % rm)
-		ck(lr.get_node_or_null("Tapis") == null, "salle basse %d : pas de tapis d'apparat" % rm)
-		ck(_connected(low["layout"]["obs"], int(AR.N)), "salle basse %d : cases libres d'un seul tenant" % rm)
-		lr.free()
-	ck(themes_seen.has("cachot") and themes_seen.has("bibliotheque"), "salles basses : cachots et bibliothèques")
-	ck(shapes.size() >= 3, "géométries de combat variées (%d formes sur 6 salles)" % shapes.size())
+	var all_rooms: bool = true
+	var all_connected: bool = true
+	for b0: String in nations:
+		for rm: int in range(1, 5):
+			var expect: String = String((D.NATION_ROOMS[b0] as Array)[rm - 1])
+			var r0: Dictionary = AR.build(b0, "donjon", rm)
+			var lr: Node3D = r0["root"] as Node3D
+			if String(lr.get_meta("theme", "")) != expect or r0.get("portal_node") == null:
+				all_rooms = false
+				print("   salle inattendue : ", b0, " ", rm, " ", lr.get_meta("theme", ""))
+			if not _connected(r0["layout"]["obs"], int(AR.N)) or (r0["layout"]["obs"] as Dictionary).size() < 3:
+				all_connected = false
+				print("   plateau fermé : ", b0, " ", rm)
+			var keys: Array = (r0["layout"]["obs"] as Dictionary).keys()
+			keys.sort()
+			shapes[str(keys)] = true
+			if rm == 4:
+				bosses[expect] = true
+			lr.free()
+	ck(all_rooms, "les 40 salles (10 Nations × 4) se construisent avec leur thème")
+	ck(all_connected, "chaque plateau garde ses cases libres d'un seul tenant")
+	ck(bosses.size() == 10, "dix salles du Gardien différentes, une par Nation (%d)" % bosses.size())
+	ck(shapes.size() >= 12, "géométries de combat variées (%d formes sur 40 salles)" % shapes.size())
+	var checks: Array = [["Brasier", 1, "Forge"], ["Brasier", 4, "Lave"], ["Marées", 1, "Aquarium"], ["Marées", 4, "Corail"],
+		["Rouages", 4, "Engrenage"], ["Forêt", 4, "TroncAncien"], ["Brumes", 4, "Eau"], ["Désert", 1, "Or"], ["Vents", 4, "Ciel"],
+		["Ombres", 3, "Cercle"], ["Cristaux", 4, "Cristal"], ["Montagne", 4, "Stalactite"]]
+	for chk: Array in checks:
+		var rr: Dictionary = AR.build(String(chk[0]), "donjon", int(chk[1]))
+		var pcs: Dictionary = _pieces(rr["root"] as Node3D)
+		var named: bool = int(pcs.get(String(chk[2]), 0)) > 0 or (rr["root"] as Node3D).find_child(String(chk[2]) + "*", true, false) != null
+		ck(named, "%s, salle %d (%s) : %s" % [chk[0], chk[1], (rr["root"] as Node3D).get_meta("theme"), chk[2]])
+		(rr["root"] as Node3D).free()
+	# salles dessinées à la main toujours présentes dans les Nations
+	var tr: Dictionary = AR.build("Forêt", "chateau", 3)
+	var tp: Dictionary = _pieces(tr["root"] as Node3D)
+	ck(int(tp.get("Estrade", 0)) == 1 and int(tp.get("Trone", 0)) == 1 and (tr["root"] as Node3D).get_node_or_null("Tapis") != null, "Forêt, Sanctuaire : salle du trône (estrade, trône, tapis)")
+	(tr["root"] as Node3D).free()
 	var all_ok: bool = true
 	for b: String in ["Forêt", "Brasier", "Brumes", "Montagne", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages"]:
 		var r: Dictionary = AR.build(b, "chateau", 1)
