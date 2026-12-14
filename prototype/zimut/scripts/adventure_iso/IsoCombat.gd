@@ -290,7 +290,10 @@ func _start_on_map() -> void:
 	var cnt0: int = int(adv.get("pending_count", 0))
 	if cnt0 >= 1 and cnt0 < EXTRA_UNTIL:
 		adv["pending_count"] = cnt0 + 1
+	gm.proc_monsters = true                 # V556 : monstres procéduraux de la Nation dans les combats Iso
 	gm.init_entities()
+	gm.proc_monsters = false
+	Bestiaire.prewarm(gm.enemies)
 	if cnt0 >= 1 and cnt0 < EXTRA_UNTIL:
 		adv["pending_count"] = cnt0
 	for en: Dictionary in gm.enemies:

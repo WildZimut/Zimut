@@ -11,6 +11,10 @@ static func get_texture(entity: Dictionary) -> Texture2D:
 		folders = ["players", "enemies"]
 	if entity.get("entity_type", "") == "Summon":
 		folders = ["summons", "enemies", "players"]
+	if Bestiaire.is_proc(String(entity.get("proc", ""))):
+		var ptex: Texture2D = Bestiaire.portrait(String(entity["proc"]))
+		if ptex != null:
+			return ptex
 	if entity.get("team", "") == "enemy":
 		var biome: String = EntityView._current_biome()
 		var ntex: Texture2D = Nations.enemy_texture(entity, biome)

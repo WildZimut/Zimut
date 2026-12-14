@@ -1326,6 +1326,8 @@ static func enemy_spells(etype: String, force: int) -> Array:
 			s.append(_mk("Souffle de feu", 3, 3, "%d dégâts en ligne + brûle (%d dégâts/tour; 2 tours) [zone ligne 4]" % [int(force * 1.05), int(force * 0.25)]))
 			s.append(_mk("Morsure", 2, 1, "%d dégâts" % int(force * 1.1)))
 		_:
+			if Bestiaire.is_proc(etype):
+				return Bestiaire.spells(etype, force)     # V556 : monstres procéduraux
 			s.append(_mk("Attaque", 2, 1, "%d dégâts" % force))
 	return s
 

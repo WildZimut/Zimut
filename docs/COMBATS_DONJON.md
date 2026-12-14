@@ -187,3 +187,28 @@ Le plateau de salle n'est plus un carré de 10 × 10. Une forme jouable est déc
   - gouffre avec ses parois (cachot, crypte, rituel, mines, géode, salles des machines…) ;
   - ailleurs, le sol de la pièce garni de quelques accessoires.
 - **Rendu** : le sol clair du plateau et le liseré doré suivent le contour case par case, en un seul maillage.
+
+## Monstres procéduraux des Nations (V556)
+
+`Bestiaire.gd` (données, statistiques, sorts) et `AdvIsoProcActor.gd` (modèles dessinés par le code) ajoutent
+six familles de monstres, chacune déclinée aux couleurs et à l'élément de chaque Nation (30 monstres).
+
+| Famille | Rôle | Sorts |
+|---|---|---|
+| Golem | colosse lent et robuste | poing (effet de l'élément), écrasement qui repousse, séisme annoncé en croix, carapace |
+| Élémentaire | lanceur volant | trait à distance, explosion annoncée, contact, sort propre à l'élément (bourrasque, étreinte d'ombre, vague, glyphe de flammes, prison de givre…) |
+| Automate | machine de guerre | salve en ligne, coup de piston qui repousse, jet en cône annoncé, surchauffe |
+| Limon | gluant qui se régénère | engloutir (immobilise), crachat acide, flaque gluante (glyphe qui ralentit), résorption |
+| Spectre | vole à travers tout | toucher spectral, cri qui étourdit, lien qui attire |
+| Sentinelle | immobile, protège ses alliés | rayon à longue portée, onde qui repousse, aura protectrice |
+
+Chaque Nation a trois de ces monstres (`Bestiaire.NATION_MOBS`) : les deux premiers sur la carte, les trois en
+donjon.
+
+- **Combats de la vue Iso** : une partie des ennemis est remplacée par ces monstres (`Bestiaire.mix`).
+  - Sur la carte, un ou deux selon la taille du groupe.
+  - En salle de donjon, la moitié des sbires, un de plus dans les dernières salles.
+  - Le Gardien n'est jamais remplacé.
+- **Statistiques** : elles viennent du type de base de `ennemis.txt`, avec les multiplicateurs de la famille.
+- **Animation** : respiration, flottement, pièces qui tournent, frappe, coup reçu et chute.
+- **Portraits** : la timeline affiche une image du modèle, rendue une fois au début du combat puis gardée.
