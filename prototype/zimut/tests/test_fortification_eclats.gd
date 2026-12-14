@@ -163,7 +163,7 @@ func _boot() -> void:
 	await create_timer(0.3).timeout
 	var fb: Button = ui.find_child("FortifyStat", true, false) as Button
 	check(fb != null and not fb.disabled, "bouton Fortifier actif")
-	check(ui.find_child("AtelierEclats", true, false) != null and ui.find_child("FsRank_5", true, false) != null, "atelier et choix du rang présents")
+	check(ui.find_child("AtelierEclats", true, false) != null and ui.find_child("FsCell_force_5", true, false) != null, "atelier et grille des éclats présents")
 	fb.pressed.emit()
 	await create_timer(0.3).timeout
 	var live: Dictionary = {}

@@ -1,0 +1,153 @@
+extends SceneTree
+## V559 — Nouvelle Forge : 4 onglets dans l'ordre, Forger par héros (silhouette, propositions,
+## priorités), fusion sur place dans Améliorer, grille d'éclats, Broyer en sélection multiple,
+## vignettes de tous les objets du catalogue.
+var _fails: int = 0
+func ck(c: bool, m: String) -> void:
+	if c:
+		print("  ok  ", m)
+	else:
+		print("  ÉCHEC  ", m)
+		_fails += 1
+func _init() -> void:
+	_run.call_deferred()
+func _btn(ui: Node, nm: String) -> Button:
+	return ui.find_child(nm, true, false) as Button
+func _run() -> void:
+	var FI: GDScript = load("res://scripts/ForgeIcons.gd")
+	var FA: GDScript = load("res://scripts/ForgeAdvisor.gd")
+	var pm: Node = root.get_node("ProgressionManager")
+	var data: Dictionary = pm.new_game(4, "ForgeV5")
+	pm.rebuild_team(data, ["Tank", "Mage"])
+	for c: String in ["Tank", "Mage"]:
+		pm.roster_entry(data, c)["level"] = 26
+	data["resources"] = {"Fer": 200, "Bois": 100, "Cuir": 60, "Magie": 40, "Venin": 20, "Fer@3": 4}
+	data["gold"] = 5000
+
+	# Vignettes : chaque objet du catalogue a son dessin
+	var missing: PackedStringArray = []
+	for r: Dictionary in pm.craft_recipes():
+		if not ResourceLoader.exists("res://assets/ui/forge/items/%s.png" % FI.slug(String(r["name"]))):
+			missing.append(String(r["name"]))
+	ck(missing.is_empty(), "un dessin par recette (%s)" % ", ".join(missing))
+	ck(FI.slug("Épée de lumière") == "epee_de_lumiere" and FI.slug("Hache d'armes du titan") == "hache_d_armes_du_titan", "slug identique au générateur")
+	ck(FI.item_tex({"name": "Objet inconnu", "type": "Arc"}) != null, "objet hors catalogue : forme générique")
+	var no_shard: PackedStringArray = []
+	for st: String in Shards.STAT_SHARDS:
+		if FI.shard_tex(st) == null:
+			no_shard.append(st)
+	ck(no_shard.is_empty(), "un éclat dessiné par caractéristique (%s)" % ", ".join(no_shard))
+	ck(FI.stone_tex("Forêt") != null and FI.pshard_tex("Marées") != null, "Pierres et éclats de Pierre dessinés")
+
+	var ui: CanvasLayer = (load("res://scripts/ForgeUI.gd") as GDScript).new()
+	root.add_child(ui)
+	ui.open(data, 4, 0)
+	ui._gultur_fort_shown = true
+	await process_frame
+	# Onglets
+	var tabs: Node = ui.find_child("ForgeTabs", true, false)
+	var names: PackedStringArray = []
+	for b in tabs.get_children():
+		names.append(String(b.name))
+	ck(names == PackedStringArray(["Tab_craft", "Tab_upgrade", "Tab_fortify", "Tab_salvage"]), "onglets : Forger, Améliorer, Fortifier, Broyer (%s)" % ", ".join(names))
+	ck(String((tabs.get_child(3) as Button).text).contains("Broyer"), "onglet Broyer (ex-Briseur)")
+	# Forger : héros + silhouette
+	ck(ui.find_child("Hero_Tank", true, false) != null and ui.find_child("Hero_Mage", true, false) != null, "liste des héros")
+	var n_slots: int = 0
+	for sl: String in ["arme", "bouclier", "casque", "armure", "bottes", "bague", "collier", "gants", "boucle_oreille", "cape"]:
+		if ui.find_child("Slot_" + sl, true, false) != null:
+			n_slots += 1
+	ck(n_slots == 10, "10 emplacements sur la silhouette")
+	ck(ui._hero == "Tank" and ui._gear_slot == "arme", "héros et emplacement par défaut")
+	ck(ui.find_child("Sug_now", true, false) != null, "proposition « prêt à forger »")
+	var n_sug: int = 0
+	for k: String in ["now", "next", "voie"]:
+		if ui.find_child("Sug_" + k, true, false) != null:
+			n_sug += 1
+	ck(n_sug >= 1 and n_sug <= 3, "au plus 3 propositions (%d)" % n_sug)
+	# Priorités
+	var before: Array = FA.priorities(data, "Tank")
+	ck(before == ["vita", "defense"], "priorités par défaut du Tank : Vitalité, Défense (%s)" % str(before))
+	_btn(ui, "PrioEdit").pressed.emit()
+	await process_frame
+	_btn(ui, "Prio_force").pressed.emit()
+	await process_frame
+	ck(FA.priorities(data, "Tank").has("force") and (data["forge_prio"]["Tank"] as Array).size() == 3, "priorité ajoutée et sauvegardée")
+	# Forger et équiper depuis la proposition
+	var inv_n: int = (data["inventory"] as Array).size()
+	_btn(ui, "SugEquip_now").pressed.emit()
+	await process_frame
+	ck(not pm.hero_equipment(data, "Tank").get("arme", {}).is_empty(), "objet forgé et équipé sur le Tank")
+	ck((data["inventory"] as Array).size() == inv_n, "rien de plus dans le sac")
+	# Catalogue
+	_btn(ui, "OpenCatalog").pressed.emit()
+	await process_frame
+	ck(ui._catalog and ui.find_child("CatalogBack", true, false) != null and ui._filter == "arme", "catalogue complet, filtré sur l'emplacement")
+	_btn(ui, "CatalogBack").pressed.emit()
+	await process_frame
+	ck(not ui._catalog, "retour au héros")
+
+	# Améliorer : fusion sur place
+	var wep: Dictionary = pm.hero_equipment(data, "Tank")["arme"]
+	pm.apply_rank(wep, 3)
+	ui._set_mode("upgrade")
+	for e: Dictionary in pm.upgradable_items(data):
+		if is_same(e["item"], wep):
+			ui._up_key = ui._entry_key(e)
+	ui.refresh()
+	await process_frame
+	ck(ui.find_child("RankTrack", true, false) != null, "piste de rang")
+	ck(ui.find_child("FusionInline", true, false) != null, "fusion proposée quand il manque Fer R4")
+	var fb: Button = _btn(ui, "FuseThenUpgrade")
+	ck(fb != null and not fb.disabled, "bouton « fondre puis améliorer »")
+	if fb != null:
+		fb.pressed.emit()
+		await process_frame
+	ck(int(wep.get("rank", 1)) == 4 and int(data["resources"].get("Fer@3", 0)) == 2, "fondu (Fer R3 4 → 2) puis amélioré au rang 4")
+	ui.show_mode("fusion")
+	await process_frame
+	ck(ui._mode == "fusion" and (ui.find_child("Tab_upgrade", true, false) as Button) != null, "vue Fusion dans l'onglet Améliorer")
+
+	# Fortifier : grille des éclats
+	Shards.stat_add(data, "agility", 3, 2)
+	ui._set_mode("fortify")
+	for e: Dictionary in pm.upgradable_items(data):
+		if is_same(e["item"], wep):
+			ui._up_key = ui._entry_key(e)
+	ui.refresh()
+	await process_frame
+	ck(ui.find_child("ShardGrid", true, false) != null and ui.find_child("HeroCaps", true, false) != null, "grille d'éclats et plafonds du porteur")
+	_btn(ui, "FsCell_agility_3").pressed.emit()
+	await process_frame
+	ck(ui._fs_stat == "agility" and ui._fs_rank == 3, "case de la grille choisie")
+	_btn(ui, "FortifyStat").pressed.emit()
+	await process_frame
+	ck(Shards.line_of(wep, "agility").size() > 0, "éclat posé depuis la grille")
+
+	# Broyer : sélection multiple, objets fortifiés protégés
+	data["inventory"] = []
+	for it in pm._roll_loots(30, false) + pm._roll_loots(30, false) + pm._roll_loots(30, false):
+		it["rarity"] = "commun"
+		data["inventory"].append(it)
+	while (data["inventory"] as Array).size() < 3:
+		var extra: Dictionary = (data["inventory"][0] as Dictionary).duplicate(true)
+		data["inventory"].append(extra)
+	var guarded: Dictionary = data["inventory"][0]
+	guarded["forts"] = {"force": {"v": 3, "rank": 2, "lock": false}}
+	ui._set_mode("salvage")
+	await process_frame
+	ck(ui.find_child("BroyGrid", true, false) != null, "grille du sac")
+	_btn(ui, "BroySel_commun").pressed.emit()
+	await process_frame
+	var n_inv: int = (data["inventory"] as Array).size()
+	ck(ui._broy.size() == n_inv - 1 and not ui._broy_has(guarded), "« Tout le Commun » : %d coché(s), l'objet fortifié est protégé" % ui._broy.size())
+	_btn(ui, "BroyGo").pressed.emit()
+	await process_frame
+	ck((data["inventory"] as Array).size() == n_inv, "1er appui : confirmation, rien de broyé")
+	_btn(ui, "BroyGo").pressed.emit()
+	await process_frame
+	ck((data["inventory"] as Array).size() == 1 and is_same(data["inventory"][0], guarded), "broyage groupé : il ne reste que l'objet fortifié")
+
+	pm.delete_save(4)
+	print("ÉCHECS : %d" % _fails)
+	quit(1 if _fails > 0 else 0)

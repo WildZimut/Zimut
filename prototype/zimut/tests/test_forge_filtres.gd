@@ -92,6 +92,7 @@ func _boot() -> void:
 			mono = false
 	check(mono, "tri par puissance décroissant")
 	# panneau déplié : l'interface se construit sans erreur
+	ui._catalog = true
 	ui._filters_open = true
 	ui.refresh()
 	await process_frame
