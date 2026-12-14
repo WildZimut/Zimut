@@ -1,0 +1,3 @@
+V559|Nouvelle forge : 4 onglets dans l'ordre Forger, Améliorer, Fortifier, Broyer (ex-Briseur) ; Forger part du héros, de ses 10 emplacements et propose au plus 3 objets selon ses priorités
+V559|Améliorer : fusion proposée sur place s'il manque une ressource ; Fortifier : grille des éclats et plafonds du héros ; Broyer : sélection multiple, objets fortifiés protégés
+V559|Nouvelles vignettes : un dessin par objet, cadres de rareté, éclats, éclats de Pierre, Pierres Élémentaires et ressources
