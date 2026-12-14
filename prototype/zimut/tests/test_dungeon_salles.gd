@@ -46,8 +46,30 @@ func _run() -> void:
 	var portal: Node3D = built.get("portal_node") as Node3D
 	ck(portal != null and not portal.visible, "portail éteint tant que la salle n'est pas gagnée")
 	ck(built.get("background") is Color, "ambiance de salle (fond sombre)")
+	# Kit modulaire (déc. 2026) : murs, piliers, porte à battants, torches ; tapis seulement dans les salles de château
 	if scene_root != null:
+		ck(scene_root.get_node_or_null("MurFond") != null and scene_root.get_node_or_null("MurCote") != null, "deux murs de pierre au fond")
+		var pieces: Dictionary = {}
+		for ch: Node in scene_root.get_children():
+			var pc: String = String(ch.get_meta("piece", ""))
+			pieces[pc] = int(pieces.get(pc, 0)) + 1
+		ck(int(pieces.get("Pilier", 0)) >= 4, "piliers le long des murs (%d)" % int(pieces.get("Pilier", 0)))
+		ck(int(pieces.get("Torche", 0)) >= 3, "torches aux murs (%d)" % int(pieces.get("Torche", 0)))
+		ck(scene_root.get_node_or_null("Tapis") != null, "salle de château : tapis d'apparat")
+		ck(built.get("door") is Node3D and (built["door"] as Node3D).visible, "porte à battants fermée")
 		scene_root.free()
+	var low: Dictionary = AR.build("Forêt", "donjon", 2)
+	ck(not low.is_empty() and (low["root"] as Node3D).get_node_or_null("Tapis") == null, "salle basse : pas de tapis")
+	(low["root"] as Node3D).free()
+	var all_ok: bool = true
+	for b: String in ["Forêt", "Brasier", "Brumes", "Montagne", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages"]:
+		var r: Dictionary = AR.build(b, "chateau", 1)
+		if r.is_empty() or r.get("portal_node") == null:
+			all_ok = false
+			print("   salle impossible pour ", b)
+		else:
+			(r["root"] as Node3D).free()
+	ck(all_ok, "une salle pour chacune des dix Nations")
 
 	# ── Combat dans la salle : entrée depuis la carte iso, arène de salle, portail vers la suivante ──
 	var d: Dictionary = pm.new_game(4, "SalleDonjonTest")
@@ -93,8 +115,10 @@ func _run() -> void:
 	var port2: Node3D = (cs.get("_room") as Dictionary).get("portal_node") as Node3D
 	ck(port2 != null and not port2.visible, "portail encore éteint pendant le combat")
 
+	var door2: Node3D = (cs.get("_room") as Dictionary).get("door") as Node3D
 	cs.call("show_portal")
 	ck(port2 != null and port2.visible, "portail allumé une fois la salle nettoyée")
+	ck(door2 == null or not door2.visible, "les battants de la porte s'effacent devant le portail")
 	ck(cs.get_node_or_null("PortailSalle") != null, "bouton du portail proposé au joueur")
 
 	var adv: Dictionary = gm.active_save.get("adventure", {})

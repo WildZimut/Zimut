@@ -347,6 +347,9 @@ func _on_game_ended(victory: bool) -> void:
 ## Allume le portail de la Nation dans la porte du fond et propose la salle suivante.
 func show_portal() -> void:
 	var node: Node3D = _room.get("portal_node") as Node3D
+	var door: Node3D = _room.get("door") as Node3D
+	if door != null and is_instance_valid(door):
+		door.visible = false          # les battants s'effacent : le portail prend la place de la porte
 	if node != null and is_instance_valid(node):
 		node.visible = true
 		node.scale = Vector3(0.08, 0.08, 0.08)
