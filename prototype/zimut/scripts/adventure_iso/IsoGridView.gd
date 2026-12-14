@@ -850,6 +850,9 @@ func _ensure_view(e: Dictionary) -> Node3D:
 
 ## Modèle 3D si l'entité en a un (héros, boss, monstres de biome) ; sinon son sprite de combat en carte verticale.
 func _make_body(e: Dictionary, h: float) -> Node3D:
+	# V556 : monstre procédural du Bestiaire (dessiné par le code)
+	if Bestiaire.is_proc(String(e.get("proc", ""))):
+		return AdvIsoProcActor.monster(String(e["proc"]), h)
 	var enemy: bool = String(e.get("team", "")) == "enemy"
 	var key: String = Hero3D.model_key(e, biome)
 	# Ennemis ordinaires : leur vrai visuel de combat (le monstre de la Nation), pas un modèle de remplacement.
@@ -1659,6 +1662,8 @@ func _role(v: Node3D, role: String) -> float:
 	var b: Node3D = _body(v)
 	if b is AdvIsoActor:
 		return (b as AdvIsoActor).play_role(role)
+	if b is AdvIsoProcActor:
+		return (b as AdvIsoProcActor).play_role(role)
 	return 0.0
 
 
@@ -1666,6 +1671,8 @@ func _set_moving(v: Node3D, amt: float) -> void:
 	var b: Node3D = _body(v)
 	if b is AdvIsoActor:
 		(b as AdvIsoActor).set_moving(amt)
+	elif b is AdvIsoProcActor:
+		(b as AdvIsoProcActor).set_moving(amt)
 
 
 ## Unités à dégager du décor (l'unité active d'abord), 8 au plus.

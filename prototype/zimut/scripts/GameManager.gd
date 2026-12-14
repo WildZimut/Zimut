@@ -119,6 +119,7 @@ var fight_nation_boss: String     = ""  # V27 : biome du boss de Nation présent
 var fight_dungeon_room: int       = 0   # V43 : salle (1..4) d'un donjon de Nation en Aventure, 0 sinon
 var _last_banner_round: int = 0
 var fight_biome: String          = "Forêt"  # biome du combat en cours
+var proc_monsters: bool          = false    # V556 : vue Iso — mêler les monstres procéduraux (Bestiaire) aux ennemis
 ## V42 : timer de tour — temps restant en secondes (0 = pas de timer actif).
 var turn_timer_remaining: float  = 0.0
 var _was_busy: bool = false
@@ -670,6 +671,11 @@ func init_entities() -> void:
 		var cnt: int = int(adv_c.get("pending_count", 0))
 		if String(adv_c.get("pending_challenge", "")) != "" and cnt >= 1 and cnt < enemy_types.size():
 			enemy_types = enemy_types.slice(0, cnt)
+	# V556 : combats de la vue Iso (carte et salles de donjon) : une partie des ennemis sont des monstres
+	# procéduraux de la Nation (golems, élémentaires, automates, limons, spectres, sentinelles).
+	if proc_monsters:
+		enemy_types = Bestiaire.mix(enemy_types, fight_biome, fight_dungeon_room, _rng)
+		proc_monsters = false
 	var enemies_data: Array = get_enemies_data()
 	var enemy_spawn_positions: Array[Vector2i] = combat_spawn_positions.slice(player_classes.size(), player_classes.size() + enemy_types.size())
 	for i: int in range(enemy_types.size()):
@@ -678,9 +684,11 @@ func init_entities() -> void:
 		if etype == "BOSS":
 			_spawn_boss(pos, lvl)
 			continue
-		var info: Dictionary = _find_best_match(enemies_data, "Type", etype, "Niveau", minion_lvl)
+		var proc: bool = Bestiaire.is_proc(etype)
+		var stat_type: String = Bestiaire.base_type(etype) if proc else etype
+		var info: Dictionary = _find_best_match(enemies_data, "Type", stat_type, "Niveau", minion_lvl)
 		if info.is_empty():
-			info = _find_best_match(enemies_data, "Type", etype, "Niveau", 999)   # type qui débute plus haut (Troll, Dragonnet)
+			info = _find_best_match(enemies_data, "Type", stat_type, "Niveau", 999)   # type qui débute plus haut (Troll, Dragonnet)
 		if info.is_empty():
 			push_error("Ennemi '%s' introuvable dans ennemis.txt" % etype)
 			continue
@@ -708,11 +716,13 @@ func init_entities() -> void:
 		var nation_label: String = Nations.enemy_label(etype, fight_biome)
 		if nation_label != "":
 			enemy["name"] = "%s Lv%d" % [nation_label, minion_lvl]
+		if proc:
+			Bestiaire.apply(enemy, etype, minion_lvl)
 		if etype == "Troll":
 			Combat.add_status(enemy, "regen", 999, 5.0)
 		if etype == "Dragonnet":
 			enemy["fly"] = true
-		fight_enemies.append({"type": etype, "level": minion_lvl, "boss": false})
+		fight_enemies.append({"type": stat_type, "level": minion_lvl, "boss": false, "proc": etype if proc else ""})
 		enemies.append(enemy)
 		grid[pos.y][pos.x] = enemy
 	_refresh_board_markers()
