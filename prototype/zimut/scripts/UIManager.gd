@@ -11,7 +11,9 @@ signal end_turn_requested
 signal wait_requested          # V478 : « Attendre » (céder sa place une fois par round)
 signal pivot_requested         # V484 : « Pivoter » (quart de tour, 1 PM)
 signal restart_requested
-signal result_closed(victory: bool)  # V555 : fenêtre de résultat fermée sans quitter la scène (salle de donjon)
+signal result_closed(victory: bool)
+## V557 : HUD de combat rangé (salle gagnée : promenade jusqu'au portail) ; les rafraîchissements le respectent.
+var suppressed: bool = false  # V555 : fenêtre de résultat fermée sans quitter la scène (salle de donjon)
 signal spell_selected(spell)
 
 const COL_PANEL := Color(0.94, 0.89, 0.78, 0.94)
@@ -1099,11 +1101,16 @@ func init(manager: Node) -> void:
 	call_deferred("_restore_hud_visibility")
 
 
+func set_suppressed(on: bool) -> void:
+	suppressed = on
+	visible = not on
+
+
 func _restore_hud_visibility() -> void:
 	if not is_instance_valid(_root):
 		return
 	layer = 20
-	visible = true
+	visible = not suppressed
 	_root.visible = true
 	for control: Control in [_timeline, _stats, _spell_scroll, _end_btn, _pivot_btn, _quit_btn]:
 		if is_instance_valid(control):
@@ -1216,7 +1223,7 @@ func ensure_hud_layout() -> bool:
 			_rebuild_spell_bar(owner_e)
 			fixed = true
 	_root.visible = true
-	visible = true
+	visible = not suppressed
 	for ctl2: Control in [_timeline_scroll, _timeline, _stats, _spell_scroll]:
 		if is_instance_valid(ctl2):
 			ctl2.visible = true
@@ -1378,7 +1385,7 @@ func _build_ui() -> void:
 	_end_btn.anchor_bottom = 0.0
 	# Bouton rentré dans la vignette (marge ≥ 14 px) pour ne plus chevaucher la jauge de temps.
 	_end_btn.offset_left = 34.0
-	_end_btn.offset_right = 300.0
+	_end_btn.offset_right = 254.0
 	_end_btn.offset_top = 168.0
 	_end_btn.offset_bottom = 220.0
 	_end_btn.pressed.connect(func() -> void:
@@ -1402,8 +1409,8 @@ func _build_ui() -> void:
 	_pivot_btn.anchor_right = 0.0
 	_pivot_btn.anchor_top = 0.0
 	_pivot_btn.anchor_bottom = 0.0
-	_pivot_btn.offset_left = 308.0
-	_pivot_btn.offset_right = 470.0
+	_pivot_btn.offset_left = 262.0
+	_pivot_btn.offset_right = 440.0          # V557 : reste dans la vignette (18 → 458), marge de 18 px
 	_pivot_btn.offset_top = 168.0
 	_pivot_btn.offset_bottom = 220.0
 	_pivot_btn.pressed.connect(func() -> void:

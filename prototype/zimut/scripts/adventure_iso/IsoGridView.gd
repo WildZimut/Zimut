@@ -375,10 +375,23 @@ func _clear_cells() -> Dictionary:
 
 ## Phase de placement (IsoCombat) : case -> "start" | "hero" | "hero_sel" ; vide hors placement.
 var placement: Dictionary = {}
+## V557 : salle gagnée — promenade jusqu'au portail : un toucher déplace directement, aucune surbrillance.
+var explore: bool = false
+
+
+func set_explore_mode(on: bool) -> void:
+	explore = on
+	if not on or _cells.is_empty():
+		return
+	for v: Node3D in views.values():
+		_set_preview(v, "")
+	var st: Dictionary = _clear_cells()
+	for c: Vector2i in _cells.keys():
+		_paint(c, String(st[c]))
 
 
 func refresh_highlights() -> void:
-	if game_manager == null or _cells.is_empty():
+	if game_manager == null or _cells.is_empty() or explore:
 		return
 	_sync_traps()
 	_sync_board_fx()
@@ -727,7 +740,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var c: Vector2i = screen_cell(mb.position)
 		if not _valid(c):
 			return
-		if _confirm_tap and c != hover_cell and placement.is_empty():
+		if _confirm_tap and c != hover_cell and placement.is_empty() and not explore:
 			_set_hover(c)      # 1er toucher : aperçu (chemin, zone du sort), 2e : confirmation
 			return
 		_set_hover(c)
