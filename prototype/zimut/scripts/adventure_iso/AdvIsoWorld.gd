@@ -162,7 +162,8 @@ const ROLE_WIDTH := {
 	# planches « fortifications » (châteaux, murailles, ponts levis, marchés), 4 x 4 par Nation
 	"fort_01": 9.4, "fort_02": 2.9, "fort_03": 2.9, "fort_04": 6.4, "fort_05": 9.4, "fort_06": 6.4, "fort_07": 2.4,
 	"fort_08": 6.4, "fort_09": 2.4, "fort_10": 6.4, "fort_11": 6.4, "fort_12": 6.4, "fort_13": 2.5, "fort_14": 6.4,
-	"fort_15": 6.4, "fort_16": 1.0,
+	"fort_15": 6.4, "fort_16": 1.0, "fort_17": 6.4, "fort_18": 2.9, "fort_19": 9.4, "fort_20": 6.4, "fort_21": 6.4,
+	"fort_22": 2.9, "fort_23": 7.4, "fort_24": 6.4, "fort_25": 2.9,
 	"mur_01": 6.4, "mur_02": 6.4, "mur_03": 6.4, "mur_04": 6.4, "mur_05": 6.4, "mur_06": 2.3, "mur_07": 2.2,
 	"mur_08": 6.4, "mur_09": 9.4, "mur_10": 1.6, "mur_11": 2.0, "mur_12": 9.4, "mur_13": 6.4, "mur_14": 6.4,
 	"mur_15": 6.4, "mur_16": 6.4,
@@ -211,8 +212,8 @@ const NATION_FAMILY := {
 	"porte": ["pl_porte_ville"],
 	"rempart": ["pl_rempart"],
 	# planches « fortifications »
-	"chateau": ["fort_01", "fort_05", "fort_04", "fort_10", "fort_11", "fort_12", "fort_14", "fort_15", "fort_06", "fort_08"],
-	"fort_tour": ["fort_02", "fort_03", "fort_07", "fort_09", "fort_13", "fort_16"],
+	"chateau": ["fort_01", "fort_05", "fort_19", "fort_04", "fort_10", "fort_11", "fort_12", "fort_14", "fort_15", "fort_06", "fort_08", "fort_17", "fort_20", "fort_21", "fort_23"],
+	"fort_tour": ["fort_02", "fort_03", "fort_07", "fort_09", "fort_13", "fort_16", "fort_18", "fort_22", "fort_24", "fort_25"],
 	"muraille": ["mur_01", "mur_02", "mur_03", "mur_04", "mur_05", "mur_08", "mur_12", "mur_13", "mur_14", "mur_16"],
 	"mur_small": ["mur_06", "mur_07", "mur_09", "mur_10", "mur_11", "mur_15"],
 	"levi": ["levi_01", "levi_07", "levi_08", "levi_13", "levi_14", "levi_16", "levi_02", "levi_03"],
