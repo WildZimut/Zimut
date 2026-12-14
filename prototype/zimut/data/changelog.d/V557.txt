@@ -1,0 +1,3 @@
+V557|Donjons : après une salle gagnée, la vue revient sur le héros actif, qui se déplace jusqu’au portail
+V557|Touchez une case pour marcher, ou le portail (ou son bouton) pour l’emprunter ; le tableau de bord du combat se range
+V557|Le bouton PIVOTER ne déborde plus du cadre du héros actif

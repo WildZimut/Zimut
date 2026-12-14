@@ -240,6 +240,36 @@ func _run() -> void:
 	await process_frame
 	ck(current_scene == cs and String(cs.scene_file_path) == "res://scenes/IsoCombat.tscn", "le joueur reste dans la salle")
 	ck(pl != null and is_instance_valid(pl) and pl.visible, "le bouton du portail apparaît une fois la fenêtre fermée")
+	# V557 : le héros actif de l'Aventure reste seul dans la salle et s'y déplace jusqu'au portail
+	ck(bool(cs.get("_explore")), "salle gagnée : mode promenade")
+	var walker: Dictionary = cs.get("_walker")
+	var adv0: Dictionary = gm.active_save.get("adventure", {})
+	var want: String = String(adv0.get("hero_class", ""))
+	ck(not walker.is_empty() and (want == "" or String(walker.get("classe", "")) == want or int(walker.get("current_pv", 0)) > 0),
+		"le héros actif de l'Aventure est le promeneur (%s)" % String(walker.get("classe", "?")))
+	await create_timer(0.6).timeout
+	var others_hidden: bool = true
+	for pe: Dictionary in gm.players:
+		if pe != walker:
+			var pv: Node3D = (cs.get("grid_view") as Node).call("_view", pe)
+			if pv != null and pv.visible:
+				others_hidden = false
+	ck(others_hidden, "les autres héros rentrent dans le groupe")
+	var from_c: Vector2i = gm.pos_of(walker)
+	var dest := Vector2i(-1, -1)
+	var lay2: Dictionary = cs.get("_layout")
+	for yy: int in range(int(lay2.get("n", 12))):
+		for xx: int in range(int(lay2.get("n", 12))):
+			var cc := Vector2i(xx, yy)
+			if dest.x < 0 and cc != from_c and bool(cs.call("_walkable", cc)) and (cs.call("_path", from_c, cc) as Array).size() >= 2:
+				dest = cc
+	cs.call("_explore_click", dest)
+	await create_timer(2.5).timeout
+	ck(gm.pos_of(walker) == dest, "toucher une case du plateau y conduit le héros (%s → %s)" % [str(from_c), str(dest)])
+	ui_n.call("_restore_hud_visibility")
+	ck(not (ui_n as CanvasLayer).visible, "tableau de bord du combat rangé pendant la promenade")
+	ck(not (cs.call("_path", dest, Vector2i(-1, 0)) as Array).size() > 0, "on ne marche pas hors du plateau")
+	ck(cs.has_method("walk_to_portal"), "toucher le portail (ou son bouton) y conduit le héros")
 
 	var adv: Dictionary = gm.active_save.get("adventure", {})
 	Dungeons.win_room(adv, String(IC.pending.get("dungeon", "")), 0.99, true)

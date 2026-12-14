@@ -52,6 +52,11 @@ var dungeon_key: String = ""         # clé du donjon (« Forêt », « Forêt#2
 var _room: Dictionary = {}           # salle construite (AdvIsoRoom.build) : root, layout, portal_node
 var _portal_layer: CanvasLayer = null
 var _result_seen: bool = false          # fenêtre de résultat déjà fermée (V555)
+# V557 : salle gagnée → le héros actif de l'Aventure se promène dans la salle jusqu'au portail
+var _explore: bool = false
+var _walker: Dictionary = {}
+var _walking: bool = false
+var _hint: Label = null
 static var _rules_shown: bool = false
 
 
@@ -369,6 +374,8 @@ func show_portal() -> void:
 	# la fenêtre de résultat s'ouvre par-dessus : le bouton du portail attend qu'on la ferme
 	if _portal_layer != null and _result_pending():
 		_portal_layer.visible = false
+	else:
+		_start_explore()
 
 
 func _result_pending() -> bool:
@@ -379,6 +386,7 @@ func _on_result_closed(_victory: bool) -> void:
 	_result_seen = true
 	if _portal_layer != null and is_instance_valid(_portal_layer):
 		_portal_layer.visible = true
+		_start_explore()
 	elif _room_mode():
 		show_portal()
 
@@ -400,6 +408,7 @@ func _build_portal_button() -> void:
 	_portal_layer.add_child(box)
 	var lbl := Label.new()
 	lbl.text = "🌀 Le portail de la salle s'est allumé."
+	_hint = lbl
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 24)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
@@ -413,8 +422,183 @@ func _build_portal_button() -> void:
 	go.custom_minimum_size = Vector2(560, 80)
 	go.add_theme_font_size_override("font_size", 26)
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	go.pressed.connect(through_portal)
+	go.pressed.connect(func() -> void:
+		if _explore and not _walker.is_empty():
+			walk_to_portal()
+		else:
+			through_portal())
 	box.add_child(go)
+
+
+# ── Salle gagnée : promenade jusqu'au portail (V557) ─────────────────────────────────────────────────────
+
+## Le héros actif de l'Aventure reste seul dans la salle (les autres rentrent dans le groupe) ; la caméra le suit
+## et le joueur le déplace d'une case à l'autre, ou touche le portail pour l'y conduire.
+func _start_explore() -> void:
+	if _explore or not _room_mode():
+		return
+	_walker = _explorer()
+	if _walker.is_empty():
+		return
+	_explore = true
+	for e: Dictionary in gm.players:
+		var v: Node3D = grid_view._view(e)
+		if v == null:
+			continue
+		if e == _walker:
+			v.visible = true
+			v.scale = Vector3.ONE
+			continue
+		var tw: Tween = create_tween()
+		tw.tween_property(v, "scale", Vector3(0.05, 0.05, 0.05), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.tween_callback(v.hide)
+	grid_view.set_explore_mode(true)
+	if ui != null and ui.has_method("set_suppressed"):
+		ui.call("set_suppressed", true)   # plus de combat : on range le tableau de bord (sorts, timeline, fin du tour)
+	if _hint != null and is_instance_valid(_hint):
+		_hint.text = "🌀 Le portail s'est allumé — déplacez %s jusqu'au portail." % String(_walker.get("classe", "votre héros"))
+
+
+## Héros qui incarne l'explorateur de l'Aventure (s'il est tombé : le premier héros debout, sinon le premier).
+func _explorer() -> Dictionary:
+	var adv: Dictionary = gm.active_save.get("adventure", {}) if not gm.active_save.is_empty() else {}
+	var cls: String = String(adv.get("hero_class", ""))
+	var first_alive: Dictionary = {}
+	for e: Dictionary in gm.players:
+		var alive: bool = int(e.get("current_pv", 0)) > 0
+		if alive and first_alive.is_empty():
+			first_alive = e
+		if String(e.get("classe", "")) == cls and alive:
+			return e
+	if not first_alive.is_empty():
+		return first_alive
+	return gm.players[0] if not gm.players.is_empty() else {}
+
+
+## Cases où l'on peut marcher : celles du plateau (ni meuble ni vide). Les autres unités ne gênent plus.
+func _walkable(c: Vector2i) -> bool:
+	var n: int = int(_layout.get("n", ISO_N))
+	if c.x < 0 or c.y < 0 or c.x >= n or c.y >= n:
+		return false
+	return not (_layout.get("obs", {}) as Dictionary).has(c)
+
+
+func _path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var prev: Dictionary = {from: from}
+	var q: Array[Vector2i] = [from]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_front()
+		if c == to:
+			break
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nb: Vector2i = c + d
+			if _walkable(nb) and not prev.has(nb):
+				prev[nb] = c
+				q.append(nb)
+	if not prev.has(to):
+		return []
+	var out: Array[Vector2i] = []
+	var cur: Vector2i = to
+	while cur != from:
+		out.push_front(cur)
+		cur = prev[cur]
+	return out
+
+
+func _explore_click(c: Vector2i) -> void:
+	if _walking or _walker.is_empty():
+		return
+	if not _walkable(c):
+		return
+	_walk(_path(gm.pos_of(_walker), c), false)
+
+
+## Case du plateau la plus proche du portail, puis les derniers pas jusqu'à lui, et l'on passe.
+func walk_to_portal() -> void:
+	if _walking or _walker.is_empty():
+		return
+	var portal: Node3D = _room.get("portal_node") as Node3D
+	if portal == null:
+		through_portal()
+		return
+	var target: Vector3 = portal.global_position
+	var best := Vector2i(-1, -1)
+	var best_d: float = INF
+	var n: int = int(_layout.get("n", ISO_N))
+	var from: Vector2i = gm.pos_of(_walker)
+	for y: int in range(n):
+		for x: int in range(n):
+			var c := Vector2i(x, y)
+			if not _walkable(c):
+				continue
+			var d: float = grid_view.cell_world(c).distance_to(target)
+			if d < best_d and (c == from or not _path(from, c).is_empty()):
+				best_d = d
+				best = c
+	var path: Array[Vector2i] = _path(from, best) if best != from else ([] as Array[Vector2i])
+	_walk(path, true)
+
+
+func _walk(path: Array[Vector2i], to_portal: bool) -> void:
+	var v: Node3D = grid_view._view(_walker)
+	if v == null:
+		return
+	_walking = true
+	grid_view._set_moving(v, 1.0)
+	for c: Vector2i in path:
+		var to: Vector3 = grid_view.cell_world(c)
+		grid_view._face_point(v, to)
+		var tw: Tween = create_tween()
+		tw.tween_property(v, "position", to, 0.2)
+		await tw.finished
+		if not is_inside_tree():
+			return
+		_walker["x"] = c.x
+		_walker["y"] = c.y
+	if to_portal:
+		var portal: Node3D = _room.get("portal_node") as Node3D
+		if portal != null:
+			var p: Vector3 = portal.global_position
+			p.y = 0.0
+			grid_view._face_point(v, p)
+			var tw2: Tween = create_tween()
+			tw2.tween_property(v, "position", p, 0.25 * maxf(1.0, v.position.distance_to(p) / 1.5))
+			await tw2.finished
+			var tw3: Tween = create_tween().set_parallel(true)
+			tw3.tween_property(v, "scale", Vector3(0.05, 0.05, 0.05), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			tw3.tween_property(v, "position:y", 0.8, 0.4)
+			await tw3.finished
+			if is_inside_tree():
+				through_portal()
+			return
+	grid_view._set_moving(v, 0.0)
+	_walking = false
+	# arrivé tout près du portail : on passe
+	var portal2: Node3D = _room.get("portal_node") as Node3D
+	if portal2 != null and v.position.distance_to(portal2.global_position * Vector3(1, 0, 1)) < 2.4:
+		walk_to_portal()
+
+
+## Toucher hors du plateau : le portail (on y va), le reste est ignoré.
+func _unhandled_input(event: InputEvent) -> void:
+	if not _explore or _walking or camera == null:
+		return
+	var mb := event as InputEventMouseButton
+	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or mb.pressed:
+		return
+	var ro: Vector3 = camera.project_ray_origin(mb.position)
+	var rn: Vector3 = camera.project_ray_normal(mb.position)
+	if absf(rn.y) < 0.01:
+		return
+	var portal: Node3D = _room.get("portal_node") as Node3D
+	if portal == null:
+		return
+	# le portail est debout : on teste le point de la vue le plus proche de son centre (≈ 1,7 m de haut)
+	var center: Vector3 = portal.global_position + Vector3(0, 1.7, 0)
+	var t: float = (center - ro).dot(rn)
+	var closest: Vector3 = ro + rn * t
+	if closest.distance_to(center) < 2.0:
+		walk_to_portal()
 
 
 ## Traverse le portail : salle suivante, ou retour à la carte après la salle du Gardien.
@@ -568,6 +752,9 @@ func _roll_starts() -> void:
 
 
 func _on_cell(x: int, y: int) -> void:
+	if _explore:
+		_explore_click(Vector2i(x, y))
+		return
 	if not _placing:
 		gm.handle_cell_selected(x, y)
 		return
@@ -700,6 +887,24 @@ func _nearest_cell(p: Vector3) -> Vector2i:
 	return best
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if grid_view != null and grid_view.game_manager != null:
 		AdvIsoWorld.set_foci(grid_view.focus_points())
+	if _explore and camera != null and not _walker.is_empty():
+		_follow(delta)
+
+
+## Salle gagnée : la caméra se recentre doucement sur le héros (et le suit quand il marche).
+func _follow(delta: float) -> void:
+	var v: Node3D = grid_view._view(_walker)
+	if v == null or not is_inside_tree():
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	var ro: Vector3 = camera.project_ray_origin(vp)
+	var rn: Vector3 = camera.project_ray_normal(vp)
+	if absf(rn.y) < 0.01:
+		return
+	var ground: Vector3 = ro + rn * (-ro.y / rn.y)
+	var off := Vector3(v.position.x - ground.x, 0.0, v.position.z - ground.z)
+	camera.position += off * clampf(delta * 3.0, 0.0, 1.0)
+	camera.size = lerpf(camera.size, ROOM_CAM_SIZE * 0.82, clampf(delta * 2.0, 0.0, 1.0))
