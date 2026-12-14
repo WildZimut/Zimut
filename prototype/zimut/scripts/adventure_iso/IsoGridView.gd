@@ -547,7 +547,7 @@ func _paint(c: Vector2i, st: String) -> void:
 	var mat: StandardMaterial3D = _mats[c]
 	var obs: String = String(game_manager.obstacles.get(c, ""))
 	mi.visible = obs == ""
-	_slab(c, obs != "" and obs != "void", obs)
+	_slab(c, obs != "" and obs != "void" and obs != "decor", obs)    # « decor » : meuble de salle, dessiné par la salle
 	# Zone préparée par un monstre sous une case de sort / déplacement : la couleur du sort reste
 	# lisible, le danger passe en liseré rouge hachuré (il ne masque plus la portée).
 	var danger: bool = st.ends_with("_danger")

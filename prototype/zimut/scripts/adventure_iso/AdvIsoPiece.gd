@@ -58,12 +58,13 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 		"trone": _trone(root, pal, kind, lo, span, e, door_x, rng)
 		"cachot": _cachot(root, pal, lo, span, e, door_x, rng)
 		_: _bibliotheque(root, pal, lo, span, e, door_x, rng)
+	var obs: Dictionary = _board_obstacles(root, pal, theme, rng)
 	_shadows(root, lo, e)
 	_frame(root, pal, theme, lo, span, e, rng)
 	var portal: Node3D = AdvIsoRoom._portal(root, AdvIsoWorld.nation_dir(biome), biome, Vector3(door_x - 0.3, 0.0, lo + 1.35))
 	return {
 		"root": root,
-		"layout": {"origin": Vector3.ZERO, "n": AdvIsoRoom.N, "obs": {}, "free": AdvIsoRoom.N * AdvIsoRoom.N},
+		"layout": {"origin": Vector3.ZERO, "n": AdvIsoRoom.N, "obs": obs, "free": AdvIsoRoom.N * AdvIsoRoom.N - obs.size()},
 		"portal_node": portal,
 		"door": door,
 		"background": Color(0.02, 0.018, 0.015),
@@ -595,10 +596,12 @@ static func _globe(parent: Node3D, pal: Dictionary, p: Vector3) -> void:
 	s.radius = 0.45
 	s.height = 0.9
 	mi.mesh = s
-	mi.material_override = _solid(Color(0.35, 0.55, 0.62))
+	mi.material_override = _solid(Color(0.30, 0.48, 0.52))
+	mi.scale = Vector3(0.75, 0.75, 0.75)
 	mi.position = p + Vector3(0, 1.2, 0)
 	n.add_child(mi)
-	var ring := _beam(n, p + Vector3(-0.5, 1.2, 0), p + Vector3(0.5, 1.2, 0), 0.05, AdvIsoRoom._solid_tex(Color(0.8, 0.62, 0.28)))
+	_box(n, p + Vector3(-0.4, 0, -0.4), p + Vector3(0.4, 0.1, 0.4), AdvIsoRoom._wood_tex(pal))
+	var ring := _beam(n, p + Vector3(-0.4, 1.2, 0.05), p + Vector3(0.4, 1.2, 0.05), 0.05, AdvIsoRoom._solid_tex(Color(0.8, 0.62, 0.28)))
 	ring.name = "Meridien"
 
 
@@ -614,3 +617,270 @@ static func _book(parent: Node3D, p: Vector3, rng: RandomNumberGenerator) -> voi
 	for k: int in range(stack):
 		var c: Color = cols[rng.randi_range(0, cols.size() - 1)]
 		AdvIsoRoom._block(n, Vector3(-0.22, 0.07 * float(k), -0.16), Vector3(0.22, 0.07 * float(k + 1), 0.16), AdvIsoRoom._solid_tex(c), 1.0)
+
+
+# ── Obstacles sur le plateau (V552) ──────────────────────────────────────────────────────────────────────
+# Chaque salle a sa géométrie de combat : des meubles posés SUR le plateau, infranchissables et qui coupent la
+# vue (type d'obstacle « decor » : la salle les dessine, IsoGridView ne pose pas de dalle). Gabarits (rectangles de
+# cases), retournés ou pivotés au hasard ; on vérifie que les cases libres restent d'un seul tenant.
+
+const OBSTACLE := "decor"
+## Gabarits : rectangles (x, z, largeur, profondeur) en cases.
+const TEMPLATES := [
+	[[2, 2, 1, 1], [7, 2, 1, 1], [2, 7, 1, 1], [7, 7, 1, 1]],                              # quatre coins
+	[[4, 4, 2, 2], [8, 1, 1, 1], [1, 8, 1, 1]],                                            # pièce maîtresse au centre
+	[[3, 1, 1, 2], [6, 3, 2, 1], [2, 6, 2, 1], [6, 6, 1, 2]],                              # moulinet
+	[[1, 4, 1, 1], [4, 2, 2, 1], [4, 7, 2, 1], [8, 4, 1, 1], [4, 4, 1, 1]],                # croix
+	[[2, 3, 1, 2], [7, 5, 1, 2], [4, 7, 1, 1], [5, 2, 1, 1]],                              # deux rangées décalées
+	[[1, 1, 2, 1], [7, 8, 2, 1], [4, 4, 1, 1], [5, 5, 1, 1], [8, 2, 1, 1], [1, 7, 1, 1]],  # semis
+]
+
+
+static func _board_obstacles(root: Node3D, pal: Dictionary, theme: String, rng: RandomNumberGenerator) -> Dictionary:
+	var n: int = AdvIsoRoom.N
+	var rects: Array[Rect2i] = []
+	for tries: int in range(6):
+		rects.clear()
+		var tpl: Array = TEMPLATES[rng.randi_range(0, TEMPLATES.size() - 1)]
+		var swap: bool = rng.randf() < 0.5
+		var mx: bool = rng.randf() < 0.5
+		var mz: bool = rng.randf() < 0.5
+		for r: Array in tpl:
+			var x: int = int(r[0])
+			var z: int = int(r[1])
+			var w: int = int(r[2])
+			var d: int = int(r[3])
+			if swap:
+				var tx: int = x
+				x = z
+				z = tx
+				var tw: int = w
+				w = d
+				d = tw
+			if mx:
+				x = n - x - w
+			if mz:
+				z = n - z - d
+			rects.append(Rect2i(x, z, w, d))
+		if _connected(rects, n):
+			break
+	var obs: Dictionary = {}
+	var holder := Node3D.new()
+	holder.name = "Obstacles"
+	holder.set_meta("piece", "Obstacles")
+	root.add_child(holder)
+	for r2: Rect2i in rects:
+		for z2: int in range(r2.position.y, r2.end.y):
+			for x2: int in range(r2.position.x, r2.end.x):
+				obs[Vector2i(x2, z2)] = OBSTACLE
+		_obstacle(holder, pal, theme, r2, rng)
+	return obs
+
+
+static func _connected(rects: Array[Rect2i], n: int) -> bool:
+	var blocked: Dictionary = {}
+	for r: Rect2i in rects:
+		for z: int in range(r.position.y, r.end.y):
+			for x: int in range(r.position.x, r.end.x):
+				blocked[Vector2i(x, z)] = true
+	var start := Vector2i(-1, -1)
+	for z2: int in range(n):
+		for x2: int in range(n):
+			if start.x < 0 and not blocked.has(Vector2i(x2, z2)):
+				start = Vector2i(x2, z2)
+	var seen: Dictionary = {start: true}
+	var stack: Array[Vector2i] = [start]
+	while not stack.is_empty():
+		var c: Vector2i = stack.pop_back()
+		for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nb: Vector2i = c + dd
+			if nb.x < 0 or nb.y < 0 or nb.x >= n or nb.y >= n or blocked.has(nb) or seen.has(nb):
+				continue
+			seen[nb] = true
+			stack.append(nb)
+	return seen.size() == n * n - blocked.size()
+
+
+## Un meuble qui occupe le rectangle de cases `r`, choisi selon le thème et la taille.
+static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i, rng: RandomNumberGenerator) -> void:
+	var st: float = IsoGridView.STEP
+	var c := Vector3((float(r.position.x) + float(r.size.x) * 0.5) * st, 0.0, (float(r.position.y) + float(r.size.y) * 0.5) * st)
+	var size := Vector2(float(r.size.x) * st, float(r.size.y) * st)
+	var along_x: bool = r.size.x >= r.size.y
+	var big: bool = r.size.x > 1 or r.size.y > 1
+	var square: bool = r.size.x > 1 and r.size.y > 1
+	var n := Node3D.new()
+	n.name = "Obstacle"
+	n.set_meta("piece", "Obstacle")
+	parent.add_child(n)
+	# ombre au sol sous le meuble
+	var sh := _solid(Color(0, 0, 0, 0.35))
+	sh.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	AdvIsoRoom._face(n, c + Vector3(0, 0.006, 0), size.x - 0.1, size.y - 0.1, "up", sh)
+	var nat: String = String(pal.get("nat", ""))
+	var kinds: Array
+	match theme:
+		"cachot":
+			kinds = ["fosse"] if square else (["chevalet", "pilori_double"] if big else ["vierge", "pilori", "cage", "billot", "brasero", "etai"])
+		"trone":
+			kinds = ["bassin"] if square else (["banquet", "muret"] if big else ["statue", "colonne", "brasero", "armure"])
+		_:
+			kinds = ["grande_table"] if square else (["rayonnage", "table_lecture"] if big else ["globe", "pile", "pupitre", "colonne"])
+	var kind: String = String(kinds[rng.randi_range(0, kinds.size() - 1)])
+	n.set_meta("kind", kind)
+	var wood: Texture2D = AdvIsoRoom._wood_tex(pal)
+	var iron: Texture2D = AdvIsoRoom._solid_tex(Color(0.22, 0.21, 0.22))
+	var stone: Texture2D = AdvIsoRoom._stone_tex({"stone": (pal["stone"] as Color).lightened(0.15), "kind": "chateau", "moss": pal["moss"]})
+	var ax: Vector3 = Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
+	var bx: Vector3 = Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
+	var l: float = maxf(size.x, size.y)
+	match kind:
+		"chevalet":
+			# table d'étirement : plateau sur pieds, rouleaux aux deux bouts, cordes
+			var half_l: float = l * 0.5 - 0.25
+			_box(n, c - ax * half_l - bx * 0.45 + Vector3(0, 0.7, 0), c + ax * half_l + bx * 0.45 + Vector3(0, 0.85, 0), wood)
+			for s: float in [-1.0, 1.0]:
+				for t: float in [-1.0, 1.0]:
+					var p: Vector3 = c + ax * s * (half_l - 0.15) + bx * t * 0.35
+					_box(n, p - Vector3(0.07, 0, 0.07), p + Vector3(0.07, 0.7, 0.07), wood)
+				var rp: Vector3 = c + ax * s * half_l + Vector3(0, 1.0, 0)
+				_beam(n, rp - bx * 0.55, rp + bx * 0.55, 0.22, wood, 0.75)
+				_box(n, rp + bx * 0.55 - Vector3(0.05, 0.3, 0.05), rp + bx * 0.6 + Vector3(0.05, 0.05, 0.05), iron)
+			var rope: Texture2D = AdvIsoRoom._solid_tex(Color(0.72, 0.62, 0.42))
+			for t2: float in [-0.2, 0.2]:
+				_beam(n, c - ax * half_l + bx * t2 + Vector3(0, 0.95, 0), c - ax * (half_l - 0.8) + bx * t2 + Vector3(0, 0.88, 0), 0.04, rope)
+				_beam(n, c + ax * half_l + bx * t2 + Vector3(0, 0.95, 0), c + ax * (half_l - 0.8) + bx * t2 + Vector3(0, 0.88, 0), 0.04, rope)
+		"pilori_double", "pilori":
+			var count: int = 2 if kind == "pilori_double" else 1
+			for k: int in range(count):
+				var p2: Vector3 = c + ax * (float(k) - float(count - 1) * 0.5) * st
+				_box(n, p2 - Vector3(0.1, 0, 0.1), p2 + Vector3(0.1, 1.9, 0.1), wood)
+				_box(n, p2 - bx * 0.6 + Vector3(0, 1.3, 0) - ax * 0.08, p2 + bx * 0.6 + Vector3(0, 1.6, 0) + ax * 0.08, wood)
+				var hole := _solid(Color(0.05, 0.04, 0.03))
+				for hx: float in [-0.35, 0.0, 0.35]:
+					var hp: Vector3 = p2 + bx * hx + Vector3(0, 1.45, 0) + ax * 0.09
+					AdvIsoRoom._face(n, hp + Vector3(0.0, 0.0, 0.0) if along_x else hp, 0.14 if hx == 0.0 else 0.09, 0.12, "+x" if along_x else "+z", hole)
+				_box(n, p2 - Vector3(0.45, 0, 0.45), p2 + Vector3(0.45, 0.12, 0.45), wood)
+		"vierge":
+			# vierge de fer : sarcophage de fer clouté, entrouvert
+			_box(n, c + Vector3(-0.4, 0, -0.35), c + Vector3(0.4, 2.0, 0.35), iron)
+			_box(n, c + Vector3(-0.3, 1.95, -0.25), c + Vector3(0.3, 2.25, 0.25), iron)
+			var spk: Texture2D = AdvIsoRoom._solid_tex(Color(0.6, 0.6, 0.62))
+			for k2: int in range(5):
+				var y: float = 0.35 + float(k2) * 0.35
+				_box(n, c + Vector3(-0.2, y, 0.35), c + Vector3(-0.16, y + 0.04, 0.45), spk)
+				_box(n, c + Vector3(0.16, y, 0.35), c + Vector3(0.2, y + 0.04, 0.45), spk)
+				_box(n, c + Vector3(0.4, y, -0.15), c + Vector3(0.48, y + 0.04, -0.11), spk)
+			AdvIsoRoom._face(n, c + Vector3(0, 1.7, 0.36), 0.32, 0.22, "+z", _solid(Color(0.75, 0.72, 0.65)))   # visage
+		"cage":
+			var bars: Texture2D = AdvIsoRoom._solid_tex(Color(0.28, 0.27, 0.28))
+			_box(n, c + Vector3(-0.6, 0, -0.6), c + Vector3(0.6, 0.12, 0.6), iron)
+			_box(n, c + Vector3(-0.6, 1.8, -0.6), c + Vector3(0.6, 1.92, 0.6), iron)
+			for k3: int in range(6):
+				var t3: float = -0.55 + float(k3) * 0.22
+				for pp: Vector3 in [Vector3(t3, 0, 0.55), Vector3(0.55, 0, t3), Vector3(t3, 0, -0.55), Vector3(-0.55, 0, t3)]:
+					_box(n, c + pp - Vector3(0.03, 0, 0.03), c + pp + Vector3(0.03, 1.8, 0.03), bars)
+			_chain(n, c + Vector3(0, 3.6, 0), 1.6, true)
+			AdvIsoRoom._face(n, c + Vector3(0.1, 0.14, 0.1), 0.5, 0.3, "up", _solid(Color(0.86, 0.84, 0.78)))     # ossements
+		"billot":
+			_box(n, c + Vector3(-0.5, 0, -0.5), c + Vector3(0.5, 0.75, 0.5), wood)
+			_beam(n, c + Vector3(-0.1, 0.75, 0.1), c + Vector3(0.45, 1.45, -0.2), 0.08, wood)
+			_box(n, c + Vector3(0.25, 1.15, -0.3), c + Vector3(0.6, 1.5, -0.24), AdvIsoRoom._solid_tex(Color(0.62, 0.62, 0.66)))
+			AdvIsoRoom._face(n, c + Vector3(0, 0.76, 0), 0.6, 0.5, "up", _solid(Color(0.35, 0.08, 0.06)))
+		"brasero":
+			AdvIsoRoom._brazier(n, c, rng)
+			if theme == "cachot":
+				for k4: int in range(3):
+					_beam(n, c + Vector3(-0.2 + 0.2 * float(k4), 1.3, 0.0), c + Vector3(0.4 + 0.2 * float(k4), 0.0, 0.6), 0.04, iron)
+		"etai":
+			_box(n, c + Vector3(-0.25, 0, -0.25), c + Vector3(0.25, H, 0.25), wood)
+			_beam(n, c + Vector3(0, 2.4, 0), c + Vector3(-0.9, 3.4, 0), 0.22, wood)
+			_beam(n, c + Vector3(0, 2.4, 0), c + Vector3(0, 3.4, -0.9), 0.22, wood)
+			_box(n, c + Vector3(-0.45, 0, -0.45), c + Vector3(0.45, 0.2, 0.45), stone)
+		"fosse":
+			# fosse à pointes entourée d'un rebord de pierre, chaînes qui pendent au-dessus
+			var hs: float = l * 0.5 - 0.15
+			AdvIsoRoom._face(n, c + Vector3(0, 0.02, 0), hs * 2.0, hs * 2.0, "up", _solid(Color(0.02, 0.015, 0.012)))
+			for s2: float in [-1.0, 1.0]:
+				_box(n, c + Vector3(-hs - 0.1, 0, s2 * hs - 0.15), c + Vector3(hs + 0.1, 0.35, s2 * hs + 0.15), stone)
+				_box(n, c + Vector3(s2 * hs - 0.15, 0, -hs), c + Vector3(s2 * hs + 0.15, 0.35, hs), stone)
+			var steel: Texture2D = AdvIsoRoom._solid_tex(Color(0.58, 0.58, 0.6))
+			for k5: int in range(12):
+				var p5: Vector3 = c + Vector3(rng.randf_range(-hs + 0.3, hs - 0.3), 0.0, rng.randf_range(-hs + 0.3, hs - 0.3))
+				_box(n, p5 - Vector3(0.035, 0, 0.035), p5 + Vector3(0.035, 0.3, 0.035), steel)
+			_chain(n, c + Vector3(-0.6, 4.5, 0.0), 2.2, true)
+			_chain(n, c + Vector3(0.6, 4.5, 0.3), 1.8, true)
+		"statue":
+			AdvIsoRoom._statue(n, nat, pal, c, rng)
+		"armure":
+			_armor(n, nat, pal, c, rng)
+		"colonne":
+			# colonne brisée : fût, chapiteau tombé à côté
+			_box(n, c + Vector3(-0.5, 0, -0.5), c + Vector3(0.5, 0.3, 0.5), stone)
+			var cyl := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.36
+			cm.bottom_radius = 0.38
+			cm.height = 2.0
+			cyl.mesh = cm
+			cyl.material_override = AdvIsoRoom._mat(stone, 0.85, Vector2(2.0, 2.0))
+			cyl.position = c + Vector3(0, 1.3, 0)
+			n.add_child(cyl)
+			_box(n, c + Vector3(-0.3, 2.3, -0.3), c + Vector3(0.2, 2.5, 0.25), stone)
+		"bassin":
+			# bassin carré d'eau claire, margelle de pierre, jet au centre
+			var hs2: float = l * 0.5 - 0.2
+			for s3: float in [-1.0, 1.0]:
+				_box(n, c + Vector3(-hs2 - 0.1, 0, s3 * hs2 - 0.15), c + Vector3(hs2 + 0.1, 0.5, s3 * hs2 + 0.15), stone)
+				_box(n, c + Vector3(s3 * hs2 - 0.15, 0, -hs2), c + Vector3(s3 * hs2 + 0.15, 0.5, hs2), stone)
+			AdvIsoRoom._face(n, c + Vector3(0, 0.38, 0), hs2 * 2.0, hs2 * 2.0, "up", _solid((pal["accent"] as Color).lerp(Color(0.3, 0.55, 0.75), 0.7)))
+			_box(n, c + Vector3(-0.25, 0, -0.25), c + Vector3(0.25, 1.2, 0.25), stone)
+			AdvIsoRoom._face(n, c + Vector3(0, 0.4, 0), hs2 * 2.4, hs2 * 2.4, "up", _glow_mat(Color(0.5, 0.75, 1.0, 0.35)))
+		"banquet", "grande_table", "table_lecture":
+			var half_l2: float = l * 0.5 - 0.2
+			var half_w: float = (minf(size.x, size.y) * 0.5 - 0.25) if square else 0.5
+			_box(n, c - ax * half_l2 - bx * half_w + Vector3(0, 0.75, 0), c + ax * half_l2 + bx * half_w + Vector3(0, 0.88, 0), wood)
+			for s4: float in [-1.0, 1.0]:
+				for t4: float in [-1.0, 1.0]:
+					var p4: Vector3 = c + ax * s4 * (half_l2 - 0.12) + bx * t4 * (half_w - 0.12)
+					_box(n, p4 - Vector3(0.07, 0, 0.07), p4 + Vector3(0.07, 0.75, 0.07), wood)
+			if kind == "banquet":
+				AdvIsoRoom._face(n, c + Vector3(0, 0.89, 0), (half_l2 * 2.0 if along_x else 0.5), (0.5 if along_x else half_l2 * 2.0), "up", _solid((pal["accent"] as Color).darkened(0.15)))
+				for k6: int in range(3):
+					var cp: Vector3 = c + ax * (-half_l2 * 0.6 + half_l2 * 0.6 * float(k6)) + Vector3(0, 0.88, 0)
+					_box(n, cp - Vector3(0.05, 0, 0.05), cp + Vector3(0.05, 0.3, 0.05), AdvIsoRoom._solid_tex(Color(0.93, 0.86, 0.66)))
+					AdvIsoRoom._flame(n, cp + Vector3(0, 0.42, 0), 0.2, rng)
+			else:
+				for k7: int in range(4):
+					_book(n, c + Vector3(rng.randf_range(-half_l2 + 0.3, half_l2 - 0.3), 0.88, rng.randf_range(-0.3, 0.3)) if along_x else c + Vector3(rng.randf_range(-0.3, 0.3), 0.88, rng.randf_range(-half_l2 + 0.3, half_l2 - 0.3)), rng)
+				var cp2: Vector3 = c + Vector3(0, 0.88, 0)
+				_box(n, cp2 - Vector3(0.05, 0, 0.05), cp2 + Vector3(0.05, 0.3, 0.05), AdvIsoRoom._solid_tex(Color(0.93, 0.86, 0.66)))
+				AdvIsoRoom._flame(n, cp2 + Vector3(0, 0.42, 0), 0.2, rng)
+		"muret":
+			_box(n, c - ax * (l * 0.5 - 0.15) - bx * 0.3, c + ax * (l * 0.5 - 0.15) + bx * 0.3 + Vector3(0, 1.0, 0), stone)
+			AdvIsoRoom._prop_at(n, nat, ["lanterne", "acc_tonneaux"], c + Vector3(0, 1.0, 0), 0.7, rng)
+		"rayonnage":
+			_shelf(n, wood, c, along_x, l - 0.3, 1.6)
+		"globe":
+			_globe(n, pal, c)
+		"pile":
+			for k8: int in range(7):
+				_book(n, c + Vector3(rng.randf_range(-0.15, 0.15), 0.07 * float(k8) * 2.0, rng.randf_range(-0.15, 0.15)), rng)
+			_candles(n, c + Vector3(0.45, 0, 0.45), 2, rng)
+		_:
+			_lectern(n, pal, c, rng)
+
+
+static func _box(parent: Node3D, a: Vector3, b: Vector3, tex: Texture2D) -> Node3D:
+	return AdvIsoRoom._block(parent, Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z)),
+		Vector3(maxf(a.x, b.x), maxf(a.y, b.y), maxf(a.z, b.z)), tex, 1.0)
+
+
+static func _armor(parent: Node3D, nat: String, pal: Dictionary, c: Vector3, rng: RandomNumberGenerator) -> void:
+	var stone: Texture2D = AdvIsoRoom._stone_tex({"stone": (pal["stone"] as Color).lightened(0.2), "kind": "chateau", "moss": pal["moss"]})
+	_box(parent, c + Vector3(-0.45, 0, -0.45), c + Vector3(0.45, 0.25, 0.45), stone)
+	AdvIsoRoom._prop_at(parent, nat, ["sal_armure", "statue", "pl_statue"], c + Vector3(0, 0.25, 0), 1.2, rng)
+	if parent.get_child_count() <= 2:
+		var steel: Texture2D = AdvIsoRoom._solid_tex(Color(0.62, 0.64, 0.68))
+		_box(parent, c + Vector3(-0.25, 0.25, -0.15), c + Vector3(0.25, 1.6, 0.15), steel)
+		_box(parent, c + Vector3(-0.15, 1.6, -0.15), c + Vector3(0.15, 1.95, 0.15), steel)

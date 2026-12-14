@@ -112,3 +112,25 @@ Autour de la grande salle, on voit le reste de l'étage « en coupe », comme su
 - **Thèmes des pièces**, tirés au sort par salle : bibliothèque (rayonnages de livres dessinés), dortoir (lits),
   réserve, armurerie (râteliers), cuisine (foyer allumé) et chapelle. Les meubles en planches Mistral
   (`acc_*`, `sal_*`) sont utilisés quand ils existent pour la Nation.
+
+## Une pièce entière, cadrée (V552)
+
+La salle de donjon est maintenant composée comme une seule pièce qui remplit l'écran, à la façon des salles de
+Dofus (`AdvIsoPiece`, appelé par `AdvIsoRoom.build`). L'étage en coupe de V551 n'est plus utilisé.
+
+- **Cadrage** : les murs du fond montent jusqu'en haut de l'écran et se perdent dans l'ombre. Le sol s'arrête à
+  4 m du plateau. Les deux murs de devant sont vus de dos, en silhouette sombre : bas et ébréchés devant le
+  plateau, ils remontent jusqu'en haut aux deux bords de l'écran. Au-delà, c'est le noir.
+- **Thèmes** : le donjon final a une salle du trône (hautes fenêtres et rais de lumière, lustres, estrade et
+  trône, tapis, statues, braseros). Les paliers alternent entre :
+  - le cachot : étais de bois, cellule à barreaux, chaînes, toiles d'araignée, échelle, chandelles, trappe à pointes ;
+  - la bibliothèque : rayonnages sur deux étages avec galerie, échelles, vitrail, pupitres, livres épars.
+- **Géométries de combat** : des meubles sont posés SUR le plateau, avec le type d'obstacle `decor`. Ils sont
+  infranchissables et coupent la ligne de vue. La salle les dessine, donc IsoGridView ne pose pas de dalle.
+  - Il y a 6 gabarits (quatre coins, pièce maîtresse au centre, moulinet, croix, rangées décalées, semis),
+    retournés et pivotés au hasard, avec une graine fixe par salle.
+  - Les cases libres restent toujours d'un seul tenant.
+- **Meubles par thème** :
+  - cachot : chevalet, piloris, vierge de fer, cage, billot, brasero à fers, étai, fosse à pointes ;
+  - trône : statues, colonnes brisées, armures, braseros, table de banquet, muret, bassin ;
+  - bibliothèque : rayonnages bas, tables de lecture, globes, piles de livres, pupitres, colonnes.
