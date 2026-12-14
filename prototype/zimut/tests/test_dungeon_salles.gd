@@ -215,6 +215,32 @@ func _run() -> void:
 	ck(door2 == null or not door2.visible, "les battants de la porte s'effacent devant le portail")
 	ck(cs.get_node_or_null("PortailSalle") != null, "bouton du portail proposé au joueur")
 
+	# V555 : salle gagnée → la fenêtre de résultat garde le joueur dans la salle, le portail attend qu'on la ferme
+	var ui_n: Node = cs.get("ui")
+	ck(ui_n != null and ui_n.has_signal("result_closed"), "la fenêtre de résultat signale sa fermeture")
+	gm.active_save["last_result"] = {"dungeon": {"room": 1, "rooms": Dungeons.ROOMS}}
+	gm.active_save["campaign_mode"] = "adventure"
+	var pl: CanvasLayer = cs.get_node_or_null("PortailSalle") as CanvasLayer
+	cs.set("_portal_layer", null)
+	if pl != null:
+		pl.free()
+	cs.call("show_portal")
+	pl = cs.get_node_or_null("PortailSalle") as CanvasLayer
+	ck(pl != null and not pl.visible, "bouton du portail caché tant que la fenêtre de résultat est ouverte")
+	ui_n.call("_show_result_window", true)
+	await process_frame
+	var stay_btn: Button = null
+	for b: Node in ui_n.find_children("*", "Button", true, false):
+		if (b as Button).text == "CONTINUER DANS LE DONJON":
+			stay_btn = b as Button
+	ck(stay_btn != null, "salle gagnée : « CONTINUER DANS LE DONJON » au lieu de « RETOUR À L'AVENTURE »")
+	if stay_btn != null:
+		stay_btn.pressed.emit()
+	await process_frame
+	await process_frame
+	ck(current_scene == cs and String(cs.scene_file_path) == "res://scenes/IsoCombat.tscn", "le joueur reste dans la salle")
+	ck(pl != null and is_instance_valid(pl) and pl.visible, "le bouton du portail apparaît une fois la fenêtre fermée")
+
 	var adv: Dictionary = gm.active_save.get("adventure", {})
 	Dungeons.win_room(adv, String(IC.pending.get("dungeon", "")), 0.99, true)
 	ck(int(Dungeons.current_room(adv, String(IC.pending.get("dungeon", "")))) == 2, "la victoire avance l'expédition")

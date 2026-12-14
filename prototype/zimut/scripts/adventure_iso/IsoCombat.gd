@@ -51,6 +51,7 @@ var room_no: int = 0                 # salle de donjon jouée (0 = combat sur la
 var dungeon_key: String = ""         # clé du donjon (« Forêt », « Forêt#2 »…), "" hors donjon
 var _room: Dictionary = {}           # salle construite (AdvIsoRoom.build) : root, layout, portal_node
 var _portal_layer: CanvasLayer = null
+var _result_seen: bool = false          # fenêtre de résultat déjà fermée (V555)
 static var _rules_shown: bool = false
 
 
@@ -324,6 +325,8 @@ func _connect_signals() -> void:
 	gm.spell_casted.connect(refresh)
 	if not gm.game_ended.is_connected(_on_game_ended):
 		gm.game_ended.connect(_on_game_ended)
+	if ui.has_signal("result_closed"):
+		ui.connect("result_closed", _on_result_closed)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -333,6 +336,11 @@ func _connect_signals() -> void:
 ## Combat dans une salle intérieure (donjon de Nation) plutôt que sur la carte.
 func _room_mode() -> bool:
 	return room_no > 0 and dungeon_key != ""
+
+
+## Version publique : la fenêtre de résultat (UIManager) laisse alors le joueur dans la salle (V555).
+func room_mode() -> bool:
+	return _room_mode()
 
 
 func _on_game_ended(victory: bool) -> void:
@@ -355,6 +363,21 @@ func show_portal() -> void:
 		node.scale = Vector3(0.08, 0.08, 0.08)
 		create_tween().tween_property(node, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_build_portal_button()
+	# la fenêtre de résultat s'ouvre par-dessus : le bouton du portail attend qu'on la ferme
+	if _portal_layer != null and _result_pending():
+		_portal_layer.visible = false
+
+
+func _result_pending() -> bool:
+	return not gm.active_save.is_empty() and not (gm.active_save.get("last_result", {}) as Dictionary).is_empty() and not _result_seen
+
+
+func _on_result_closed(_victory: bool) -> void:
+	_result_seen = true
+	if _portal_layer != null and is_instance_valid(_portal_layer):
+		_portal_layer.visible = true
+	elif _room_mode():
+		show_portal()
 
 
 func _build_portal_button() -> void:
