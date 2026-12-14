@@ -18,23 +18,28 @@ planches : la salle est construite avec les ouvrages de fortification déjà ins
 | Entrée du donjon sans écran d'équipe | `AdventureIso._enter_dungeon` |
 | Test headless | `prototype/zimut/tests/test_dungeon_salles.gd` (inscrit par `tests/ci/test_dungeon_salles.ci`) |
 
-## La salle
+## La salle (kit modulaire, déc. 2026)
 
-`AdvIsoRoom.build(biome, type, salle)` renvoie `{root, layout, portal_node, door, background}` :
+`AdvIsoRoom.build(biome, type, salle)` renvoie `{root, layout, portal_node, door, background}`. La salle est
+bâtie pièce par pièce, à la façon des donjons de Dofus — rien n'est généré par IA ni découpé :
 
 - **plateau** de `N = 10` cases (`IsoGridView.STEP`), posé à l'origine, sans aucun obstacle : `layout` est
   exactement ce qu'`IsoCombat` attend d'une arène de carte (`origin`, `n`, `obs`, `free`) ;
-- **sol** pavé : le shader de sol des Nations (`AdvIsoWorld.GROUND_SHADER`) avec un masque plein (pavés
-  partout) et une ombre de contact au pied des murs ;
-- **deux murs arrière** (côtés −x et −z, ceux que la caméra a dans le dos) : segments d'ouvrage de la Nation
-  (`mur_01`…`mur_16`), hauteur 4,2 m, place laissée libre au coin du fond pour la porte ;
-- **porte fermée** au coin du fond (`donjon_portail_ferme`, ou l'équivalent de la Nation) : aucune lueur tant
-  que la salle n'est pas gagnée ;
-- **portail éteint** : le portail de la Nation (`portails/`), caché, posé dans la porte ;
-- **accessoires** de la Nation (caisses, tonneaux, statues, lanternes, étals) rangés le long des murs,
-  uniquement dans la marge d'une case — rien sur le plateau ;
-- **pas d'ajourage** sur ces cartes (`fade_radius = 0`) : les murs ne s'effacent pas quand un combattant
-  passe devant ;
+- **sol** : une dalle de pierre par case de combat (la grille se lit dans la pierre), joints, biseaux, grain,
+  marge d'une case autour du plateau, ombre de contact au pied des murs ;
+- **murs** de pierre de taille sur les deux côtés que la caméra a dans le dos (−x, −z), 3,8 m, avec corniche ;
+  **piliers** engagés toutes les 3 cases et pilier d'angle ; **murets** bas à l'avant (ils ferment la salle sans
+  cacher les combattants) ;
+- **porte** à double battant au milieu du mur du fond (nœud `door`), chambranle clair, embrasure sombre ;
+- **torches** (flamme qui vacille, halo chaud sur le mur) et, dans les salles de château, **bannières** et un
+  **tapis** d'apparat de la porte vers l'avant ;
+- **accessoires** de la Nation (caisses, tonneaux, sacs, bancs, tables, statues, lanternes — pas de maisons
+  ni d'étals) le long des murs, dans la marge : rien sur le plateau ;
+- **couleurs** : `AdvIsoRoom.PALETTE` (pierre, dalles, apparat, bois, mousse) pour chacune des dix Nations ;
+  les salles basses (`donjon`) sont plus sombres et plus ternes, avec mousse et fissures, sans tapis ;
+- **textures dessinées par le code** (`_floor_tex`, `_stone_tex`, `_wood_tex`, `_cloth_tex`, `_flame_tex`),
+  128 px, mises en cache : ≈ 15 ms par texture sur ordinateur ;
+- matériaux sans éclairage, relief peint (face +z claire, face +x plus sombre, dessus éclairé) ;
 - tout est **déterministe** (graine = biome + type + salle) : une salle a toujours le même décor.
 
 Le type de salle suit le palier : salles hautes du château pour le donjon final (celui du Gardien et de la
@@ -42,9 +47,9 @@ Pierre), salles basses (crypte, oubliettes, réserve, antre) pour les paliers in
 
 ## Le portail de fin de salle
 
-1. La porte est peinte fermée : une seule image, aucun état à charger pendant le combat.
+1. La porte est fermée (deux battants de bois) pendant le combat.
 2. À la victoire, `GameManager.game_ended(true)` déclenche `IsoCombat._on_game_ended` : après
-   `PORTAL_DELAY` (1,1 s, le temps que la fenêtre de résultat s'ouvre), `show_portal()` affiche le portail de
+   `PORTAL_DELAY` (1,1 s, le temps que la fenêtre de résultat s'ouvre), `show_portal()` efface les battants, affiche le portail de
    la Nation avec un halo de la couleur du biome et une animation d'allumage (0,6 s), et propose un bouton
    « SALLE 2/4 — Galerie » (ou « SORTIR DU DONJON » après la 4e).
 3. `through_portal()` : `Dungeons.begin()` prépare la salle suivante (`current_room` a déjà été avancé par
@@ -57,11 +62,10 @@ Pierre), salles basses (crypte, oubliettes, réserve, antre) pour les paliers in
 
 ## Ce qui reste
 
-- **Reprise par les planches peintes** : `prompts_sprites/interieurs/` + `tools/planches_salles.py` écrivent
-  `assets/sprites/decor/salles/<nation_du_jeu>/<type>/salle_N.png` + `salles.json`. Quand une Nation aura sa
-  planche, `AdvIsoRoom.build` prendra cette image (et le `salles.json` : coins du losange de sol, porte,
-  largeur de grille) à la place du sol pavé et des murs procéduraux. Le reste — plateau, combat, portail —
-  ne bouge pas : c'est le verrou de géométrie des fiches qui garantit la correspondance.
+- **Planches peintes** (`prompts_sprites/interieurs/`, `tools/planches_salles.py`) : abandonnées au profit du
+  kit modulaire — une image par salle respecte mal la grille et ne peut pas passer devant les combattants.
+  Les fiches restent utiles pour des accessoires d'intérieur dessinés (trônes, autels, râteliers…) à ranger
+  le long des murs.
 - **Vue Monde ouvert 3D** (`Adventure3D`, `AdventureOpen3D`) : l'entrée de donjon y passe encore par
   l'écran d'équipe puis le combat Tactique. Router cette vue vers la salle suppose d'appliquer le même décor
   au plateau Tactique (`GridManager`) ; c'est une étape séparée.
