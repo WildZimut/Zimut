@@ -488,6 +488,50 @@ func refresh_highlights() -> void:
 	_declutter_previews()
 
 
+## V558 : barres de vie, pastilles d'ordre et icônes d'état de créatures voisines qui se chevauchent à
+## l'écran : on remonte celle de la créature la plus éloignée (plus haute à l'écran) d'une barre complète.
+func _declutter_bars() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var items: Array = []
+	for v: Node3D in views.values():
+		if not is_instance_valid(v) or not v.visible:
+			continue
+		var over: Node3D = v.get_node_or_null("Over")
+		if over == null:
+			continue
+		var base_y: float = float(v.get_meta("over_base", over.position.y))
+		v.set_meta("over_base", base_y)
+		var p0: Vector3 = v.global_position + Vector3(0.0, base_y, 0.0)
+		var sp: Vector2 = cam.unproject_position(p0)
+		var px_per_m: float = absf(cam.unproject_position(p0 + Vector3.UP).y - sp.y)
+		items.append({"v": v, "over": over, "base": base_y, "sp": sp, "ppm": maxf(px_per_m, 1.0)})
+	# du bas de l'écran (le plus proche) vers le haut : les plus proches gardent leur place
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["sp"] as Vector2).y > (b["sp"] as Vector2).y)
+	var placed: Array = []
+	var bar_px: float = 48.0                    # hauteur d'un bloc barre + pastilles d'état (pixels écran)
+	for it: Dictionary in items:
+		var sp2: Vector2 = it["sp"]
+		var guard: int = 0
+		var moved: bool = true
+		while moved and guard < 4:
+			moved = false
+			guard += 1
+			for q: Vector2 in placed:
+				if absf(q.x - sp2.x) < OVER_W + 30.0 and absf(q.y - sp2.y) < bar_px:
+					sp2.y = q.y - bar_px
+					moved = true
+		placed.append(sp2)
+		var lift_m: float = ((it["sp"] as Vector2).y - sp2.y) / float(it["ppm"])
+		var over2: Node3D = it["over"]
+		var target: float = float(it["base"]) + lift_m
+		over2.position.y = lerpf(over2.position.y, target, 0.5)
+		var hp: Node3D = (it["v"] as Node3D).get_node_or_null("HP")
+		if hp != null:
+			hp.position.y = over2.position.y
+
+
 ## Aperçus de dégâts de deux créatures voisines qui se chevauchent à l'écran : on décale vers le haut
 ## celui qui est le plus haut (le plus loin), d'une ligne de texte à chaque collision.
 func _declutter_previews() -> void:
@@ -499,7 +543,9 @@ func _declutter_previews() -> void:
 		var pv: Label3D = v.get_node_or_null("Preview")
 		if pv == null:
 			continue
-		pv.position.y = float(v.get_meta("height", 2.0)) + 0.85
+		var ov: Node3D = v.get_node_or_null("Over")
+		var lift: float = (ov.position.y - float(v.get_meta("over_base", ov.position.y))) if ov != null else 0.0
+		pv.position.y = float(v.get_meta("height", 2.0)) + 0.85 + lift
 		if pv.text == "":
 			continue
 		items.append({"lbl": pv, "sp": cam.unproject_position(pv.global_position)})
@@ -915,6 +961,11 @@ func _sync_board_fx() -> void:
 	for o: Dictionary in game_manager.get("orbs") if game_manager.get("orbs") != null else []:
 		var oc: Vector2i = o["pos"]
 		want["o%d,%d" % [oc.x, oc.y]] = o
+	# V558 : rune de l'objectif « tenir la rune » : glyphe doré qui pulse sur sa case (vert quand un héros la tient)
+	var rc: Variant = game_manager.get("objective_cell")
+	if rc is Vector2i and (rc as Vector2i).x >= 0:
+		var held: bool = game_manager.has_method("_rune_held") and bool(game_manager.call("_rune_held"))
+		want["r%d,%d,%s" % [(rc as Vector2i).x, (rc as Vector2i).y, "t" if held else "l"]] = {"pos": rc, "held": held}
 	for k: String in _board_fx.keys():
 		if not want.has(k) or not is_instance_valid(_board_fx[k]):
 			if is_instance_valid(_board_fx[k]):
@@ -927,11 +978,73 @@ func _sync_board_fx() -> void:
 		match k2.substr(0, 1):
 			"g": n = _make_glyph_mark(want[k2])
 			"b": n = _make_barrier(want[k2])
+			"r": n = _make_rune(want[k2])
 			_: n = _make_orb(want[k2])
 		if n != null:
 			add_child(n)
 			_board_fx[k2] = n
 	_sync_facing()
+
+
+## Rune de l'objectif : grand glyphe doré au sol qui pulse et tourne lentement, colonne de lumière ; vert
+## quand un héros la tient.
+func _make_rune(r: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "RuneObjectif"
+	root.position = cell_world(r["pos"]) + Vector3(0.0, 0.04, 0.0)
+	var col: Color = Color(0.45, 1.0, 0.55) if bool(r.get("held", false)) else Color(1.0, 0.82, 0.3)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = AdvIsoDecor.rune_tex()
+	m.albedo_color = col
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.render_priority = 2
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(STEP * 1.15, STEP * 1.15)
+	var glyph := MeshInstance3D.new()
+	glyph.mesh = pm
+	glyph.material_override = m
+	root.add_child(glyph)
+	var gm2 := StandardMaterial3D.new()
+	gm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm2.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	gm2.albedo_texture = AdvIsoRoom._glow_tex()
+	gm2.albedo_color = Color(col.r, col.g, col.b, 0.5)
+	gm2.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var halo := MeshInstance3D.new()
+	var pm2 := PlaneMesh.new()
+	pm2.size = Vector2(STEP * 2.2, STEP * 2.2)
+	halo.mesh = pm2
+	halo.material_override = gm2
+	root.add_child(halo)
+	# colonne de lumière (deux plans croisés)
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bm.albedo_texture = AdvIsoPiece._shaft_tex()
+	bm.albedo_color = Color(col.r, col.g, col.b, 0.35)
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	for k: int in range(2):
+		var q := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(STEP * 0.7, 3.2)
+		q.mesh = qm
+		q.material_override = bm
+		q.position.y = 1.6
+		q.rotation.y = AdvIsoWorld.CAM_YAW + float(k) * PI * 0.5
+		q.rotation.z = PI          # le dégradé du rai : intense au sol
+		root.add_child(q)
+	var tw: Tween = root.create_tween().set_loops()
+	tw.tween_property(m, "albedo_color:a", 0.55, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(m, "albedo_color:a", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+	var tw2: Tween = glyph.create_tween().set_loops()
+	tw2.tween_property(glyph, "rotation:y", TAU, 24.0).as_relative()
+	return root
 
 
 ## Glyphe : cases teintées de l'élément, liseré lumineux qui respire.
@@ -1080,16 +1193,19 @@ func _make_orb(o: Dictionary) -> Node3D:
 	halo.material_override = hm
 	halo.position.y = 0.05
 	root.add_child(halo)
+	# V558 : l'étiquette est couchée au sol, au pied de l'orbe (elle ne flotte plus à hauteur des barres de vie
+	# des unités voisines) ; les personnages passent devant.
 	var lbl := Label3D.new()
+	lbl.name = "OrbeTexte"
 	lbl.text = "+2 PA" if String(o.get("kind", "")) == "pa" else "SOIN"
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.no_depth_test = true
-	lbl.fixed_size = true
-	lbl.pixel_size = 0.0018
-	lbl.font_size = 30
-	lbl.outline_size = 8
-	lbl.modulate = col.lightened(0.4)
-	lbl.position.y = 1.4
+	lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	lbl.rotation = Vector3(-PI * 0.5, AdvIsoWorld.CAM_YAW, 0.0)
+	lbl.pixel_size = 0.0125
+	lbl.font_size = 40
+	lbl.outline_size = 12
+	lbl.modulate = col.lightened(0.45)
+	lbl.position = Vector3(0.0, 0.07, 0.0) + Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Vector3(0.0, 0.0, STEP * 0.4)
+	lbl.render_priority = 3
 	root.add_child(lbl)
 	var tw: Tween = orb.create_tween().set_loops()
 	tw.tween_property(orb, "position:y", 0.9, 0.7).set_trans(Tween.TRANS_SINE)
@@ -2399,13 +2515,20 @@ var _bar_t: float = 0.0
 var _ord_t: float = 0.0
 
 
+var _decl_t: float = 0.0
+
+
 func _process(delta: float) -> void:
 	_bar_t += delta
 	_ord_t += delta
+	_decl_t += delta
 	_deploy_tick()
 	if _ord_t > 0.4:          # numéros d'ordre : attribués par la timeline, mis à jour régulièrement
 		_ord_t = 0.0
 		_sync_labels()
+	if _decl_t > 0.12:
+		_decl_t = 0.0
+		_declutter_bars()
 	if game_manager == null or not game_manager.has_method("barriers"):
 		return
 	var bars: Array = game_manager.barriers()

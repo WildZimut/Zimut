@@ -1,0 +1,3 @@
+V558|Combat : les barres de vie de héros côte à côte ne se chevauchent plus ; les bonus « +2 PA » et « SOIN » sont écrits au sol
+V558|Objectif « tenir la rune » : une rune dorée qui pulse marque la case (verte quand un héros la tient), plus de coordonnées
+V558|Donjons : un coffre attend dans chaque salle gagnée, à ramasser en allant au portail (or + ressource)
