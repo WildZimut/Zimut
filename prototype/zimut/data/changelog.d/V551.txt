@@ -1,0 +1,3 @@
+V551|Donjons : la grande salle n'est plus seule, on voit l'étage en coupe tout autour
+V551|Pièces voisines derrière les murs et devant le plateau, avec cloisons, portes et torches
+V551|Bibliothèques, dortoirs, réserves, armureries, cuisines et chapelles meublées

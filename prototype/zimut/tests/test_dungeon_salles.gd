@@ -60,6 +60,19 @@ func _run() -> void:
 		var est: Node = scene_root.get_node_or_null("Estrade")
 		ck(est != null and est.get_node_or_null("Trone") != null, "salle de château : un trône sur l'estrade")
 		ck(int(pieces.get("Armoiries", 0)) >= 2, "écus aux armoiries sur les murs (%d)" % int(pieces.get("Armoiries", 0)))
+		# V551 : l'étage en coupe autour de la salle (pièces voisines, cloisons, portes, meubles)
+		var nb: Node = scene_root.get_node_or_null("PiecesVoisines")
+		ck(nb != null, "pièces voisines autour de la grande salle")
+		if nb != null:
+			var cnt: Dictionary = {}
+			for d: Node in nb.get_children():
+				var nm: String = String(d.name).rstrip("0123456789").trim_suffix("@")
+				for key: String in ["SolVoisin", "Cloison", "Passage", "Bibliotheque", "Lit", "Ratelier", "Foyer"]:
+					if nm.begins_with(key) or String(d.name).contains(key) or String(d.get_meta("piece", "")) == key:
+						cnt[key] = int(cnt.get(key, 0)) + 1
+			ck(int(cnt.get("SolVoisin", 0)) >= 6, "sols des pièces voisines (%d)" % int(cnt.get("SolVoisin", 0)))
+			ck(int(cnt.get("Cloison", 0)) >= 10, "cloisons des pièces voisines (%d)" % int(cnt.get("Cloison", 0)))
+			ck(int(cnt.get("Passage", 0)) >= 4, "portes entre les pièces (%d)" % int(cnt.get("Passage", 0)))
 		ck(int(pieces.get("Colonne", 0)) >= 3, "colonnes autour du plateau (%d)" % int(pieces.get("Colonne", 0)))
 		ck(est != null and est.find_children("*", "", false, false).filter(func(x: Node) -> bool: return String(x.get_meta("piece", "")) == "Etendard").size() == 2, "deux étendards au pied de l'estrade")
 		ck(scene_root.get_node_or_null("SolPlateau") != null, "plateau de combat distingué du reste de la salle")
