@@ -30,8 +30,11 @@ Quatre onglets, toujours dans cet ordre : **Forger · Améliorer · Fortifier ·
 ## Catalogue (V561)
 `tools/gen_catalog.py` étoffe `data/stuff.txt` et `data/craft.txt` (421 objets, une recette chacun) :
 - **Casque, Armure, Gants, Bottes** : à chaque tranche (1, 12, 23 … 100), une pièce en **Fer** (défense, vitalité,
-  force : Tank, Artificier), en **Cuir** (agilité, force : Assassin, Chasseur) et en **Tissu** (intelligence, sagesse :
-  Mage, Heal, Druide, Sylvain, Géomancien, Invocateur). Colonne « Matière » dans `stuff.txt`.
+  force, un peu d'intelligence : Tank, Artificier, Géomancien), deux en **Cuir** — cuir de chasse (agilité, force :
+  Assassin, Chasseur) et cuir sylvestre (agilité, intelligence : Sylvain, Invocateur) — et une en **Tissu**
+  (intelligence, sagesse : Mage, Heal, Druide). Colonne « Matière » dans `stuff.txt`.
+  Les classes suivent : Sylvain et Invocateur ont l'Agilité en A (répartition Intelligence/Agilité),
+  le Géomancien la Défense en A.
   Une pièce s'améliore avec la ressource de sa matière (Fer, Cuir, Bois pour le Tissu).
 - **Bagues, colliers/amulettes, boucles, capes, boucliers** : 2 à 4 objets par tranche (guerrier, rôdeur, arcane).
 - **Familles d'armes** (épées, haches, arcs, bâtons) prolongées jusqu'au niveau 100.

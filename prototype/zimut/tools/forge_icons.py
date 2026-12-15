@@ -95,6 +95,7 @@ THEMES = {
     "paille": dict(metal="fer", gem=hx("e0b060"), glow=None, cloth=hx("9a7a2c")),
     "mage": dict(metal="acier", trim="or", gem=hx("c084ff"), glow=hx("b77cff"), stars=True, cloth=hx("3a2f9a")),
     "lin": dict(metal="fer", gem=hx("9fd8ff"), glow=None, cloth=hx("d8c9a0")),
+    "adepte_v": dict(metal="fer", gem=hx("b6ff6a"), glow=hx("b6ff6a"), cloth=hx("4f7a2a")),
     "laine": dict(metal="fer", gem=hx("ff9a6a"), glow=None, cloth=hx("4f78b8")),
 }
 
@@ -102,6 +103,10 @@ THEMES = {
 def theme_of(name):
     n = name.lower()
     rules = [
+        # V561 : cuir sylvestre (Sylvain, Invocateur)
+        ("clairière", "bois"), ("bosquet", "chasseur"), ("des ronces", "poison"), ("esprit-loup", "argent"),
+        ("sous-bois", "adepte_v"), ("esprit ancien", "mer"), ("sylve profonde", "serpent"),
+        ("meute spectrale", "astral"), ("grand chêne", "legendaire"), ("âme sylvestre", "vent"),
         # V561 : suffixes des nouvelles tranches (testés avant les anciens mots-clés)
         ("conscrit", "rouille"), ("soldat", "fer"), ("vétéran", "garde"), ("gardien", "garde"),
         ("du chevalier", "acier"), ("croisé", "sacre"), ("du champion", "or"), ("seigneur de guerre", "noir"),
@@ -143,6 +148,7 @@ def theme_of(name):
 
 
 PREFIX_SHAPE = [
+    ("chaperon", "capuche"), ("tunique", "armure_cuir"), ("manchettes", "gants"), ("mocassins", "bottes"),
     ("heaume", "casque"), ("capuche", "capuche"), ("coiffe", "chapeau_mage"), ("cuirasse", "armure"),
     ("brigandine", "armure_cuir"), ("robe", "robe"), ("gantelets", "gantelet"), ("mitaines", "gants"),
     ("solerets", "solerets"), ("sandales", "bottes"), ("chevalière", "bague"), ("anneau", "bague"),

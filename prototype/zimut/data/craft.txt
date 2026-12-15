@@ -119,163 +119,203 @@ Bouclier,Égide de l'éther,100,Fer,65,Magie,16,Venin,10,1100
 Casque,Capuche du braconnier,1,Cuir,10,Fer,2,,,
 Casque,Casque en cuir,1,Cuir,10,,,,,
 Casque,Chapeau de paille,1,Bois,10,Magie,2,,,
+Casque,Chaperon de la clairière,1,Cuir,10,Bois,2,,,
 Casque,Coiffe de l'apprenti,1,Bois,10,Magie,2,,,
 Casque,Heaume du conscrit,1,Fer,10,Cuir,2,,,
 Casque,Capuche du pisteur,12,Cuir,15,Fer,3,,,130
 Casque,Casque en fer,12,Fer,20,,,,,
 Casque,Chapeau de milicien,12,Bois,15,Magie,3,,,130
+Casque,Chaperon du bosquet,12,Cuir,15,Bois,3,,,130
 Casque,Coiffe du novice,12,Bois,15,Magie,3,,,130
 Casque,Heaume du soldat,12,Fer,15,Cuir,3,,,130
 Casque,Capuche du rôdeur,23,Cuir,20,Fer,5,,,250
 Casque,Casque du guerrier,23,Fer,30,Cuir,10,,,200
 Casque,Chapeau de capitaine,23,Bois,20,Magie,5,,,250
+Casque,Chaperon des ronces,23,Cuir,20,Bois,5,,,250
 Casque,Coiffe de l'adepte,23,Bois,20,Magie,5,,,250
 Casque,Heaume du vétéran,23,Fer,20,Cuir,5,,,250
 Casque,Capuche du traqueur nocturne,34,Cuir,25,Fer,6,,,370
 Casque,Chapeau de sorcier,34,Bois,25,Magie,6,,,370
 Casque,Chapeau du mage,34,Magie,25,Cuir,10,,,250
+Casque,Chaperon de l'esprit-loup,34,Cuir,25,Bois,6,,,370
 Casque,Coiffe de l'enchanteur,34,Bois,25,Magie,6,,,370
 Casque,Heaume du gardien,34,Fer,25,Cuir,6,,,370
 Casque,Capuche du loup gris,45,Cuir,35,Fer,8,Magie,5,500
 Casque,Casque du chasseur,45,Cuir,30,Bois,15,,,300
+Casque,Chaperon du sous-bois,45,Cuir,35,Bois,8,Magie,5,500
 Casque,Coiffe de l'arcaniste,45,Bois,35,Magie,8,Cuir,5,500
 Casque,Heaume du chevalier,45,Fer,35,Cuir,8,Magie,5,500
 Casque,Capuche du basilic,56,Cuir,40,Fer,10,Magie,6,620
 Casque,Casque runique,56,Or,20,Fer,15,Magie,10,400
+Casque,Chaperon de l'esprit ancien,56,Cuir,40,Bois,10,Magie,6,620
 Casque,Coiffe de la lune,56,Bois,40,Magie,10,Cuir,6,620
 Casque,Heaume du croisé,56,Fer,40,Cuir,10,Magie,6,620
 Casque,Capuche de l'ombre,67,Cuir,45,Fer,11,Magie,7,740
 Casque,Casque du roi,67,Or,30,Fer,25,Magie,15,500
+Casque,Chaperon de la sylve profonde,67,Cuir,45,Bois,11,Magie,7,740
 Casque,Coiffe de l'astre,67,Bois,45,Magie,11,Cuir,7,740
 Casque,Heaume du champion,67,Fer,45,Cuir,11,Magie,7,740
 Casque,Capuche de la manticore,78,Cuir,50,Fer,12,Magie,8,860
 Casque,Casque de lumière,78,Or,40,Fer,30,Magie,20,600
+Casque,Chaperon de la meute spectrale,78,Cuir,50,Bois,12,Magie,8,860
 Casque,Coiffe du grand sage,78,Bois,50,Magie,12,Venin,8,860
 Casque,Heaume du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
 Casque,Capuche du dragon noir,89,Cuir,55,Fer,13,Magie,9,980
 Casque,Casque noir,89,Or,50,Fer,40,Magie,25,800
+Casque,Chaperon du grand chêne,89,Cuir,55,Bois,13,Magie,9,980
 Casque,Coiffe des cieux,89,Bois,55,Magie,13,Venin,9,980
 Casque,Heaume du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
 Casque,Capuche du chasseur céleste,100,Cuir,65,Fer,16,Magie,10,1100
 Casque,Casque légendaire,100,Or,60,Fer,50,Magie,30,1000
+Casque,Chaperon de l'âme sylvestre,100,Cuir,65,Bois,16,Magie,10,1100
 Casque,Coiffe de l'éther,100,Bois,65,Magie,16,Venin,10,1100
 Casque,Heaume du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
 Armure,Armure en cuir,1,Cuir,15,,,,,
 Armure,Brigandine du braconnier,1,Cuir,10,Fer,2,,,
 Armure,Cuirasse du conscrit,1,Fer,10,Cuir,2,,,
 Armure,Robe de l'apprenti,1,Bois,10,Magie,2,,,
+Armure,Tunique de la clairière,1,Cuir,10,Bois,2,,,
 Armure,Armure en fer,12,Fer,30,,,,,
 Armure,Brigandine du pisteur,12,Cuir,15,Fer,3,,,130
 Armure,Cuirasse du soldat,12,Fer,15,Cuir,3,,,130
 Armure,Robe du novice,12,Bois,15,Magie,3,,,130
+Armure,Tunique du bosquet,12,Cuir,15,Bois,3,,,130
 Armure,Armure du tank,23,Fer,50,Cuir,20,,,300
 Armure,Brigandine du rôdeur,23,Cuir,20,Fer,5,,,250
 Armure,Cuirasse du vétéran,23,Fer,20,Cuir,5,,,250
 Armure,Robe de l'adepte,23,Bois,20,Magie,5,,,250
+Armure,Tunique des ronces,23,Cuir,20,Bois,5,,,250
 Armure,Armure du chasseur,34,Fer,40,Cuir,10,Bois,5,350
 Armure,Brigandine du traqueur nocturne,34,Cuir,25,Fer,6,,,370
 Armure,Cuirasse du gardien,34,Fer,25,Cuir,6,,,370
 Armure,Robe de l'enchanteur,34,Bois,25,Magie,6,,,370
+Armure,Tunique de l'esprit-loup,34,Cuir,25,Bois,6,,,370
 Armure,Armure magique,45,Fer,30,Magie,20,Cuir,10,400
 Armure,Brigandine du loup gris,45,Cuir,35,Fer,8,Magie,5,500
 Armure,Cuirasse du chevalier,45,Fer,35,Cuir,8,Magie,5,500
 Armure,Robe de l'arcaniste,45,Bois,35,Magie,8,Cuir,5,500
+Armure,Tunique du sous-bois,45,Cuir,35,Bois,8,Magie,5,500
 Armure,Armure de lumière,56,Or,30,Fer,20,Magie,15,500
 Armure,Brigandine du basilic,56,Cuir,40,Fer,10,Magie,6,620
 Armure,Cuirasse du croisé,56,Fer,40,Cuir,10,Magie,6,620
 Armure,Robe de la lune,56,Bois,40,Magie,10,Cuir,6,620
+Armure,Tunique de l'esprit ancien,56,Cuir,40,Bois,10,Magie,6,620
 Armure,Armure runique,67,Or,40,Fer,30,Magie,20,600
 Armure,Brigandine de l'ombre,67,Cuir,45,Fer,11,Magie,7,740
 Armure,Cuirasse du champion,67,Fer,45,Cuir,11,Magie,7,740
 Armure,Robe de l'astre,67,Bois,45,Magie,11,Cuir,7,740
+Armure,Tunique de la sylve profonde,67,Cuir,45,Bois,11,Magie,7,740
 Armure,Armure légendaire,78,Or,50,Fer,40,Magie,25,800
 Armure,Brigandine de la manticore,78,Cuir,50,Fer,12,Magie,8,860
 Armure,Cuirasse du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
 Armure,Robe du grand sage,78,Bois,50,Magie,12,Venin,8,860
+Armure,Tunique de la meute spectrale,78,Cuir,50,Bois,12,Magie,8,860
 Armure,Armure sacrée,89,Or,60,Fer,50,Magie,30,1000
 Armure,Brigandine du dragon noir,89,Cuir,55,Fer,13,Magie,9,980
 Armure,Cuirasse du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
 Armure,Robe des cieux,89,Bois,55,Magie,13,Venin,9,980
+Armure,Tunique du grand chêne,89,Cuir,55,Bois,13,Magie,9,980
 Armure,Armure ultime,100,Or,70,Fer,60,Magie,35,1200
 Armure,Brigandine du chasseur céleste,100,Cuir,65,Fer,16,Magie,10,1100
 Armure,Cuirasse du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
 Armure,Robe de l'éther,100,Bois,65,Magie,16,Venin,10,1100
+Armure,Tunique de l'âme sylvestre,100,Cuir,65,Bois,16,Magie,10,1100
 Gants,Gantelets du conscrit,1,Fer,10,Cuir,2,,,
 Gants,Gants de toile,1,Bois,10,Magie,2,,,
 Gants,Gants du braconnier,1,Cuir,10,Fer,2,,,
+Gants,Manchettes de la clairière,1,Cuir,10,Bois,2,,,
 Gants,Mitaines de l'apprenti,1,Bois,10,Magie,2,,,
 Gants,Gantelets du soldat,12,Fer,15,Cuir,3,,,130
 Gants,Gants de mailles,12,Fer,15,Cuir,3,,,130
 Gants,Gants du pisteur,12,Cuir,15,Fer,3,,,130
+Gants,Manchettes du bosquet,12,Cuir,15,Bois,3,,,130
 Gants,Mitaines du novice,12,Bois,15,Magie,3,,,130
 Gants,Gantelets du vétéran,23,Fer,20,Cuir,5,,,250
 Gants,Gants du rôdeur,23,Cuir,20,Fer,5,,,250
 Gants,Gants en cuir bouilli,23,Cuir,20,Fer,5,,,250
+Gants,Manchettes des ronces,23,Cuir,20,Bois,5,,,250
 Gants,Mitaines de l'adepte,23,Bois,20,Magie,5,,,250
 Gants,Gantelets du gardien,34,Fer,25,Cuir,6,,,370
 Gants,Gants du traqueur nocturne,34,Cuir,25,Fer,6,,,370
 Gants,Gants en ecailles,34,Fer,25,Cuir,6,,,370
+Gants,Manchettes de l'esprit-loup,34,Cuir,25,Bois,6,,,370
 Gants,Mitaines de l'enchanteur,34,Bois,25,Magie,6,,,370
 Gants,Gantelets du chevalier,45,Fer,35,Cuir,8,Magie,5,500
 Gants,Gants du loup gris,45,Cuir,35,Fer,8,Magie,5,500
+Gants,Manchettes du sous-bois,45,Cuir,35,Bois,8,Magie,5,500
 Gants,Mitaines de l'arcaniste,45,Bois,35,Magie,8,Cuir,5,500
 Gants,Gantelets du croisé,56,Fer,40,Cuir,10,Magie,6,620
 Gants,Gants du basilic,56,Cuir,40,Fer,10,Magie,6,620
+Gants,Manchettes de l'esprit ancien,56,Cuir,40,Bois,10,Magie,6,620
 Gants,Mitaines de la lune,56,Bois,40,Magie,10,Cuir,6,620
 Gants,Gantelets du champion,67,Fer,45,Cuir,11,Magie,7,740
 Gants,Gants de l'ombre,67,Cuir,45,Fer,11,Magie,7,740
+Gants,Manchettes de la sylve profonde,67,Cuir,45,Bois,11,Magie,7,740
 Gants,Mitaines de l'astre,67,Bois,45,Magie,11,Cuir,7,740
 Gants,Gantelets du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
 Gants,Gants de la manticore,78,Cuir,50,Fer,12,Magie,8,860
+Gants,Manchettes de la meute spectrale,78,Cuir,50,Bois,12,Magie,8,860
 Gants,Mitaines du grand sage,78,Bois,50,Magie,12,Venin,8,860
 Gants,Gantelets du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
 Gants,Gants du dragon noir,89,Cuir,55,Fer,13,Magie,9,980
+Gants,Manchettes du grand chêne,89,Cuir,55,Bois,13,Magie,9,980
 Gants,Mitaines des cieux,89,Bois,55,Magie,13,Venin,9,980
 Gants,Gantelets du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
 Gants,Gants du chasseur céleste,100,Cuir,65,Fer,16,Magie,10,1100
+Gants,Manchettes de l'âme sylvestre,100,Cuir,65,Bois,16,Magie,10,1100
 Gants,Mitaines de l'éther,100,Bois,65,Magie,16,Venin,10,1100
 Bottes,Bottes du braconnier,1,Cuir,10,Fer,2,,,
 Bottes,Bottes du vagabond,1,Cuir,10,Fer,2,,,
 Bottes,Bottes en cuir,1,Cuir,10,,,,,
+Bottes,Mocassins de la clairière,1,Cuir,10,Bois,2,,,
 Bottes,Sandales de l'apprenti,1,Bois,10,Magie,2,,,
 Bottes,Solerets du conscrit,1,Fer,10,Cuir,2,,,
 Bottes,Bottes du chasseur,12,Cuir,20,Bois,10,,,150
 Bottes,Bottes du pisteur,12,Cuir,15,Fer,3,,,130
 Bottes,Bottes du skirmisseur,12,Cuir,15,Fer,3,,,130
+Bottes,Mocassins du bosquet,12,Cuir,15,Bois,3,,,130
 Bottes,Sandales du novice,12,Bois,15,Magie,3,,,130
 Bottes,Solerets du soldat,12,Fer,15,Cuir,3,,,130
 Bottes,Bottes du rôdeur,23,Cuir,20,Fer,5,,,250
 Bottes,Bottes du traqueur,23,Cuir,20,Fer,5,,,250
 Bottes,Bottes magiques,23,Cuir,25,Magie,10,,,200
+Bottes,Mocassins des ronces,23,Cuir,20,Bois,5,,,250
 Bottes,Sandales de l'adepte,23,Bois,20,Magie,5,,,250
 Bottes,Solerets du vétéran,23,Fer,20,Cuir,5,,,250
 Bottes,Bottes de lumière,34,Or,15,Cuir,10,Magie,5,250
 Bottes,Bottes du predateur,34,Cuir,25,Fer,6,,,370
 Bottes,Bottes du traqueur nocturne,34,Cuir,25,Fer,6,,,370
+Bottes,Mocassins de l'esprit-loup,34,Cuir,25,Bois,6,,,370
 Bottes,Sandales de l'enchanteur,34,Bois,25,Magie,6,,,370
 Bottes,Solerets du gardien,34,Fer,25,Cuir,6,,,370
 Bottes,Bottes du loup gris,45,Cuir,35,Fer,8,Magie,5,500
 Bottes,Bottes du vent,45,Cuir,30,Or,15,,,400
+Bottes,Mocassins du sous-bois,45,Cuir,35,Bois,8,Magie,5,500
 Bottes,Sandales de l'arcaniste,45,Bois,35,Magie,8,Cuir,5,500
 Bottes,Solerets du chevalier,45,Fer,35,Cuir,8,Magie,5,500
 Bottes,Bottes du basilic,56,Cuir,40,Fer,10,Magie,6,620
 Bottes,Bottes runiques,56,Or,20,Cuir,15,Magie,10,500
+Bottes,Mocassins de l'esprit ancien,56,Cuir,40,Bois,10,Magie,6,620
 Bottes,Sandales de la lune,56,Bois,40,Magie,10,Cuir,6,620
 Bottes,Solerets du croisé,56,Fer,40,Cuir,10,Magie,6,620
 Bottes,Bottes de l'ombre,67,Cuir,45,Fer,11,Magie,7,740
 Bottes,Bottes légendaires,67,Fer,45,Cuir,11,Magie,7,740
+Bottes,Mocassins de la sylve profonde,67,Cuir,45,Bois,11,Magie,7,740
 Bottes,Sandales de l'astre,67,Bois,45,Magie,11,Cuir,7,740
 Bottes,Solerets du champion,67,Fer,45,Cuir,11,Magie,7,740
 Bottes,Bottes de la manticore,78,Cuir,50,Fer,12,Magie,8,860
 Bottes,Bottes sacrées,78,Or,30,Cuir,20,Magie,15,600
+Bottes,Mocassins de la meute spectrale,78,Cuir,50,Bois,12,Magie,8,860
 Bottes,Sandales du grand sage,78,Bois,50,Magie,12,Venin,8,860
 Bottes,Solerets du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
 Bottes,Bottes du dragon noir,89,Cuir,55,Fer,13,Magie,9,980
 Bottes,Bottes ultimes,89,Or,40,Cuir,25,Magie,20,800
+Bottes,Mocassins du grand chêne,89,Cuir,55,Bois,13,Magie,9,980
 Bottes,Sandales des cieux,89,Bois,55,Magie,13,Venin,9,980
 Bottes,Solerets du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
 Bottes,Bottes de vitesse,100,Or,50,Cuir,30,Magie,25,1000
 Bottes,Bottes du chasseur céleste,100,Cuir,65,Fer,16,Magie,10,1100
+Bottes,Mocassins de l'âme sylvestre,100,Cuir,65,Bois,16,Magie,10,1100
 Bottes,Sandales de l'éther,100,Bois,65,Magie,16,Venin,10,1100
 Bottes,Solerets du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
 Cape,Cape de voyage,1,Fer,10,Cuir,2,,,

@@ -28,19 +28,27 @@ func _run() -> void:
 	var bad: PackedStringArray = []
 	for it: Dictionary in cat:
 		var m: String = String(it.get("material", ""))
-		var main: String = ""
 		var best: float = -1.0
 		for k: String in ["force", "intelligence", "agility", "wisdom", "defense"]:
-			if float(it[k]) > best:
-				best = float(it[k])
-				main = k
-		if m == "fer" and not ["defense", "force"].has(main):
-			bad.append(String(it["name"]))
-		if m == "cuir" and not ["agility", "force"].has(main):
-			bad.append(String(it["name"]))
-		if m == "tissu" and not ["intelligence", "wisdom", "defense"].has(main):
+			best = maxf(best, float(it[k]))
+		var allowed: Array = {"fer": ["defense", "force"], "cuir": ["agility", "force"], "tissu": ["intelligence", "wisdom", "defense"]}.get(m, [])
+		if not allowed.is_empty() and not allowed.any(func(k: String) -> bool: return float(it[k]) >= best):
 			bad.append(String(it["name"]))
 	ck(bad.is_empty(), "matière cohérente avec les caractéristiques (%d écart(s) : %s)" % [bad.size(), ", ".join(bad)])
+	# Cuir sylvestre (Agilité + Intelligence) à chaque tranche, pour le Sylvain et l'Invocateur
+	var sylv_holes: PackedStringArray = []
+	for typ: String in ["Casque", "Armure", "Gants", "Bottes"]:
+		for lv: int in tranches:
+			var ok2: bool = cat.any(func(it: Dictionary) -> bool:
+				return String(it["type"]) == typ and int(it["level"]) == lv and String(it.get("material", "")) == "cuir" and int(it["intelligence"]) > 0 and int(it["agility"]) > 0)
+			if not ok2:
+				sylv_holes.append("%s %d" % [typ, lv])
+	ck(sylv_holes.is_empty(), "cuir sylvestre (Agilité + Intelligence) à chaque tranche (%s)" % ", ".join(sylv_holes))
+	var FA: GDScript = load("res://scripts/ForgeAdvisor.gd")
+	var d0: Dictionary = pm.new_game(4, "Prio")
+	ck((FA.default_priorities(d0, "Sylvain") as Array).has("agility") and (FA.default_priorities(d0, "Invocateur") as Array).has("agility"), "Sylvain et Invocateur : priorité Agilité (cuir)")
+	ck((FA.default_priorities(d0, "Géomancien") as Array).has("defense"), "Géomancien : priorité Défense (fer)")
+	pm.delete_save(4)
 	# Accessoires : au moins 2 par tranche et par emplacement
 	var thin: PackedStringArray = []
 	for slot: String in ["bague", "collier", "boucle_oreille", "cape", "bouclier"]:

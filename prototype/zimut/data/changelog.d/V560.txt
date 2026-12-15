@@ -5,3 +5,4 @@ V560|Forge : le coût « Or » de certaines recettes (armures de lumière, runiq
 V560|Catalogue étoffé : casque, armure, gants et bottes en Fer, Cuir ou Tissu à chaque tranche de niveau, avec des caractéristiques adaptées (Fer : défense, Cuir : agilité, Tissu : intelligence et sagesse)
 V560|Plus de bagues, colliers, amulettes, boucles, capes et boucliers par tranche ; épées, haches, arcs et bâtons jusqu'au niveau 100 ; chaque objet a sa recette et son dessin
 V560|Forge : choix de la rareté (Commun, Rare, Épique, Légendaire) ; plus rare = plus fort et plus cher
+V560|Équilibre des matières : Sylvain et Invocateur passent au Cuir (nouveau cuir sylvestre Agilité + Intelligence, Agilité en A), le Géomancien au Fer (Défense en A)

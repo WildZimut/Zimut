@@ -37,7 +37,8 @@ WEIGHT = {"Armure": 1.5, "Casque": 1.3, "Bottes": 1.3, "Gants": 1.0, "Bague": 0.
 
 # Répartition du budget
 PROFILE = {
-    "fer":    {"defense": .40, "vita": .35, "force": .25},
+    "fer":    {"defense": .38, "vita": .32, "force": .20, "intelligence": .10},
+    "cuir_sylvestre": {"agility": .40, "intelligence": .30, "wisdom": .10, "vita": .10, "defense": .10},
     "cuir":   {"agility": .40, "force": .30, "vita": .15, "defense": .15},
     "tissu":  {"intelligence": .40, "wisdom": .35, "vita": .15, "defense": .10},
     "epee":   {"force": .55, "agility": .25, "defense": .10, "vita": .10},
@@ -54,6 +55,8 @@ SUFFIX = {
                  "du champion", "du seigneur de guerre", "du colosse d'airain", "du conquérant"],
     "rodeur": ["du braconnier", "du pisteur", "du rôdeur", "du traqueur nocturne", "du loup gris",
                "du basilic", "de l'ombre", "de la manticore", "du dragon noir", "du chasseur céleste"],
+    "sylvestre": ["de la clairière", "du bosquet", "des ronces", "de l'esprit-loup", "du sous-bois",
+                  "de l'esprit ancien", "de la sylve profonde", "de la meute spectrale", "du grand chêne", "de l'âme sylvestre"],
     "arcane": ["de l'apprenti", "du novice", "de l'adepte", "de l'enchanteur", "de l'arcaniste",
                "de la lune", "de l'astre", "du grand sage", "des cieux", "de l'éther"],
 }
@@ -65,6 +68,8 @@ ARMOR = {
     "Bottes": {"fer": "Solerets", "cuir": "Bottes", "tissu": "Sandales"},
 }
 MAT_ORIENT = {"fer": "guerrier", "cuir": "rodeur", "tissu": "arcane"}
+# V561 : second cuir (Agilité + Intelligence) pour le Sylvain et l'Invocateur
+ARMOR_SYLVESTRE = {"Casque": "Chaperon", "Armure": "Tunique", "Gants": "Manchettes", "Bottes": "Mocassins"}
 # Accessoires : (type, nom de base, orientation)
 ACCESS = [
     ("Bague", "Chevalière", "guerrier"), ("Bague", "Anneau", "rodeur"), ("Bague", "Bague", "arcane"),
@@ -135,6 +140,8 @@ def effect_for(typ, profile, level):
         return "Critique +%d%%" % (5 if level < 89 else 8)
     if profile == "fer" and typ == "Armure" and level >= 67:
         return "Résistance magie +%d%%" % (5 if level < 89 else 8)
+    if profile == "cuir_sylvestre" and typ == "Armure" and level >= 56:
+        return "Dégâts magiques +%d%%" % (5 if level < 89 else 8)
     if profile == "egide" and level >= 45:
         return "Résistance magie +%d%%" % (10 if level < 78 else 15)
     if profile == "baton" and level >= 67:
@@ -230,6 +237,9 @@ def main():
         for mat, noun in by_mat.items():
             for i, lv in enumerate(TRANCHES):
                 add(typ, "%s %s" % (noun, SUFFIX[MAT_ORIENT[mat]][i]), lv, mat, mat)
+    for typ, noun in ARMOR_SYLVESTRE.items():
+        for i, lv in enumerate(TRANCHES):
+            add(typ, "%s %s" % (noun, SUFFIX["sylvestre"][i]), lv, "cuir_sylvestre", "cuir")
     for typ, noun, orient in ACCESS:
         prof = ORIENT[orient] if not (typ == "Bouclier" and orient == "arcane") else "egide"
         for i, lv in enumerate(TRANCHES):
@@ -274,6 +284,8 @@ def main():
             main_r, sec = ACCESS_RES[orient]
         else:
             main_r, sec = RES.get(prof, ("Fer", "Cuir"))
+            if any(name.startswith(n + " ") for n in ARMOR_SYLVESTRE.values()):
+                main_r, sec = "Cuir", "Bois"
         cost, gold = recipe_cost(lv, main_r, sec)
         cells = []
         for k, q in cost:

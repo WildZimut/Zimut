@@ -134,20 +134,20 @@ const CLASSES := {
 	},
 	"Invocateur": {
 		"xp": 0.95, "pa": [80], "pm": [],
-		"aff": {"intelligence": "A", "vita": "B", "wisdom": "B", "agility": "B", "defense": "C", "force": "C"},
-		"auto": {"intelligence": 3, "vita": 2, "wisdom": 1, "agility": 1},
+		"aff": {"intelligence": "A", "agility": "A", "vita": "B", "wisdom": "B", "defense": "C", "force": "C"},
+		"auto": {"intelligence": 3, "agility": 3, "vita": 1, "wisdom": 1},   # V561 : armure de Cuir
 		"role": "Ses familiers héritent de son niveau. +1 PA au niv. 80.",
 	},
 	"Sylvain": {
 		"xp": 0.95, "pa": [90], "pm": [70],
-		"aff": {"intelligence": "A", "wisdom": "A", "vita": "B", "defense": "B", "agility": "C", "force": "C"},
-		"auto": {"intelligence": 3, "wisdom": 2, "vita": 2, "defense": 1},
+		"aff": {"intelligence": "A", "agility": "A", "wisdom": "B", "vita": "B", "defense": "C", "force": "C"},
+		"auto": {"intelligence": 3, "agility": 3, "wisdom": 1, "vita": 1},   # V561 : armure de Cuir
 		"role": "Maître de la forêt. +1 PM au niv. 70.",
 	},
 	"Géomancien": {
 		"xp": 1.0, "pa": [90], "pm": [],
-		"aff": {"intelligence": "A", "defense": "B", "vita": "B", "wisdom": "B", "agility": "C", "force": "C"},
-		"auto": {"intelligence": 3, "defense": 2, "vita": 2, "wisdom": 1},
+		"aff": {"intelligence": "A", "defense": "A", "vita": "B", "wisdom": "B", "agility": "C", "force": "C"},
+		"auto": {"intelligence": 3, "defense": 3, "vita": 2},   # V561 : armure de Fer
 		"role": "Contrôle du terrain : piliers, murailles et failles bloquent les passages. +1 PA au niv. 90.",
 	},
 	"Artificier": {

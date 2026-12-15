@@ -128,16 +128,16 @@ Amulette,Amulette du tempérament,45,0,9,0,9,22,0,+1 PA,-
 Cape,Cape du coursier,56,0,0,14,10,24,0,+1 PM,-
 Accessoire,Sablier de bataille,67,0,13,0,13,22,0,+1 PA,-
 Accessoire,Gantelet de précision,89,0,0,22,22,0,0,+1 Portée,-
-Casque,Heaume du conscrit,1,1,0,0,0,5,2,-,fer
-Casque,Heaume du soldat,12,3,0,0,0,13,5,-,fer
-Casque,Heaume du vétéran,23,5,0,0,0,21,8,-,fer
-Casque,Heaume du gardien,34,7,0,0,0,30,11,-,fer
-Casque,Heaume du chevalier,45,9,0,0,0,38,14,-,fer
-Casque,Heaume du croisé,56,11,0,0,0,46,18,-,fer
-Casque,Heaume du champion,67,13,0,0,0,54,21,-,fer
-Casque,Heaume du seigneur de guerre,78,15,0,0,0,63,24,-,fer
-Casque,Heaume du colosse d'airain,89,17,0,0,0,71,27,-,fer
-Casque,Heaume du conquérant,100,19,0,0,0,79,30,-,fer
+Casque,Heaume du conscrit,1,1,1,0,0,4,2,-,fer
+Casque,Heaume du soldat,12,2,1,0,0,12,5,-,fer
+Casque,Heaume du vétéran,23,4,2,0,0,20,8,-,fer
+Casque,Heaume du gardien,34,6,3,0,0,27,11,-,fer
+Casque,Heaume du chevalier,45,7,4,0,0,35,14,-,fer
+Casque,Heaume du croisé,56,9,4,0,0,42,17,-,fer
+Casque,Heaume du champion,67,10,5,0,0,50,20,-,fer
+Casque,Heaume du seigneur de guerre,78,12,6,0,0,57,23,-,fer
+Casque,Heaume du colosse d'airain,89,14,7,0,0,65,26,-,fer
+Casque,Heaume du conquérant,100,15,8,0,0,72,29,-,fer
 Casque,Capuche du braconnier,1,1,0,2,0,2,1,-,cuir
 Casque,Capuche du pisteur,12,4,0,5,0,6,2,-,cuir
 Casque,Capuche du rôdeur,23,6,0,8,0,9,3,-,cuir
@@ -158,16 +158,16 @@ Casque,Coiffe de l'astre,67,0,21,0,18,23,5,Résistance magie +5%,tissu
 Casque,Coiffe du grand sage,78,0,24,0,21,27,6,Résistance magie +10%,tissu
 Casque,Coiffe des cieux,89,0,27,0,24,30,7,Résistance magie +10%,tissu
 Casque,Coiffe de l'éther,100,0,30,0,26,34,8,Résistance magie +10%,tissu
-Armure,Cuirasse du conscrit,1,1,0,0,0,6,2,-,fer
-Armure,Cuirasse du soldat,12,4,0,0,0,15,6,-,fer
-Armure,Cuirasse du vétéran,23,6,0,0,0,25,9,-,fer
-Armure,Cuirasse du gardien,34,8,0,0,0,34,13,-,fer
-Armure,Cuirasse du chevalier,45,10,0,0,0,44,17,-,fer
-Armure,Cuirasse du croisé,56,13,0,0,0,53,20,-,fer
-Armure,Cuirasse du champion,67,15,0,0,0,63,24,Résistance magie +5%,fer
-Armure,Cuirasse du seigneur de guerre,78,17,0,0,0,72,28,Résistance magie +5%,fer
-Armure,Cuirasse du colosse d'airain,89,19,0,0,0,82,31,Résistance magie +8%,fer
-Armure,Cuirasse du conquérant,100,22,0,0,0,91,35,Résistance magie +8%,fer
+Armure,Cuirasse du conscrit,1,1,1,0,0,5,2,-,fer
+Armure,Cuirasse du soldat,12,3,1,0,0,14,5,-,fer
+Armure,Cuirasse du vétéran,23,5,2,0,0,23,9,-,fer
+Armure,Cuirasse du gardien,34,7,3,0,0,31,12,-,fer
+Armure,Cuirasse du chevalier,45,8,4,0,0,40,16,-,fer
+Armure,Cuirasse du croisé,56,10,5,0,0,49,19,-,fer
+Armure,Cuirasse du champion,67,12,6,0,0,57,23,Résistance magie +5%,fer
+Armure,Cuirasse du seigneur de guerre,78,14,7,0,0,66,26,Résistance magie +5%,fer
+Armure,Cuirasse du colosse d'airain,89,16,8,0,0,75,30,Résistance magie +8%,fer
+Armure,Cuirasse du conquérant,100,17,9,0,0,84,33,Résistance magie +8%,fer
 Armure,Brigandine du braconnier,1,2,0,2,0,2,1,-,cuir
 Armure,Brigandine du pisteur,12,4,0,6,0,6,2,-,cuir
 Armure,Brigandine du rôdeur,23,7,0,9,0,11,4,-,cuir
@@ -188,16 +188,16 @@ Armure,Robe de l'astre,67,0,24,0,21,27,6,Résistance magie +5%,tissu
 Armure,Robe du grand sage,78,0,28,0,24,31,7,Résistance magie +10%,tissu
 Armure,Robe des cieux,89,0,31,0,27,35,8,Résistance magie +10%,tissu
 Armure,Robe de l'éther,100,0,35,0,30,39,9,Résistance magie +10%,tissu
-Gants,Gantelets du conscrit,1,1,0,0,0,4,1,-,fer
-Gants,Gantelets du soldat,12,2,0,0,0,10,4,-,fer
-Gants,Gantelets du vétéran,23,4,0,0,0,16,6,-,fer
-Gants,Gantelets du gardien,34,5,0,0,0,23,9,-,fer
-Gants,Gantelets du chevalier,45,7,0,0,0,29,11,-,fer
-Gants,Gantelets du croisé,56,8,0,0,0,35,14,-,fer
-Gants,Gantelets du champion,67,10,0,0,0,42,16,-,fer
-Gants,Gantelets du seigneur de guerre,78,11,0,0,0,48,18,-,fer
-Gants,Gantelets du colosse d'airain,89,13,0,0,0,55,21,-,fer
-Gants,Gantelets du conquérant,100,15,0,0,0,61,23,-,fer
+Gants,Gantelets du conscrit,1,1,1,0,0,3,1,-,fer
+Gants,Gantelets du soldat,12,2,1,0,0,9,4,-,fer
+Gants,Gantelets du vétéran,23,3,2,0,0,15,6,-,fer
+Gants,Gantelets du gardien,34,4,2,0,0,21,8,-,fer
+Gants,Gantelets du chevalier,45,6,3,0,0,27,11,-,fer
+Gants,Gantelets du croisé,56,7,3,0,0,32,13,-,fer
+Gants,Gantelets du champion,67,8,4,0,0,38,15,-,fer
+Gants,Gantelets du seigneur de guerre,78,9,5,0,0,44,17,-,fer
+Gants,Gantelets du colosse d'airain,89,10,5,0,0,50,20,-,fer
+Gants,Gantelets du conquérant,100,12,6,0,0,56,22,-,fer
 Gants,Gants du braconnier,1,1,0,1,0,2,1,-,cuir
 Gants,Gants du pisteur,12,3,0,4,0,4,1,-,cuir
 Gants,Gants du rôdeur,23,5,0,6,0,7,2,-,cuir
@@ -218,16 +218,16 @@ Gants,Mitaines de l'astre,67,0,16,0,14,18,4,-,tissu
 Gants,Mitaines du grand sage,78,0,18,0,16,21,5,-,tissu
 Gants,Mitaines des cieux,89,0,21,0,18,23,5,-,tissu
 Gants,Mitaines de l'éther,100,0,23,0,20,26,6,-,tissu
-Bottes,Solerets du conscrit,1,1,0,0,0,5,2,-,fer
-Bottes,Solerets du soldat,12,3,0,0,0,13,5,-,fer
-Bottes,Solerets du vétéran,23,5,0,0,0,21,8,-,fer
-Bottes,Solerets du gardien,34,7,0,0,0,30,11,-,fer
-Bottes,Solerets du chevalier,45,9,0,0,0,38,14,-,fer
-Bottes,Solerets du croisé,56,11,0,0,0,46,18,-,fer
-Bottes,Solerets du champion,67,13,0,0,0,54,21,-,fer
-Bottes,Solerets du seigneur de guerre,78,15,0,0,0,63,24,-,fer
-Bottes,Solerets du colosse d'airain,89,17,0,0,0,71,27,-,fer
-Bottes,Solerets du conquérant,100,19,0,0,0,79,30,-,fer
+Bottes,Solerets du conscrit,1,1,1,0,0,4,2,-,fer
+Bottes,Solerets du soldat,12,2,1,0,0,12,5,-,fer
+Bottes,Solerets du vétéran,23,4,2,0,0,20,8,-,fer
+Bottes,Solerets du gardien,34,6,3,0,0,27,11,-,fer
+Bottes,Solerets du chevalier,45,7,4,0,0,35,14,-,fer
+Bottes,Solerets du croisé,56,9,4,0,0,42,17,-,fer
+Bottes,Solerets du champion,67,10,5,0,0,50,20,-,fer
+Bottes,Solerets du seigneur de guerre,78,12,6,0,0,57,23,-,fer
+Bottes,Solerets du colosse d'airain,89,14,7,0,0,65,26,-,fer
+Bottes,Solerets du conquérant,100,15,8,0,0,72,29,-,fer
 Bottes,Bottes du braconnier,1,1,0,2,0,2,1,-,cuir
 Bottes,Bottes du pisteur,12,4,0,5,0,6,2,-,cuir
 Bottes,Bottes du rôdeur,23,6,0,8,0,9,3,-,cuir
@@ -248,16 +248,56 @@ Bottes,Sandales de l'astre,67,0,21,0,18,23,5,-,tissu
 Bottes,Sandales du grand sage,78,0,24,0,21,27,6,-,tissu
 Bottes,Sandales des cieux,89,0,27,0,24,30,7,-,tissu
 Bottes,Sandales de l'éther,100,0,30,0,26,34,8,-,tissu
-Bague,Chevalière du conscrit,1,1,0,0,0,3,1,-,-
-Bague,Chevalière du soldat,12,2,0,0,0,9,3,-,-
-Bague,Chevalière du vétéran,23,3,0,0,0,14,5,-,-
-Bague,Chevalière du gardien,34,5,0,0,0,19,7,-,-
-Bague,Chevalière du chevalier,45,6,0,0,0,25,9,-,-
-Bague,Chevalière du croisé,56,7,0,0,0,30,11,-,-
-Bague,Chevalière du champion,67,8,0,0,0,36,14,-,-
-Bague,Chevalière du seigneur de guerre,78,10,0,0,0,41,16,-,-
-Bague,Chevalière du colosse d'airain,89,11,0,0,0,46,18,-,-
-Bague,Chevalière du conquérant,100,12,0,0,0,52,20,-,-
+Casque,Chaperon de la clairière,1,0,1,2,1,1,1,-,cuir
+Casque,Chaperon du bosquet,12,0,4,5,1,4,1,-,cuir
+Casque,Chaperon des ronces,23,0,6,8,2,6,2,-,cuir
+Casque,Chaperon de l'esprit-loup,34,0,8,11,3,8,3,-,cuir
+Casque,Chaperon du sous-bois,45,0,11,14,4,11,4,-,cuir
+Casque,Chaperon de l'esprit ancien,56,0,13,18,4,13,4,-,cuir
+Casque,Chaperon de la sylve profonde,67,0,16,21,5,16,5,-,cuir
+Casque,Chaperon de la meute spectrale,78,0,18,24,6,18,6,-,cuir
+Casque,Chaperon du grand chêne,89,0,20,27,7,20,7,-,cuir
+Casque,Chaperon de l'âme sylvestre,100,0,23,30,8,23,8,-,cuir
+Armure,Tunique de la clairière,1,0,2,2,1,2,1,-,cuir
+Armure,Tunique du bosquet,12,0,4,6,1,4,1,-,cuir
+Armure,Tunique des ronces,23,0,7,9,2,7,2,-,cuir
+Armure,Tunique de l'esprit-loup,34,0,10,13,3,10,3,-,cuir
+Armure,Tunique du sous-bois,45,0,12,17,4,12,4,-,cuir
+Armure,Tunique de l'esprit ancien,56,0,15,20,5,15,5,Dégâts magiques +5%,cuir
+Armure,Tunique de la sylve profonde,67,0,18,24,6,18,6,Dégâts magiques +5%,cuir
+Armure,Tunique de la meute spectrale,78,0,21,28,7,21,7,Dégâts magiques +5%,cuir
+Armure,Tunique du grand chêne,89,0,23,31,8,23,8,Dégâts magiques +8%,cuir
+Armure,Tunique de l'âme sylvestre,100,0,26,35,9,26,9,Dégâts magiques +8%,cuir
+Gants,Manchettes de la clairière,1,0,1,1,1,1,1,-,cuir
+Gants,Manchettes du bosquet,12,0,3,4,1,3,1,-,cuir
+Gants,Manchettes des ronces,23,0,5,6,2,5,2,-,cuir
+Gants,Manchettes de l'esprit-loup,34,0,7,9,2,7,2,-,cuir
+Gants,Manchettes du sous-bois,45,0,8,11,3,8,3,-,cuir
+Gants,Manchettes de l'esprit ancien,56,0,10,14,3,10,3,-,cuir
+Gants,Manchettes de la sylve profonde,67,0,12,16,4,12,4,-,cuir
+Gants,Manchettes de la meute spectrale,78,0,14,18,5,14,5,-,cuir
+Gants,Manchettes du grand chêne,89,0,16,21,5,16,5,-,cuir
+Gants,Manchettes de l'âme sylvestre,100,0,17,23,6,17,6,-,cuir
+Bottes,Mocassins de la clairière,1,0,1,2,1,1,1,-,cuir
+Bottes,Mocassins du bosquet,12,0,4,5,1,4,1,-,cuir
+Bottes,Mocassins des ronces,23,0,6,8,2,6,2,-,cuir
+Bottes,Mocassins de l'esprit-loup,34,0,8,11,3,8,3,-,cuir
+Bottes,Mocassins du sous-bois,45,0,11,14,4,11,4,-,cuir
+Bottes,Mocassins de l'esprit ancien,56,0,13,18,4,13,4,-,cuir
+Bottes,Mocassins de la sylve profonde,67,0,16,21,5,16,5,-,cuir
+Bottes,Mocassins de la meute spectrale,78,0,18,24,6,18,6,-,cuir
+Bottes,Mocassins du grand chêne,89,0,20,27,7,20,7,-,cuir
+Bottes,Mocassins de l'âme sylvestre,100,0,23,30,8,23,8,-,cuir
+Bague,Chevalière du conscrit,1,1,1,0,0,3,1,-,-
+Bague,Chevalière du soldat,12,2,1,0,0,8,3,-,-
+Bague,Chevalière du vétéran,23,3,1,0,0,13,5,-,-
+Bague,Chevalière du gardien,34,4,2,0,0,18,7,-,-
+Bague,Chevalière du chevalier,45,5,2,0,0,23,9,-,-
+Bague,Chevalière du croisé,56,6,3,0,0,28,11,-,-
+Bague,Chevalière du champion,67,7,3,0,0,33,13,-,-
+Bague,Chevalière du seigneur de guerre,78,8,4,0,0,37,15,-,-
+Bague,Chevalière du colosse d'airain,89,9,4,0,0,42,17,-,-
+Bague,Chevalière du conquérant,100,10,5,0,0,47,19,-,-
 Bague,Anneau du braconnier,1,1,0,1,0,1,1,-,-
 Bague,Anneau du pisteur,12,2,0,3,0,4,1,-,-
 Bague,Anneau du rôdeur,23,4,0,5,0,6,2,-,-
@@ -278,16 +318,16 @@ Bague,Bague de l'astre,67,0,14,0,12,15,3,-,-
 Bague,Bague du grand sage,78,0,16,0,14,18,4,-,-
 Bague,Bague des cieux,89,0,18,0,15,20,4,-,-
 Bague,Bague de l'éther,100,0,20,0,17,22,5,-,-
-Collier,Torque du conscrit,1,1,0,0,0,3,1,-,-
-Collier,Torque du soldat,12,2,0,0,0,9,3,-,-
-Collier,Torque du vétéran,23,4,0,0,0,15,6,-,-
-Collier,Torque du gardien,34,5,0,0,0,21,8,-,-
-Collier,Torque du chevalier,45,6,0,0,0,26,10,-,-
-Collier,Torque du croisé,56,8,0,0,0,32,12,-,-
-Collier,Torque du champion,67,9,0,0,0,38,14,-,-
-Collier,Torque du seigneur de guerre,78,10,0,0,0,43,17,-,-
-Collier,Torque du colosse d'airain,89,12,0,0,0,49,19,-,-
-Collier,Torque du conquérant,100,13,0,0,0,55,21,-,-
+Collier,Torque du conscrit,1,1,1,0,0,3,1,-,-
+Collier,Torque du soldat,12,2,1,0,0,8,3,-,-
+Collier,Torque du vétéran,23,3,1,0,0,14,5,-,-
+Collier,Torque du gardien,34,4,2,0,0,19,7,-,-
+Collier,Torque du chevalier,45,5,2,0,0,24,9,-,-
+Collier,Torque du croisé,56,6,3,0,0,29,12,-,-
+Collier,Torque du champion,67,7,4,0,0,34,14,-,-
+Collier,Torque du seigneur de guerre,78,8,4,0,0,40,16,-,-
+Collier,Torque du colosse d'airain,89,9,5,0,0,45,18,-,-
+Collier,Torque du conquérant,100,10,5,0,0,50,20,-,-
 Collier,Pendentif du braconnier,1,1,0,1,0,1,1,-,-
 Collier,Pendentif du pisteur,12,3,0,3,0,4,1,-,-
 Collier,Pendentif du rôdeur,23,4,0,6,0,6,2,-,-
@@ -328,16 +368,16 @@ Boucle d'oreille,Pendant d'oreille de l'astre,67,0,14,0,12,15,3,-,-
 Boucle d'oreille,Pendant d'oreille du grand sage,78,0,16,0,14,18,4,-,-
 Boucle d'oreille,Pendant d'oreille des cieux,89,0,18,0,15,20,4,-,-
 Boucle d'oreille,Pendant d'oreille de l'éther,100,0,20,0,17,22,5,-,-
-Cape,Manteau du conscrit,1,1,0,0,0,4,1,-,-
-Cape,Manteau du soldat,12,2,0,0,0,10,4,-,-
-Cape,Manteau du vétéran,23,4,0,0,0,16,6,-,-
-Cape,Manteau du gardien,34,5,0,0,0,22,8,-,-
-Cape,Manteau du chevalier,45,7,0,0,0,28,11,-,-
-Cape,Manteau du croisé,56,8,0,0,0,34,13,-,-
-Cape,Manteau du champion,67,9,0,0,0,40,15,-,-
-Cape,Manteau du seigneur de guerre,78,11,0,0,0,46,17,-,-
-Cape,Manteau du colosse d'airain,89,12,0,0,0,52,20,-,-
-Cape,Manteau du conquérant,100,14,0,0,0,58,22,-,-
+Cape,Manteau du conscrit,1,1,1,0,0,3,1,-,-
+Cape,Manteau du soldat,12,2,1,0,0,9,3,-,-
+Cape,Manteau du vétéran,23,3,1,0,0,14,6,-,-
+Cape,Manteau du gardien,34,4,2,0,0,20,8,-,-
+Cape,Manteau du chevalier,45,5,3,0,0,25,10,-,-
+Cape,Manteau du croisé,56,6,3,0,0,31,12,-,-
+Cape,Manteau du champion,67,8,4,0,0,36,14,-,-
+Cape,Manteau du seigneur de guerre,78,9,4,0,0,42,17,-,-
+Cape,Manteau du colosse d'airain,89,10,5,0,0,47,19,-,-
+Cape,Manteau du conquérant,100,11,6,0,0,53,21,-,-
 Cape,Cape du braconnier,1,1,0,1,0,2,1,-,-
 Cape,Cape du pisteur,12,3,0,4,0,4,1,-,-
 Cape,Cape du rôdeur,23,4,0,6,0,7,2,-,-
@@ -358,16 +398,16 @@ Cape,Étole de l'astre,67,0,15,0,13,17,4,-,-
 Cape,Étole du grand sage,78,0,17,0,15,20,4,-,-
 Cape,Étole des cieux,89,0,20,0,17,22,5,-,-
 Cape,Étole de l'éther,100,0,22,0,19,25,6,-,-
-Bouclier,Pavois du conscrit,1,1,0,0,0,4,2,-,-
-Bouclier,Pavois du soldat,12,3,0,0,0,12,5,-,-
-Bouclier,Pavois du vétéran,23,5,0,0,0,20,8,-,-
-Bouclier,Pavois du gardien,34,7,0,0,0,27,10,-,-
-Bouclier,Pavois du chevalier,45,8,0,0,0,35,13,-,-
-Bouclier,Pavois du croisé,56,10,0,0,0,43,16,-,-
-Bouclier,Pavois du champion,67,12,0,0,0,50,19,-,-
-Bouclier,Pavois du seigneur de guerre,78,14,0,0,0,58,22,-,-
-Bouclier,Pavois du colosse d'airain,89,16,0,0,0,65,25,-,-
-Bouclier,Pavois du conquérant,100,17,0,0,0,73,28,-,-
+Bouclier,Pavois du conscrit,1,1,1,0,0,4,2,-,-
+Bouclier,Pavois du soldat,12,2,1,0,0,11,4,-,-
+Bouclier,Pavois du vétéran,23,4,2,0,0,18,7,-,-
+Bouclier,Pavois du gardien,34,5,3,0,0,25,10,-,-
+Bouclier,Pavois du chevalier,45,7,3,0,0,32,13,-,-
+Bouclier,Pavois du croisé,56,8,4,0,0,39,15,-,-
+Bouclier,Pavois du champion,67,10,5,0,0,46,18,-,-
+Bouclier,Pavois du seigneur de guerre,78,11,6,0,0,53,21,-,-
+Bouclier,Pavois du colosse d'airain,89,12,6,0,0,60,24,-,-
+Bouclier,Pavois du conquérant,100,14,7,0,0,67,26,-,-
 Bouclier,Égide de l'apprenti,1,0,1,0,1,1,2,-,-
 Bouclier,Égide du novice,12,0,3,0,2,3,5,-,-
 Bouclier,Égide de l'adepte,23,0,5,0,4,6,8,-,-
