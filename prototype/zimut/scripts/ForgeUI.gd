@@ -43,6 +43,7 @@ var _gear_slot: String = "arme"   # Forger : emplacement choisi
 var _catalog: bool = false        # Forger : « Tout le catalogue » (liste complète)
 var _prio_edit: bool = false      # Forger : édition des priorités
 var _advisor: ForgeAdvisor
+var _advisor_sig: int = 0
 var _broy: Array = []             # Broyer : objets cochés (dictionnaires du sac)
 var _broy_confirm: bool = false
 var _tier: int = 1                # rang de fabrication (1..10)
@@ -71,6 +72,7 @@ var _list_box: VBoxContainer
 var _list_scroll: ScrollContainer
 var _hero_box: HBoxContainer
 var _hero_scroll_v: int = 0
+var _rarity: String = ""           # Forger (catalogue) : rareté choisie ("" = naturelle)
 var _fu_res: String = "Fer"        # Fusion : ressource choisie
 var _fu_rank: int = 1              # Fusion : rang choisi
 var _detail_box: VBoxContainer
@@ -353,7 +355,11 @@ func refresh() -> void:
 		_message_ok = true
 		Sfx.play("achievement")
 		Sfx.buzz(60)
-	_advisor = ForgeAdvisor.new(_save)
+	# Conseiller : recalculé seulement si les ressources, l'or ou l'équipement ont changé
+	var sig: int = hash([_save.get("resources", {}), int(_save.get("gold", 0)), _save.get("forge_prio", {})])
+	if _advisor == null or sig != _advisor_sig:
+		_advisor = ForgeAdvisor.new(_save)
+		_advisor_sig = sig
 	if _sub_lbl != null:
 		_sub_lbl.text = String(MODE_SUB.get(_mode, ""))
 	_refresh_stock()
@@ -466,7 +472,7 @@ func _counts() -> Dictionary:
 	var out: Dictionary = {}
 	for r: Dictionary in ProgressionManager.craft_recipes():
 		var cat: String = _category_of(r)
-		var ok: bool = bool(ProgressionManager.craft_status(_save, r, _tier)["craftable"])
+		var ok: bool = bool(ProgressionManager.craft_status(_save, r, _tier, _rar_for(r))["craftable"])
 		for key: String in [cat, "all"]:
 			if not out.has(key):
 				out[key] = [0, 0]
@@ -647,7 +653,7 @@ func _passes(r: Dictionary, skip_rarity: bool = false, skip_craftable: bool = fa
 		for k: String in _stat_filter:
 			if int(item.get(k, 0)) <= 0:
 				return false
-	if not skip_craftable and _only_craftable and not bool(ProgressionManager.craft_status(_save, r, _tier)["craftable"]):
+	if not skip_craftable and _only_craftable and not bool(ProgressionManager.craft_status(_save, r, _tier, _rar_for(r))["craftable"]):
 		return false
 	return true
 
@@ -657,9 +663,9 @@ func _visible_recipes() -> Array:
 	for r: Dictionary in ProgressionManager.craft_recipes():
 		if not _passes(r):
 			continue
-		var st: Dictionary = ProgressionManager.craft_status(_save, r, _tier)
+		var st: Dictionary = ProgressionManager.craft_status(_save, r, _tier, _rar_for(r))
 		out.append({"r": r, "st": st, "rar": ItemRules.RARITY_ORDER.find(ProgressionManager.recipe_rarity(r)),
-			"pow": ItemRules.power(ProgressionManager.forged_item_ranked(r, _tier))})
+			"pow": ItemRules.power(ProgressionManager.forged_item_ranked(r, _tier, _rar_for(r)))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var c: int = _cmp_rows(a, b)
 		return c > 0 if _sort_desc else c < 0)
@@ -722,7 +728,7 @@ func _refresh_list() -> void:
 func _recipe_row(r: Dictionary, st: Dictionary) -> Control:
 	var ok: bool = bool(st["craftable"])
 	var sel: bool = String(r["name"]) == _selected
-	var item: Dictionary = ProgressionManager.forged_item_ranked(r, _tier)
+	var item: Dictionary = ProgressionManager.forged_item_ranked(r, _tier, _rar_for(r))
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0, 98)
 	b.focus_mode = Control.FOCUS_NONE
@@ -731,6 +737,8 @@ func _recipe_row(r: Dictionary, st: Dictionary) -> Control:
 	b.add_theme_stylebox_override("hover", U.box(Color(0.20, 0.15, 0.12), Color(1.0, 0.85, 0.5), 14, 3, 10))
 	b.add_theme_stylebox_override("pressed", U.box(Color(0.20, 0.15, 0.12), Color(1.0, 0.75, 0.35), 14, 3, 10))
 	b.pressed.connect(func() -> void:
+		if _selected != String(r["name"]):
+			_rarity = ""
 		_selected = String(r["name"])
 		_message = ""
 		refresh())
@@ -1168,7 +1176,8 @@ func _suggestion_card(sug: Dictionary, cur: Dictionary, prio: Array) -> Control:
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	iv.add_child(nm)
-	iv.add_child(U.lbl("%s · rang %d · niveau %d" % [ItemRules.rarity_label(item), tier, int(item.get("level", 1))], 15, U.C_DIM))
+	var matl: String = ItemRules.material_label(item)
+	iv.add_child(U.lbl("%s%s · rang %d · niveau %d" % [ItemRules.rarity_label(item), (" · " + matl) if matl != "" else "", tier, int(item.get("level", 1))], 15, U.C_DIM))
 	v.add_child(_delta_grid(item, cur, prio))
 	var fx: Array[String] = ItemRules.fx_lines(ItemRules.parse_effect(String(item.get("effect", ""))))
 	for l: String in fx:
@@ -1211,13 +1220,13 @@ func _suggestion_card(sug: Dictionary, cur: Dictionary, prio: Array) -> Control:
 		var b1 := U.btn("⚒  FORGER", Color(0.95, 0.65, 0.30), 18, Vector2(0, 50))
 		b1.name = "SugForge_" + kind
 		b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b1.pressed.connect(func() -> void: _forge_for_hero(String(r["name"]), tier, false))
+		b1.pressed.connect(func() -> void: _forge_for_hero(String(r["name"]), tier, false, String(sug.get("rarity", ""))))
 		br.add_child(b1)
 		var b2 := U.btn("⚒  FORGER ET ÉQUIPER", Color(0.45, 0.80, 0.50), 18, Vector2(0, 50))
 		b2.name = "SugEquip_" + kind
 		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b2.disabled = int(item.get("level", 1)) > lvl
-		b2.pressed.connect(func() -> void: _forge_for_hero(String(r["name"]), tier, true))
+		b2.pressed.connect(func() -> void: _forge_for_hero(String(r["name"]), tier, true, String(sug.get("rarity", ""))))
 		br.add_child(b2)
 	else:
 		var fusable: Dictionary = _fusion_fix(st)
@@ -1233,6 +1242,7 @@ func _suggestion_card(sug: Dictionary, cur: Dictionary, prio: Array) -> Control:
 			_open_catalog()
 			_selected = String(r["name"])
 			_tier = tier
+			_rarity = String(sug.get("rarity", ""))
 			refresh())
 		br.add_child(see)
 	return card
@@ -1272,6 +1282,12 @@ func _do_fuse(res_name: String, from_tier: int, times: int) -> void:
 	refresh()
 
 
+## Rareté utilisée pour une recette dans la liste : la rareté choisie pour la recette ouverte,
+## la rareté naturelle pour les autres.
+func _rar_for(r: Dictionary) -> String:
+	return _rarity if String(r["name"]) == _selected else ""
+
+
 func _open_catalog() -> void:
 	_catalog = true
 	_message = ""
@@ -1283,8 +1299,8 @@ func _open_catalog() -> void:
 
 
 ## Forge `recipe_name` au rang `tier` ; `equip` : l'équipe aussitôt sur le héros choisi.
-func _forge_for_hero(recipe_name: String, tier: int, equip: bool) -> void:
-	var err: String = ProgressionManager.craft_item(_save, recipe_name, tier)
+func _forge_for_hero(recipe_name: String, tier: int, equip: bool, rarity: String = "") -> void:
+	var err: String = ProgressionManager.craft_item(_save, recipe_name, tier, rarity)
 	if err == "" and equip:
 		var idx: int = (_save.get("inventory", []) as Array).size() - 1
 		var eq_err: String = ProgressionManager.equip_hero_item(_save, _hero, idx)
@@ -1512,8 +1528,8 @@ func _refresh_detail() -> void:
 	if r.is_empty():
 		_detail_box.add_child(U.lbl("Sélectionnez une recette.", 22, U.C_DIM))
 		return
-	var st: Dictionary = ProgressionManager.craft_status(_save, r, _tier)
-	var item: Dictionary = ProgressionManager.forged_item_ranked(r, _tier)
+	var st: Dictionary = ProgressionManager.craft_status(_save, r, _tier, _rarity)
+	var item: Dictionary = ProgressionManager.forged_item_ranked(r, _tier, _rarity)
 	var rc: Color = ItemRules.rarity_color(item)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
@@ -1525,7 +1541,8 @@ func _refresh_detail() -> void:
 	var nm := U.lbl(String(r["name"]), 30, rc.lightened(0.2), true)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hv.add_child(nm)
-	hv.add_child(U.lbl("%s · niveau %d · %s · rang %d" % [r["type"], int(r["level"]), ItemRules.rarity_label(item), _tier], 17, U.C_DIM))
+	var matl: String = ItemRules.material_label(item)
+	hv.add_child(U.lbl("%s%s · niveau %d · %s · rang %d" % [r["type"], (" · " + matl) if matl != "" else "", int(r["level"]), ItemRules.rarity_label(item), _tier], 17, U.C_DIM))
 
 	# Rang de fabrication : 1..10 (ressources de ce rang)
 	_detail_box.add_child(U.lbl("RANG DE FABRICATION", 17, U.C_DIM))
@@ -1533,7 +1550,7 @@ func _refresh_detail() -> void:
 	tiers.add_theme_constant_override("separation", 4)
 	_detail_box.add_child(tiers)
 	for t: int in range(1, ProgressionManager.MAX_RANK + 1):
-		var ok_t: bool = bool(ProgressionManager.craft_status(_save, r, t)["craftable"])
+		var ok_t: bool = bool(ProgressionManager.craft_status(_save, r, t, _rarity)["craftable"])
 		var tb := U.btn(str(t), Color(0.95, 0.65, 0.30) if t == _tier else (Color(0.45, 0.80, 0.50) if ok_t else U.C_BORDER), 18, Vector2(0, 44))
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tb.tooltip_text = "Rang %d : stats x%.2f" % [t, ProgressionManager.rank_mult(t)]
@@ -1542,6 +1559,29 @@ func _refresh_detail() -> void:
 			_message = ""
 			refresh())
 		tiers.add_child(tb)
+
+	# Rareté : celle du niveau de la recette par défaut ; plus haute = plus forte et plus chère
+	var nat: String = ProgressionManager.recipe_rarity(r)
+	_detail_box.add_child(U.lbl("RARETÉ  (naturelle : %s)" % String(ItemRules.RARITY[nat]["label"]), 17, U.C_DIM))
+	var rars := HBoxContainer.new()
+	rars.name = "RarityPicker"
+	rars.add_theme_constant_override("separation", 4)
+	_detail_box.add_child(rars)
+	var cur_r: String = _rarity if _rarity != "" else nat
+	for rk: String in ItemRules.RARITY_ORDER:
+		var rcol: Color = ItemRules.RARITY[rk]["color"]
+		var ok_r: bool = bool(ProgressionManager.craft_status(_save, r, _tier, rk)["craftable"])
+		var rb := U.btn(String(ItemRules.RARITY[rk]["label"]), rcol if rk == cur_r else (rcol.darkened(0.35) if ok_r else U.C_BORDER), 16, Vector2(0, 44))
+		rb.name = "Rar_" + rk
+		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if rk == cur_r:
+			rb.add_theme_stylebox_override("normal", U.box(rcol.darkened(0.55), rcol, 12, 3, 4))
+		rb.tooltip_text = "%s : stats ×%.2f%s" % [ItemRules.RARITY[rk]["label"], float(ItemRules.RARITY[rk]["mult"]), (" + %d bonus" % int(ItemRules.RARITY[rk]["bonus"])) if int(ItemRules.RARITY[rk]["bonus"]) > 0 else ""]
+		rb.pressed.connect(func() -> void:
+			_rarity = "" if rk == nat else rk
+			_message = ""
+			refresh())
+		rars.add_child(rb)
 
 	var tier_end: int = _detail_box.get_child_count()
 	# Choix du personnage : comparaison + équipement direct
@@ -1674,7 +1714,7 @@ func _refresh_detail() -> void:
 	b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b1.disabled = not craftable
 	b1.pressed.connect(func() -> void:
-		var err: String = ProgressionManager.craft_item(_save, _selected, _tier)
+		var err: String = ProgressionManager.craft_item(_save, _selected, _tier, _rarity)
 		_after_craft(err, "%s fabriqué (dans l'inventaire)." % _selected))
 	brow.add_child(b1)
 	var cname: String = String(member.get("classe", "?"))
@@ -1682,7 +1722,7 @@ func _refresh_detail() -> void:
 	b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b2.disabled = not craftable or not can_wear
 	b2.pressed.connect(func() -> void:
-		var err: String = ProgressionManager.craft_and_equip(_save, _selected, _member, _tier)
+		var err: String = ProgressionManager.craft_and_equip(_save, _selected, _member, _tier, _rarity)
 		_after_craft(err, "%s fabriqué et équipé sur %s !" % [_selected, cname]))
 	brow.add_child(b2)
 	if _message != "":

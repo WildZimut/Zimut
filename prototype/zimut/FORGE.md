@@ -27,6 +27,21 @@ Quatre onglets, toujours dans cet ordre : **Forger · Améliorer · Fortifier ·
    l'équipé). Les objets fortifiés ne sont jamais pris par les raccourcis. Rend des ressources (+ 1 ressource de rang
    inférieur si rang ≥ 2). Confirmation avant destruction.
 
+## Catalogue (V561)
+`tools/gen_catalog.py` étoffe `data/stuff.txt` et `data/craft.txt` (421 objets, une recette chacun) :
+- **Casque, Armure, Gants, Bottes** : à chaque tranche (1, 12, 23 … 100), une pièce en **Fer** (défense, vitalité,
+  force : Tank, Artificier), en **Cuir** (agilité, force : Assassin, Chasseur) et en **Tissu** (intelligence, sagesse :
+  Mage, Heal, Druide, Sylvain, Géomancien, Invocateur). Colonne « Matière » dans `stuff.txt`.
+  Une pièce s'améliore avec la ressource de sa matière (Fer, Cuir, Bois pour le Tissu).
+- **Bagues, colliers/amulettes, boucles, capes, boucliers** : 2 à 4 objets par tranche (guerrier, rôdeur, arcane).
+- **Familles d'armes** (épées, haches, arcs, bâtons) prolongées jusqu'au niveau 100.
+- Statistiques de base = budget du niveau × poids du type, réparti selon la matière / l'orientation.
+
+## Rareté à la forge (V561)
+Chaque recette a une rareté **naturelle** (selon son niveau : Commun < 34, Rare < 67, Épique < 90, Légendaire).
+Le catalogue de la Forge permet d'en choisir une autre : coût ×1 / ×1,5 / ×2,2 / ×3,2 (relatif à la naturelle),
+or ×1 / ×2 / ×4 / ×8, + Magie au-delà en Épique, + Magie et Venin en Légendaire. Au butin, la rareté reste tirée au sort.
+
 ## Vignettes
 `tools/forge_icons.py` dessine (cairo) un visuel par objet du catalogue (`assets/ui/forge/items/`), les cadres de rareté,
 les éclats de caractéristique, les éclats de Pierre, les Pierres Élémentaires et les ressources. `ForgeIcons.gd` les

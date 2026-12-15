@@ -36,7 +36,8 @@ static func tile(slot: String, px: float) -> TextureRect:
 ## Deux lignes : nom (rang) puis rareté · niveau · caractéristiques.
 static func item_text(it: Dictionary) -> String:
 	var fx: Array[String] = ItemRules.fx_lines(ItemRules.parse_effect(String(it.get("effect", ""))))
-	return "%s\n%s · niv. %d · %s%s" % [ItemRules.display_name(it), ItemRules.rarity_label(it),
+	var mat: String = ItemRules.material_label(it)
+	return "%s\n%s%s · niv. %d · %s%s" % [ItemRules.display_name(it), ItemRules.rarity_label(it), (" · " + mat) if mat != "" else "",
 		int(it.get("level", 0)), ItemRules.stat_line(it), ("  ✦" if not fx.is_empty() else "")]
 
 

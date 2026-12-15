@@ -19,8 +19,8 @@ const MAX_PRIO := 3
 const STAT_SCALE := {"vita": 1.0 / 3.0}
 
 var data: Dictionary
-var _items: Dictionary = {}        # "nom|rang" -> objet forgé
-var _best_tier: Dictionary = {}    # nom -> plus haut rang forgeable (0 = aucun)
+var _items: Dictionary = {}        # "nom|rang|rareté" -> objet forgé
+var _best: Dictionary = {}         # nom -> {tier, rarity} : meilleure combinaison forgeable ({} = aucune)
 
 
 func _init(save_data: Dictionary) -> void:
@@ -90,6 +90,10 @@ static func weights_from_recipe(r: Dictionary) -> Dictionary:
 	return w
 
 
+static var _fx_n: Dictionary = {}      # texte d'effet -> nombre d'effets (parse coûteux)
+static var _by_slot: Dictionary = {}   # emplacement -> recettes
+
+
 ## Note d'un objet : somme pondérée des caractéristiques, plus un petit bonus par effet spécial.
 static func score(item: Dictionary, w: Dictionary) -> float:
 	if item.is_empty():
@@ -97,37 +101,73 @@ static func score(item: Dictionary, w: Dictionary) -> float:
 	var s: float = 0.0
 	for k: String in ItemRules.STAT_KEYS:
 		s += float(item.get(k, 0)) * float(w.get(k, 1.0))
-	s += 2.0 * float(ItemRules.fx_lines(ItemRules.parse_effect(String(item.get("effect", "")))).size())
+	var eff: String = String(item.get("effect", ""))
+	if not _fx_n.has(eff):
+		_fx_n[eff] = ItemRules.fx_lines(ItemRules.parse_effect(eff)).size()
+	s += 2.0 * float(_fx_n[eff])
 	return s
 
 
 # ── Recettes ────────────────────────────────────────────────────────────────
-func item_of(recipe: Dictionary, tier: int) -> Dictionary:
-	var key: String = "%s|%d" % [recipe["name"], tier]
+func item_of(recipe: Dictionary, tier: int, rarity: String = "") -> Dictionary:
+	var key: String = "%s|%d|%s" % [recipe["name"], tier, rarity]
 	if not _items.has(key):
-		_items[key] = ProgressionManager.forged_item_ranked(recipe, tier)
+		_items[key] = ProgressionManager.forged_item_ranked(recipe, tier, rarity)
 	return _items[key]
 
 
-## Plus haut rang auquel la recette est forgeable maintenant (0 = pas forgeable).
-func best_tier(recipe: Dictionary) -> int:
-	var n: String = String(recipe["name"])
-	if not _best_tier.has(n):
-		var bt: int = 0
-		for t: int in range(ProgressionManager.MAX_RANK, 0, -1):
-			if bool(ProgressionManager.craft_status(data, recipe, t)["craftable"]):
-				bt = t
+## Plus haut rang forgeable maintenant pour une rareté (0 = aucun).
+func _top_tier(recipe: Dictionary, rarity: String) -> int:
+	var res: Dictionary = data.get("resources", {})
+	for t: int in range(ProgressionManager.MAX_RANK, 0, -1):
+		# rang sans aucune des ressources de la recette : inutile de calculer le coût
+		var any_zero: bool = false
+		for k: String in (recipe["cost"] as Dictionary).keys():
+			if int(res.get(ProgressionManager.res_key(k, t), 0)) <= 0:
+				any_zero = true
 				break
-		_best_tier[n] = bt
-	return int(_best_tier[n])
+		if any_zero:
+			continue
+		if bool(ProgressionManager.craft_status(data, recipe, t, rarity)["craftable"]):
+			return t
+	return 0
+
+
+## Meilleure combinaison (rang, rareté) forgeable maintenant pour la recette, à poids neutres
+## (la plus forte au total) ; {} si rien n'est forgeable. Une rareté plus haute coûte plus des
+## mêmes ressources : si le Commun n'est forgeable à aucun rang, rien ne l'est.
+func best_combo(recipe: Dictionary) -> Dictionary:
+	var n: String = String(recipe["name"])
+	if _best.has(n):
+		return _best[n]
+	var out: Dictionary = {}
+	if _top_tier(recipe, "commun") > 0:
+		var best_p: float = -1.0
+		for r: String in ItemRules.RARITY_ORDER:
+			var t: int = _top_tier(recipe, r)
+			if t == 0:
+				continue
+			var p: float = float(ItemRules.power(item_of(recipe, t, r)))
+			if p > best_p:
+				best_p = p
+				out = {"tier": t, "rarity": r}
+	_best[n] = out
+	return out
+
+
+## Compatibilité : plus haut rang forgeable à la rareté de la meilleure combinaison (0 = aucun).
+func best_tier(recipe: Dictionary) -> int:
+	return int(best_combo(recipe).get("tier", 0))
 
 
 static func recipes_for_slot(slot: String) -> Array:
-	var out: Array = []
-	for r: Dictionary in ProgressionManager.craft_recipes():
-		if ProgressionManager.slot_for_type(String(r["type"])) == slot:
-			out.append(r)
-	return out
+	if _by_slot.is_empty():
+		for r: Dictionary in ProgressionManager.craft_recipes():
+			var sl: String = ProgressionManager.slot_for_type(String(r["type"]))
+			if not _by_slot.has(sl):
+				_by_slot[sl] = []
+			(_by_slot[sl] as Array).append(r)
+	return _by_slot.get(slot, [])
 
 
 ## Ressources (et or) qui manquent, pondérées : plus c'est petit, plus c'est proche.
@@ -162,17 +202,17 @@ func suggestions(classe: String, slot: String) -> Array:
 	# 1. Prête à forger
 	var best: Dictionary = {}
 	for r: Dictionary in rows:
-		var bt: int = best_tier(r)
-		if bt == 0:
+		var bc: Dictionary = best_combo(r)
+		if bc.is_empty():
 			continue
-		var it: Dictionary = item_of(r, bt)
+		var it: Dictionary = item_of(r, int(bc["tier"]), String(bc["rarity"]))
 		if not _can_wear(classe, it, slot):
 			continue
 		var s: float = score(it, w)
 		if s > cur_s + 0.01 and (best.is_empty() or s > float(best["s"])):
-			best = {"kind": "now", "recipe": r, "tier": bt, "item": it, "s": s}
+			best = {"kind": "now", "recipe": r, "tier": int(bc["tier"]), "rarity": String(bc["rarity"]), "item": it, "s": s}
 	if not best.is_empty():
-		best["st"] = ProgressionManager.craft_status(data, best["recipe"], int(best["tier"]))
+		best["st"] = ProgressionManager.craft_status(data, best["recipe"], int(best["tier"]), String(best["rarity"]))
 		best["gain"] = float(best["s"]) - cur_s
 		out.append(best)
 		used[String(best["recipe"]["name"])] = true
@@ -183,19 +223,20 @@ func suggestions(classe: String, slot: String) -> Array:
 		if used.has(String(r["name"])) or int(r["level"]) > lvl + 5:
 			continue
 		var top: int = mini(ProgressionManager.MAX_RANK, best_tier(r) + 1)
-		for t: int in range(1, top + 1):
-			var it: Dictionary = item_of(r, t)
-			var s: float = score(it, w)
-			if s <= floor_s + 0.01:
-				continue
-			var st: Dictionary = ProgressionManager.craft_status(data, r, t)
-			if bool(st["craftable"]) and int(it.get("level", 1)) <= lvl:
-				continue
-			var gap: float = shortfall(st) + maxf(0.0, float(int(it.get("level", 1)) - lvl)) * 6.0
-			var key: float = gap - (s - floor_s) * 0.5
-			if nxt.is_empty() or key < float(nxt["key"]):
-				nxt = {"kind": "next", "recipe": r, "tier": t, "item": it, "s": s, "st": st, "key": key}
-			break
+		for rar: String in ItemRules.RARITY_ORDER:
+			for t: int in range(1, top + 1):
+				var it: Dictionary = item_of(r, t, rar)
+				var s: float = score(it, w)
+				if s <= floor_s + 0.01:
+					continue
+				var st: Dictionary = ProgressionManager.craft_status(data, r, t, rar)
+				if bool(st["craftable"]) and int(it.get("level", 1)) <= lvl:
+					continue
+				var gap: float = shortfall(st) + maxf(0.0, float(int(it.get("level", 1)) - lvl)) * 6.0
+				var key: float = gap - (s - floor_s) * 0.5
+				if nxt.is_empty() or key < float(nxt["key"]):
+					nxt = {"kind": "next", "recipe": r, "tier": t, "rarity": rar, "item": it, "s": s, "st": st, "key": key}
+				break
 	if not nxt.is_empty():
 		nxt["gain"] = float(nxt["s"]) - cur_s
 		out.append(nxt)
@@ -207,17 +248,19 @@ func suggestions(classe: String, slot: String) -> Array:
 	for r: Dictionary in rows:
 		if used.has(String(r["name"])) or int(r["level"]) > lvl:
 			continue
-		var t: int = maxi(1, best_tier(r))
-		var it: Dictionary = item_of(r, t)
+		var bc: Dictionary = best_combo(r)
+		var t: int = maxi(1, int(bc.get("tier", 1)))
+		var rar: String = String(bc.get("rarity", ""))
+		var it: Dictionary = item_of(r, t, rar)
 		if not _can_wear(classe, it, slot):
 			continue
 		var sv: float = score(it, wv)
 		if sv <= cur_v + 0.01:
 			continue
-		var st: Dictionary = ProgressionManager.craft_status(data, r, t)
+		var st: Dictionary = ProgressionManager.craft_status(data, r, t, rar)
 		var key: float = sv - shortfall(st) * 0.3
 		if alt.is_empty() or key > float(alt["key"]):
-			alt = {"kind": "voie", "recipe": r, "tier": t, "item": it, "s": score(it, w), "st": st, "key": key}
+			alt = {"kind": "voie", "recipe": r, "tier": t, "rarity": rar, "item": it, "s": score(it, w), "st": st, "key": key}
 	if not alt.is_empty():
 		alt["gain"] = float(alt["s"]) - cur_s
 		out.append(alt)
@@ -270,10 +313,10 @@ func slot_ready(classe: String, slot: String, w: Dictionary = {}, eq: Dictionary
 		eq = ProgressionManager.hero_equipment(data, classe)
 	var cur_s: float = score(eq.get(slot, {}), w)
 	for r: Dictionary in recipes_for_slot(slot):
-		var bt: int = best_tier(r)
-		if bt == 0:
+		var bc: Dictionary = best_combo(r)
+		if bc.is_empty():
 			continue
-		var it: Dictionary = item_of(r, bt)
+		var it: Dictionary = item_of(r, int(bc["tier"]), String(bc["rarity"]))
 		if _can_wear(classe, it, slot) and score(it, w) > cur_s + 0.01:
 			return true
 	return false
