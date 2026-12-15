@@ -56,6 +56,14 @@ var _subtitle: Label = null
 var _world_holder: Control = null
 var _global_holder: ScrollContainer = null
 var _nation_panels: Dictionary = {}
+## V563 : bande d'onglets défilante (flèches, glisser au doigt, molette, onglet actif toujours visible).
+var _tabs_scroll: ScrollContainer = null
+var _tab_prev: Button = null
+var _tab_next: Button = null
+var _fade_l: TextureRect = null
+var _fade_r: TextureRect = null
+var _tabs_press_x: int = 0
+var _tabs_tween: Tween = null
 var _current: int = 0
 
 
@@ -133,6 +141,7 @@ func select_tab(i: int) -> void:
 		var np: Control = _ensure_nation(id)
 		np.visible = true
 	_update_subtitle(id)
+	_reveal_tab.call_deferred(_current)
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -158,38 +167,67 @@ func _build() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	margin.add_child(vb)
 
-	# ── En-tête : titre, sous-titre, fermeture
+	# ── En-tête compact : titre et sous-titre sur une ligne, fermeture (V563 : plus de hauteur pour le contenu)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
 	vb.add_child(head)
-	var titles := VBoxContainer.new()
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.add_theme_constant_override("separation", 2)
-	head.add_child(titles)
-	_title = U.lbl("🗺  Carte des nations", 34, U.C_GOLD, true)
-	titles.add_child(_title)
-	_subtitle = U.lbl("", 20, U.C_DIM)
-	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	titles.add_child(_subtitle)
-	var close: Button = U.btn("✕  Fermer", U.C_BORDER, 24, Vector2(214, 66))
+	_title = U.lbl("🗺  Carte des nations", 30, U.C_GOLD, true)
+	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_title)
+	_subtitle = U.lbl("", 19, U.C_DIM)
+	_subtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_subtitle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_subtitle.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_subtitle.clip_text = true
+	head.add_child(_subtitle)
+	var close: Button = U.btn("✕  Fermer", U.C_BORDER, 22, Vector2(176, 56))
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close.pressed.connect(_on_close)
 	head.add_child(close)
 
-	# ── Onglets (défilement horizontal : onze nations + Monde + Progression)
-	var tabs := ScrollContainer.new()
-	tabs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	tabs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.custom_minimum_size = Vector2(0, 76)
-	vb.add_child(tabs)
+	# ── Onglets : bande défilante encadrée de flèches (onze nations + Monde + Progression).
+	# Se fait défiler au doigt (même en partant d'un onglet), à la molette ou avec les flèches ;
+	# des dégradés signalent les onglets masqués de chaque côté.
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 6)
+	vb.add_child(strip)
+	_tab_prev = _arrow_btn("◀")
+	_tab_prev.name = "TabsPrev"
+	_tab_prev.pressed.connect(func() -> void: _scroll_tabs(-1))
+	strip.add_child(_tab_prev)
+	var view := Control.new()
+	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view.custom_minimum_size = Vector2(0, 62)
+	view.clip_contents = true
+	strip.add_child(view)
+	_tabs_scroll = ScrollContainer.new()
+	_tabs_scroll.name = "TabsScroll"
+	_tabs_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tabs_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_tabs_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tabs_scroll.scroll_deadzone = 12
+	_tabs_scroll.gui_input.connect(_on_tabs_input)
+	_tabs_scroll.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _update_tab_arrows())
+	_tabs_scroll.resized.connect(_update_tab_arrows)
+	view.add_child(_tabs_scroll)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	tabs.add_child(row)
+	_tabs_scroll.add_child(row)
 	for i: int in range(_ids.size()):
-		var b: Button = U.btn(_tab_label(i), U.C_BORDER, 20, Vector2(0, 62))
-		b.pressed.connect(func() -> void: select_tab(i))
+		var b: Button = U.btn(_tab_label(i), U.C_BORDER, 20, Vector2(0, 60))
+		b.mouse_filter = Control.MOUSE_FILTER_PASS   # le glisser remonte jusqu'à la bande
+		b.button_down.connect(func() -> void: _tabs_press_x = _tabs_scroll.scroll_horizontal)
+		b.pressed.connect(func() -> void: _on_tab_pressed(i))
 		row.add_child(b)
 		_buttons.append(b)
+	_fade_l = _edge_fade(true)
+	view.add_child(_fade_l)
+	_fade_r = _edge_fade(false)
+	view.add_child(_fade_r)
+	_tab_next = _arrow_btn("▶")
+	_tab_next.name = "TabsNext"
+	_tab_next.pressed.connect(func() -> void: _scroll_tabs(1))
+	strip.add_child(_tab_next)
 
 	# ── Contenu (un panneau par onglet, construit à la première ouverture)
 	_content = Control.new()
@@ -200,6 +238,127 @@ func _build() -> void:
 	var foot: Label = U.lbl("Touchez une nation pour voir ses lieux, ses donjons et ses quêtes · les donjons se débloquent dans l'ordre · un portail scellé indique ce qu'il reste à terminer.", 17, U.C_DIM)
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(foot)
+
+
+func _arrow_btn(t: String) -> Button:
+	var b: Button = U.btn(t, U.C_BORDER, 22, Vector2(54, 60))
+	return b
+
+
+## Dégradé sombre posé sur un bord de la bande d'onglets : indique qu'il reste des onglets de ce côté.
+func _edge_fade(left: bool) -> TextureRect:
+	var g := Gradient.new()
+	var dark := Color(0.02, 0.03, 0.06, 0.95)
+	g.set_color(0, dark if left else Color(dark, 0.0))
+	g.set_color(1, Color(dark, 0.0) if left else dark)
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 64
+	gt.height = 4
+	var tr := TextureRect.new()
+	tr.texture = gt
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.custom_minimum_size = Vector2(56, 0)
+	if left:
+		tr.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+		tr.offset_right = 56
+	else:
+		tr.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+		tr.offset_left = -56
+	return tr
+
+
+## Un onglet relâché après un glisser ne s'ouvre pas : le doigt faisait défiler la bande.
+func _on_tab_pressed(i: int) -> void:
+	if absi(_tabs_scroll.scroll_horizontal - _tabs_press_x) > 16:
+		return
+	select_tab(i)
+
+
+## Molette (souris, pavé tactile) : fait défiler la bande horizontalement.
+func _on_tabs_input(ev: InputEvent) -> void:
+	var mb := ev as InputEventMouseButton
+	if mb != null and mb.pressed:
+		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
+			_tabs_scroll.scroll_horizontal += 90
+			_tabs_scroll.accept_event()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+			_tabs_scroll.scroll_horizontal -= 90
+			_tabs_scroll.accept_event()
+
+
+func _tabs_max() -> int:
+	var bar: HScrollBar = _tabs_scroll.get_h_scroll_bar()
+	return maxi(0, int(bar.max_value - bar.page))
+
+
+## Flèches : avance d'environ deux tiers de la bande, en douceur.
+func _scroll_tabs(dir: int) -> void:
+	var step: int = int(maxf(200.0, _tabs_scroll.size.x * 0.66))
+	_animate_tabs_to(clampi(_tabs_scroll.scroll_horizontal + dir * step, 0, _tabs_max()))
+
+
+func _animate_tabs_to(x: int) -> void:
+	if _tabs_tween != null and _tabs_tween.is_valid():
+		_tabs_tween.kill()
+	if not is_inside_tree():
+		_tabs_scroll.scroll_horizontal = x
+		return
+	_tabs_tween = create_tween()
+	_tabs_tween.tween_property(_tabs_scroll, "scroll_horizontal", x, 0.22) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Garde l'onglet actif entièrement visible (avec un peu de marge pour voir ses voisins).
+func _reveal_tab(i: int) -> void:
+	if _tabs_scroll == null or i < 0 or i >= _buttons.size():
+		return
+	var b: Button = _buttons[i]
+	var left: float = b.position.x
+	var right: float = left + b.size.x
+	var x: int = _tabs_scroll.scroll_horizontal
+	var w: float = _tabs_scroll.size.x
+	var margin: float = 70.0
+	if left - margin < x:
+		_animate_tabs_to(clampi(int(left - margin), 0, _tabs_max()))
+	elif right + margin > x + w:
+		_animate_tabs_to(clampi(int(right + margin - w), 0, _tabs_max()))
+	_update_tab_arrows()
+
+
+func _update_tab_arrows() -> void:
+	if _tabs_scroll == null or _tab_next == null or _fade_r == null:
+		return
+	var x: int = _tabs_scroll.scroll_horizontal
+	var top: int = _tabs_max()
+	_tab_prev.disabled = x <= 0
+	_tab_next.disabled = x >= top
+	_fade_l.visible = x > 0
+	_fade_r.visible = x < top
+	var fits: bool = top <= 0
+	_tab_prev.visible = not fits
+	_tab_next.visible = not fits
+
+
+## Barre de défilement verticale plus large et visible, facile à saisir au doigt.
+static func style_vscroll(sc: ScrollContainer) -> void:
+	var bar: VScrollBar = sc.get_v_scroll_bar()
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(1, 1, 1, 0.06)
+	track.set_corner_radius_all(6)
+	track.content_margin_left = 7
+	track.content_margin_right = 7
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = Color(U.C_GOLD, 0.55)
+	grab.set_corner_radius_all(6)
+	var grab_hi := grab.duplicate() as StyleBoxFlat
+	grab_hi.bg_color = Color(U.C_GOLD, 0.85)
+	bar.add_theme_stylebox_override("scroll", track)
+	bar.add_theme_stylebox_override("grabber", grab)
+	bar.add_theme_stylebox_override("grabber_highlight", grab_hi)
+	bar.add_theme_stylebox_override("grabber_pressed", grab_hi)
+	sc.scroll_deadzone = 12
 
 
 func _tab_label(i: int) -> String:
@@ -299,6 +458,7 @@ func _ensure_nation(zone: String) -> Control:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(430, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	style_vscroll(scroll)
 	row.add_child(scroll)
 	var det := VBoxContainer.new()
 	det.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -491,6 +651,7 @@ func _ensure_global() -> void:
 	_global_holder = ScrollContainer.new()
 	_global_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_global_holder.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	style_vscroll(_global_holder)
 	_content.add_child(_global_holder)
 	_panels.append(_global_holder)
 	var box := VBoxContainer.new()

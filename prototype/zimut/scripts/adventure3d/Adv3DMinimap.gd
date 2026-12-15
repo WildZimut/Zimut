@@ -146,7 +146,7 @@ func _draw() -> void:
 	if not full:
 		_draw_round(pad)
 		return
-	var legend_h: float = 78.0 if full else 0.0
+	var legend_h: float = _legend_height() if full else 0.0   # V563 : autant de lignes que la légende en demande
 	var area: Vector2 = size - pad * 2.0 - Vector2(0, legend_h)
 	var cell: float = minf(area.x / float(_size.x), area.y / float(_size.y))
 	var map_size: Vector2 = Vector2(float(_size.x), float(_size.y)) * cell
@@ -258,11 +258,28 @@ func _draw_gate_labels(origin: Vector2, cell: float) -> void:
 		draw_string(f, r.position + Vector2(12, 49), l2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1.0, 0.85, 0.40))
 
 
+const LEGEND_ITEMS := [["dungeon", "Donjon"], ["dungeon_locked", "Donjon verrouillé"], ["combat", "Combat"], ["puzzle", "Énigme"], ["chest", "Coffre"], ["camp", "Camp"],
+	["reveal", "Belvédère"], ["exit", "Sentier"], ["gate", "Accès autre carte"], ["mob", "Monstres"], ["player", "Vous"]]
+
+
+## V563 : hauteur de la légende selon la largeur disponible (elle passe à la ligne comme dans _draw_legend).
+func _legend_height() -> float:
+	var f: Font = ThemeDB.fallback_font
+	var x: float = 18.0
+	var lines: int = 1
+	for it: Array in LEGEND_ITEMS:
+		var w: float = f.get_string_size(String(it[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		if x + 40.0 + w > size.x - 20.0:
+			x = 18.0
+			lines += 1
+		x += 38.0 + w + 26.0
+	return 20.0 + 34.0 * float(lines)
+
+
 ## Légende (plein écran) : un pictogramme par type d'élément.
 func _draw_legend(top_left: Vector2) -> void:
 	var f: Font = ThemeDB.fallback_font
-	var items: Array = [["dungeon", "Donjon"], ["dungeon_locked", "Donjon verrouillé"], ["combat", "Combat"], ["puzzle", "Énigme"], ["chest", "Coffre"], ["camp", "Camp"],
-		["reveal", "Belvédère"], ["exit", "Sentier"], ["gate", "Accès autre carte"], ["mob", "Monstres"], ["player", "Vous"]]
+	var items: Array = LEGEND_ITEMS
 	var x: float = top_left.x
 	var y: float = top_left.y + 20.0
 	for it: Array in items:
