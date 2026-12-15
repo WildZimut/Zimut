@@ -259,6 +259,10 @@ const SITE_POI_GAP := 3
 ## Familles dessinées comme une bâtisse vue en iso (bas de l'image = coin avant de l'emprise).
 const FOOT_FAMS := ["building", "rive", "farm", "chute", "chateau", "muraille", "levi"]
 const FOOT_K := 0.85
+## V564 : au-delà de cette hauteur (fraction de l'image) d'un point de contact, l'ombre suit la silhouette.
+const CONTACT_LIFT := 0.08
+## Objets couchés en biais (le bas de l'image n'est qu'une de leurs extrémités) : leur ombre suit leur silhouette.
+const LYING_DECOR := {"tronc": true, "log": true}
 ## Objets qui bloquent même posés sur une case praticable : famille -> rayon bloquant (m, × échelle).
 const SOLID_DECOR := {
 	"rock": 0.75, "stump": 0.6, "log": 0.9, "ruin": 0.7, "crystal": 0.5, "bush": 0.55, "tree": 0.9, "pine": 0.8,
@@ -1215,6 +1219,54 @@ static func ground_shift(v: Vector3) -> Vector3:
 	return v - fwd * (v.y / fwd.y)
 
 
+## V564 : points de contact au sol d'un sprite de décor, en coordonnées locales de sa carte (x ∈ [-0,5 ; 0,5] depuis
+## le milieu, y ∈ [0 ; 1] depuis le bas) : bas de la silhouette en cinq points répartis sur sa largeur opaque.
+## {"pts": [Vector2…], "lift": hauteur max d'un point de contact au-dessus du bas de l'image (0 à 1)}.
+## Un objet couché en biais (tronc, planches, charrette…) touche le sol bien au-dessus du bas de son image :
+## son ombre doit suivre ces points, sinon il semble flotter au-dessus de sa propre ombre.
+static func sprite_contacts(name: String) -> Dictionary:
+	var key: String = "contact:" + name
+	if _tex_cache.has(key):
+		return _tex_cache[key]
+	var info: Dictionary = {"pts": [Vector2(0, 0)], "lift": 0.0}
+	var img: Image = _image(decor_path(name))
+	if img != null:
+		if img.is_compressed():
+			img.decompress()
+		var w: int = img.get_width()
+		var h: int = img.get_height()
+		var x0: int = w
+		var x1: int = -1
+		var stepx: int = maxi(1, w / 120)
+		for x: int in range(0, w, stepx):
+			for y: int in range(h - 1, -1, -maxi(1, h / 200)):
+				if img.get_pixel(x, y).a > 0.35:
+					x0 = mini(x0, x)
+					x1 = maxi(x1, x)
+					break
+		if x1 > x0:
+			var pts: Array = []
+			var lift: float = 0.0
+			for f: float in [0.08, 0.3, 0.5, 0.7, 0.92]:
+				var cx: int = int(lerpf(float(x0), float(x1), f))
+				var low: int = -1
+				for dx: int in [0, -2, 2, -4, 4]:
+					var xx: int = clampi(cx + dx, 0, w - 1)
+					for y2: int in range(h - 1, -1, -1):
+						if img.get_pixel(xx, y2).a > 0.35:
+							low = maxi(low, y2)
+							break
+				if low < 0:
+					continue
+				var v: float = 1.0 - float(low + 1) / float(h)
+				pts.append(Vector2(float(cx) / float(w) - 0.5, v))
+				lift = maxf(lift, v)
+			if not pts.is_empty():
+				info = {"pts": pts, "lift": lift}
+	_tex_cache[key] = info
+	return info
+
+
 ## Angle (degrés, + = monte vers la droite) de l'axe long de la silhouette d'un sprite de décor (ponts).
 static func sprite_axis_deg(name: String) -> float:
 	return float(sprite_axis(name)["ang"])
@@ -2092,7 +2144,14 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			# grands éléments sur 2 × 2 cases : ombre sous tout le bloc (centre une case derrière le pied), ancrée au sol
 			shadows.append(Vector3(float(e[1]) - Adv3DWorld.CELL * 0.94, float(e[2]) - Adv3DWorld.CELL * 0.94, w * 0.5))
 		elif not fam in ["grass", "flowers", "grand", "site", "site1", "porte", "rempart", "fete_main", "chateau", "muraille", "levi"] and not fam in WATER_FAMS:
-			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
+			var ct: Dictionary = sprite_contacts(key)
+			if LYING_DECOR.has(key.get_file()) and float(ct["lift"]) > CONTACT_LIFT and bridge_dir == "":
+				# objet couché en biais : une ombre sous chacun de ses points de contact, ramenés au sol
+				for cp: Vector2 in ct["pts"]:
+					var g: Vector3 = foot + ground_shift(basis * Vector3(cp.x, cp.y, 0.0))
+					shadows.append(Vector3(g.x, g.z, w * 0.2))
+			else:
+				shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
 	for key2: String in groups.keys():
 		var list: Array = groups[key2]
 		var quad := QuadMesh.new()
