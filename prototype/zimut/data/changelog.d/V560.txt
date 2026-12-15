@@ -1,1 +1,2 @@
-V560|Forge : au centre de la silhouette, le héros apparaît en entier (debout sur un socle lumineux) au lieu de sa seule tête
+V560|Forge : au centre de la silhouette, le héros apparaît en entier et bien centré (debout sur un socle lumineux) au lieu de sa seule tête
+V560|Forge : la colonne des héros défile seule, la silhouette reste fixe

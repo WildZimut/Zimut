@@ -68,6 +68,9 @@ var _sub_lbl: Label
 var _res_row: HBoxContainer
 var _filters_box: VBoxContainer   # barre de filtres (au-dessus de la liste)
 var _list_box: VBoxContainer
+var _list_scroll: ScrollContainer
+var _hero_box: HBoxContainer
+var _hero_scroll_v: int = 0
 var _detail_box: VBoxContainer
 var _actions: VBoxContainer       # boutons d'action, toujours visibles en bas du panneau
 
@@ -284,6 +287,13 @@ func _build() -> void:
 	_list_box.add_theme_constant_override("separation", 8)
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mscroll.add_child(_list_box)
+	_list_scroll = mscroll
+	# Forger : héros (défilement propre) + silhouette (fixe), hors du défilement de la liste
+	_hero_box = HBoxContainer.new()
+	_hero_box.name = "ForgeHeroView"
+	_hero_box.add_theme_constant_override("separation", 12)
+	_hero_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	midv.add_child(_hero_box)
 
 	var right := PanelContainer.new()
 	right.custom_minimum_size = Vector2(530, 0)
@@ -678,6 +688,14 @@ func _refresh_list() -> void:
 	for c in _list_box.get_children():
 		_list_box.remove_child(c)   # retrait immédiat : les nouveaux nœuds gardent leurs noms
 		c.queue_free()
+	_list_scroll.visible = true
+	_hero_box.visible = false
+	var old_hs: ScrollContainer = _hero_box.get_node_or_null("ForgeHeroScroll") as ScrollContainer
+	if old_hs != null:
+		_hero_scroll_v = old_hs.scroll_vertical
+	for c in _hero_box.get_children():
+		_hero_box.remove_child(c)
+		c.queue_free()
 	match _mode:
 		"salvage":
 			_refresh_broyage_list()
@@ -799,21 +817,30 @@ func _refresh_hero_view() -> void:
 		return
 	if not heroes.has(_hero):
 		_hero = heroes[0]
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_box.add_child(row)
-	# Héros
+	_list_scroll.visible = false
+	_hero_box.visible = true
+	# Héros : colonne qui défile seule
+	var hs := ScrollContainer.new()
+	hs.name = "ForgeHeroScroll"
+	TouchScroll.install(hs)
+	hs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hs.custom_minimum_size = Vector2(132, 0)
+	hs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_hero_box.add_child(hs)
 	var col := VBoxContainer.new()
 	col.name = "ForgeHeroes"
 	col.add_theme_constant_override("separation", 6)
 	col.custom_minimum_size = Vector2(118, 0)
-	row.add_child(col)
+	hs.add_child(col)
 	col.add_child(U.lbl("HÉROS", 15, U.C_DIM))
 	for cl: String in heroes:
 		col.add_child(_hero_button(cl))
-	# Silhouette
-	row.add_child(_doll())
+	var keep: int = _hero_scroll_v
+	(func() -> void: hs.scroll_vertical = keep).call_deferred()
+	# Silhouette : fixe
+	var doll: Control = _doll()
+	doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_hero_box.add_child(doll)
 
 
 func _hero_button(cl: String) -> Control:
