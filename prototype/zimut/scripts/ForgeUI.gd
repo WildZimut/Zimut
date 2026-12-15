@@ -936,36 +936,32 @@ func _doll() -> Control:
 			_prio_edit = true
 			refresh())
 		pr.add_child(eb)
-	var dia: float = 236.0 if not _prio_edit else 150.0
-	var medal := Panel.new()
-	medal.name = "HeroMedal"
-	medal.custom_minimum_size = Vector2(dia, dia)
-	medal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER | Control.SIZE_EXPAND
-	medal.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	var msb := StyleBoxFlat.new()
-	msb.bg_color = Color(0.20, 0.14, 0.10)
-	msb.set_corner_radius_all(int(dia / 2.0))
-	msb.anti_aliasing = true
-	medal.add_theme_stylebox_override("panel", msb)
-	medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.add_child(medal)
-	var pic: Control = U.portrait(_hero, dia)
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	medal.add_child(pic)
-	var ring := Panel.new()
-	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ring.custom_minimum_size = Vector2(dia, dia)
-	var rsb := StyleBoxFlat.new()
-	rsb.bg_color = Color(0, 0, 0, 0)
-	rsb.border_color = Color(0.95, 0.72, 0.32)
-	rsb.set_border_width_all(5)
-	rsb.set_corner_radius_all(int(dia / 2.0))
-	rsb.anti_aliasing = true
-	ring.add_theme_stylebox_override("panel", rsb)
-	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	medal.add_child(ring)
+	# Le héros en entier, debout sur un socle lumineux
+	var stage := Control.new()
+	stage.name = "HeroStage"
+	stage.custom_minimum_size = Vector2(0, 170.0 if _prio_edit else 300.0)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(stage)
+	var halo := TextureRect.new()
+	halo.texture = _halo_tex()
+	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	halo.stretch_mode = TextureRect.STRETCH_SCALE
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	halo.anchor_top = 0.78
+	halo.offset_left = 40
+	halo.offset_right = -40
+	stage.add_child(halo)
+	var body := TextureRect.new()
+	body.name = "HeroBody"
+	body.texture = Portraits.get_texture({"classe": _hero, "team": "player", "entity_type": "Player"})
+	body.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	body.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(body)
 	var leg := HBoxContainer.new()
 	leg.alignment = BoxContainer.ALIGNMENT_CENTER
 	leg.add_theme_constant_override("separation", 10)
@@ -973,6 +969,24 @@ func _doll() -> Control:
 	for rk: String in ItemRules.RARITY_ORDER:
 		leg.add_child(U.lbl("● " + String(ItemRules.RARITY[rk]["label"]), 14, (ItemRules.RARITY[rk]["color"] as Color).lightened(0.2)))
 	return panel
+
+
+## Ellipse dorée floue posée sous les pieds du héros.
+static var _halo: Texture2D
+static func _halo_tex() -> Texture2D:
+	if _halo == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1.0, 0.72, 0.32, 0.55))
+		g.set_color(1, Color(1.0, 0.55, 0.20, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		gt.width = 128
+		gt.height = 128
+		_halo = gt
+	return _halo
 
 
 func _slot_button(sl: String, eq: Dictionary) -> Control:
