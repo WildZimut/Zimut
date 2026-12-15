@@ -149,6 +149,26 @@ const MODELS := {
 	## Invocateur (V379) : modèle et rig de Charlie sous Blender (16 os nommés en français), sans animation d'origine ;
 	## les clips sont cuits par tools/anim_heros_blender.gd (préréglage « invocateur »). Lanterne dans la main gauche,
 	## livre dans la droite. Attaque = livre poussé vers l'ennemi ; sort = lanterne levée.
+	## Champion et Magnétiseur (V562) : modèles générés (image → 3D) par Charlie, riggés par tools/rig_heros_bpy.py et
+	## animés par tools/anim_heros_blender.gd (préréglages « champion » : deux épées, « magnetiseur » : gantelets).
+	"Champion": {"path": "res://assets/heroes3d/champion.glb", "root_bone": "base", "gain": 1.0,
+		"clips": {
+			"idle":   {"clip": "Idle", "t0": 0.0, "t1": 0.0, "dur": 5.0, "loop": true, "key": 0.0},
+			"walk":   {"clip": "Walk", "t0": 0.0, "t1": 0.7, "dur": 0.7, "loop": true, "key": 0.0},
+			"attack": {"clip": "Attack", "t0": 0.0, "t1": 0.9, "dur": 0.75, "loop": false, "key": 0.5},
+			"cast":   {"clip": "Cast", "t0": 0.0, "t1": 1.2, "dur": 1.0, "loop": false, "key": 0.5},
+			"hit":    {"clip": "Hit", "t0": 0.0, "t1": 0.5, "dur": 0.4, "loop": false, "key": 0.2},
+			"dead":   {"clip": "Dead", "t0": 0.0, "t1": 1.0, "dur": 1.0, "loop": false, "key": 0.0, "motion": "dead"},
+		}},
+	"Magnétiseur": {"path": "res://assets/heroes3d/magnetiseur.glb", "root_bone": "base", "gain": 1.0,
+		"clips": {
+			"idle":   {"clip": "Idle", "t0": 0.0, "t1": 0.0, "dur": 5.0, "loop": true, "key": 0.0},
+			"walk":   {"clip": "Walk", "t0": 0.0, "t1": 0.8, "dur": 0.8, "loop": true, "key": 0.0},
+			"attack": {"clip": "Attack", "t0": 0.0, "t1": 0.9, "dur": 0.75, "loop": false, "key": 0.5},
+			"cast":   {"clip": "Cast", "t0": 0.0, "t1": 1.4, "dur": 1.2, "loop": false, "key": 0.45},
+			"hit":    {"clip": "Hit", "t0": 0.0, "t1": 0.5, "dur": 0.4, "loop": false, "key": 0.2},
+			"dead":   {"clip": "Dead", "t0": 0.0, "t1": 1.0, "dur": 1.0, "loop": false, "key": 0.0, "motion": "dead"},
+		}},
 	"Invocateur": {"path": "res://assets/heroes3d/invocateur.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(3.827, 1.702), "ref_lum": 0.191,
 		"clips": {
 			"idle":   {"clip": "Idle", "t0": 0.0, "t1": 0.0, "dur": 5.0, "loop": true, "key": 0.0},
@@ -184,7 +204,7 @@ const YETI_MODEL := {"path": "res://assets/monstres3d/yeti.glb", "path_mobile": 
 	"static": true, "gain": 1.0, "flap_gain": 0.0, "roll": 3.0, "clips": WALKER_CLIPS}
 const LUTIN_MODEL := {"path": "res://assets/monstres3d/lutin.glb", "path_mobile": "res://assets/monstres3d/lutin_mobile.glb",
 	"static": true, "gain": 1.0, "flap_gain": 0.0, "roll": 5.0, "clips": WALKER_CLIPS}
-const CLASS_MODEL := {"Sylvain": "Sylvain", "Mage": "Mage", "Géomancien": "Géomancien", "Assassin": "Assassin", "Artificier": "Ingénieur", "Chasseur": "Chasseur", "Druide": "Druide", "Heal": "Heal", "Invocateur": "Invocateur", "Tank": "Tank"}
+const CLASS_MODEL := {"Sylvain": "Sylvain", "Mage": "Mage", "Géomancien": "Géomancien", "Assassin": "Assassin", "Artificier": "Ingénieur", "Chasseur": "Chasseur", "Druide": "Druide", "Heal": "Heal", "Invocateur": "Invocateur", "Tank": "Tank", "Champion": "Champion", "Magnétiseur": "Magnétiseur"}
 const BOSS_MODEL := {"Gobelin Roi": "Tharok", "Tharok le Végétal": "Tharok", "Troll Géant": "Vorkann", "Vorkann le Givre": "Vorkann", "Kharaz le Flamboyant": "Kharaz"}
 ## Ennemis ordinaires rendus en 3D : biome -> type -> modèle. ESSAI : la harpie remplace les squelettes/dragonnets des Vents
 ## et les loups de la Forêt (biome de bas niveau). Vider la table pour revenir aux sprites 2D.

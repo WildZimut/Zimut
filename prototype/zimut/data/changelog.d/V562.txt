@@ -3,4 +3,5 @@ V562|Nouveau héros : le Magnétiseur, maître du métal en armure de Fer. Il at
 V562|Champion et Magnétiseur rejoignent automatiquement l'équipe au niveau 25 du joueur (anciennes parties comprises) ; ils ne prennent pas la place d'un déblocage au choix
 V562|Le Géomancien revient au Tissu : priorités de forge Intelligence et Sagesse (voie Bâtisseur rééquilibrée)
 V562|Répartition des armures : Fer (Tank, Ingénieur, Champion, Magnétiseur), Cuir (Assassin, Chasseur, Sylvain, Invocateur), Tissu (Mage, Heal, Druide, Géomancien)
-V562|Champion et Magnétiseur : apparences provisoires en attendant leurs personnages définitifs
+V562|Champion et Magnétiseur : personnages 3D de Charlie, riggés et animés (repos, marche, attaque, sort, coup reçu, mort) ; Magnétiseur en acier bleuté et cuivre, épées du Champion reconstruites
+V562|Champion et Magnétiseur : sprites 2D (12 poses) tirés de leurs modèles 3D

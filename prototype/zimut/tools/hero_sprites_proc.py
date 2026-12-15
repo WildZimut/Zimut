@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""hero_sprites_proc.py — sprites procéduraux provisoires du Champion et du Magnétiseur (V561).
+"""hero_sprites_proc.py — sprites procéduraux provisoires du Champion et du Magnétiseur (V562).
+
+Remplacés depuis par les sprites tirés des modèles 3D (tools/bake_sprites_3d.gd + tools/finish_sprites_3d.py) :
+à ne relancer que pour un futur héros sans modèle.
 
 Dessine, en vectoriel (cairo), les 12 poses attendues par le jeu pour chaque héros :
   <classe>{,_idle_2,_attack,_attack_2,_cast,_cast_2}.png        (de face)
