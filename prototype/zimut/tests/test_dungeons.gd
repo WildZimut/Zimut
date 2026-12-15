@@ -20,7 +20,7 @@ func _boot() -> void:
 			var g: String = String(pm.ADVENTURE_POIS[z][k].get("guardian", ""))
 			if g != "":
 				guardians[g] = "%s|%s" % [z, k]
-	check(guardians.size() == 10, "10 donjons de Nation (un par Nation)")
+	check(guardians.size() == 12, "12 donjons de Nation (un par Nation)")
 	var lv_ok: bool = true
 	for b: String in guardians.keys():
 		var band: Vector2i = Nations.level_band(b)

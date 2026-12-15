@@ -51,6 +51,8 @@ const WONDERS := {
 	"Brumes": {"label": "Serre des Brumes", "shape": "tree", "text": "Des plantes rares poussent dans la brume tiède.", "gold": 2, "def": 2, "res": {"Venin": 4}},
 	"Ombres": {"label": "Crypte des Serments", "shape": "crypt", "text": "Les anciens serments veillent sur la ville.", "gold": 0, "def": 8, "res": {"Magie": 2}},
 	"Rouages": {"label": "Grande Horloge", "shape": "tower", "text": "Ses rouages règlent toute l'économie de l'empire.", "gold": 5, "def": 2, "res": {"Fer": 2}},
+	"Arènes": {"label": "Grand Colisée", "shape": "tower", "text": "Les jeux attirent l'or de tout l'empire.", "gold": 6, "def": 3, "res": {"Cuir": 2}},
+	"Aimants": {"label": "Aimant-Mère", "shape": "crystal", "text": "Le fer de toutes les mines afflue vers lui.", "gold": 2, "def": 3, "res": {"Fer": 4}},
 	"Donjon": {"label": "Trône d'Os", "shape": "crypt", "text": "Le trône du Roi Squelette, désormais le vôtre.", "gold": 6, "def": 6, "res": {"Magie": 2}},
 }
 const WONDER_COST := {"gold": 450, "res_amount": 20}
@@ -1347,6 +1349,8 @@ const NATION_BANNERS := {
 	"Vents": {"name": "Bannière des Vents", "stats": {"agility": 5}, "fx": {"crit": 2}},
 	"Ombres": {"name": "Bannière des Ombres", "stats": {"force": 3}, "fx": {"crit": 4}},
 	"Rouages": {"name": "Bannière des Rouages", "stats": {"defense": 3}, "fx": {"phys_pct": 3}},
+	"Arènes": {"name": "Bannière des Arènes", "stats": {"force": 3}, "fx": {"crit": 3}},
+	"Aimants": {"name": "Bannière des Aimants", "stats": {"defense": 4}, "fx": {"mres": 4}},
 }
 
 ## Villes de chaque Nation (catalogue de ProgressionManager), hors Donjon du Roi.
@@ -1440,7 +1444,7 @@ static func announce_united(conq: Dictionary) -> Array:
 static func _nation_de(n: String) -> String:
 	return {"Forêt": "de la Sylve", "Montagne": "des Cimes", "Brasier": "du Brasier", "Brumes": "des Brumes",
 		"Désert": "des Sables", "Cristaux": "des Cristaux", "Marées": "des Marées", "Vents": "des Vents",
-		"Ombres": "des Ombres", "Rouages": "des Rouages"}.get(n, "de " + n)
+		"Ombres": "des Ombres", "Rouages": "des Rouages", "Arènes": "des Arènes", "Aimants": "des Aimants"}.get(n, "de " + n)
 
 
 # ── Chapitres de campagne (V151) ──────────────────────────────────────────

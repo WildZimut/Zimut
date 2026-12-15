@@ -2497,3 +2497,11 @@ Briseur d'armure	Armour Breaker
 Forgeron de boucliers	Shield Forger
 Bouclier réactif	Reactive Shield
 Souffle du champion	Champion's Breath
+Arènes	Arenas
+Aimants	Magnets
+Cité des Arènes	City of Arenas
+Mines Aimantées	Magnetized Mines
+Champion Déchu	Fallen Champion
+Titan Magnétique	Magnetic Titan
+Pierre de Gloire	Stone of Glory
+Pierre Polaire	Polar Stone

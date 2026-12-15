@@ -1,0 +1,5 @@
+V567|Deux nouvelles Nations : la Cité des Arènes (Nation du Champion) et les Mines Aimantées (Nation du Magnétiseur), chacune avec sa grande carte d'Aventure, son donjon et son Gardien, 4 villes de Conquête reliées aux routes, sa Pierre, son éclat, son effet de terrain, ses quêtes et son bestiaire.
+V567|Le voyage passe à 13 tranches de niveaux : Forêt 1-12, Brasier 13-19, Brumes 20-26, Arènes 27-33, Cimes 34-41, Aimants 42-48, Vents 49-55, Ombres 56-62, Sables 63-69, Marées 70-76, Cristaux 77-83, Rouages 84-91, Donjon 92-100.
+V567|Arènes : grès rouge, gladiateurs, fauves, rétiaires et le Champion Déchu ; la foule donne +10 % de dégâts physiques et +6 % de critiques.
+V567|Aimants : ardoise ferreuse, automates et golems d'acier bleu, le Titan Magnétique ; le champ magnétique donne +15 % de résistance magique mais −1 PM au premier round.
+V567|La carte du monde procédurale est régénérée avec les 13 régions ; visuels provisoires dérivés des Sables et des Rouages (tools/nations_derivees.py) en attendant les planches dessinées.

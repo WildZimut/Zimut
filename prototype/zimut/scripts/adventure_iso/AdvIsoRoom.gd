@@ -36,13 +36,15 @@ const TEX := 128                  # côté des textures dessinées (px)
 const BACKGROUND := {"Forêt": Color(0.07, 0.09, 0.07), "Brasier": Color(0.10, 0.05, 0.04),
 	"Brumes": Color(0.06, 0.09, 0.09), "Montagne": Color(0.08, 0.09, 0.11), "Vents": Color(0.09, 0.11, 0.13),
 	"Ombres": Color(0.07, 0.05, 0.10), "Désert": Color(0.10, 0.08, 0.06), "Marées": Color(0.05, 0.08, 0.10),
-	"Cristaux": Color(0.07, 0.08, 0.12), "Rouages": Color(0.09, 0.07, 0.05)}
+	"Cristaux": Color(0.07, 0.08, 0.12), "Rouages": Color(0.09, 0.07, 0.05),
+	"Arènes": Color(0.10, 0.07, 0.05), "Aimants": Color(0.06, 0.07, 0.10)}
 
 ## Teinte du halo du portail, par biome.
 const PORTAL_GLOW := {"Forêt": Color(1.0, 0.92, 0.55), "Brasier": Color(1.0, 0.55, 0.20),
 	"Brumes": Color(0.55, 1.0, 0.92), "Montagne": Color(0.70, 0.90, 1.0), "Vents": Color(0.80, 0.92, 1.0),
 	"Ombres": Color(0.62, 1.0, 0.72), "Désert": Color(1.0, 0.85, 0.45), "Marées": Color(0.55, 0.92, 1.0),
-	"Cristaux": Color(0.70, 0.85, 1.0), "Rouages": Color(1.0, 0.78, 0.40)}
+	"Cristaux": Color(0.70, 0.85, 1.0), "Rouages": Color(1.0, 0.78, 0.40),
+	"Arènes": Color(1.0, 0.70, 0.40), "Aimants": Color(0.55, 0.75, 1.0)}
 
 ## Palette de chaque Nation : pierre des murs, dalles du sol, couleur d'apparat (bannières, tapis),
 ## bois des portes, mousse (salles basses).
@@ -57,6 +59,8 @@ const PALETTE := {
 	"Marées":   {"stone": Color(0.55, 0.62, 0.66), "floor": Color(0.48, 0.55, 0.58), "accent": Color(0.16, 0.50, 0.72), "wood": Color(0.36, 0.28, 0.20), "moss": Color(0.22, 0.48, 0.44)},
 	"Cristaux": {"stone": Color(0.60, 0.62, 0.76), "floor": Color(0.52, 0.54, 0.68), "accent": Color(0.48, 0.70, 1.00), "wood": Color(0.34, 0.28, 0.32), "moss": Color(0.45, 0.60, 0.85)},
 	"Rouages":  {"stone": Color(0.56, 0.43, 0.33), "floor": Color(0.48, 0.40, 0.33), "accent": Color(0.82, 0.58, 0.22), "wood": Color(0.32, 0.22, 0.14), "moss": Color(0.40, 0.36, 0.22)},
+	"Arènes":   {"stone": Color(0.74, 0.50, 0.38), "floor": Color(0.80, 0.64, 0.46), "accent": Color(0.76, 0.20, 0.16), "wood": Color(0.42, 0.26, 0.16), "moss": Color(0.55, 0.52, 0.30)},
+	"Aimants":  {"stone": Color(0.40, 0.43, 0.50), "floor": Color(0.36, 0.38, 0.44), "accent": Color(0.36, 0.56, 0.92), "wood": Color(0.30, 0.24, 0.20), "moss": Color(0.30, 0.40, 0.55)},
 }
 
 ## Accessoires de salle tirés des planches de la Nation (pas de maisons ni d'étals : on est à l'intérieur).

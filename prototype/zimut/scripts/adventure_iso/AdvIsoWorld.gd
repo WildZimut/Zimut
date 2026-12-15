@@ -26,7 +26,7 @@ const TILESET := {
 	"Forêt": ["forest", "desert"], "Brasier": ["brasier", "mountain"], "Brumes": ["brumes", "forest"],
 	"Montagne": ["mountain", "desert"], "Vents": ["vents", "marees"], "Ombres": ["ombres", "mountain"],
 	"Désert": ["desert", "marees"], "Marées": ["marees", "desert"], "Cristaux": ["cristaux", "mountain"],
-	"Rouages": ["rouages", "mountain"], "Donjon": ["mountain", "ombres"],
+	"Rouages": ["rouages", "mountain"], "Arènes": ["arenes", "desert"], "Aimants": ["aimants", "mountain"], "Donjon": ["mountain", "ombres"],
 }
 ## Tuiles de sol « façon Wakfu » (tools/sol_tuiles.py) : 6 herbes puis 3 sentiers ; sol net, sans fondu,
 ## sentiers posés tuile par tuile. Les biomes absents gardent les tuiles des combats.
@@ -52,6 +52,11 @@ const TILESET_WK := {
 		"cristaux_wk_mousse", "cristaux_wk_herbe_1", "cristaux_wk_paves_1", "cristaux_wk_paves_2", "cristaux_wk_dalles"],
 	"Rouages": ["rouages_wk_herbe_1", "rouages_wk_herbe_2", "rouages_wk_herbe_fleurs", "rouages_wk_herbe_3",
 		"sylvestre_wk_herbe_1", "rouages_wk_herbe_2", "rouages_wk_paves_1", "rouages_wk_paves_2", "rouages_wk_paves_herbe"],
+	# V567 : sols dérivés (tools/nations_derivees.py) — sable rouge de lice ; ardoise ferreuse des mines.
+	"Arènes": ["arenes_wk_herbe_1", "arenes_wk_herbe_2", "arenes_wk_herbe_fleurs", "arenes_wk_herbe_3",
+		"arenes_wk_terre_cailloux", "arenes_wk_herbe_1", "arenes_wk_paves_1", "arenes_wk_paves_2", "arenes_wk_paves_herbe"],
+	"Aimants": ["aimants_wk_terre_cailloux", "aimants_wk_terre", "aimants_wk_mousse", "aimants_wk_terre_cailloux",
+		"aimants_wk_terre", "aimants_wk_mousse", "aimants_wk_paves_1", "aimants_wk_dalles", "aimants_wk_paves_2"],
 }
 ## Tuiles « façon Wakfu » d'un biome : TILESET_WK, sinon les tuiles <dossier>_wk_* découpées par
 ## tools/sol_tuiles.py si elles existent (6 sols + 3 chemins) ; [] = tuiles des combats.
@@ -95,6 +100,7 @@ const DECOR := {
 const NATION_DIR := {
 	"Forêt": "sylve_wk", "Brasier": "brasier", "Brumes": "brumes", "Montagne": "cimes", "Vents": "vents",
 	"Ombres": "ombres", "Désert": "sables", "Marées": "marees", "Cristaux": "cristaux", "Rouages": "rouages",
+	"Arènes": "arenes", "Aimants": "aimants",
 }
 ## PNJ dessinés (planches Mistral découpées par tools/pnj_wk.py) : assets/sprites/npc/<nation>/pnj_NN.webp.
 const NPC_ROOT := "res://assets/sprites/npc/"
@@ -902,6 +908,8 @@ const WATER_COLORS := {
 	"Marées": [Color(0.42, 0.88, 0.88), Color(0.07, 0.50, 0.72), Color(0.70, 0.60, 0.40), Color(1.0, 1.0, 1.0), 0.0],
 	"Cristaux": [Color(0.58, 0.92, 0.97), Color(0.20, 0.42, 0.82), Color(0.30, 0.34, 0.50), Color(0.95, 0.85, 1.0), 0.35],
 	"Rouages": [Color(0.46, 0.72, 0.72), Color(0.18, 0.40, 0.48), Color(0.42, 0.28, 0.20), Color(0.92, 0.95, 0.92), 0.0],
+	"Arènes": [Color(0.44, 0.82, 0.84), Color(0.12, 0.50, 0.62), Color(0.70, 0.46, 0.32), Color(0.98, 0.96, 0.90), 0.0],
+	"Aimants": [Color(0.42, 0.62, 0.86), Color(0.12, 0.24, 0.48), Color(0.30, 0.32, 0.38), Color(0.80, 0.90, 1.0), 0.30],
 }
 const WATER_SHADER := """
 shader_type spatial;

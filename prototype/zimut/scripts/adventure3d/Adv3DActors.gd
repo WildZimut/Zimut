@@ -581,7 +581,7 @@ static func _obox(st: SurfaceTool, c: Vector3, ax: Vector3, ay: Vector3, az: Vec
 ## Teinte des créatures selon la Nation (multipliée aux couleurs du modèle).
 const MOB_TINT := {"Ombres": Color(0.78, 0.62, 1.0), "Brasier": Color(1.0, 0.62, 0.50), "Cristaux": Color(0.72, 0.82, 1.0),
 	"Brumes": Color(0.78, 0.96, 0.92), "Marées": Color(0.70, 0.94, 1.0), "Rouages": Color(1.0, 0.86, 0.62), "Donjon": Color(0.82, 0.80, 0.88),
-	"Vents": Color(0.92, 1.0, 1.0)}
+	"Vents": Color(0.92, 1.0, 1.0), "Arènes": Color(1.0, 0.74, 0.62), "Aimants": Color(0.70, 0.82, 1.0)}
 
 
 static var _glow_mat: ShaderMaterial = null

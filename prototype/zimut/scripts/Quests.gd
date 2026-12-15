@@ -35,6 +35,8 @@ const VILLAGES := {
 	"Marées": ["Port-Écume", "Anse-Grise", "Récif-Doré", "Cap-des-Mouettes", "Banc-de-Sable"],
 	"Cristaux": ["Prismeau", "Géode-Basse", "Lucerne", "Éclat-Rose", "Faille-Bleue"],
 	"Rouages": ["Engrenage", "Valve-Neuve", "Soudure", "Piston-Vieux", "Bielle-Rouge"],
+	"Arènes": ["Lice-Haute", "Porte-des-Braves", "Gradins-d'Or", "Sable-Rouge", "Forum-Vieux"],
+	"Aimants": ["Pôle-Nord", "Puits-Ferreux", "Rail-Bleu", "Boussole", "Limaille-Basse"],
 }
 const NAMES := {
 	"Forêt": ["Maëlle la cueilleuse", "Fenwick le bûcheron", "Ysolde l'herboriste", "Rowan le pisteur", "Elara la bergère"],
@@ -47,13 +49,15 @@ const NAMES := {
 	"Marées": ["Marin le calfat", "Perle la plongeuse", "Ancre le vieux loup", "Teko le gabier", "Lise la saleuse"],
 	"Cristaux": ["Opaline la tailleuse", "Quartz le prospecteur", "Iris la lanterne", "Fulgur le polisseur", "Ambre la réflectrice"],
 	"Rouages": ["Gédéon le mécano", "Bielle l'inventrice", "Rivet l'apprenti", "Clovis le graisseur", "Manivelle la soudeuse"],
+	"Arènes": ["Aurelia la laniste", "Brutus le vétéran", "Cassia la conductrice de char", "Decimus le crieur", "Livia la guérisseuse"],
+	"Aimants": ["Ferrand le contremaître", "Ondine la sourcière", "Galène la prospectrice", "Hector le boutefeu", "Mina la cartographe"],
 }
 ## Ce que l'on chasse, pour les textes (par Nation).
 const FOES := {
 	"Forêt": "les meutes de la forêt", "Brasier": "les bêtes de lave", "Brumes": "les rôdeurs des marais",
 	"Montagne": "les trolls des cols", "Vents": "les pillards du plateau", "Ombres": "les morts sans repos",
 	"Désert": "les fauves des dunes", "Marées": "les écumeurs de la côte", "Cristaux": "les créatures des galeries",
-	"Rouages": "les automates détraqués",
+	"Rouages": "les automates détraqués", "Arènes": "les gladiateurs renégats", "Aimants": "les golems de minerai",
 }
 
 ## Chaînes de quêtes : par rang de PNJ (rang 0 = premier village…), liste d'étapes {kind, n}.

@@ -8,6 +8,8 @@ extends RefCounted
 ##   Brasier  : Chaleur — chaque fin de tour brûle 2 % des PV max (jamais mortel).
 ##   Brumes   : Brume épaisse — 12 % d'esquive physique.
 ##   Ombres   : Ténèbres — +12 % de chance de coup critique.
+##   Arènes   : Clameur de la foule — +10 % de dégâts physiques et +6 % de critique (V567).
+##   Aimants  : Champ magnétique — +15 % de résistance magique, −1 PM au premier round (V567).
 
 const INFO := {
 	"Cristaux": {"name": "Résonance", "text": "les cristaux amplifient la magie : +15 % de dégâts magiques pour tous."},
@@ -17,6 +19,8 @@ const INFO := {
 	"Brumes": {"name": "Brume épaisse", "text": "la brume brouille les coups : 12 % d'esquive physique pour tous."},
 	"Rouages": {"name": "Surtension", "text": "les machines vrombissent : +12 % de dégâts physiques pour tous."},
 	"Ombres": {"name": "Ténèbres", "text": "l'ombre guide les coups : +12 % de coups critiques pour tous."},
+	"Arènes": {"name": "Clameur de la foule", "text": "la foule exige du spectacle : +10 % de dégâts physiques et +6 % de critiques pour tous."},
+	"Aimants": {"name": "Champ magnétique", "text": "le fer colle au sol : +15 % de résistance magique pour tous, −1 PM au premier round."},
 }
 
 
@@ -46,6 +50,11 @@ static func setup(biome: String, entities: Array) -> void:
 				fx["crit"] = int(fx.get("crit", 0)) + 12
 			"Rouages":
 				fx["phys_pct"] = int(fx.get("phys_pct", 0)) + 12
+			"Arènes":
+				fx["phys_pct"] = int(fx.get("phys_pct", 0)) + 10
+				fx["crit"] = int(fx.get("crit", 0)) + 6
+			"Aimants":
+				fx["mres"] = int(fx.get("mres", 0)) + 15
 		e["fx"] = fx
 		if biome == "Brumes":
 			Combat.add_status(e, "dodge", 999, 12.0)
@@ -58,6 +67,8 @@ static func pm_bonus(biome: String, round_no: int) -> int:
 			return 1
 		"Marées":
 			return -1 if round_no % 2 == 1 else 1
+		"Aimants":
+			return -1 if round_no == 1 else 0
 	return 0
 
 
@@ -65,6 +76,8 @@ static func pm_bonus(biome: String, round_no: int) -> int:
 static func round_banner(biome: String, round_no: int) -> String:
 	if biome == "Marées":
 		return "Marée haute : −1 PM" if round_no % 2 == 1 else "Marée basse : +1 PM"
+	if biome == "Aimants" and round_no == 1:
+		return "Champ magnétique : −1 PM"
 	return ""
 
 

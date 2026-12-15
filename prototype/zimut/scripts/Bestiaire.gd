@@ -50,6 +50,12 @@ const TYPES := {
 	"Automate à vapeur": {"family": "automate", "elem": "vapeur", "c1": Color(0.72, 0.5, 0.28), "c2": Color(0.4, 0.38, 0.36), "glow": Color(1.0, 0.75, 0.3)},
 	"Tourelle à engrenages": {"family": "sentinelle", "elem": "vapeur", "c1": Color(0.5, 0.45, 0.4), "c2": Color(0.78, 0.6, 0.3), "glow": Color(1.0, 0.6, 0.2)},
 	"Golem de fer": {"family": "golem", "elem": "fer", "c1": Color(0.45, 0.45, 0.48), "c2": Color(0.6, 0.35, 0.2), "glow": Color(1.0, 0.6, 0.2)},
+	"Gladiateur d'airain": {"family": "automate", "elem": "fer", "c1": Color(0.78, 0.30, 0.22), "c2": Color(0.82, 0.66, 0.32), "glow": Color(1.0, 0.78, 0.35)},
+	"Sentinelle de la lice": {"family": "sentinelle", "elem": "sable", "c1": Color(0.80, 0.55, 0.40), "c2": Color(0.70, 0.22, 0.18), "glow": Color(1.0, 0.70, 0.30)},
+	"Golem de grès rouge": {"family": "golem", "elem": "sable", "c1": Color(0.72, 0.42, 0.30), "c2": Color(0.52, 0.28, 0.20), "glow": Color(1.0, 0.62, 0.30)},
+	"Golem de magnétite": {"family": "golem", "elem": "fer", "c1": Color(0.30, 0.33, 0.40), "c2": Color(0.40, 0.55, 0.85), "glow": Color(0.55, 0.78, 1.0)},
+	"Élémentaire polaire": {"family": "elementaire", "elem": "fer", "c1": Color(0.40, 0.55, 0.90), "c2": Color(0.80, 0.85, 0.95), "glow": Color(0.60, 0.85, 1.0)},
+	"Sentinelle aimantée": {"family": "sentinelle", "elem": "fer", "c1": Color(0.38, 0.42, 0.52), "c2": Color(0.45, 0.65, 1.0), "glow": Color(0.55, 0.80, 1.0)},
 }
 
 ## Monstres de chaque Nation (les deux premiers sur la carte, les trois en donjon).
@@ -64,6 +70,8 @@ const NATION_MOBS := {
 	"Marées": ["Limon des abysses", "Élémentaire d'eau", "Golem de corail"],
 	"Cristaux": ["Golem de cristal", "Sentinelle de cristal", "Élémentaire prismatique"],
 	"Rouages": ["Automate à vapeur", "Tourelle à engrenages", "Golem de fer"],
+	"Arènes": ["Gladiateur d'airain", "Sentinelle de la lice", "Golem de grès rouge"],
+	"Aimants": ["Golem de magnétite", "Élémentaire polaire", "Sentinelle aimantée"],
 }
 
 

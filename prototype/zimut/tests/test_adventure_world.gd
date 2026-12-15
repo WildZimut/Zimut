@@ -50,7 +50,7 @@ func _boot() -> void:
 			check(int(sz[0]) >= 30 and int(sz[1]) >= 20, "%s : grande zone de nation %s" % [z4, str(sz)])
 			var ng: int = pm.adventure_gates(z4).size()
 			check(ng >= 1 and ng <= 2, "%s : %d portail(s) (1 à 2 max)" % [z4, ng])
-	check(nation_zones == 10, "10 nations = 10 grandes zones (%d)" % nation_zones)
+	check(nation_zones == 12, "12 nations = 12 grandes zones (%d)" % nation_zones)
 
 	# Couverture Conquête : chaque ville (hors capitale) est révélée par une carte
 	var revealed: Dictionary = {}

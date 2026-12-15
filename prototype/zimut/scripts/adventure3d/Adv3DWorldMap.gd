@@ -16,6 +16,7 @@ const NATION_POS := {
 	"montagne_pics": Vector2(0.55, 0.15), "vents_plateau": Vector2(0.10, 0.07), "ombres_necropole": Vector2(0.45, 0.45),
 	"desert_dunes": Vector2(0.77, 0.27), "marees_cotes": Vector2(0.91, 0.52), "cristaux_caverne": Vector2(0.88, 0.80),
 	"rouages_atelier": Vector2(0.93, 0.10), "portes_donjon": Vector2(0.63, 0.40),
+	"arenes_cite": Vector2(0.30, 0.50), "aimants_mines": Vector2(0.70, 0.62),
 }
 var _tex: Texture2D = null
 ## V504 : toucher un médaillon ouvre l'onglet de sa nation dans la carte des nations.

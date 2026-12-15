@@ -63,7 +63,7 @@ func _boot() -> void:
 			check(gap >= 3, "%s : le final démarre %d niveaux au-dessus du palier 4" % [nation, gap])
 		else:
 			check(gap >= 1 and tops[4] > tops[3], "%s (tranche étroite) : final au-dessus du palier 4 (+%d)" % [nation, gap])
-	check(D.room_level("Montagne", 4) == 45 and D.room_level("Montagne", 1) - D.room_level("Montagne#4", 4) >= 3, "Cimes : final niveau 42-45, palier 4 jusqu'à 39")
+	check(D.room_level("Montagne", 4) == 41 and D.room_level("Montagne", 1) - D.room_level("Montagne#4", 4) >= 3, "Cimes (V567 : tranche 34-41) : final niveau 38-41, palier 4 jusqu'à 35")
 	print("Déblocage séquentiel :")
 	var adv: Dictionary = {}
 	check(D.locked_by(adv, pois, "Montagne#1").is_empty(), "palier 1 toujours ouvert")

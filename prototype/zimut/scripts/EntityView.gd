@@ -156,6 +156,8 @@ const LIGHT := {
 	"Brumes":   {"tint": Color(0.94, 1.00, 0.97), "rim": Color(0.90, 1.30, 1.10, 0.75), "dir": Vector2(-1.0, -0.6), "shadow": 0.26},
 	"Ombres":   {"tint": Color(0.90, 0.86, 1.00), "rim": Color(1.15, 0.80, 1.55, 0.90), "dir": Vector2(1.0, -0.4), "shadow": 0.40},
 	"Rouages":  {"tint": Color(1.04, 0.98, 0.92), "rim": Color(1.55, 1.10, 0.60, 0.90), "dir": Vector2(1.0, -0.5), "shadow": 0.40},
+	"Arènes":   {"tint": Color(1.08, 0.98, 0.90), "rim": Color(1.60, 1.05, 0.65, 0.90), "dir": Vector2(-0.7, -1.0), "shadow": 0.44},
+	"Aimants":  {"tint": Color(0.94, 0.98, 1.08), "rim": Color(0.85, 1.15, 1.65, 0.90), "dir": Vector2(1.0, -0.6), "shadow": 0.38},
 }
 
 

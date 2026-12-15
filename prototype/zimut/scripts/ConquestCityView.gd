@@ -46,6 +46,8 @@ const STYLE := {
 	"Brumes": [Color(0.52, 0.60, 0.52), Color(0.26, 0.50, 0.48), Color(0.72, 0.96, 0.86), Color(0.26, 0.38, 0.34)],
 	"Ombres": [Color(0.38, 0.32, 0.44), Color(0.44, 0.25, 0.58), Color(0.78, 0.58, 1.0), Color(0.22, 0.19, 0.27)],
 	"Rouages": [Color(0.64, 0.52, 0.40), Color(0.76, 0.48, 0.22), Color(0.96, 0.76, 0.36), Color(0.38, 0.32, 0.28)],
+	"Arènes": [Color(0.84, 0.62, 0.48), Color(0.72, 0.22, 0.18), Color(0.98, 0.80, 0.38), Color(0.80, 0.62, 0.44)],
+	"Aimants": [Color(0.46, 0.50, 0.58), Color(0.30, 0.44, 0.74), Color(0.62, 0.82, 1.0), Color(0.30, 0.32, 0.38)],
 	"Donjon": [Color(0.32, 0.30, 0.34), Color(0.24, 0.20, 0.30), Color(0.72, 0.56, 0.96), Color(0.20, 0.18, 0.22)],
 }
 const RES_GLOW := {"Bois": Color(0.62, 0.85, 0.40), "Fer": Color(0.80, 0.86, 0.95), "Cuir": Color(0.90, 0.66, 0.42),
@@ -64,7 +66,7 @@ const GROUND_LOOK := {
 static var _ground_tex: Dictionary = {}       ## biome -> NoiseTexture2D (créée une fois)
 const BIOME_KEY := {"Forêt": "foret", "Montagne": "montagne", "Désert": "desert", "Cristaux": "cristaux",
 	"Marées": "marees", "Vents": "vents", "Brasier": "brasier", "Brumes": "brumes",
-	"Ombres": "ombres", "Rouages": "rouages", "Donjon": "donjon"}
+	"Ombres": "ombres", "Rouages": "rouages", "Arènes": "arenes", "Aimants": "aimants", "Donjon": "donjon"}
 ## Échelle du sprite d'une parcelle (l'hôtel de ville est plus imposant).
 const PLOT_SCALE := {"hall": 1.30, "wonder": 1.15, "barracks": 1.05, "residence": 1.05}
 ## Point d'ancrage dans le viewBox 260x220 des sprites (pied du bâtiment, au sol).
@@ -76,10 +78,10 @@ const DECO_SLOTS := [Vector2(0.30, 0.63), Vector2(0.70, 0.63), Vector2(0.045, 0.
 ## illustrations V62 (même clé de nation que CityScreenUI.ART).
 const NATION_KEY := {"Forêt": "sylvestre", "Montagne": "cimes", "Désert": "sables", "Cristaux": "cristaux",
 	"Marées": "marees", "Vents": "vents", "Brasier": "brasier", "Brumes": "brumes", "Ombres": "ombres",
-	"Rouages": "rouages", "Donjon": "donjon"}
+	"Rouages": "rouages", "Arènes": "arenes", "Aimants": "aimants", "Donjon": "donjon"}
 ## Nations dont les planches viennent de tools/slice_city_sprites.py : tous les niveaux d'un bâtiment
 ## partagent une toile (pied centré en bas) pour garder leur taille relative — pas de recadrage.
-const COMMON_CANVAS := ["sylvestre", "cimes", "sables", "cristaux", "marees", "vents", "brasier", "brumes", "ombres", "rouages"]
+const COMMON_CANVAS := ["sylvestre", "cimes", "sables", "cristaux", "marees", "vents", "brasier", "brumes", "ombres", "rouages", "arenes", "aimants"]
 ## Dossier des planches : <SPRITE_DIR>/<nation>/<bâtiment>[_<niveau>].png
 const SPRITE_DIR := "res://assets/ui/conquest/cities/batiments"
 ## Largeur cible (unités) de chaque planche (hauteur = aspect conservé).

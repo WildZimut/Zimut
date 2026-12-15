@@ -173,6 +173,23 @@ func _horizon_shape(h: Dictionary, base_y: float, col: Color, plane: int) -> voi
 				for j: int in range(3):
 					var f: float = fmod(_t * 0.25 + float(j) / 3.0 + float(int(h["seed"]) % 10) * 0.1, 1.0)
 					draw_circle(Vector2(x + w * 0.4 + 13 + f * 40.0, base_y - ch - 20.0 - f * 120.0), 14.0 + f * 26.0, Color(0.85, 0.85, 0.85, 0.30 * (1.0 - f)))
+		"Arènes":
+			# collines de grès et, au loin, l'anneau d'un colisée
+			_dune(x, w, base_y, 46.0 * k, col)
+			if int(h["seed"]) % 3 == 0 and plane >= 1:
+				var ah: float = 110.0 * k * big
+				var aw: float = w * 0.6
+				var ax: float = x + w * 0.2
+				draw_rect(Rect2(ax, base_y - ah, aw, ah), col.darkened(0.06))
+				for j: int in range(6):
+					draw_rect(Rect2(ax + aw * (0.06 + 0.16 * float(j)), base_y - ah * 0.72, aw * 0.07, ah * 0.4), col.darkened(0.30))
+		"Aimants":
+			# crêtes de minerai et rochers aimantés suspendus
+			var ph: float = 180.0 * k * big
+			draw_colored_polygon(PackedVector2Array([Vector2(x, base_y), Vector2(x + w * 0.35, base_y - ph), Vector2(x + w * 0.5, base_y - ph * 0.7), Vector2(x + w * 0.68, base_y - ph * 0.95), Vector2(x + w, base_y)]), col)
+			if int(h["seed"]) % 2 == 0:
+				var fy: float = base_y - ph - 40.0 * k - sin(_t * 0.8 + float(int(h["seed"]) % 7)) * 8.0
+				draw_colored_polygon(PackedVector2Array([Vector2(x + w * 0.42, fy), Vector2(x + w * 0.55, fy - 14.0 * k), Vector2(x + w * 0.62, fy), Vector2(x + w * 0.52, fy + 26.0 * k)]), col.darkened(0.12))
 		"Donjon":
 			_dune(x, w, base_y, 40.0 * k, col)
 			if int(h["seed"]) % 3 == 0:

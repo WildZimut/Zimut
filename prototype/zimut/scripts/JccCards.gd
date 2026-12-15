@@ -142,7 +142,7 @@ static func key_of(id: String, lvl: int, forts: String = "", paths: String = "")
 ## Mot-clé offert par l'Apothéose (niveau 5, chemin « b ») selon la nation.
 const NATION_KEYWORD := {"Sylvestre": "regeneration", "Brasier": "perforation", "Cristaux": "initiative",
 	"Marées": "provocation", "Brumes": "vol", "Cimes": "perforation", "Sables": "vol", "Vents": "initiative",
-	"Ombres": "initiative", "Rouages": "perforation", "": "provocation"}
+	"Ombres": "initiative", "Rouages": "perforation", "Arènes": "initiative", "Aimants": "provocation", "": "provocation"}
 
 
 ## Un sort dont la valeur peut grandir (sinon son évolution « b » fait piocher).
@@ -211,6 +211,8 @@ const FORTS := {
 	"8": {"apex": true, "fr": "Tempête", "en": "Tempest", "plus": {"pa": 1, "pm": 1, "atk": 2}, "minus": {"hp": 1}},
 	"9": {"apex": true, "fr": "Lame noire", "en": "Black Blade", "kw": "initiative", "plus": {"atk": 3, "hp": 2}, "minus": {"pm": 1}},
 	"0": {"apex": true, "fr": "Surchauffe", "en": "Overdrive", "kw": "perforation", "plus": {"pa": 1, "atk": 2, "hp": 1}, "cost": 1},
+	"y": {"apex": true, "fr": "Ovation", "en": "Ovation", "kw": "initiative", "plus": {"pm": 1, "atk": 3}, "minus": {"hp": 1}},
+	"z": {"apex": true, "fr": "Pôle d'acier", "en": "Steel Pole", "kw": "provocation", "plus": {"hp": 5, "atk": 1}, "minus": {"pm": 1}},
 	"x": {"apex": true, "fr": "Prouesse", "en": "Prowess", "plus": {"atk": 2, "hp": 1}, "cost": 1},
 }
 const MAX_FORTS := 3
@@ -220,7 +222,7 @@ const NATION_FORTS := {
 	"Sylvestre": ["r", "p", "s", "1"], "Brasier": ["t", "f", "o", "2"], "Cristaux": ["i", "o", "a", "3"],
 	"Marées": ["p", "s", "r", "4"], "Brumes": ["v", "m", "i", "5"], "Cimes": ["s", "p", "f", "6"],
 	"Sables": ["v", "s", "o", "7"], "Vents": ["m", "i", "a", "8"], "Ombres": ["t", "i", "v", "9"],
-	"Rouages": ["a", "f", "s", "0"], "": ["a", "s", "t", "x"],
+	"Rouages": ["a", "f", "s", "0"], "Arènes": ["t", "m", "i", "y"], "Aimants": ["s", "p", "o", "z"], "": ["a", "s", "t", "x"],
 }
 
 
@@ -366,6 +368,8 @@ const SYNERGIES := {
 	"Vents": [{"pm": 1, "hero": 2}, {"pm": 1, "atk": 1, "hero": 3}],
 	"Ombres": [{"foe": 2}, {"foe": 3}],
 	"Rouages": [{"hero": 2}, {"hp": 1, "draw": 1}],
+	"Arènes": [{"atk": 1}, {"atk": 1, "foe": 2}],
+	"Aimants": [{"hp": 1}, {"hp": 2, "hero": 2}],
 }
 
 

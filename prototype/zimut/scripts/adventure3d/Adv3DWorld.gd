@@ -96,6 +96,18 @@ const PALETTES := {
 		"sky_top": Color(0.36, 0.44, 0.56), "sky_hor": Color(0.94, 0.80, 0.60), "fog": Color(0.86, 0.74, 0.60),
 		"sun": Color(1.0, 0.88, 0.70), "ambient": Color(0.82, 0.74, 0.64), "fog_density": 0.005, "fx": "sparks", "grass": 0.3,
 	},
+	"Arènes": {
+		"ground": [Color(0.78, 0.56, 0.42), Color(0.84, 0.64, 0.48), Color(0.70, 0.48, 0.36)],
+		"path": Color(0.90, 0.78, 0.58), "cliff_top": Color(0.72, 0.44, 0.32), "cliff_bot": Color(0.30, 0.16, 0.12),
+		"sky_top": Color(0.28, 0.50, 0.80), "sky_hor": Color(1.0, 0.86, 0.66), "fog": Color(0.98, 0.84, 0.70),
+		"sun": Color(1.0, 0.92, 0.76), "ambient": Color(0.90, 0.80, 0.70), "fog_density": 0.003, "fx": "motes", "grass": 0.35,
+	},
+	"Aimants": {
+		"ground": [Color(0.34, 0.37, 0.44), Color(0.40, 0.43, 0.50), Color(0.29, 0.32, 0.39)],
+		"path": Color(0.50, 0.50, 0.54), "cliff_top": Color(0.36, 0.39, 0.46), "cliff_bot": Color(0.10, 0.11, 0.16),
+		"sky_top": Color(0.16, 0.22, 0.38), "sky_hor": Color(0.62, 0.70, 0.88), "fog": Color(0.52, 0.60, 0.76),
+		"sun": Color(0.88, 0.92, 1.0), "ambient": Color(0.64, 0.70, 0.86), "fog_density": 0.006, "fx": "sparks", "grass": 0.25,
+	},
 	"Donjon": {
 		"ground": [Color(0.38, 0.38, 0.41), Color(0.45, 0.44, 0.47), Color(0.32, 0.32, 0.36)],
 		"path": Color(0.52, 0.48, 0.44), "cliff_top": Color(0.36, 0.34, 0.36), "cliff_bot": Color(0.11, 0.10, 0.13),
@@ -149,7 +161,7 @@ static func palette(biome: String) -> Dictionary:
 ## `set_relief` est appelé par `build` ; la vue iso garde le relief doux historique.
 const OPEN_AMPLITUDE := {
 	"Forêt": 1.7, "Brasier": 2.3, "Brumes": 0.9, "Montagne": 3.6, "Vents": 3.0, "Ombres": 1.5,
-	"Désert": 2.0, "Marées": 1.0, "Cristaux": 2.4, "Rouages": 0.9, "Donjon": 1.6,
+	"Désert": 2.0, "Marées": 1.0, "Cristaux": 2.4, "Rouages": 0.9, "Arènes": 1.2, "Aimants": 2.2, "Donjon": 1.6,
 }
 static var _amp: float = HEIGHT_AMPLITUDE
 static var _open: bool = false

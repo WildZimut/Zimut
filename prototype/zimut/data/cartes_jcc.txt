@@ -9,8 +9,8 @@ c_invocateur|Invocateur|Creature|4|2|4|1|2|3|R|Invocateur|Invoquer un Golem|2|in
 c_sylvain|Sylvain|Creature|3|2|4|1|2|3|R|Sylvain|Invoquer un Loup spectral|2|invoquer|j_loup|0|voie|players/sylvain||Vents|Sylvan|Le vent l'a élevé. Il en a gardé le caractère.|The wind raised him. He kept its temper.
 c_geomancien|Géomancien|Creature|4|2|6|1|1|1|R|Géomancien|Séisme|3|degats_zone|2|0|aucune|players/geomancien||Sables|Geomancer|Il parle à la pierre. La pierre répond, parfois.|He talks to stone. Stone answers, sometimes.
 c_artificier|Artificier|Creature|3|2|3|1|2|1|R|Artificier|Bombe incendiaire|2|degats|4|0|ennemi|players/artificier||Rouages|Engineer|Tout se règle avec la bonne quantité de poudre.|Everything is solved with the right amount of powder.
-c_champion|Champion|Creature|3|3|5|1|2|1|R|Champion|Charge héroïque|2|degats|3|0|ennemi|players/champion|||Champion|Il ne marche jamais : il charge.|He never walks: he charges.
-c_magnetiseur|Magnétiseur|Creature|3|2|5|1|1|2|R|Magnétiseur|Entrave de fer|2|etourdir|1|1|ennemi|players/magnetiseur|||Magnetizer|Tout ce qui est en fer finit par l'écouter.|Everything made of iron ends up listening to him.
+c_champion|Champion|Creature|3|3|5|1|2|1|R|Champion|Charge héroïque|2|degats|3|0|ennemi|players/champion||Arènes|Champion|Il ne marche jamais : il charge.|He never walks: he charges.
+c_magnetiseur|Magnétiseur|Creature|3|2|5|1|1|2|R|Magnétiseur|Entrave de fer|2|etourdir|1|1|ennemi|players/magnetiseur||Aimants|Magnetizer|Tout ce qui est en fer finit par l'écouter.|Everything made of iron ends up listening to him.
 m_gobelin|Gobelin|Creature|1|2|1|1|2|1|C||Rage|1|atq|1|0|allie|enemies/gobelin|||Goblin|Petit, vert, et convaincu d'être le héros.|Small, green, and convinced he is the hero.
 m_loup|Loup|Creature|2|3|2|1|2|1|C||Morsure|1|degats|1|0|ennemi|enemies/loup|||Wolf|La meute écoute. Le troupeau tremble.|The pack listens. The flock trembles.
 m_squelette|Squelette|Creature|2|2|3|1|2|1|C||Os brisés|1|bouclier|2|0|allie|enemies/squelette||Ombres|Skeleton|Il a perdu sa chair, pas ses manies.|He lost his flesh, not his habits.
