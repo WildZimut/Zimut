@@ -162,7 +162,7 @@ def jobs(nation):
         prefix(e + "cimes/guerrier_des_monts*.png", "guerrier_des_monts", "gladiateur", "guerrier")
         prefix(e + "sylvestre/loup_forestier*.png", "loup_forestier", "fauve_des_arenes", "fauve")
         prefix(e + "brasier/lieutenant*.png", "lieutenant", "retiaire", "cramoisi")
-        prefix(e + "cimes/rochebrute*.png", "rochebrute", "colosse_des_arenes", "guerrier")
+        prefix(e + "cimes/rochebrute*.png", "rochebrute", "colosse_des_arenes", "gres_rouge")
         out[:] = [(s, d.replace(e + "cimes/", e + "arenes/").replace(e + "sylvestre/", e + "arenes/").replace(e + "brasier/", e + "arenes/"), p) for s, d, p in out]
         prefix("ui/forge/stone_desert.png", "desert", "arenes", "gres_rouge")
         prefix("ui/forge/pshard_desert.png", "desert", "arenes", "gres_rouge")
