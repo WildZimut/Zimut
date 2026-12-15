@@ -1,0 +1,241 @@
+{
+ "size": [
+  3072,
+  2048
+ ],
+ "seed": 7,
+ "image": "carte_monde.jpg",
+ "fx": "carte_monde_fx.png",
+ "nations": {
+  "foret_sylve": [
+   0.3034,
+   0.7339
+  ],
+  "brasier_cendres": [
+   0.25,
+   0.5523
+  ],
+  "brumes_marais": [
+   0.1081,
+   0.4077
+  ],
+  "montagne_pics": [
+   0.3255,
+   0.4155
+  ],
+  "vents_plateau": [
+   0.2917,
+   0.1538
+  ],
+  "ombres_necropole": [
+   0.5768,
+   0.271
+  ],
+  "desert_dunes": [
+   0.7409,
+   0.3355
+  ],
+  "marees_cotes": [
+   0.931,
+   0.3921
+  ],
+  "cristaux_caverne": [
+   0.7396,
+   0.5913
+  ],
+  "rouages_atelier": [
+   0.5534,
+   0.7261
+  ],
+  "portes_donjon": [
+   0.4635,
+   0.4214
+  ]
+ },
+ "cities": {
+  "capitale": [
+   0.3034,
+   0.7339
+  ],
+  "clairiere": [
+   0.3542,
+   0.6445
+  ],
+  "vieille_tour": [
+   0.3333,
+   0.8281
+  ],
+  "pont_mousse": [
+   0.4635,
+   0.8281
+  ],
+  "fort_racine": [
+   0.3776,
+   0.7422
+  ],
+  "sanctuaire_mousse": [
+   0.2057,
+   0.6953
+  ],
+  "hutaie_doree": [
+   0.5469,
+   0.8594
+  ],
+  "fort_cendre": [
+   0.25,
+   0.5523
+  ],
+  "citadelle_sable": [
+   0.349,
+   0.543
+  ],
+  "cratere_forges": [
+   0.1797,
+   0.6367
+  ],
+  "fournaise": [
+   0.1146,
+   0.6719
+  ],
+  "village_brume": [
+   0.1081,
+   0.4077
+  ],
+  "bois_lune": [
+   0.1328,
+   0.5039
+  ],
+  "marais_spectres": [
+   0.1875,
+   0.4375
+  ],
+  "riziere_brume": [
+   0.0573,
+   0.4883
+  ],
+  "hameau_pin": [
+   0.3255,
+   0.4155
+  ],
+  "garnison": [
+   0.513,
+   0.1445
+  ],
+  "col_givre": [
+   0.4896,
+   0.3516
+  ],
+  "refuge_corniche": [
+   0.4349,
+   0.1953
+  ],
+  "tour_guet_givre": [
+   0.3984,
+   0.3594
+  ],
+  "bastion_orage": [
+   0.2917,
+   0.1538
+  ],
+  "pic_foudroyant": [
+   0.3125,
+   0.2656
+  ],
+  "moulin_vents": [
+   0.2188,
+   0.1914
+  ],
+  "autel_vent": [
+   0.362,
+   0.1562
+  ],
+  "ruines_lierre": [
+   0.5768,
+   0.271
+  ],
+  "abbaye_ronce": [
+   0.5182,
+   0.3438
+  ],
+  "citadelle_ronce": [
+   0.5156,
+   0.1836
+  ],
+  "crypte_oubliee": [
+   0.5911,
+   0.4141
+  ],
+  "oasis": [
+   0.7409,
+   0.3355
+  ],
+  "tour_sable": [
+   0.6719,
+   0.3125
+  ],
+  "observatoire": [
+   0.5599,
+   0.5156
+  ],
+  "temple_soleil": [
+   0.6172,
+   0.4258
+  ],
+  "caravane_dunes": [
+   0.7812,
+   0.457
+  ],
+  "caravanserail": [
+   0.931,
+   0.3921
+  ],
+  "port_sable": [
+   0.875,
+   0.5195
+  ],
+  "phare_perle": [
+   0.9505,
+   0.5078
+  ],
+  "havre_maree": [
+   0.8594,
+   0.332
+  ],
+  "mine_cristal": [
+   0.7396,
+   0.5913
+  ],
+  "forge_givre": [
+   0.7656,
+   0.707
+  ],
+  "geode_eclat": [
+   0.6198,
+   0.6992
+  ],
+  "spire_prisme": [
+   0.6224,
+   0.5703
+  ],
+  "atelier_cuivre": [
+   0.5534,
+   0.7261
+  ],
+  "citadelle_engrenages": [
+   0.388,
+   0.6523
+  ],
+  "hangar_engrenages": [
+   0.4844,
+   0.75
+  ],
+  "tour_horloger": [
+   0.4036,
+   0.5273
+  ],
+  "donjon_roi": [
+   0.4635,
+   0.4214
+  ]
+ }
+}
