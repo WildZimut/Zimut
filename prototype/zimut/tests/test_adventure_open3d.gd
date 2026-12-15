@@ -101,9 +101,9 @@ func _run() -> void:
 		Dungeons.begin(adv, String(poi.get("guardian", "")))
 		ck(Dungeons.current_room(adv, String(poi.get("guardian", ""))) == 1, "Dungeons.begin → salle 1/%d" % Dungeons.ROOMS)
 
-	# V81 : monde par nations — 11 zones (10 nations + Donjon), grandes tailles, ≤ 2 portails,
+	# V81 : monde par nations — 13 zones (12 nations + Donjon), grandes tailles, ≤ 2 portails,
 	# POI générés en plus du catalogue (déterministes).
-	ck(pm.ADVENTURE_ZONES.size() == 11, "11 zones : 10 nations + le Donjon (%d)" % pm.ADVENTURE_ZONES.size())
+	ck(pm.ADVENTURE_ZONES.size() == 13, "13 zones : 12 nations + le Donjon (%d)" % pm.ADVENTURE_ZONES.size())
 	var max_gates: int = 0
 	for z: String in pm.ADVENTURE_ZONES.keys():
 		max_gates = maxi(max_gates, pm.adventure_gates(z).size())
