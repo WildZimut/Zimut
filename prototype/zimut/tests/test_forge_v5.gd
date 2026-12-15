@@ -107,6 +107,15 @@ func _run() -> void:
 	ui.show_mode("fusion")
 	await process_frame
 	ck(ui._mode == "fusion" and (ui.find_child("Tab_upgrade", true, false) as Button) != null, "vue Fusion dans l'onglet Améliorer")
+	ck(ui.find_child("ResGrid", true, false) != null and ui.find_child("FusionRow", true, false) != null, "Fusion : grille ressource × rang, ligne en tête de la liste")
+	var fer2: int = int(data["resources"].get("Fer@2", 0))
+	_btn(ui, "Res_Fer").pressed.emit()
+	await process_frame
+	_btn(ui, "ResCell_Fer_1").pressed.emit()
+	await process_frame
+	_btn(ui, "FuseGo").pressed.emit()
+	await process_frame
+	ck(int(data["resources"].get("Fer@2", 0)) == fer2 + 1, "case Fer R1 choisie, FONDRE ×1 : +1 Fer R2")
 
 	# Fortifier : grille des éclats
 	Shards.stat_add(data, "agility", 3, 2)
