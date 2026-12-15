@@ -303,7 +303,7 @@ Champion,20,Percée
 Champion,24,Ronde des lames
 Champion,28,Riposte du champion
 Champion,32,Assaut éclair
-Champion,36,Second souffle
+Champion,36,Souffle du champion
 Champion,40,Coup de grâce
 Champion,44,Frappe perçante
 Champion,48,Étendard levé

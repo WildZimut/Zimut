@@ -2496,3 +2496,4 @@ Colosse de fer	Iron Colossus
 Briseur d'armure	Armour Breaker
 Forgeron de boucliers	Shield Forger
 Bouclier réactif	Reactive Shield
+Souffle du champion	Champion's Breath

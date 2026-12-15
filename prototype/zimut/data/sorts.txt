@@ -448,7 +448,7 @@ Champion,Percée,4,0,5,52 dégâts (ignore 25% défense) [ruée] [min 2],20,Atta
 Champion,Ronde des lames,4,0,2,48 dégâts en zone + saignement (8 dégâts/tour; 2 tours) [zone croix 1],24,Attaque,48,0,0,0,0,0,0,0,0
 Champion,Riposte du champion,2,0,0,+20% défense et +15% dégâts (2 tours) [guet],28,Buff,0,0,0,0,0,0,0,0,0
 Champion,Assaut éclair,4,0,4,62 dégâts [ruée] [Combo étourdissement : bonus 40%],32,Attaque,62,0,0,0,0,0,0,0,0
-Champion,Second souffle,3,0,1,Restaure 25% PV,36,Soin,0,0,0,0,0,0,0,0,0
+Champion,Souffle du champion,3,0,1,Restaure 25% PV,36,Soin,0,0,0,0,0,0,0,0,0
 Champion,Coup de grâce,4,0,1,140 dégâts (<30% pv),40,Attaque,140,0,0,0,0,0,0,0,0
 Champion,Frappe perçante,3,0,3,58 dégâts + -20% défense (2 tours) [diagonale],44,Attaque,58,0,0,0,0,0,0,0,0
 Champion,Étendard levé,3,0,0,+15% dégâts et +15% défense pour l'équipe (2 tours),48,Buff,0,0,0,0,0,0,0,0,0

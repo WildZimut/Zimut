@@ -545,40 +545,40 @@ Cri d'arène,roar
 Fente d'arène,eviscerate
 Pas d'escrime,haste
 Coup tournoyant,fury
-Charge héroïque,shield_bash_v2
+Charge héroïque,shield_bash
 Taille,eviscerate_v2
-Élan du gladiateur,haste
+Élan du gladiateur,haste_v2
 Coup de pommeau,club
 Garde du duelliste,shadow_step
 Défi de l'arène,howl
-Percée,dive
+Percée,dive_v2
 Ronde des lames,fury_v2
 Riposte du champion,shield
-Assaut éclair,dive
-Second souffle,regen
+Assaut éclair,dive_v3
+Souffle du champion,regen
 Coup de grâce,final_blow
-Frappe perçante,eviscerate_v3
-Étendard levé,inspire
-Ruée sanglante,dive
+Frappe perçante,eviscerate_v4
+Étendard levé,inspire_v2
+Ruée sanglante,dive_v4
 Moulinet,fury_v3
 Volonté du champion,bless
 Frappe d'élan,power_strike_v2
-Coup de bélier,shield_bash_v3
-Charge du conquérant,dive
+Coup de bélier,shield_bash_v2
+Charge du conquérant,dive_v6
 Tempête d'acier,fury_v4
-Cri de ralliement,roar
+Cri de ralliement,roar_v3
 Verdict de l'arène,final_blow_v2
-Gloire de l'arène,inspire
+Gloire de l'arène,inspire_v3
 Lame du destin,final_blow_t2
-Chute céleste,meteor_v2
-Botte du bretteur,eviscerate
-Fente éclair,dive
+Chute céleste,meteor
+Botte du bretteur,eviscerate_v3
+Fente éclair,dive_v5
 Mille entailles,dagger_rain
 Filet du rétiaire,glyph_snare
 Trident,arrow_pierce
-Clameur de la foule,roar
+Clameur de la foule,roar_v2
 Bannière de guerre,inspire
-Sonner la charge,haste
+Sonner la charge,haste_v3
 Hymne des braves,heal_group
 Bouclier du croisé,shield_holy
 Charge sacrée,holy_attack
@@ -593,7 +593,7 @@ Polarité inversée,blink
 Arrache-armure,crushing
 Champ magnétique,chain_lightning
 Aimant de garde,shield_group
-Projection,recoil
+Projection,recoil_v3
 Entrave de fer,root
 Vortex,sandstorm
 Bouclier réactif,arcane_shield
@@ -601,30 +601,30 @@ Lame aimantée,crystal_lance
 Carapace de fer,armor
 Choc métallique,crushing_v2
 Corrosion,poison_drop
-Permutation,blink
-Pluie de clous,dagger_rain_v2
+Permutation,blink_v3
+Pluie de clous,dagger_rain
 Électroaimant,lightning2
-Champ de force,arcane_shield
+Champ de force,arcane_shield_v2
 Broyeur magnétique,crushing_v3
-Onde de répulsion,recoil_v2
-Aimant vivant,arcane_shield_v2
-Fléau de fer,crystal_lance_v2
-Implosion,sandstorm_v2
+Onde de répulsion,recoil_v4
+Aimant vivant,arcane_shield_v3
+Fléau de fer,crystal_lance_v3
+Implosion,sandstorm_v3
 Collision,shield_bash
 Cage de fer,roots_block
-Égide magnétique,arcane_shield_v3
-Rupture d'armure,disintegrate
+Égide magnétique,arcane_shield_v4
+Rupture d'armure,disintegrate_v2
 Polarité absolue,chain_lightning_v2
 Tempête magnétique,lightning2_v2
-Inversion,blink
-Spirale,sandstorm_v3
+Inversion,blink_v2
+Spirale,sandstorm_v2
 Singularité,apocalypse
-Lances de fer,crystal_lance
-Dissolution,disintegrate_v2
+Lances de fer,crystal_lance_v2
+Dissolution,disintegrate
 Météore ferreux,meteor
 Égide forgée,shield_holy
 Rempart magnétique,shield_group_v2
-Sanctuaire de fer,heal_group_v2
-Peau d'acier,armor
-Riposte aimantée,shield
+Sanctuaire de fer,heal_group
+Peau d'acier,armor_v2
+Riposte aimantée,shield_v2
 Masse critique,earthquake
