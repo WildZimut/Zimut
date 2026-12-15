@@ -125,7 +125,7 @@ Mage,Maîtrise arcanique,3,0,0,+40% dégâts (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
 Mage,Apocalypse,4,0,9,133 dégâts en carré 4x4 [zone carre 4] [tir ami],100,Attaque,0,133,0,0,0,0,0,0,0
 Druide,Attaque sacrée,4,0,1,41 dégâts,1,Attaque,41,0,0,0,0,0,0,0,0
 Druide,Bénédiction,2,0,3,+2 PA pour 2 tours (allié),1,Buff,0,0,0,0,0,0,0,0,0
-Druide,Soin,3,0,1,Restaure 33 PV,1,Soin,0,0,67,0,0,0,0,0,0
+Druide,Soin,3,0,1,Restaure 67 PV,1,Soin,0,0,67,0,0,0,0,0,0
 Druide,Lueur apaisante,1,0,3,Restaure 11 PV,3,Soin,0,0,11,0,0,0,0,0,0
 Druide,Éclat d'aurore,3,0,4,39 dégâts magiques + ralentit 1 pm (2 tours) [croix],5,Attaque,0,39,0,0,0,0,0,0,0
 Druide,Régénération,2,0,3,Soigne 7 PV/tour pendant 3 tours,8,Soin,0,0,0,0,0,0,0,0,0
@@ -141,7 +141,7 @@ Druide,Soin de groupe,4,0,2,Restaure 28 PV à tous les alliés et +15% défense 
 Druide,Sceau de lumière,3,0,3,55 dégâts magiques + -20% dégâts (2 tours) [min 2],38,Attaque,0,55,0,0,0,0,0,0,0
 Druide,Harmonie,2,0,0,+1 PA pour l'équipe (1 tour),42,Buff,0,0,0,0,0,0,0,0,0
 Druide,Frappe de l'aube,3,0,3,66 dégâts magiques [Enchaînement après Attaque sacrée : bonus 40%] [diagonale],45,Attaque,0,66,0,0,0,0,0,0,0
-Druide,Renaissance,4,0,1,Restaure 83 PV + supprime les effets négatifs,50,Soin,0,0,100,0,0,0,0,0,0
+Druide,Renaissance,4,0,1,Restaure 100 PV + supprime les effets négatifs,50,Soin,0,0,100,0,0,0,0,0,0
 Druide,Rayon solaire,4,0,4,65 dégâts à tous les ennemis,55,Attaque,0,65,0,0,0,0,0,0,0
 Druide,Étreinte de vie,3,0,2,Restaure 65 PV et +1 PA (2 tours; allié),58,Soin,0,0,65,0,0,0,0,0,0
 Druide,Bénédiction des anciens,3,0,0,+25% défense pour l'équipe (2 tours),62,Buff,0,0,0,0,0,0,0,0,0
