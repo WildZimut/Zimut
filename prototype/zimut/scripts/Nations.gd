@@ -1,6 +1,6 @@
 class_name Nations
 extends RefCounted
-## Nations.gd — Les neuf nations de Zimut et leurs biomes.
+## Nations.gd — Les douze nations de Zimut et leurs biomes (V567 : + Arènes du Champion, + Aimants du Magnétiseur).
 ##
 ## Chaque nation a un biome (le nom du biome est la clé de ce tableau) avec son identité visuelle :
 ## palette, sol, décors, monuments, ambiance, ennemis. Les trois biomes historiques (Forêt,
@@ -10,17 +10,21 @@ extends RefCounted
 ## Correspondance : Forêt = Sylvestre, Montagne = Cimes, Désert = Sables.
 
 ## Ordre d'affichage (liste des nations) — le Donjon n'en fait pas partie.
-const ORDER: Array[String] = ["Forêt", "Montagne", "Désert", "Cristaux", "Marées", "Vents", "Brasier", "Brumes", "Ombres", "Rouages"]
+const ORDER: Array[String] = ["Forêt", "Montagne", "Désert", "Cristaux", "Marées", "Vents", "Brasier", "Brumes", "Ombres", "Rouages", "Arènes", "Aimants"]
 
 ## V43 : tranches de niveaux des monstres PAR NATION (1..100, contiguës, sans chevauchement).
 ## Source unique pour les cartes d'Aventure (AdventureMobs.LEVEL_RANGE, niveaux des lieux)
-## et les donjons de nation. Ordre de progression : Forêt → Brasier → Brumes → Montagne →
-## Vents → Ombres → Désert → Marées → Cristaux → Rouages → Donjon final.
+## et les donjons de nation. Ordre de progression : Forêt → Brasier → Brumes → Arènes → Montagne →
+## Aimants → Vents → Ombres → Désert → Marées → Cristaux → Rouages → Donjon final.
+## V567 : 13 tranches d'environ 7 niveaux (les Arènes et les Aimants s'ouvrent juste après
+## le déblocage du Champion et du Magnétiseur, au niveau 25).
 const LEVEL_BANDS := {
-	"Forêt": [1, 17], "Brasier": [18, 25], "Brumes": [26, 31], "Montagne": [32, 45], "Vents": [46, 54],
-	"Ombres": [55, 63], "Désert": [64, 70], "Marées": [71, 78], "Cristaux": [79, 86], "Rouages": [87, 93],
-	"Donjon": [94, 100],
+	"Forêt": [1, 12], "Brasier": [13, 19], "Brumes": [20, 26], "Arènes": [27, 33], "Montagne": [34, 41],
+	"Aimants": [42, 48], "Vents": [49, 55], "Ombres": [56, 62], "Désert": [63, 69], "Marées": [70, 76],
+	"Cristaux": [77, 83], "Rouages": [84, 91], "Donjon": [92, 100],
 }
+## Ordre de progression des Nations (tranches croissantes), Donjon exclu.
+const PROGRESSION: Array[String] = ["Forêt", "Brasier", "Brumes", "Arènes", "Montagne", "Aimants", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages"]
 
 ## Tranche [min, max] d'une nation (Vector2i) ; (1, 100) si inconnue.
 static func level_band(biome: String) -> Vector2i:
@@ -164,6 +168,38 @@ const DATA := {
 		"features": ["workshop_crane", "tesla_coil"],
 		"trait": "Dalles d'acier, engrenages géants, tuyaux fumants, enclumes et bobines à arcs.",
 	},
+	# V567 : Nation du Champion — cité de gladiateurs au grès rouge, colisée, braseros et bannières.
+	"Arènes": {
+		"nation": "Arènes", "hero": "Champion", "folder": "arenes", "accent": Color(0.88, 0.32, 0.24),
+		"tile": "arenes_ground", "resource": "Cuir", "city": "arenas", "label": "Cité des Arènes",
+		"enemy_types": ["Gobelin", "Troll"], "boss": "Champion Déchu", "boss_base": "Troll",
+		"skins": ["gladiateur", "fauve_des_arenes", "retiaire", "colosse_des_arenes", "fauve_des_arenes"], "boss_skin": "colosse_des_arenes",
+		"pal": {"top_a": Color(0.78, 0.52, 0.38), "top_b": Color(0.72, 0.47, 0.34), "lip": Color(0.98, 0.78, 0.36),
+			"l_t": Color(0.70, 0.44, 0.32), "l_b": Color(0.42, 0.24, 0.18), "r_t": Color(0.58, 0.36, 0.26), "r_b": Color(0.32, 0.18, 0.14),
+			"leaf": Color(0.62, 0.62, 0.30), "leaf_hi": Color(0.90, 0.80, 0.40), "mist": Color(0.98, 0.84, 0.68)},
+		"cell": {"a": Color(0.78, 0.52, 0.38), "b": Color(0.72, 0.47, 0.34), "tuft": Color(0.66, 0.60, 0.30),
+			"flowers": [Color(0.95, 0.30, 0.25), Color(1.0, 0.85, 0.40)]},
+		"tint": Color(0.95, 0.45, 0.25, 0.20), "ambient": "ember", "over": "", "obs_tree": "stone_ring", "obs_rock": "rubble",
+		"props": [["stone_ring", 3], ["brazier", 4], ["feather_banner", 3], ["cracked_obelisk", 2], ["rubble", 3], ["anvil", 2], ["bones", 1]],
+		"features": ["wind_arch", "brazier"],
+		"trait": "Grès rouge, colisée à gradins, braseros, bannières de gladiateurs et sable de lice.",
+	},
+	# V567 : Nation du Magnétiseur — mines de fer aimanté, pierres suspendues et arcs bleutés.
+	"Aimants": {
+		"nation": "Aimants", "hero": "Magnétiseur", "folder": "aimants", "accent": Color(0.44, 0.64, 0.98),
+		"tile": "aimants_ground", "resource": "Fer", "city": "magnets", "label": "Mines Aimantées",
+		"enemy_types": ["Loup", "Troll"], "boss": "Titan Magnétique", "boss_base": "Troll",
+		"skins": ["drone_aimante", "araignee_aimantee", "roue_polaire", "golem_magnetique", "drone_aimante"], "boss_skin": "golem_magnetique",
+		"pal": {"top_a": Color(0.34, 0.37, 0.44), "top_b": Color(0.29, 0.32, 0.39), "lip": Color(0.50, 0.72, 1.0),
+			"l_t": Color(0.38, 0.41, 0.50), "l_b": Color(0.17, 0.19, 0.25), "r_t": Color(0.29, 0.32, 0.40), "r_b": Color(0.12, 0.14, 0.19),
+			"leaf": Color(0.32, 0.50, 0.80), "leaf_hi": Color(0.62, 0.82, 1.0), "mist": Color(0.70, 0.78, 0.92)},
+		"cell": {"a": Color(0.34, 0.37, 0.44), "b": Color(0.29, 0.32, 0.39), "tuft": Color(0.40, 0.55, 0.80),
+			"flowers": [Color(0.55, 0.75, 1.0), Color(0.85, 0.88, 0.95)]},
+		"tint": Color(0.35, 0.50, 0.95, 0.22), "ambient": "sparkle", "over": "crystal", "obs_tree": "tesla_coil", "obs_rock": "scrap_pile",
+		"props": [["crystal_rock", 3], ["tesla_coil", 3], ["scrap_pile", 3], ["cog_wheel", 2], ["steam_pipe", 2], ["stalagmite", 3], ["glow_orb", 2]],
+		"features": ["workshop_crane", "tesla_coil"],
+		"trait": "Ardoise ferreuse, rochers aimantés en suspension, rails de mine et arcs électriques bleus.",
+	},
 }
 
 
@@ -178,6 +214,7 @@ const BOSS_TITLE := {
 	"Forêt": "Tharok le Végétal", "Montagne": "Vorkann le Givre", "Désert": "Zahor le Sableux",
 	"Cristaux": "Zyphéron le Cristallin", "Marées": "Néréa la Tempête", "Vents": "Aéron le Céleste",
 	"Brasier": "Kharaz le Flamboyant", "Brumes": "Ombrelis le Brumeux", "Ombres": "Nébulia l'Illusionniste", "Rouages": "Mécanoptère",
+	"Arènes": "Maximus le Déchu", "Aimants": "Ferrumax le Polaire",
 }
 
 
@@ -312,6 +349,8 @@ const LABEL := {
 	"brumeux": "Brumeux", "gargouille": "Gargouille", "liche_des_brumes": "Liche des brumes", "fantome": "Fantôme",
 	"assassin_des_ombres": "Assassin des ombres", "ombre_infernale": "Ombre infernale", "spectre": "Spectre", "liche": "Liche",
 	"drone_aerien": "Drone aérien", "araignee_mecanique": "Araignée mécanique", "roue_engrenee": "Roue engrenée", "automate_de_combat": "Automate de combat",
+	"gladiateur": "Gladiateur", "fauve_des_arenes": "Fauve des arènes", "retiaire": "Rétiaire", "colosse_des_arenes": "Colosse des arènes",
+	"drone_aimante": "Drone aimanté", "araignee_aimantee": "Araignée aimantée", "roue_polaire": "Roue polaire", "golem_magnetique": "Golem magnétique",
 }
 
 

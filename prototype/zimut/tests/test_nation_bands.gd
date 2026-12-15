@@ -18,7 +18,7 @@ func _boot() -> void:
 	var bands: Dictionary = nations.LEVEL_BANDS
 	var prev_max: int = 0
 	var contiguous: bool = true
-	for b: String in ["Forêt", "Brasier", "Brumes", "Montagne", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages", "Donjon"]:
+	for b: String in ["Forêt", "Brasier", "Brumes", "Arènes", "Montagne", "Aimants", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages", "Donjon"]:
 		var r: Array = bands[b]
 		if int(r[0]) != prev_max + 1 or int(r[1]) < int(r[0]):
 			contiguous = false

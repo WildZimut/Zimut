@@ -9,7 +9,7 @@ extends RefCounted
 ## Brumes : feu follet · Ombres : spectre encapuchonné · Rouages : automate · Donjon : squelette.
 
 static func has(biome: String) -> bool:
-	return biome in ["Cristaux", "Marées", "Vents", "Brasier", "Brumes", "Ombres", "Rouages", "Donjon"]
+	return biome in ["Cristaux", "Marées", "Vents", "Brasier", "Brumes", "Ombres", "Rouages", "Arènes", "Aimants", "Donjon"]
 
 
 ## Créature qui flotte (bobbing plus ample, pas d'ombre de pieds) ?
@@ -30,7 +30,8 @@ static func mesh_for(biome: String, elite: bool) -> Mesh:
 			"Brasier": _lava_imp(st, r, elite)
 			"Brumes": _wisp(st, r, elite)
 			"Ombres": _spectre(st, r, elite)
-			"Rouages": _automaton(st, r, elite)
+			"Rouages", "Aimants": _automaton(st, r, elite)
+			"Arènes": _skeleton(st, r, elite)
 			"Donjon": _skeleton(st, r, elite)
 		return st.commit())
 

@@ -45,10 +45,16 @@ const DATA := {
 	"Rouages": {"name": "Pierre d'Airain", "color": Color(0.95, 0.62, 0.22),
 		"stats": {"defense": 3, "force": 3}, "fx": {}, "flat": {"pa": 1},
 		"lore": "Un cœur de métal qui tourne sans fin."},
+	"Arènes": {"name": "Pierre de Gloire", "color": Color(0.90, 0.34, 0.26),
+		"stats": {"force": 4, "vita": 10}, "fx": {"phys_pct": 2}, "flat": {},
+		"lore": "Elle vibre encore des clameurs de la foule."},
+	"Aimants": {"name": "Pierre Polaire", "color": Color(0.46, 0.66, 1.0),
+		"stats": {"defense": 4, "intelligence": 2}, "fx": {"mres": 2}, "flat": {},
+		"lore": "Toutes les lames se détournent de celui qui la porte."},
 }
 
 ## Ordre d'affichage (celui des Nations).
-const ORDER: Array[String] = ["Forêt", "Montagne", "Désert", "Cristaux", "Marées", "Vents", "Brasier", "Brumes", "Ombres", "Rouages"]
+const ORDER: Array[String] = ["Forêt", "Montagne", "Désert", "Cristaux", "Marées", "Vents", "Brasier", "Brumes", "Ombres", "Rouages", "Arènes", "Aimants"]
 
 
 static func info(biome: String) -> Dictionary:

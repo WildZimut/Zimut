@@ -14,7 +14,7 @@ func _boot() -> void:
 	var data: Dictionary = pm.new_game(7, "Pierres")
 	pm.rebuild_team(data, ["Tank", "Mage", "Artificier"])
 	pm.ensure_roster(data)
-	check(Stones.ORDER.size() == 10, "10 Pierres (une par Nation)")
+	check(Stones.ORDER.size() == 12, "12 Pierres (une par Nation)")
 	for b: String in Stones.ORDER:
 		check(Nations.has(b), "Nation de la %s" % Stones.stone_name(b))
 	# Sanctuaires d'Aventure
@@ -26,7 +26,7 @@ func _boot() -> void:
 				guardians.append(g)
 				check(pm.adventure_zone_biome(z) == g, "sanctuaire %s dans un biome %s" % [z, g])
 				check(not pm.adventure_poi_by_key("%s,%s" % [z, k]).is_empty(), "POI par clé " + z)
-	check(guardians.size() == 10, "10 sanctuaires (%d)" % guardians.size())
+	check(guardians.size() == 12, "12 sanctuaires (%d)" % guardians.size())
 	# Obtention par victoire sur un boss de Nation
 	var mage_before: Dictionary = pm.member_stats(data, data["team"][1])
 	pm.register_victory(data, {"enemies": [{"type": "Troll", "level": 5, "boss": true}], "turns": 5, "boss": true, "nation_boss": "Cristaux"})

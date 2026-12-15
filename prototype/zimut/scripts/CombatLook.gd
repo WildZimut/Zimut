@@ -60,6 +60,8 @@ const LOOKS := {
 	"Brumes":   {"warm": Color(0.94, 0.99, 0.92), "cool": Color(0.76, 0.90, 0.86), "split": 0.60, "sat": 1.05, "vig": 0.32},
 	"Ombres":   {"warm": Color(0.96, 0.86, 1.00), "cool": Color(0.68, 0.66, 0.96), "split": 0.68, "sat": 1.12, "vig": 0.46},
 	"Rouages":  {"warm": Color(1.00, 0.90, 0.70), "cool": Color(0.86, 0.80, 0.74), "split": 0.62, "sat": 1.15, "vig": 0.34},
+	"Arènes":   {"warm": Color(1.00, 0.88, 0.70), "cool": Color(0.94, 0.80, 0.76), "split": 0.60, "sat": 1.24, "vig": 0.28},
+	"Aimants":  {"warm": Color(0.94, 0.94, 1.00), "cool": Color(0.72, 0.80, 1.00), "split": 0.62, "sat": 1.12, "vig": 0.36},
 }
 
 

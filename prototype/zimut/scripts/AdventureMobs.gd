@@ -93,10 +93,10 @@ static func _free(adv: Dictionary, zone: String, p: Vector2i, hero: Vector2i) ->
 ## cartes d'une même nation se partagent la sienne. Hors liste : niveau de la carte à +2.
 # V81 : une zone par nation (grandes cartes, 92 × 56 depuis V542) ; chaque nation garde sa tranche.
 const LEVEL_RANGE := {
-	"foret_sylve": [1, 16], "brasier_cendres": [18, 24], "brumes_marais": [26, 30],
-	"montagne_pics": [32, 44], "vents_plateau": [46, 53], "ombres_necropole": [55, 62],
-	"desert_dunes": [64, 69], "marees_cotes": [71, 77], "cristaux_caverne": [79, 85],
-	"rouages_atelier": [87, 92], "portes_donjon": [94, 100],
+	"foret_sylve": [1, 11], "brasier_cendres": [13, 18], "brumes_marais": [20, 25],
+	"arenes_cite": [27, 32], "montagne_pics": [34, 40], "aimants_mines": [42, 47], "vents_plateau": [49, 54], "ombres_necropole": [56, 61],
+	"desert_dunes": [63, 68], "marees_cotes": [70, 75], "cristaux_caverne": [77, 82],
+	"rouages_atelier": [84, 90], "portes_donjon": [92, 100],
 }
 
 ## Nombre de groupes visés sur une carte : au moins PER_ZONE, plus sur les grandes zones.

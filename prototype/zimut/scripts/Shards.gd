@@ -42,6 +42,8 @@ const FORT := {
 	"Brasier": {"fx": {"phys_pct": 4}, "cost": 3},
 	"Brumes": {"fx": {"mag_pct": 4}, "cost": 3},
 	"Ombres": {"fx": {"crit": 4}, "cost": 4},
+	"Arènes": {"fx": {"phys_pct": 3, "crit": 2}, "cost": 4},
+	"Aimants": {"fx": {"mres": 3, "mag_pct": 2}, "cost": 4},
 }
 
 ## Plafond cumulé, par héros, des PA / PM / PO apportés par les fortifications (tous types d'éclats).

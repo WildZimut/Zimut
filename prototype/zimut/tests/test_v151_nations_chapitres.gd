@@ -13,7 +13,7 @@ func _boot() -> void:
 	var CS: GDScript = load("res://scripts/ConquestSystem.gd")
 	var sylve: Array = pm.conquest_nation_cities("Forêt")
 	check(sylve.size() == 7 and sylve.has("capitale"), "la Sylve compte 7 villes, capitale comprise")
-	check(pm.conquest_nation_cities("*").size() == 44, "Tout Zimut : 44 villes (hors capitale et Donjon du Roi)")
+	check(pm.conquest_nation_cities("*").size() == 52, "Tout Zimut : 52 villes (hors capitale et Donjon du Roi)")
 	var data: Dictionary = pm.new_game(4, "V151")
 	pm.rebuild_team(data, ["Tank", "Mage", "Sylvain"])
 	data["conquest"] = {"owned": ["capitale", "clairiere"], "pending_city": ""}

@@ -29,11 +29,13 @@ const DISTRICTS := {
 	"Brumes": {"hall": "Salle des Brumes", "barracks": "Veilleurs du Marais", "residence": "Cabane du Sage"},
 	"Ombres": {"hall": "Chapitre des Ombres", "barracks": "Garde des Cryptes", "residence": "Crypte du Régent"},
 	"Rouages": {"hall": "Grand Atelier", "barracks": "Corps des Ingénieurs", "residence": "Manoir de l'Horloger"},
+	"Arènes": {"hall": "Basilique des Jeux", "barracks": "École de Gladiateurs", "residence": "Villa du Laniste"},
+	"Aimants": {"hall": "Maison des Mines", "barracks": "Brigade des Boutefeux", "residence": "Logis du Contremaître"},
 	"Donjon": {"hall": "Salle du Trône", "barracks": "Geôles-Casernes", "residence": "Tour du Roi"},
 }
 ## Illustration de chaque nation (assets/ui/conquest/cities/).
 const ART := {"Forêt": "sylvestre", "Montagne": "cimes", "Désert": "sables", "Cristaux": "cristaux", "Marées": "marees",
-	"Vents": "vents", "Brasier": "brasier", "Brumes": "brumes", "Ombres": "ombres", "Rouages": "rouages", "Donjon": "donjon"}
+	"Vents": "vents", "Brasier": "brasier", "Brumes": "brumes", "Ombres": "ombres", "Rouages": "rouages", "Arènes": "arenes", "Aimants": "aimants", "Donjon": "donjon"}
 ## Illustration de remplacement tant que celle de la nation manque.
 const ART_FALLBACK := {"rouages": "brasier"}
 

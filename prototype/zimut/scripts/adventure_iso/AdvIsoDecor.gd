@@ -24,6 +24,8 @@ const NATION_ROOMS := {
 	"Marées": ["aquarium", "entrepot", "cachot", "fonds_marins"],
 	"Cristaux": ["laboratoire", "mine_cristal", "bibliotheque", "geode"],
 	"Rouages": ["atelier", "entrepot", "salle_machines", "coeur_mecanique"],
+	"Arènes": ["forge", "tresor", "trone", "cachot"],
+	"Aimants": ["mine", "atelier", "laboratoire", "salle_machines"],
 }
 
 ## Fiches des salles habillées ici (trône, cachot et bibliothèque restent dessinés à la main par AdvIsoPiece).

@@ -61,6 +61,15 @@ const CITY_POS := {
 	"havre_maree": Vector2(0.95, 0.60),
 	"hangar_engrenages": Vector2(0.94, 0.14),
 	"tour_horloger": Vector2(0.89, 0.33),
+	# V567 : positions de secours (la carte procédurale data/carte_monde.txt les remplace)
+	"forum_vainqueurs": Vector2(0.50, 0.30),
+	"ecuries_chars": Vector2(0.55, 0.36),
+	"caserne_gladiateurs": Vector2(0.47, 0.38),
+	"grand_colisee": Vector2(0.52, 0.42),
+	"puits_aimant": Vector2(0.62, 0.48),
+	"galerie_limaille": Vector2(0.66, 0.53),
+	"fonderie_polaire": Vector2(0.60, 0.56),
+	"forteresse_magnetique": Vector2(0.64, 0.60),
 }
 var _save: Dictionary = {}
 var _slot: int = -1
@@ -582,7 +591,7 @@ func _show_chapters() -> void:
 	lines.append("")
 	lines.append("BANNIÈRES DES NATIONS — tenir toutes les villes d'une Nation : bonus pour tous les héros, dans les trois modes, et +%d de défense à ses villes." % ConquestSystem.NATION_UNITED_DEF)
 	var united: Array = ConquestSystem.united_nations(_conquest)
-	for n: String in ["Forêt", "Montagne", "Brasier", "Brumes", "Désert", "Cristaux", "Marées", "Vents", "Ombres", "Rouages"]:
+	for n: String in ["Forêt", "Montagne", "Brasier", "Brumes", "Désert", "Cristaux", "Marées", "Vents", "Ombres", "Rouages", "Arènes", "Aimants"]:
 		var p: Vector2i = ConquestSystem.nation_progress(_conquest, n)
 		if p.y == 0:
 			continue
@@ -2466,6 +2475,14 @@ func _city_desc(id: String, kind: String) -> String:
 		"port_sable": "Un port fortifié battu par les marées, repaire de pirates.",
 		"atelier_cuivre": "Un atelier où les ingénieurs des Rouages testent leurs inventions.",
 		"citadelle_engrenages": "Une forteresse mécanique dont les murs tournent au rythme des engrenages.",
+		"forum_vainqueurs": "La grand-place où l'on grave le nom des champions.",
+		"ecuries_chars": "Les écuries des courses de chars, fierté de la Cité des Arènes.",
+		"caserne_gladiateurs": "Une école de combat où l'on forge les gladiateurs les plus redoutés.",
+		"grand_colisee": "Le plus grand amphithéâtre du monde : ses jeux décident du sort des rois.",
+		"puits_aimant": "Un puits d'où remonte un minerai qui attire tout le fer alentour.",
+		"galerie_limaille": "Des galeries tapissées de limaille qui se hérisse au passage des voyageurs.",
+		"fonderie_polaire": "Une fonderie glacée où l'on coule les lingots aimantés.",
+		"forteresse_magnetique": "Une forteresse dont les murs repoussent flèches et lames.",
 		"bois_lune": "Un bois ancien où la brume s'accroche aux arbres argentés.",
 		"sanctuaire_mousse": "Un sanctuaire oublié protégé par les esprits de la forêt.",
 		"forge_givre": "Une forge de cristal où l'on taille des lames qui chantent.",
@@ -2503,6 +2520,8 @@ func _city_biome_icon(city_id: String) -> String:
 		"Brumes": return "🌫"
 		"Ombres": return "🌙"
 		"Rouages": return "⚙"
+		"Arènes": return "🏟"
+		"Aimants": return "🧲"
 		_: return "◆"
 
 func _city_border_color(city_id: String) -> Color:
