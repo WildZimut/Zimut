@@ -47,7 +47,8 @@ func _run() -> void:
 	var FA: GDScript = load("res://scripts/ForgeAdvisor.gd")
 	var d0: Dictionary = pm.new_game(4, "Prio")
 	ck((FA.default_priorities(d0, "Sylvain") as Array).has("agility") and (FA.default_priorities(d0, "Invocateur") as Array).has("agility"), "Sylvain et Invocateur : priorité Agilité (cuir)")
-	ck((FA.default_priorities(d0, "Géomancien") as Array).has("defense"), "Géomancien : priorité Défense (fer)")
+	ck((FA.default_priorities(d0, "Géomancien") as Array).has("wisdom") and not (FA.default_priorities(d0, "Géomancien") as Array).has("defense"), "Géomancien : priorité Intelligence/Sagesse (tissu)")
+	ck((FA.default_priorities(d0, "Champion") as Array).has("force") and (FA.default_priorities(d0, "Magnétiseur") as Array).has("defense"), "Champion et Magnétiseur : priorités de Fer")
 	pm.delete_save(4)
 	# Accessoires : au moins 2 par tranche et par emplacement
 	var thin: PackedStringArray = []

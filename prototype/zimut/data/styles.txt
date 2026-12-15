@@ -29,3 +29,9 @@ Géomancien,geolier,Geôlier,⛓,"Immobiliser, repousser et enfermer l'ennemi.",
 Artificier,demolisseur,Démolisseur,✸,"Bombes, mines et explosions.",zone:3|alteration:1|controle:1,demolisseur|mecanicien
 Artificier,mecanicien,Mécanicien,⚙,"Tourelles et mécanismes solides.",invocation:3|protection:2|renfort:1,mecanicien
 Artificier,flingueur,Flingueur,➶,"Armes à feu : tirs directs, recul et contrôle.",frappe:3|controle:2|puissance:1,demolisseur|mecanicien
+Champion,gladiateur,Gladiateur,⚔,"Coups tournoyants, zones et bousculades.",zone:3|controle:2|frappe:1,duelliste|porte_etendard
+Champion,bretteur,Bretteur,➶,"Ruées, précision et saignements.",frappe:3|alteration:2|puissance:1,duelliste
+Champion,heraut,Héraut,⚑,"Galvanise et protège l'équipe.",renfort:3|protection:2|puissance:2|soutien:1,porte_etendard
+Magnétiseur,polariste,Polariste,🧲,"Attirer, repousser, échanger : le placement avant tout.",controle:3|zone:2|frappe:1,aimant|ferrolithe
+Magnétiseur,corrosif,Briseur d'armure,✸,"Arrache les armures et affaiblit l'ennemi.",alteration:3|frappe:2|puissance:1,aimant
+Magnétiseur,forgeron,Forgeron de boucliers,⛨,"Boucliers et résistances pour toute l'équipe.",protection:3|renfort:2|soutien:1,ferrolithe

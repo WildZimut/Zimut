@@ -289,3 +289,64 @@ Artificier,80,Fusil à pompe
 Artificier,88,Bombe à fragmentation
 Artificier,95,Tir d'artillerie
 Artificier,100,Arsenal total
+Champion,1,Estoc;Ruée;Cri d'arène
+Champion,2,Fente d'arène
+Champion,3,Pas d'escrime
+Champion,5,Coup tournoyant
+Champion,7,Charge héroïque
+Champion,8,Taille
+Champion,10,Élan du gladiateur
+Champion,12,Coup de pommeau
+Champion,15,Garde du duelliste
+Champion,18,Défi de l'arène
+Champion,20,Percée
+Champion,24,Ronde des lames
+Champion,28,Riposte du champion
+Champion,32,Assaut éclair
+Champion,36,Second souffle
+Champion,40,Coup de grâce
+Champion,44,Frappe perçante
+Champion,48,Étendard levé
+Champion,50,Ruée sanglante
+Champion,55,Moulinet
+Champion,58,Volonté du champion
+Champion,62,Frappe d'élan
+Champion,65,Coup de bélier
+Champion,70,Charge du conquérant
+Champion,75,Tempête d'acier
+Champion,80,Cri de ralliement
+Champion,85,Verdict de l'arène
+Champion,90,Gloire de l'arène
+Champion,95,Lame du destin
+Champion,100,Chute céleste
+Magnétiseur,1,Décharge magnétique;Attraction;Bouclier de limaille
+Magnétiseur,2,Répulsion
+Magnétiseur,3,Aimantation
+Magnétiseur,5,Polarité inversée
+Magnétiseur,7,Éclats de fer
+Magnétiseur,8,Arrache-armure
+Magnétiseur,10,Champ magnétique
+Magnétiseur,12,Aimant de garde
+Magnétiseur,14,Bouclier réactif
+Magnétiseur,15,Projection
+Magnétiseur,18,Entrave de fer
+Magnétiseur,20,Vortex
+Magnétiseur,24,Lame aimantée
+Magnétiseur,28,Carapace de fer
+Magnétiseur,32,Choc métallique
+Magnétiseur,36,Corrosion
+Magnétiseur,40,Permutation
+Magnétiseur,44,Pluie de clous
+Magnétiseur,48,Électroaimant
+Magnétiseur,50,Champ de force
+Magnétiseur,55,Broyeur magnétique
+Magnétiseur,58,Onde de répulsion
+Magnétiseur,62,Aimant vivant
+Magnétiseur,65,Fléau de fer
+Magnétiseur,70,Implosion
+Magnétiseur,75,Collision
+Magnétiseur,80,Cage de fer
+Magnétiseur,85,Égide magnétique
+Magnétiseur,90,Rupture d'armure
+Magnétiseur,95,Polarité absolue
+Magnétiseur,100,Tempête magnétique

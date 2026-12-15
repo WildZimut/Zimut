@@ -16,6 +16,7 @@ const CLASS_COLORS: Dictionary = {
 	"Mage": Color(0.60, 0.20, 0.82), "Druide": Color(0.95, 0.60, 0.10), "Heal": Color(0.10, 0.75, 0.75),
 	"Invocateur": Color(0.55, 0.15, 0.60), "Sylvain": Color(0.35, 0.65, 0.25),
 	"Géomancien": Color(0.85, 0.62, 0.25), "Artificier": Color(0.90, 0.45, 0.20),
+	"Champion": Color(0.78, 0.18, 0.22), "Magnétiseur": Color(0.45, 0.62, 0.78),
 }
 
 var _data: Dictionary = {}
@@ -43,12 +44,13 @@ static func open(parent: Node, data: Dictionary, initial: bool, on_done: Callabl
 	ui._need = HeroUnlock.START_PICKS if initial else 1
 	if initial:
 		for c in ClassRules.CLASSES.keys():
-			ui._candidates.append(String(c))
+			if HeroUnlock.gated_level(String(c)) <= 0:   # V561 : héros « à niveau » exclus du choix
+				ui._candidates.append(String(c))
 		# ordre d'affichage voulu
-		var order: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Druide", "Heal", "Invocateur", "Sylvain", "Géomancien", "Artificier"]
+		var order: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Druide", "Heal", "Invocateur", "Sylvain", "Géomancien", "Artificier", "Champion", "Magnétiseur"]
 		ui._candidates.sort_custom(func(a: String, b: String) -> bool: return order.find(a) < order.find(b))
 	else:
-		ui._candidates = HeroUnlock.locked(data)
+		ui._candidates = HeroUnlock.locked_pickable(data)
 	if ui._candidates.is_empty():
 		ui.queue_free()
 		return null

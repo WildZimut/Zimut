@@ -139,3 +139,31 @@ Artificier,mecanicien,4,mec_ingenierie,Ingénierie défensive,conv_defense_force
 Artificier,mecanicien,5,mec_tourelle,Tourelle améliorée,,Poser Tourelle|mult=30
 Artificier,mecanicien,6,mec_atelier,Atelier mobile,mech_pct=9|def_pct=4,
 Artificier,mecanicien,7,mec_chef,Chef-ingénieur,pa=1|mech_pct=9,
+Champion,duelliste,1,due_lame,Lame affûtée,crit_pct=3,
+Champion,duelliste,2,due_ruee,Ruée fulgurante,,Ruée|mult=25|po=1
+Champion,duelliste,3,due_jeu,Jeu de jambes,pm=1,
+Champion,duelliste,4,due_finesse,Finesse,conv_agility_force=20,
+Champion,duelliste,5,due_charge,Charge foudroyante,,Charge héroïque|mult=35
+Champion,duelliste,6,due_maitre,Maître d'armes,crit_pct=4|phys_pct=4,
+Champion,duelliste,7,due_legende,Légende de l'arène,pa=1|dmg_pct=6,
+Champion,porte_etendard,1,ete_cuirasse,Cuirasse,def_pct=3,
+Champion,porte_etendard,2,ete_cri,Cri porteur,,Cri d'arène|mult=25|pa=-1
+Champion,porte_etendard,3,ete_tenace,Tenace,pv_pct=4|mres=3,
+Champion,porte_etendard,4,ete_acier,Bras d'acier,conv_defense_force=15,
+Champion,porte_etendard,5,ete_etendard,Étendard brandi,,Étendard levé|mult=30
+Champion,porte_etendard,6,ete_rempart,Rempart vivant,def_pct=5|lifesteal=3,
+Champion,porte_etendard,7,ete_heros,Héros de la cité,revive_pct=30|pa=1,
+Magnétiseur,aimant,1,aim_polarite,Polarité,mag_pct=3,
+Magnétiseur,aimant,2,aim_attraction,Attraction lointaine,,Attraction|mult=25|po=1
+Magnétiseur,aimant,3,aim_champ,Champ étendu,po=1,
+Magnétiseur,aimant,4,aim_flux,Flux magnétique,conv_wisdom_intelligence=15,
+Magnétiseur,aimant,5,aim_repulsion,Répulsion brutale,,Répulsion|mult=35
+Magnétiseur,aimant,6,aim_maitrise,Maîtrise du champ,mag_pct=6|crit_pct=3,
+Magnétiseur,aimant,7,aim_pole,Pôle absolu,pa=1|dmg_pct=6,
+Magnétiseur,ferrolithe,1,fer_limaille,Limaille dense,def_pct=3,
+Magnétiseur,ferrolithe,2,fer_bouclier,Bouclier renforcé,,Bouclier de limaille|mult=25|po=1
+Magnétiseur,ferrolithe,3,fer_alliage,Alliage,pv_pct=4|mres=4,
+Magnétiseur,ferrolithe,4,fer_noyau,Noyau de fer,conv_defense_intelligence=15,
+Magnétiseur,ferrolithe,5,fer_carapace,Carapace forgée,,Carapace de fer|mult=30|pa=-1
+Magnétiseur,ferrolithe,6,fer_forteresse,Forteresse de fer,def_pct=6|pv_pct=5,
+Magnétiseur,ferrolithe,7,fer_inaltérable,Inaltérable,revive_pct=30|start_immune_neg=1,

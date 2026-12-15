@@ -28,6 +28,8 @@ const LOOKS: Dictionary = {
 	"Invocateur": {"model": "Mage", "hue": 0.02, "sat": 0.9, "val": 0.62},
 	"Géomancien": {"model": "Knight", "grey": Color(0.78, 0.60, 0.34), "grey_mix": 0.85},
 	"Artificier": {"model": "Ranger", "hue": 0.48, "sat": 1.1, "val": 1.0, "grey": Color(0.86, 0.52, 0.30), "grey_mix": 0.7},
+	"Champion": {"model": "Barbarian", "grey": Color(0.80, 0.30, 0.30), "grey_mix": 0.6},
+	"Magnétiseur": {"model": "Knight", "grey": Color(0.55, 0.68, 0.82), "grey_mix": 0.8},
 }
 
 const SHADER := """

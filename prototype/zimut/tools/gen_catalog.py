@@ -2,9 +2,9 @@
 """gen_catalog.py — étoffe le catalogue d'équipement (V561).
 
   • Casque, Armure, Gants, Bottes : trois MATIÈRES à chaque tranche de niveau
-    (1, 12, 23 … 100) — Fer (défense, vitalité, force : Tank, Artificier),
-    Cuir (agilité, force : Assassin, Chasseur), Tissu (intelligence, sagesse :
-    Mage, Heal, Druide, Sylvain, Géomancien, Invocateur).
+    (1, 12, 23 … 100) — Fer (défense, vitalité, force : Tank, Artificier, Champion, Magnétiseur),
+    Cuir (agilité, force : Assassin, Chasseur ; cuir sylvestre : Sylvain, Invocateur),
+    Tissu (intelligence, sagesse : Mage, Heal, Druide, Géomancien).
   • Bagues, colliers, boucles, capes, boucliers : plusieurs objets par tranche,
     orientés guerrier / rôdeur / arcane.
   • Familles d'armes (épées, haches, arcs, bâtons) prolongées jusqu'au niveau 100.

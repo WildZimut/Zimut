@@ -53,6 +53,8 @@ const HERO_BONUS := {
 	"c_sylvain": {"name": "Cartes du vent", "start": {"hp": 3, "draw": 1}},
 	"c_geomancien": {"name": "Peau de roche", "start": {"hp": 4}},
 	"c_artificier": {"name": "Étincelle", "start": {"hp": 2}},
+	"c_champion": {"name": "Élan de l'arène", "start": {"hp": 3}},
+	"c_magnetiseur": {"name": "Bouclier de limaille", "start": {"hp": 4}},
 	"c_samourai": {"name": "Lame du samouraï", "turn": {"kind": "dmg", "n": 1, "every": 4}},
 	"b_gobelin_roi": {"name": "Tribut du roi", "turn": {"kind": "mana", "n": 1, "every": 2}},
 	"b_loup_alpha": {"name": "Morsure d'alpha", "turn": {"kind": "dmg", "n": 1, "every": 3}},

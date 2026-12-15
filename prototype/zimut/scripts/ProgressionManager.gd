@@ -651,7 +651,7 @@ const DIFFICULTY_CREEP_EVERY := 25
 
 ## Niveau de combat par défaut quand aucun n'est connu (combat rapide).
 const DEFAULT_FIGHT_LEVEL := 20
-const CLASS_ORDER: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Druide", "Heal", "Invocateur", "Sylvain", "Géomancien", "Artificier"]
+const CLASS_ORDER: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Druide", "Heal", "Invocateur", "Sylvain", "Géomancien", "Artificier", "Champion", "Magnétiseur"]
 
 ## Emplacements d'équipement par personnage (clé -> type d'item accepté)
 const EQUIP_SLOTS := {
@@ -2293,6 +2293,9 @@ const SYNERGIES: Array = [
 	["Tank", "Mage", "Garde arcanique", "mres_up", 10.0, "+10 % de résistance magique pour l'équipe"],
 	["Artificier", "Tank", "Ligne fortifiée", "def_up", 10.0, "+10 % de défense pour l'équipe"],
 	["Artificier", "Chasseur", "Tir croisé", "dmg_up", 8.0, "+8 % de dégâts pour l'équipe"],
+	["Champion", "Heal", "Gloire et lumière", "dmg_up", 8.0, "+8 % de dégâts pour l'équipe"],
+	["Magnétiseur", "Artificier", "Ferronnerie", "def_up", 10.0, "+10 % de défense pour l'équipe"],
+	["Magnétiseur", "Champion", "Lames aimantées", "dmg_up", 10.0, "+10 % de dégâts pour l'équipe"],
 ]
 
 ## Trios de classes (V42) : bonus plus puissant quand les 3 classes sont réunies.

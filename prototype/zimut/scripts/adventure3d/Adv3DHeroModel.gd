@@ -177,6 +177,8 @@ const CLASS_LOOK: Dictionary = {
 	"Invocateur": {"tun": [Color(0.20, 0.08, 0.30), Color(0.50, 0.20, 0.62)], "hair": [Color(0.16, 0.10, 0.24), Color(0.34, 0.24, 0.46)], "acc": "capuche_gemme"},
 	"Géomancien": {"tun": [Color(0.50, 0.36, 0.18), Color(0.86, 0.66, 0.34)], "hair": [Color(0.46, 0.34, 0.22), Color(0.66, 0.52, 0.36)], "acc": "epaulieres_pierre"},
 	"Artificier": {"tun": [Color(0.46, 0.22, 0.08), Color(0.92, 0.50, 0.20)], "hair": [Color(0.22, 0.14, 0.08), Color(0.42, 0.28, 0.16)], "acc": "lunettes"},
+	"Champion": {"tun": [Color(0.42, 0.10, 0.12), Color(0.82, 0.24, 0.24)], "hair": [Color(0.30, 0.18, 0.10), Color(0.52, 0.34, 0.18)], "acc": "epaulieres_pierre"},
+	"Magnétiseur": {"tun": [Color(0.20, 0.28, 0.38), Color(0.52, 0.66, 0.80)], "hair": [Color(0.18, 0.18, 0.22), Color(0.40, 0.40, 0.46)], "acc": "lunettes"},
 }
 
 

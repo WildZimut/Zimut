@@ -199,3 +199,43 @@ Artificier,tacticien,2,tacticien_r2,Technique secrète,,Drone soigneur|mult=25
 Artificier,tacticien,3,tacticien_r3,Discipline,def_pct=5,
 Artificier,tacticien,4,tacticien_r4,Technique ultime,,Kit de survie|mult=30|po=1
 Artificier,tacticien,5,tacticien_r5,Consécration,heal_pct=8|bless_def=8,Surcharge d'équipe|mult=35
+Champion,bretteur,1,bretteur_r1,Éveil,crit_pct=4,
+Champion,bretteur,2,bretteur_r2,Technique secrète,,Botte du bretteur|mult=25|po=1
+Champion,bretteur,3,bretteur_r3,Discipline,phys_pct=4|crit_pct=3,
+Champion,bretteur,4,bretteur_r4,Technique ultime,,Fente éclair|mult=30|pa=-1
+Champion,bretteur,5,bretteur_r5,Consécration,crit_pct=6|dmg_pct=6,Mille entailles|mult=35
+Champion,gladiateur,1,gladiateur_r1,Éveil,phys_pct=5,
+Champion,gladiateur,2,gladiateur_r2,Technique secrète,,Filet du rétiaire|mult=25|po=1
+Champion,gladiateur,3,gladiateur_r3,Discipline,pv_pct=5|lifesteal=3,
+Champion,gladiateur,4,gladiateur_r4,Technique ultime,,Trident|mult=30|pa=-1
+Champion,gladiateur,5,gladiateur_r5,Consécration,phys_pct=8|pm=1,Clameur de la foule|mult=35
+Champion,heraut,1,heraut_r1,Éveil,def_pct=4,
+Champion,heraut,2,heraut_r2,Technique secrète,,Bannière de guerre|mult=25|po=1
+Champion,heraut,3,heraut_r3,Discipline,pv_pct=5|mres=4,
+Champion,heraut,4,heraut_r4,Technique ultime,,Sonner la charge|mult=30|pa=-1
+Champion,heraut,5,heraut_r5,Consécration,heal_pct=8|revive_pct=20,Hymne des braves|mult=35
+Champion,croise,1,croise_r1,Éveil,def_pct=5,
+Champion,croise,2,croise_r2,Technique secrète,,Bouclier du croisé|mult=25|po=1
+Champion,croise,3,croise_r3,Discipline,pv_pct=5|mres=4,
+Champion,croise,4,croise_r4,Technique ultime,,Charge sacrée|mult=30|pa=-1
+Champion,croise,5,croise_r5,Consécration,def_pct=8|start_immune_neg=1,Rempart d'acier|mult=35
+Magnétiseur,polariste,1,polariste_r1,Éveil,mag_pct=5,
+Magnétiseur,polariste,2,polariste_r2,Technique secrète,,Inversion|mult=25|po=1
+Magnétiseur,polariste,3,polariste_r3,Discipline,mag_pct=4|po=1,
+Magnétiseur,polariste,4,polariste_r4,Technique ultime,,Spirale|mult=30|pa=-1
+Magnétiseur,polariste,5,polariste_r5,Consécration,mag_pct=8|pa=1,Singularité|mult=35
+Magnétiseur,ferromancien,1,ferromancien_r1,Éveil,mag_pct=6,
+Magnétiseur,ferromancien,2,ferromancien_r2,Technique secrète,,Lances de fer|mult=25|po=1
+Magnétiseur,ferromancien,3,ferromancien_r3,Discipline,crit_pct=3|mag_pct=3,
+Magnétiseur,ferromancien,4,ferromancien_r4,Technique ultime,,Dissolution|mult=30|pa=-1
+Magnétiseur,ferromancien,5,ferromancien_r5,Consécration,dmg_pct=8|crit_pct=4,Météore ferreux|mult=35
+Magnétiseur,forgeur,1,forgeur_r1,Éveil,def_pct=4,
+Magnétiseur,forgeur,2,forgeur_r2,Technique secrète,,Égide forgée|mult=25|po=1
+Magnétiseur,forgeur,3,forgeur_r3,Discipline,pv_pct=5|mres=4,
+Magnétiseur,forgeur,4,forgeur_r4,Technique ultime,,Rempart magnétique|mult=30|pa=-1
+Magnétiseur,forgeur,5,forgeur_r5,Consécration,heal_pct=8|revive_pct=20,Sanctuaire de fer|mult=35
+Magnétiseur,colosse_fer,1,colosse_fer_r1,Éveil,def_pct=5,
+Magnétiseur,colosse_fer,2,colosse_fer_r2,Technique secrète,,Peau d'acier|mult=25|po=1
+Magnétiseur,colosse_fer,3,colosse_fer_r3,Discipline,pv_pct=6|mres=4,
+Magnétiseur,colosse_fer,4,colosse_fer_r4,Technique ultime,,Riposte aimantée|mult=30|pa=-1
+Magnétiseur,colosse_fer,5,colosse_fer_r5,Consécration,def_pct=8|lifesteal=4,Masse critique|mult=35

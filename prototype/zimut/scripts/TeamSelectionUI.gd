@@ -23,6 +23,8 @@ const CLASS_COLORS: Dictionary = {
 	"Sylvain":     Color(0.35, 0.65, 0.25),
 	"Géomancien":  Color(0.85, 0.62, 0.25),
 	"Artificier": Color(0.90, 0.45, 0.20),
+	"Champion":   Color(0.78, 0.18, 0.22),
+	"Magnétiseur": Color(0.45, 0.62, 0.78),
 }
 
 const CLASS_META: Dictionary = {
@@ -36,6 +38,8 @@ const CLASS_META: Dictionary = {
 	"Sylvain":     {"icon": "🌿", "description": "Maître des plantes : invoque la forêt, empoisonne et soigne par la sève."},
 	"Géomancien":     {"icon": "🪨", "description": "Mage de pierre et de sable : érige piliers, murs et failles pour bloquer, isoler et protéger."},
 	"Artificier": {"icon": "💣", "description": "Pose bombes, mines, tourelles et glyphes, les couple en barrières et les déclenche au bon moment."},
+	"Champion":   {"icon": "⚔️", "description": "Guerrier mobile en armure de fer : charge, prend de l'élan et frappe en tournoyant."},
+	"Magnétiseur": {"icon": "🧲", "description": "Maître du métal : attire, repousse, arrache les armures et forge des boucliers de limaille."},
 }
 
 var classes: Array[String] = []       # classes disponibles (triées)
@@ -125,7 +129,7 @@ func _load_classes() -> void:
 						d[headers[j]] = cols[j].strip_edges()
 				stats_by_class[classe] = d
 	# Ordre d'affichage voulu
-	var order: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Druide", "Heal", "Invocateur", "Sylvain", "Géomancien", "Artificier"]
+	var order: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Druide", "Heal", "Invocateur", "Sylvain", "Géomancien", "Artificier", "Champion", "Magnétiseur"]
 	classes.clear()
 	for c: String in order:
 		classes.append(c)
@@ -716,7 +720,7 @@ func refresh() -> void:
 
 	var in_team: bool = team.has(classe)
 	if _is_locked(classe):
-		var need: int = HeroUnlock.next_unlock_level(GameManager.active_save)
+		var need: int = HeroUnlock.unlock_level_for(GameManager.active_save, classe)
 		_action_btn.text = "🔒  HÉROS VERROUILLÉ" + (("  (niv. joueur %d)" % need) if need > 0 else "")
 		_action_btn.add_theme_stylebox_override("normal", U.box(Color(0.22, 0.22, 0.25), Color(0.4, 0.4, 0.45), 12, 2, 12))
 	elif _is_stationed(classe):
