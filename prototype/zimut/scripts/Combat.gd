@@ -452,14 +452,32 @@ static func _turns(t: String, default: int) -> int:
 	return _num(t, "(\\d+) tours?", 1, default)
 
 
+## Durée propre à un effet (déc. 2026) : la durée « (N tours) » écrite dans le même morceau du texte que
+## l'effet (`anchor`, jusqu'au « + » suivant). Avant, la première durée du texte servait à tous les effets :
+## « -1 PA (1 tour) + -20% dégâts (2 tours) » donnait 1 tour à l'affaiblissement au lieu de 2.
+## Sans durée dans ce morceau : même règle qu'avant (première durée du texte, sinon `default`).
+static func _turns_near(t: String, anchor: String, default: int) -> int:
+	var rx := RegEx.new()
+	rx.compile(anchor)
+	var m: RegExMatch = rx.search(t)
+	if m != null:
+		var rest: String = t.substr(m.get_start())
+		var cut: int = rest.find(" + ")
+		var clause: String = rest if cut < 0 else rest.substr(0, cut)
+		var n: int = _num(clause, "(\\d+) tours?", 1, -1)
+		if n > 0:
+			return n
+	return _turns(t, default)
+
+
 ## Effets d'un glyphe pour un camp : {dmg, dtype, dots, debuffs, buffs, heal, cure} (valeurs x niveau de sort).
 ## Vocabulaire (V488) : « N dégâts », « N dégâts/tour » (poison / brûlure / saignement), « ralentis N pm »,
 ## « immobilisés », « -N% dégâts », « -N% défense », « +N% défense », « +N% résistance », « +N% dégâts »,
 ## « +N PM », « +N PA », « régénération N », « soigne N », « critique garanti », « purifie », « invisible ».
-static func _glyph_effects(txt: String, default_dtype: String, mult: float) -> Dictionary:
+static func _glyph_effects(txt: String, default_dtype: String, mult: float, glvl: int = 0) -> Dictionary:
 	var out: Dictionary = {"dmg": 0, "dtype": "mag" if (txt.contains("magique") or default_dtype == "mag") else "phys",
 		"dots": [], "debuffs": [], "buffs": [], "heal": 0, "cure": false}
-	out["dmg"] = roundi(float(_num(txt, "(\\d+) dégâts(?!/)", 1, 0)) * mult)
+	out["dmg"] = scale_value(_num(txt, "(\\d+) dégâts(?!/)", 1, 0), mult, glvl)
 	var dv: int = _num(txt, "(\\d+) dégâts/tour", 1, 0)
 	if dv > 0:
 		var did: String = "poison"
@@ -468,7 +486,7 @@ static func _glyph_effects(txt: String, default_dtype: String, mult: float) -> D
 		elif txt.contains("saign"):
 			did = "bleed"
 		var after: String = txt.substr(txt.find("dégâts/tour"))
-		out["dots"].append({"id": did, "value": float(dv) * mult, "turns": _turns(after, 2)})
+		out["dots"].append({"id": did, "value": float(scale_value(dv, mult, glvl)), "turns": _turns(after, 2)})
 	if txt.contains("ralenti"):
 		out["debuffs"].append({"id": "slow", "value": float(_num(txt, "(\\d+) pm", 1, 1)) * mult, "turns": _turns(txt, 1)})
 	if txt.contains("immobilis"):
@@ -793,9 +811,9 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		for seg: String in body.split("|"):
 			var sg: String = seg.strip_edges()
 			if sg.begins_with("alliés"):
-				p["glyph_allies"] = _glyph_effects(sg.substr("alliés".length()), p["dtype"], gmul)
+				p["glyph_allies"] = _glyph_effects(sg.substr("alliés".length()), p["dtype"], gmul, int(spell.get("spell_level", 1)))
 			elif sg.begins_with("ennemis"):
-				p["glyph_foes"] = _glyph_effects(sg.substr("ennemis".length()), p["dtype"], gmul)
+				p["glyph_foes"] = _glyph_effects(sg.substr("ennemis".length()), p["dtype"], gmul, int(spell.get("spell_level", 1)))
 		spell["_p"] = p
 		spell["_p_key"] = profile_key(spell)
 		return p
@@ -947,13 +965,13 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["stun_turns"] = _num(t, "étourdit (\\d+) tour", 1, 1)
 		p["stun_chance"] = _num(t, "\\((\\d+)%\\)", 1, 100)
 	if t.contains("immobilise"):
-		p["debuffs"].append({"id": "root", "value": 1, "turns": _turns(t, 1)})
+		p["debuffs"].append({"id": "root", "value": 1, "turns": _turns_near(t, "immobilise", 1)})
 	if t.contains("ralentit") or t.contains("réduit 1 pm"):
-		p["debuffs"].append({"id": "slow", "value": float(_num(t, "(\\d+) pm", 1, 1)), "turns": _turns(t, 2)})
+		p["debuffs"].append({"id": "slow", "value": float(_num(t, "(\\d+) pm", 1, 1)), "turns": _turns_near(t, "ralentit|réduit 1 pm", 2)})
 	if _has(t, "-\\d+ pa"):
-		p["debuffs"].append({"id": "curse", "value": float(_num(t, "-(\\d+) pa", 1, 1)), "turns": _turns(t, 1)})
+		p["debuffs"].append({"id": "curse", "value": float(_num(t, "-(\\d+) pa", 1, 1)), "turns": _turns_near(t, "-\\d+ pa", 1)})
 	if _has(t, "-\\d+% dégâts"):
-		p["debuffs"].append({"id": "weaken", "value": float(_num(t, "-(\\d+)% dégâts", 1, 20)), "turns": _turns(t, 2)})
+		p["debuffs"].append({"id": "weaken", "value": float(_num(t, "-(\\d+)% dégâts", 1, 20)), "turns": _turns_near(t, "-\\d+% dégâts", 2)})
 	if t.contains("précision"):
 		p["debuffs"].append({"id": "weaken", "value": float(_num(t, "(\\d+)% précision", 1, 30)), "turns": _turns(t, 2)})
 	if t.contains("force l'ennemi à attaquer"):
@@ -963,21 +981,21 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 	var buffs: Array = []
 	var bt: int = _turns(t, 2)
 	if _has(t, "\\+\\d+% défense"):
-		buffs.append({"id": "def_up", "value": float(_num(t, "\\+(\\d+)% défense", 1, 20)), "turns": bt})
+		buffs.append({"id": "def_up", "value": float(_num(t, "\\+(\\d+)% défense", 1, 20)), "turns": _turns_near(t, "\\+\\d+% défense", 2)})
 	if _has(t, "\\+\\d+% résistance magie"):
-		buffs.append({"id": "mres_up", "value": float(_num(t, "\\+(\\d+)% résistance magie", 1, 20)), "turns": bt})
+		buffs.append({"id": "mres_up", "value": float(_num(t, "\\+(\\d+)% résistance magie", 1, 20)), "turns": _turns_near(t, "\\+\\d+% résistance magie", 2)})
 	elif _has(t, "\\+\\d+% résistance"):
 		var rv: float = float(_num(t, "\\+(\\d+)% résistance", 1, 20))
 		buffs.append({"id": "def_up", "value": rv, "turns": bt})
 		buffs.append({"id": "mres_up", "value": rv, "turns": bt})
 	if _has(t, "\\+\\d+% dégâts"):
-		buffs.append({"id": "dmg_up", "value": float(_num(t, "\\+(\\d+)% dégâts", 1, 20)), "turns": bt})
+		buffs.append({"id": "dmg_up", "value": float(_num(t, "\\+(\\d+)% dégâts", 1, 20)), "turns": _turns_near(t, "\\+\\d+% dégâts", 2)})
 	if _has(t, "\\+\\d+ pa"):
-		buffs.append({"id": "pa_up", "value": float(_num(t, "\\+(\\d+) pa", 1, 1)), "turns": bt})
+		buffs.append({"id": "pa_up", "value": float(_num(t, "\\+(\\d+) pa", 1, 1)), "turns": _turns_near(t, "\\+\\d+ pa", 2)})
 	if _has(t, "\\+\\d+ pm"):
-		buffs.append({"id": "pm_up", "value": float(_num(t, "\\+(\\d+) pm", 1, 1)), "turns": bt})
+		buffs.append({"id": "pm_up", "value": float(_num(t, "\\+(\\d+) pm", 1, 1)), "turns": _turns_near(t, "\\+\\d+ pm", 2)})
 	if _has(t, "\\+\\d+% esquive"):
-		buffs.append({"id": "dodge", "value": float(_num(t, "\\+(\\d+)% esquive", 1, 30)), "turns": bt})
+		buffs.append({"id": "dodge", "value": float(_num(t, "\\+(\\d+)% esquive", 1, 30)), "turns": _turns_near(t, "\\+\\d+% esquive", 2)})
 	if t.contains("+3 à toutes les stats"):
 		buffs.append({"id": "dmg_up", "value": 20.0, "turns": bt})
 		buffs.append({"id": "def_up", "value": 20.0, "turns": bt})
@@ -1057,11 +1075,14 @@ static func _apply_spell_level(spell: Dictionary, p: Dictionary) -> void:
 	var slvl: int = int(spell.get("spell_level", 1))
 	if smult != 1.0 and smult > 0.0:
 		for key: String in ["dmg", "heal", "heal_pct", "regen", "adj_dmg", "summon_dmg_base", "trap"]:
-			p[key] = scale_value(int(p[key]), smult)
+			p[key] = scale_value(int(p[key]), smult, slvl)
 		for d: Dictionary in p["dots"]:
-			d["value"] = float(d["value"]) * smult
+			d["value"] = float(scale_value(roundi(float(d["value"])), smult, slvl))
 		for b: Dictionary in p["buffs"]:
-			if not FLAT_EFFECTS.has(String(b.get("id", ""))):
+			if String(b.get("id", "")) == "regen" and int(p["regen"]) > 0:
+				# la régénération posée en combat = la valeur du sort (même arrondi, +1 par niveau minimum)
+				b["value"] = float(p["regen"])
+			elif not FLAT_EFFECTS.has(String(b.get("id", ""))):
 				b["value"] = float(b["value"]) * smult
 		for db: Dictionary in p["debuffs"]:
 			if not FLAT_EFFECTS.has(String(db.get("id", ""))):
@@ -1095,13 +1116,26 @@ static func _apply_spell_level(spell: Dictionary, p: Dictionary) -> void:
 			p["zone_r"] = mini(int(ZONE_CAP.get(String(p["zone_shape"]), 3)), int(p["zone_r"]) + zb)
 
 
-## Valeur de sort mise à l'échelle du niveau (arrondie), avec au moins +1 dès le niveau 2 : une petite valeur
-## (soin de 8) ne reste plus bloquée à « 8 → 8 ». Sur les grandes valeurs, rien ne change.
-static func scale_value(base: int, smult: float) -> int:
+## Valeur de sort mise à l'échelle du niveau (arrondie). Déc. 2026 : au moins +1 PAR NIVEAU de sort
+## (`slvl`) — une petite valeur (régénération 7, soin 12…) ne reste plus figée deux ou trois niveaux de suite
+## à cause de l'arrondi. Sans `slvl` : au moins +1 dès que le multiplicateur dépasse 1. Sur les grandes
+## valeurs, rien ne change (6 % par niveau rapporte déjà plus d'un point).
+static func scale_value(base: int, smult: float, slvl: int = 0) -> int:
 	var r: int = int(roundf(float(base) * smult))
-	if base > 0 and smult > 1.0 and r <= base:
+	if base <= 0 or smult <= 1.0:
+		return r
+	if slvl > 1:
+		# part du multiplicateur qui ne vient pas du niveau (variantes de voie) : gardée telle quelle
+		var lvl_mult: float = 1.0 + float(slvl - 1) * SPELL_LEVEL_STEP
+		var other: int = int(roundf(float(base) * smult / lvl_mult))
+		return maxi(r, other + (slvl - 1))
+	if r <= base:
 		return base + 1
 	return r
+
+
+## +6 % d'efficacité par niveau de sort (= ProgressionManager.SPELL_LEVEL_BONUS_PCT / 100).
+const SPELL_LEVEL_STEP := 0.06
 
 
 ## Effets en pourcentage affichables « +15 % → +17 % » dans la fiche (libellé court).
@@ -1122,7 +1156,7 @@ static func pct_effect(p: Dictionary) -> Dictionary:
 
 
 ## Effets dont la valeur ne monte pas avec le niveau du sort (PA/PM, immunités…) : c'est la durée qui monte.
-const FLAT_EFFECTS: Array[String] = ["pa_up", "pm_up", "immune_phys", "immune", "immune_neg", "invisible", "stun", "root", "slow"]
+const FLAT_EFFECTS: Array[String] = ["pa_up", "pm_up", "immune_phys", "immune", "immune_neg", "invisible", "stun", "root", "slow", "curse"]
 
 
 ## Paliers de niveau de sort : { "turns": durée en plus, "range": portée en plus (sorts utilitaires),
@@ -1173,20 +1207,124 @@ static func level_hint(spell: Dictionary) -> String:
 		if val > 0 and lbl != "":
 			var key: String = "dmg" if lbl == "dégâts" else ("heal" if lbl == "soin" else ("trap" if lbl == "piège" else "regen"))
 			parts.append("%s %d → %d au niv. %d" % [lbl, val, int(pn[key]), lvl + 1])
-		var tn: Dictionary = level_perks(lvl + 1)
-		var tc: Dictionary = level_perks(lvl)
-		if int(tn["turns"]) > int(tc["turns"]):
-			parts.append("durée +1 au niv. %d" % (lvl + 1))
-		if int(tn["range"]) > int(tc["range"]) and range_scales(p, int(spell.get("range", 0))):
-			parts.append("portée +1 au niv. %d" % (lvl + 1))
-		if int(tn["zone"]) > int(tc["zone"]) and String(p["kind"]) == "attack" \
-				and String(p["aoe"]) == "zone" and int(p["zone_r"]) > 0:
-			var cap: int = int(ZONE_CAP.get(String(p["zone_shape"]), 3))
-			if int(p["zone_r"]) < cap:
-				parts.append("zone +1 au niv. %d" % (lvl + 1))
+		# Déc. 2026 : seulement les gains réels de ce sort (pas de « durée » sur un sort sans effet qui dure)
+		var g_now: Array[String] = level_gains(spell, lvl, int(spell.get("range", 0)))
+		for gt: String in level_gains(spell, lvl + 1, int(spell.get("range", 0))):
+			if not g_now.has(gt):
+				parts.append("%s au niv. %d" % [gt, lvl + 1])
 	elif val > 0:
 		parts.append("niveau max")
 	return "  ·  ".join(parts)
+
+
+## Texte d'effet du sort avec les valeurs de SON niveau (déc. 2026) : « 26 dégâts » devient « 32 dégâts »
+## au niveau 5, « (2 tours) » devient « (3 tours) » quand la durée a monté. Un nombre n'est remplacé que
+## s'il désigne sans ambiguïté une seule valeur du sort (sinon il reste tel quel). Les [balises] ne bougent pas
+## (la zone et le critique réels sont donnés par les lignes « Zone : … » et « Chance de critique : … »).
+static func leveled_effect_text(spell: Dictionary) -> String:
+	var txt: String = String(spell.get("effect", ""))
+	if int(spell.get("spell_level", 1)) <= 1 and float(spell.get("mult", 1.0)) == 1.0:
+		return txt
+	var base: Dictionary = spell.duplicate(true)
+	for k: String in ["_p", "_p_key", "spell_level", "mult"]:
+		base.erase(k)
+	var p0: Dictionary = parse(base)
+	var p1: Dictionary = parse(spell)
+	var pairs: Array = []   # [ancienne valeur, nouvelle valeur, est une durée]
+	for k2: String in ["dmg", "heal", "heal_pct", "regen", "adj_dmg", "trap", "summon_dmg_base"]:
+		pairs.append([float(p0.get(k2, 0)), float(p1.get(k2, 0)), false])
+	for k3: String in ["regen_turns", "glyph_turns"]:
+		pairs.append([float(p0.get(k3, 0)), float(p1.get(k3, 0)), true])
+	for key: String in ["dots", "buffs", "debuffs", "self_buffs"]:
+		_effect_pairs(p0.get(key, []), p1.get(key, []), pairs)
+	for gk: String in ["glyph_foes", "glyph_allies"]:
+		var g0: Dictionary = p0.get(gk, {})
+		var g1: Dictionary = p1.get(gk, {})
+		if g0.is_empty() or g1.is_empty():
+			continue
+		pairs.append([float(g0.get("dmg", 0)), float(g1.get("dmg", 0)), false])
+		pairs.append([float(g0.get("heal", 0)), float(g1.get("heal", 0)), false])
+		for key2: String in ["dots", "buffs", "debuffs"]:
+			_effect_pairs(g0.get(key2, []), g1.get(key2, []), pairs)
+	# Remplacement des nombres hors [balises], un par un, de gauche à droite
+	var rx := RegEx.create_from_string("\\[[^\\]]*\\]|(\\d+(?:[.,]\\d+)?)(\\s*tours?\\b)?")
+	var out: String = ""
+	var last: int = 0
+	for m: RegExMatch in rx.search_all(txt):
+		if m.get_string(1) == "":
+			continue   # balise
+		var old: float = float(m.get_string(1).replace(",", "."))
+		var is_turn: bool = m.get_string(2) != ""
+		# Format selon ce qui suit le nombre : « % » → une décimale ; PA/PM → entier tronqué (comme en
+		# combat) ; le reste → entier arrondi.
+		var after: String = txt.substr(m.get_end(), 4).to_lower().strip_edges(true, false)
+		var mode: int = 1 if after.begins_with("%") else (2 if (after.begins_with("pm") or after.begins_with("pa")) else 0)
+		var news: Dictionary = {}
+		for pr: Array in pairs:
+			if bool(pr[2]) == is_turn and absf(float(pr[0]) - old) < 0.001 and float(pr[0]) > 0.0:
+				news[_fmt_num(float(pr[1]), mode)] = true
+		if news.size() != 1:
+			continue
+		var nv: String = String(news.keys()[0])
+		if nv == m.get_string(1):
+			continue
+		out += txt.substr(last, m.get_start() - last)
+		out += nv + ((" tour" if nv == "1" else " tours") if is_turn else "")
+		last = m.get_end()
+	return out + txt.substr(last)
+
+
+static func _effect_pairs(a0: Array, a1: Array, pairs: Array) -> void:
+	for i: int in range(mini(a0.size(), a1.size())):
+		var e0: Dictionary = a0[i]
+		var e1: Dictionary = a1[i]
+		pairs.append([float(e0.get("value", 0)), float(e1.get("value", 0)), false])
+		pairs.append([float(e0.get("turns", 0)), float(e1.get("turns", 0)), true])
+
+
+## mode 0 : entier arrondi ; 1 (pourcentage) : 23.6 → « 23,6 », 24.0 → « 24 » ; 2 (PA/PM) : entier tronqué.
+static func _fmt_num(v: float, mode: int = 0) -> String:
+	if mode == 2:
+		return str(int(floorf(v + 0.001)))
+	if mode == 1 and absf(v - roundf(v)) >= 0.05:
+		return ("%.1f" % v).replace(".", ",")
+	return str(int(roundf(v)))
+
+
+## Ce que le niveau `level` du sort apporte en plus du niveau 1, hors puissance (« zone +1 », « durée +1 tour »…).
+## `base_range` : portée écrite du sort. Seuls les gains RÉELS sont listés (pas de « zone +2 » au plafond,
+## pas de « durée » sur un sort sans effet qui dure).
+static func level_gains(spell: Dictionary, level: int, base_range: int) -> Array[String]:
+	var out: Array[String] = []
+	if level <= 1:
+		return out
+	var s0: Dictionary = spell.duplicate(true)
+	for k: String in ["_p", "_p_key", "spell_level", "mult"]:
+		s0.erase(k)
+	var s1: Dictionary = s0.duplicate(true)
+	s1["spell_level"] = level
+	s1["mult"] = 1.0 + (float(level) - 1.0) * SPELL_LEVEL_STEP
+	var p0: Dictionary = parse(s0)
+	var p1: Dictionary = parse(s1)
+	var dt: int = 0
+	for key: String in ["buffs", "debuffs", "self_buffs"]:
+		var a0: Array = p0.get(key, [])
+		var a1: Array = p1.get(key, [])
+		for i: int in range(mini(a0.size(), a1.size())):
+			dt = maxi(dt, int(a1[i].get("turns", 0)) - int(a0[i].get("turns", 0)))
+	for k2: String in ["glyph_turns", "regen_turns"]:
+		dt = maxi(dt, int(p1.get(k2, 0)) - int(p0.get(k2, 0)))
+	if dt > 0:
+		out.append("durée +%d tour%s" % [dt, "s" if dt > 1 else ""])
+	if range_scales(p1, base_range) and int(p1.get("range_bonus", 0)) > 0:
+		out.append("portée +%d" % int(p1["range_bonus"]))
+	if int(p1["zone_r"]) > int(p0["zone_r"]):
+		out.append("zone +%d" % (int(p1["zone_r"]) - int(p0["zone_r"])))
+	if float(p1.get("crit_bonus", 0.0)) > float(p0.get("crit_bonus", 0.0)) + 0.001:
+		out.append("critique +%d %%" % roundi((float(p1["crit_bonus"]) - float(p0["crit_bonus"])) * 100.0))
+	if int(p1.get("cast_limit", 0)) > int(p0.get("cast_limit", 0)):
+		out.append("+%d lancer par tour" % (int(p1["cast_limit"]) - int(p0["cast_limit"])))
+	return out
 
 
 ## Nombre de lancers autorisés par tour (évite le spam du meilleur sort).
@@ -1247,7 +1385,7 @@ static func describe(spell: Dictionary) -> String:
 	rx_b.compile("\\s*\\[(?:Combo|Enchaînement)[^\\]]*\\]")
 	var rx_tag := RegEx.new()
 	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?|\\d+/tour|po evolutive|soi|crit \\+\\d+%)\\]")
-	parts.append(rx_tag.sub(rx_b.sub(String(spell.get("effect", "")), "", true), "", true))
+	parts.append(rx_tag.sub(rx_b.sub(leveled_effect_text(spell), "", true), "", true))
 	match String(p.get("cast_shape", "")):
 		"line":
 			parts.append("Ne se lance que sur la même ligne ou la même colonne")
