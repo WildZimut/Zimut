@@ -153,8 +153,8 @@ func _run() -> void:
 	scene._open_full_map()
 	await process_frame
 	ck(scene._modal_root != null and scene._atlas != null, "carte des nations ouverte")
-	ck(scene._atlas.tab_count() == pm.ADVENTURE_ZONES.size() + 2,
-		"%d onglets : Monde + %d nations + Progression" % [scene._atlas.tab_count(), pm.ADVENTURE_ZONES.size()])
+	ck(scene._atlas.tab_count() == pm.ADVENTURE_ZONES.size() + 3,
+		"%d onglets : Monde + %d nations + Quêtes + Progression" % [scene._atlas.tab_count(), pm.ADVENTURE_ZONES.size()])
 	var tab0: int = scene._atlas.current_tab()
 	ck(scene._atlas.tab_title(tab0) == pm.adventure_zone_name(scene.zone_id),
 		"la nation courante est ouverte par défaut (%s)" % scene._atlas.tab_title(tab0))

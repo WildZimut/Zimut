@@ -146,7 +146,7 @@ func _boot() -> void:
 	root.add_child(atlas)
 	atlas.setup(d, adv, "brasier_cendres", {}, null)
 	await process_frame
-	check(atlas.tab_count() == zones.size() + 2, "%d onglets : Monde + %d nations + Progression" % [
+	check(atlas.tab_count() == zones.size() + 3, "%d onglets : Monde + %d nations + Quêtes + Progression" % [
 		atlas.tab_count(), zones.size()])
 	check(atlas.tab_title(0) == "Monde" and atlas.tab_title(atlas.tab_count() - 1) == "Progression",
 		"premier onglet « Monde », dernier « Progression »")

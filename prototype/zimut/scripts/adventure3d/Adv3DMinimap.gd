@@ -20,7 +20,12 @@ var _tex_round: ImageTexture = null    # V81 : même carte, centrée dans un car
 var _pois: Array = []            # [{cell, color, done}]
 var _gates: Array = []           # [{cell, open}]
 var _mobs: Array = []            # [Vector2i]
+## V565 : PNJ de quête [{cell, name, mark ("!", "?", "…", ""), role ("giver", "target", "")}] ; les rôles
+## « giver » (donneur de la quête choisie) et « target » (destinataire) sont mis en avant avec leur nom.
+var _npcs: Array = []
 var _player: Vector2 = Vector2.ZERO   # en cases (flottant)
+## V565 : la carte plein écran d'une autre nation n'a pas de héros : pas de repère « Vous » dans un coin.
+var _has_player: bool = false
 ## Portrait du héros explorateur (repère « Vous » : épingle ronde avec son visage) ; null = épingle unie.
 var player_portrait: Texture2D = null
 var _yaw: float = 0.0
@@ -113,8 +118,14 @@ func set_markers(pois: Array, gates: Array, mobs: Array) -> void:
 	queue_redraw()
 
 
+func set_npcs(list: Array) -> void:
+	_npcs = list
+	queue_redraw()
+
+
 func set_player(cells_pos: Vector2, yaw: float) -> void:
 	_player = cells_pos
+	_has_player = true
 	_yaw = yaw
 	queue_redraw()
 
@@ -174,9 +185,11 @@ func _draw() -> void:
 		_icon_mob(mp, sz)
 	if full:
 		_draw_gate_labels(origin, cell)
+	_draw_npcs(origin, cell, sz)
 	# joueur : épingle avec le visage du héros
-	var pl: Vector2 = origin + _player * cell
-	_draw_player_pin(pl, maxf(cell * 1.2, 9.0) if not full else clampf(cell * 1.1, 16.0, 30.0))
+	if _has_player or not full:
+		var pl: Vector2 = origin + _player * cell
+		_draw_player_pin(pl, maxf(cell * 1.2, 9.0) if not full else clampf(cell * 1.1, 16.0, 30.0))
 	if full:
 		_draw_legend(Vector2(pad.x + 10.0, size.y - legend_h + 6.0))
 
@@ -262,12 +275,58 @@ const LEGEND_ITEMS := [["dungeon", "Donjon"], ["dungeon_locked", "Donjon verroui
 	["reveal", "Belvédère"], ["exit", "Sentier"], ["gate", "Accès autre carte"], ["mob", "Monstres"], ["player", "Vous"]]
 
 
+## V565 : PNJ de quête — pastille portant leur marque ; donneur (or) et destinataire (bleu) agrandis, avec leur nom.
+const NPC_COL := {"giver": Color(1.0, 0.80, 0.30), "target": Color(0.45, 0.80, 1.0), "": Color(0.92, 0.90, 0.84)}
+
+
+func _draw_npcs(origin: Vector2, cell: float, sz: float) -> void:
+	if _npcs.is_empty():
+		return
+	var f: Font = ThemeDB.fallback_font
+	# d'abord les PNJ ordinaires, puis les mis en avant (dessinés par-dessus)
+	for pass_hi: bool in [false, true]:
+		for n: Dictionary in _npcs:
+			var role: String = String(n.get("role", ""))
+			if (role != "") != pass_hi:
+				continue
+			var c: Vector2 = origin + (Vector2(n["cell"]) + Vector2(0.5, 0.5)) * cell
+			_icon_npc(c, sz * (1.35 if pass_hi else 1.0), String(n.get("mark", "")), NPC_COL.get(role, NPC_COL[""]), pass_hi)
+			if pass_hi and full:
+				var txt: String = String(n.get("name", ""))
+				var fs: int = 20
+				var tw: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				var r: float = sz * 0.8
+				var box := Rect2(c + Vector2(-tw * 0.5 - 8.0, -r - 36.0), Vector2(tw + 16.0, 28.0))
+				box.position.x = clampf(box.position.x, 4.0, size.x - box.size.x - 4.0)
+				box.position.y = maxf(4.0, box.position.y)
+				var sb := StyleBoxFlat.new()
+				sb.bg_color = Color(0.05, 0.07, 0.12, 0.88)
+				sb.border_color = NPC_COL.get(role, NPC_COL[""])
+				sb.set_border_width_all(2)
+				sb.set_corner_radius_all(7)
+				draw_style_box(sb, box)
+				draw_string(f, box.position + Vector2(8.0, 21.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.96, 0.92))
+
+
+func _icon_npc(c: Vector2, sz: float, mark: String, col: Color, hi: bool) -> void:
+	var r: float = maxf(7.0, sz * 0.55)
+	if hi:
+		draw_circle(c, r + 5.0, Color(col, 0.30))
+	draw_circle(c, r + 2.0, OUTLINE)
+	draw_circle(c, r, col)
+	var f: Font = ThemeDB.fallback_font
+	var t: String = mark if mark != "" else "•"
+	var fs: int = int(clampf(r * 1.5, 11.0, 30.0))
+	var tw: float = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(f, c + Vector2(-tw * 0.5, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.08, 0.07, 0.10))
+
+
 ## V563 : hauteur de la légende selon la largeur disponible (elle passe à la ligne comme dans _draw_legend).
 func _legend_height() -> float:
 	var f: Font = ThemeDB.fallback_font
 	var x: float = 18.0
 	var lines: int = 1
-	for it: Array in LEGEND_ITEMS:
+	for it: Array in _legend_items():
 		var w: float = f.get_string_size(String(it[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		if x + 40.0 + w > size.x - 20.0:
 			x = 18.0
@@ -276,10 +335,19 @@ func _legend_height() -> float:
 	return 20.0 + 34.0 * float(lines)
 
 
+func _legend_items() -> Array:
+	var items: Array = LEGEND_ITEMS.duplicate()
+	if not _npcs.is_empty():
+		items.insert(items.size() - 1, ["npc", "PNJ"])
+	if not _has_player:
+		items.pop_back()          # « Vous » : seulement sur la carte où se trouve le héros
+	return items
+
+
 ## Légende (plein écran) : un pictogramme par type d'élément.
 func _draw_legend(top_left: Vector2) -> void:
 	var f: Font = ThemeDB.fallback_font
-	var items: Array = LEGEND_ITEMS
+	var items: Array = _legend_items()
 	var x: float = top_left.x
 	var y: float = top_left.y + 20.0
 	for it: Array in items:
@@ -296,6 +364,8 @@ func _draw_legend(top_left: Vector2) -> void:
 				_icon_mob(c, 22.0)
 			"player":
 				_draw_player_pin(c + Vector2(0, 12), 12.0)
+			"npc":
+				_icon_npc(c, 22.0, "!", NPC_COL[""], false)
 			_:
 				if String(it[0]) == "dungeon_locked":
 					_icon_poi("dungeon", c, 22.0, false, true)
