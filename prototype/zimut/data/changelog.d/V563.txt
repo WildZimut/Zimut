@@ -1,0 +1,3 @@
+V563|Carte des nations : bande d'onglets plus pratique — flèches ◀ ▶, défilement au doigt même en partant d'un onglet, à la molette, dégradés sur les bords quand des nations sont masquées, et l'onglet ouvert reste toujours visible
+V563|Carte des nations : en-tête compact (titre, sous-titre et Fermer sur une ligne) pour laisser plus de place à la carte et aux détails
+V563|Carte des nations : barre de défilement des détails plus large et visible, légende de la carte jamais coupée (elle prend autant de lignes que nécessaire)
