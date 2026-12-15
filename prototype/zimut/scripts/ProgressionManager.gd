@@ -1167,7 +1167,10 @@ func _load_craft_recipes() -> void:
 			if c.size() > j + 1:
 					var res: String = c[j].strip_edges()
 					var qty: int = int(c[j + 1].strip_edges()) if c[j + 1].strip_edges().is_valid_int() else 0
-					if res != "" and qty > 0:
+					if res == "Or" and qty > 0:
+						# « Or » dans craft.txt = de l'or (pas une ressource à part) : ajouté au coût en or
+						recipe["gold"] = int(recipe["gold"]) + qty
+					elif res != "" and qty > 0:
 							recipe["cost"][res] = qty
 		_craft_recipes.append(recipe)
 

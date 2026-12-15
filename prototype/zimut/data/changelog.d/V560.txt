@@ -1,3 +1,4 @@
 V560|Forge : au centre de la silhouette, le héros apparaît en entier et bien centré (debout sur un socle lumineux) au lieu de sa seule tête
 V560|Forge : la colonne des héros défile seule, la silhouette reste fixe
 V560|Forge, Fusion de ressources : même présentation que l'Atelier d'éclats (grille ressource × rang, case choisie, FONDRE ×1 / MAX) ; toucher une ressource du bandeau la sélectionne
+V560|Forge : le coût « Or » de certaines recettes (armures de lumière, runiques…) est maintenant payé avec l'or du joueur ; ces objets n'affichent plus « il manque de l'or »

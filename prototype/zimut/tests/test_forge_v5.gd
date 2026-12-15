@@ -30,6 +30,11 @@ func _run() -> void:
 		if not ResourceLoader.exists("res://assets/ui/forge/items/%s.png" % FI.slug(String(r["name"]))):
 			missing.append(String(r["name"]))
 	ck(missing.is_empty(), "un dessin par recette (%s)" % ", ".join(missing))
+	var or_res: int = 0
+	for r: Dictionary in pm.craft_recipes():
+		if (r["cost"] as Dictionary).has("Or"):
+			or_res += 1
+	ck(or_res == 0 and int(pm.craft_recipe("Armure de lumière")["gold"]) == 530, "« Or » des recettes compté comme de l'or (Armure de lumière : 500 + 30 or)")
 	ck(FI.slug("Épée de lumière") == "epee_de_lumiere" and FI.slug("Hache d'armes du titan") == "hache_d_armes_du_titan", "slug identique au générateur")
 	ck(FI.item_tex({"name": "Objet inconnu", "type": "Arc"}) != null, "objet hors catalogue : forme générique")
 	var no_shard: PackedStringArray = []
