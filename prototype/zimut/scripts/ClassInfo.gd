@@ -76,6 +76,20 @@ const INFO := {
 		"weaknesses": ["Style exigeant (poser puis déclencher)", "Fragile en mêlée"],
 		"tips": "Pose tes bombes tôt et laisse-les monter de niveau ; couple deux mécanismes alignés sur le chemin des ennemis (attention : tes alliés y prennent la moitié des dégâts), puis déclenche tout au bon moment.",
 	},
+	"Champion": {
+		"icon": "⚔️", "role": "Guerrier mobile · Charges et élan", "difficulty": 2,
+		"description": "Un guerrier de l'arène en armure de fer. Il fond sur ses cibles d'une ruée, gagne de l'élan à chaque case parcourue dans son tour (+5 % de dégâts par case, jusqu'à +30 %) et frappe en tournoyant quand il est entouré. Sa voie Porte-étendard galvanise l'équipe.",
+		"strengths": ["Très mobile : ruées et bonds jusqu'à la cible", "L'élan récompense le mouvement", "Solide en première ligne (Fer)"],
+		"weaknesses": ["Moins efficace s'il reste immobile", "Peu de contrôle à distance"],
+		"tips": "Déplace-toi avant de frapper : chaque case parcourue ce tour ajoute de l'élan. Ruée et Charge héroïque t'amènent au contact sans dépenser de PM.",
+	},
+	"Magnétiseur": {
+		"icon": "🧲", "role": "Maître du métal · Placement et armure", "difficulty": 3,
+		"description": "Un mage du métal qui manipule les champs magnétiques : il attire et repousse les ennemis (dans les pièges, contre les murs ou vers ses alliés), échange sa place avec une cible, arrache les armures (-défense) et forge des boucliers de limaille pour l'équipe.",
+		"strengths": ["Déplace les ennemis à volonté", "Réduit la défense adverse", "Boucliers et résistances pour l'équipe"],
+		"weaknesses": ["Dégâts directs modérés", "Demande un bon sens du placement"],
+		"tips": "Repousse les ennemis contre un obstacle ou dans un piège allié, puis arrache leur armure avant que tes frappeurs n'attaquent.",
+	},
 }
 
 static func get_info(classe: String) -> Dictionary:

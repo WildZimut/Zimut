@@ -50,11 +50,12 @@ func _boot() -> void:
 	check(HeroUnlock.pending_unlocks(d) == 6, "niveau 40 : les 6 héros restants dispo (%d)" % HeroUnlock.pending_unlocks(d))
 	for c in HeroUnlock.locked(d).duplicate():
 		HeroUnlock.unlock(d, c)
+	HeroUnlock.apply_level_unlocks(d)   # V562 : Champion et Magnétiseur rejoignent l'équipe au niveau 25
 	check(HeroUnlock.locked(d).is_empty() and HeroUnlock.next_unlock_level(d) == -1, "tous débloqués")
 	# ── Sauvegarde / chargement
 	pm.write_save(4, d)
 	var r: Dictionary = pm.load_save(4)
-	check((r["heroes_unlocked"] as Array).size() == 10 and int(r["player"]["level"]) == 40, "persisté en sauvegarde")
+	check((r["heroes_unlocked"] as Array).size() == ClassRules.CLASSES.size() and int(r["player"]["level"]) == 40, "persisté en sauvegarde")
 	pm.delete_save(4)
 	# ── Migration d'une ancienne sauvegarde
 	var old: Dictionary = pm.new_game(4, "Vieux")
@@ -62,7 +63,7 @@ func _boot() -> void:
 	old.erase("player")
 	old["roster"]["Mage"]["level"] = 17
 	pm.ensure_roster(old)
-	check((old["heroes_unlocked"] as Array).size() == 10, "ancienne partie : tout est débloqué")
+	check((old["heroes_unlocked"] as Array).size() == ClassRules.CLASSES.size(), "ancienne partie : tout est débloqué")
 	check(HeroUnlock.player_level(old) == 17, "ancienne partie : niveau joueur = meilleur héros")
 	pm.delete_save(4)
 	# ── Fiches de classes

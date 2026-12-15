@@ -13,6 +13,10 @@ extends RefCounted
 ## · Les anciennes sauvegardes gardent tous leurs héros (migration : tout est débloqué,
 ##   niveau joueur = niveau du meilleur héros).
 ##
+## · V561 : certains héros (ClassRules « unlock_level ») ne se choisissent pas : ils rejoignent
+##   automatiquement le joueur quand il atteint leur niveau (Champion et Magnétiseur : 25),
+##   anciennes parties comprises. Ils ne comptent pas dans les déblocages au choix.
+##
 ## Sauvegarde : data["heroes_unlocked"] = [classes], data["player"] = {"level", "xp"}.
 
 const START_PICKS := 3
@@ -27,6 +31,34 @@ static func _all_classes() -> Array[String]:
 	var out: Array[String] = []
 	for c in ClassRules.CLASSES.keys():
 		out.append(String(c))
+	return out
+
+
+## V561 : niveau du joueur auquel le héros rejoint automatiquement l'équipe (0 = déblocage au choix).
+static func gated_level(classe: String) -> int:
+	return int(ClassRules.rules(classe).get("unlock_level", 0))
+
+
+## Héros que l'on choisit (départ et déblocages au choix).
+static func _pick_classes() -> Array[String]:
+	var out: Array[String] = []
+	for c: String in _all_classes():
+		if gated_level(c) <= 0:
+			out.append(c)
+	return out
+
+
+## Débloque les héros « à niveau » atteints. Renvoie les classes nouvellement débloquées.
+static func apply_level_unlocks(data: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if data.is_empty() or not data.has("heroes_unlocked"):
+		return out
+	var lvl: int = player_level(data)
+	for c: String in _all_classes():
+		var g: int = gated_level(c)
+		if g > 0 and lvl >= g and not (data["heroes_unlocked"] as Array).has(c):
+			(data["heroes_unlocked"] as Array).append(c)
+			out.append(c)
 	return out
 
 
@@ -57,6 +89,7 @@ static func ensure(data: Dictionary, xp_for_level: Callable) -> void:
 		if ClassRules.CLASSES.has(String(c)) and not clean.has(String(c)):
 			clean.append(String(c))
 	data["heroes_unlocked"] = clean
+	apply_level_unlocks(data)
 
 
 static func player_level(data: Dictionary) -> int:
@@ -88,10 +121,37 @@ static func locked(data: Dictionary) -> Array[String]:
 	return out
 
 
+## Héros verrouillés que l'on peut choisir (hors héros « à niveau »).
+static func locked_pickable(data: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for c: String in locked(data):
+		if gated_level(c) <= 0:
+			out.append(c)
+	return out
+
+
+## Niveau du joueur requis pour ce héros (-1 s'il est déjà débloqué).
+static func unlock_level_for(data: Dictionary, classe: String) -> int:
+	if is_unlocked(data, classe):
+		return -1
+	var g: int = gated_level(classe)
+	if g > 0:
+		return g
+	return level_for_unlock(bonus_unlocked(data) + 1)
+
+
 ## Faut-il encore choisir les héros de départ ?
 static func needs_initial_picks(data: Dictionary) -> bool:
-	return not data.is_empty() and (data.get("heroes_unlocked", []) as Array).size() < START_PICKS \
-		and not locked(data).is_empty()
+	return not data.is_empty() and _picked_count(data) < START_PICKS \
+		and not locked_pickable(data).is_empty()
+
+
+static func _picked_count(data: Dictionary) -> int:
+	var n: int = 0
+	for c in data.get("heroes_unlocked", []):
+		if gated_level(String(c)) <= 0:
+			n += 1
+	return n
 
 
 ## Niveau du joueur auquel se débloque le n-ième héros bonus (n = 1, 2, …).
@@ -101,7 +161,10 @@ static func level_for_unlock(n: int) -> int:
 
 ## Niveau du joueur auquel TOUS les héros sont débloqués (22 avec 10 classes).
 static func all_unlocked_level() -> int:
-	return level_for_unlock(maxi(1, _all_classes().size() - START_PICKS))
+	var top: int = level_for_unlock(maxi(1, _pick_classes().size() - START_PICKS))
+	for c: String in _all_classes():
+		top = maxi(top, gated_level(c))
+	return top
 
 
 ## Tous les héros sont-ils débloqués ? (condition du mode Cartes)
@@ -118,7 +181,7 @@ static func earned_unlocks(level: int) -> int:
 
 ## Héros bonus déjà débloqués (au-delà des héros de départ).
 static func bonus_unlocked(data: Dictionary) -> int:
-	return maxi(0, (data.get("heroes_unlocked", []) as Array).size() - START_PICKS)
+	return maxi(0, _picked_count(data) - START_PICKS)
 
 
 ## Déblocages gagnés mais pas encore dépensés.
@@ -126,20 +189,25 @@ static func pending_unlocks(data: Dictionary) -> int:
 	if data.is_empty() or needs_initial_picks(data):
 		return 0
 	var n: int = earned_unlocks(player_level(data)) - bonus_unlocked(data)
-	return clampi(n, 0, locked(data).size())
+	return clampi(n, 0, locked_pickable(data).size())
 
 
 ## Niveau du joueur requis pour le prochain déblocage (-1 s'il n'en reste plus).
 static func next_unlock_level(data: Dictionary) -> int:
-	if locked(data).is_empty():
-		return -1
-	return level_for_unlock(bonus_unlocked(data) + 1)
+	var best: int = -1
+	if not locked_pickable(data).is_empty():
+		best = level_for_unlock(bonus_unlocked(data) + 1)
+	for c: String in locked(data):
+		var g: int = gated_level(c)
+		if g > 0 and (best < 0 or g < best):
+			best = g
+	return best
 
 
 static func pick_initial(data: Dictionary, classes: Array) -> bool:
 	var seen: Array[String] = []
 	for c in classes:
-		if ClassRules.CLASSES.has(String(c)) and not seen.has(String(c)):
+		if ClassRules.CLASSES.has(String(c)) and gated_level(String(c)) <= 0 and not seen.has(String(c)):
 			seen.append(String(c))
 	if seen.size() != START_PICKS or not needs_initial_picks(data):
 		return false
@@ -148,7 +216,8 @@ static func pick_initial(data: Dictionary, classes: Array) -> bool:
 
 
 static func unlock(data: Dictionary, classe: String) -> bool:
-	if pending_unlocks(data) <= 0 or is_unlocked(data, classe) or not ClassRules.CLASSES.has(classe):
+	if pending_unlocks(data) <= 0 or is_unlocked(data, classe) or not ClassRules.CLASSES.has(classe) \
+			or gated_level(classe) > 0:
 		return false
 	(data["heroes_unlocked"] as Array).append(classe)
 	return true
@@ -167,8 +236,10 @@ static func add_xp(data: Dictionary, gain: int, xp_for_level: Callable, level_fo
 	data["player"] = p
 	var new_unlocks: int = maxi(0, earned_unlocks(int(p["level"])) - earned_unlocks(from_lvl))
 	var lvl: int = int(p["level"])
+	var auto: Array[String] = apply_level_unlocks(data)
 	return {"from": from_lvl, "to": lvl, "gain": gain, "xp": int(p["xp"]),
 		"xp_cur": int(xp_for_level.call(lvl)),
 		"xp_next": int(xp_for_level.call(mini(Edition.max_level(), lvl + 1))),
 		"demo_capped": Edition.is_demo() and lvl >= Edition.max_level(),
-		"new_unlocks": new_unlocks if not locked(data).is_empty() else 0}
+		"new_unlocks": new_unlocks if not locked_pickable(data).is_empty() else 0,
+		"auto_unlocked": auto}

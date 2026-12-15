@@ -2384,3 +2384,116 @@ Build cohérent ★ : %s — %s	Coherent build ★: %s — %s
 Bonus de style : %d/%d sorts « %s » (%s)	Style bonus: %d/%d "%s" spells (%s)
 Tu as %d sorts mais seulement %d places : les ✔ ACTIF partent au combat.	You have %d spells but only %d slots: ✔ ACTIVE spells go into battle.
 Tu as %d sorts pour %d places : les ✔ ACTIF partent au combat.	You have %d spells for %d slots: ✔ ACTIVE spells go into battle.
+Champion	Champion
+Magnétiseur	Magnetizer
+Guerrier mobile : charges, élan et coups tournoyants. +1 PM au niv. 50.	Mobile warrior: charges, momentum and spinning strikes. +1 MP at lvl 50.
+Maître du métal : attire, repousse, arrache les armures. +1 PA au niv. 85.	Master of metal: pulls, pushes, tears armour. +1 AP at lvl 85.
+Guerrier mobile en armure de fer : charge, prend de l'élan et frappe en tournoyant.	Mobile warrior in iron armour: charges, builds momentum and strikes in a whirl.
+Maître du métal : attire, repousse, arrache les armures et forge des boucliers de limaille.	Master of metal: pulls, pushes, tears armour and forges iron-filing shields.
+Guerrier mobile · Charges et élan	Mobile warrior · Charges and momentum
+Maître du métal · Placement et armure	Master of metal · Positioning and armour
+Ruée : fonce au contact de la cible (sans PM)	Rush: charges into contact with the target (no MP)
+Échange de place avec la cible	Swaps places with the target
+NOUVEAU HÉROS : %s rejoint vos rangs !	NEW HERO: %s joins your ranks!
+Estoc	Thrust
+Ruée	Rush
+Cri d'arène	Arena Cry
+Fente d'arène	Arena Lunge
+Pas d'escrime	Fencing Step
+Coup tournoyant	Spinning Strike
+Charge héroïque	Heroic Charge
+Taille	Slash
+Élan du gladiateur	Gladiator's Momentum
+Coup de pommeau	Pommel Strike
+Garde du duelliste	Duelist's Guard
+Défi de l'arène	Arena Challenge
+Percée	Breakthrough
+Ronde des lames	Round of Blades
+Riposte du champion	Champion's Riposte
+Assaut éclair	Lightning Assault
+Second souffle	Second Wind
+Coup de grâce	Coup de Grâce
+Frappe perçante	Piercing Strike
+Étendard levé	Raised Banner
+Ruée sanglante	Bloody Rush
+Moulinet	Windmill
+Volonté du champion	Champion's Will
+Frappe d'élan	Momentum Strike
+Coup de bélier	Ram Strike
+Charge du conquérant	Conqueror's Charge
+Tempête d'acier	Steel Storm
+Cri de ralliement	Rallying Cry
+Verdict de l'arène	Arena Verdict
+Gloire de l'arène	Arena Glory
+Lame du destin	Blade of Fate
+Chute céleste	Celestial Fall
+Botte du bretteur	Swordsman's Thrust
+Fente éclair	Flash Lunge
+Mille entailles	Thousand Cuts
+Filet du rétiaire	Retiarius Net
+Trident	Trident
+Clameur de la foule	Roar of the Crowd
+Bannière de guerre	War Banner
+Sonner la charge	Sound the Charge
+Hymne des braves	Hymn of the Brave
+Bouclier du croisé	Crusader's Shield
+Charge sacrée	Holy Charge
+Rempart d'acier	Steel Rampart
+Décharge magnétique	Magnetic Discharge
+Attraction	Attraction
+Bouclier de limaille	Filings Shield
+Répulsion	Repulsion
+Aimantation	Magnetization
+Polarité inversée	Reversed Polarity
+Éclats de fer	Iron Shards
+Arrache-armure	Armour Ripper
+Champ magnétique	Magnetic Field
+Aimant de garde	Guard Magnet
+Projection	Projection
+Entrave de fer	Iron Shackle
+Vortex	Vortex
+Lame aimantée	Magnetized Blade
+Carapace de fer	Iron Shell
+Choc métallique	Metal Shock
+Corrosion	Corrosion
+Permutation	Permutation
+Pluie de clous	Rain of Nails
+Électroaimant	Electromagnet
+Champ de force	Force Field
+Broyeur magnétique	Magnetic Crusher
+Onde de répulsion	Repulsion Wave
+Aimant vivant	Living Magnet
+Fléau de fer	Iron Flail
+Implosion	Implosion
+Collision	Collision
+Cage de fer	Iron Cage
+Égide magnétique	Magnetic Aegis
+Rupture d'armure	Armour Break
+Polarité absolue	Absolute Polarity
+Tempête magnétique	Magnetic Storm
+Inversion	Inversion
+Spirale	Spiral
+Singularité	Singularity
+Lances de fer	Iron Lances
+Dissolution	Dissolution
+Météore ferreux	Iron Meteor
+Égide forgée	Forged Aegis
+Rempart magnétique	Magnetic Rampart
+Sanctuaire de fer	Iron Sanctuary
+Peau d'acier	Steel Skin
+Riposte aimantée	Magnetic Riposte
+Masse critique	Critical Mass
+Porte-étendard	Standard-bearer
+Aimant	Magnet
+Ferrolithe	Ferrolith
+Bretteur	Swordsman
+Gladiateur	Gladiator
+Héraut	Herald
+Polariste	Polarist
+Ferromancien	Ferromancer
+Forgeur de boucliers	Shieldsmith
+Colosse de fer	Iron Colossus
+Briseur d'armure	Armour Breaker
+Forgeron de boucliers	Shield Forger
+Bouclier réactif	Reactive Shield
+Souffle du champion	Champion's Breath

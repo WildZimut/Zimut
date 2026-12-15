@@ -58,7 +58,7 @@ func _boot() -> void:
 				check(desc_ok and cost == 16, "%s : 5 rangs décrits, 16 points" % ad["name"])
 				check(not Styles.def(classe, String(ad["style"])).is_empty(), "%s : style « %s » de la classe" % [ad["name"], ad["style"]])
 				check(not (ad["eff"] as Dictionary).is_empty(), "%s : renforce la spécialisation" % ad["name"])
-	check(n_adv == 40, "40 classes avancées (%d)" % n_adv)
+	check(n_adv == 4 * ClassRules.CLASSES.size(), "4 classes avancées par héros (%d)" % n_adv)
 
 	print("Conditions :")
 	var d: Dictionary = _save(pm, "Tank", 39)

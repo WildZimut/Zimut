@@ -348,12 +348,23 @@ static func align_ok(from: Vector2i, to: Vector2i, cast_shape: String) -> bool:
 #  Dégâts
 # ═══════════════════════════════════════════════════════════════════════════
 
+## V561 : élan du Champion — +ELAN_PCT % de dégâts par case parcourue pendant son tour (max ELAN_MAX %).
+const ELAN_PCT := 5.0
+const ELAN_MAX := 30.0
+
+static func elan_bonus(att: Dictionary) -> float:
+	if String(att.get("classe", "")) != "Champion":
+		return 0.0
+	return minf(ELAN_MAX, ELAN_PCT * float(att.get("elan", 0))) / 100.0
+
+
 static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: String,
 		ignore_def: float, force_crit: bool, simulate: bool, crit_bonus: float = 0.0) -> Dictionary:
 	var stat: float = float(att.get("force", 0)) if dtype == "phys" else float(att.get("intelligence", 0))
 	var mult: float = StatEffects.damage_stat_mult(stat)
 	mult *= 1.0 + status_value(att, "dmg_up") / 100.0
 	mult *= maxf(0.1, 1.0 - status_value(att, "weaken") / 100.0)
+	mult *= 1.0 + elan_bonus(att)
 
 	# Enchaînement : chaque sort lancé ce tour au-delà du premier augmente les dégâts (max +25 %)
 	mult *= 1.0 + minf(5.0, maxf(0.0, float(att.get("chain", 0)) - 1.0)) * 0.05
@@ -559,6 +570,9 @@ static func profile_key(spell: Dictionary) -> String:
 ##   [2/tour]         nombre de lancers autorisés par tour (remplace la règle dérivée du coût en PA)
 ##   [po evolutive]   la portée du sort monte avec son niveau (+1 au niv. 4, +1 au niv. 8)
 ##   [soi]            sort lancé sur soi sans cible : aucune sélection de cible, pas de ligne de vue
+##   [ruée]           V561 : le lanceur fonce en ligne droite jusqu'au contact de la cible avant de frapper
+##                    (sans dépenser de PM ; les cases parcourues comptent pour l'élan du Champion)
+##   [échange]        V561 : après le coup, le lanceur échange sa place avec la cible
 static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 	var t: String = String(spell.get("effect", "")).to_lower()
 	if not t.contains("["):
@@ -609,6 +623,13 @@ static func _apply_placement_tags(spell: Dictionary, p: Dictionary) -> void:
 			p["target"] = "cell"
 			p["zone_shape"] = sh
 			p["zone_r"] = int(m.get_string(2)) if m.get_string(2) != "" else 1
+	if t.contains("[ruée]"):
+		p["dash"] = true
+		if String(p.get("cast_shape", "")) == "":
+			p["cast_shape"] = "line"
+		p["needs_los"] = true
+	if t.contains("[échange]"):
+		p["swap"] = true
 	if t.contains("[soi]"):
 		p["target"] = "self"
 		p["min_range"] = 0
@@ -642,7 +663,7 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 	var stype: String = String(spell.get("spell_type", "Attaque"))
 	var classe: String = String(spell.get("classe", ""))
 	var rng: int = int(spell.get("range", 1))
-	var magic_class: bool = classe in ["Mage", "Druide", "Invocateur", "Heal", "Géomancien"]
+	var magic_class: bool = classe in ["Mage", "Druide", "Invocateur", "Heal", "Géomancien", "Magnétiseur"]
 
 	var p: Dictionary = {
 		"kind": "attack",       # attack | heal | buff | summon | teleport | trap | revive
@@ -976,6 +997,9 @@ static func _parse_base(spell: Dictionary) -> Dictionary:
 		p["debuffs"].append({"id": "weaken", "value": float(_num(t, "(\\d+)% précision", 1, 30)), "turns": _turns(t, 2)})
 	if t.contains("force l'ennemi à attaquer"):
 		p["debuffs"].append({"id": "taunted", "value": 1, "turns": _turns(t, 1)})
+	# V561 : armure arrachée (Magnétiseur) — « -N% défense » réduit la défense de la cible
+	if _has(t, "-\\d+% défense"):
+		p["debuffs"].append({"id": "def_down", "value": float(_num(t, "-(\\d+)% défense", 1, 20)), "turns": _turns_near(t, "-\\d+% défense", 2)})
 
 	# ── Bonus positifs ─────────────────────────────────────────────────────
 	var buffs: Array = []
@@ -1384,7 +1408,7 @@ static func describe(spell: Dictionary) -> String:
 	var rx_b := RegEx.new()
 	rx_b.compile("\\s*\\[(?:Combo|Enchaînement)[^\\]]*\\]")
 	var rx_tag := RegEx.new()
-	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?|\\d+/tour|po evolutive|soi|crit \\+\\d+%)\\]")
+	rx_tag.compile("\\s*\\[(?:min \\d+|guet(?: \\d+)?|terrain [a-zé]+|annonce|ligne|croix|diagonale|tir ami|zone [a-zé]+(?: \\d+)?|\\d+/tour|po evolutive|soi|ruée|échange|crit \\+\\d+%)\\]")
 	parts.append(rx_tag.sub(rx_b.sub(leveled_effect_text(spell), "", true), "", true))
 	match String(p.get("cast_shape", "")):
 		"line":
@@ -1411,6 +1435,10 @@ static func describe(spell: Dictionary) -> String:
 			parts.append("Gèle l'eau de la zone (plus conductrice, praticable)")
 		else:
 			parts.append("Brûle les hautes herbes de la zone (le couvert disparaît)")
+	if bool(p.get("dash", false)):
+		parts.append("Ruée : fonce au contact de la cible (sans PM)")
+	if bool(p.get("swap", false)):
+		parts.append("Échange de place avec la cible")
 	if int(p["push"]) > 0:
 		parts.append("Repousse de %d case(s)" % int(p["push"]))
 	if int(p["pull"]) > 0:

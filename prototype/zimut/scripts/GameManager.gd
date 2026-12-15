@@ -52,6 +52,8 @@ const COLORS: Dictionary = {
 	"Sylvain":    Color(0.35, 0.65, 0.25),
 	"Géomancien": Color(0.85, 0.62, 0.25),
 	"Artificier": Color(0.90, 0.45, 0.20),
+	"Champion": Color(0.78, 0.18, 0.22),
+	"Magnétiseur": Color(0.45, 0.62, 0.78),
 	"Gobelin":   Color(0.5, 0.8, 0.3),
 	"Squelette": Color(0.8, 0.8, 0.8),
 	"Loup":      Color(0.6, 0.6, 0.4),
@@ -1380,6 +1382,7 @@ func _begin_turn(e: Dictionary) -> void:
 	e["casts"] = {}
 	e["chain"] = 0
 	e["swapped"] = false
+	e["elan"] = 0   # V561 : cases parcourues ce tour (élan du Champion)
 	if String(e["team"]) == "enemy" and turn_count > ENRAGE_AFTER_TURN:
 		Combat.add_status(e, "dmg_up", 2, 10.0 * float(turn_count - ENRAGE_AFTER_TURN))
 
@@ -1818,6 +1821,7 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 	if tk > 0:
 		fx.emit("status", {"target": e, "text": "Tacle −%d PM" % tk, "color": Color(1.0, 0.75, 0.3)})
 	e["current_pm"] = int(e["current_pm"]) - int(reach["cost"][cell])
+	e["elan"] = int(e.get("elan", 0)) + maxi(0, path.size() - 1)
 	grid[start.y][start.x] = null
 	grid[cell.y][cell.x] = e
 	e["x"] = cell.x
@@ -2208,9 +2212,13 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 		spell_casted.emit(caster, spell, target, announced)
 		_after_action()
 		return true
+	if bool(p.get("dash", false)) and String(p["kind"]) == "attack":
+		_dash_toward(caster, cell)
 	match String(p["kind"]):
 		"attack":
 			summary = _resolve_attack(caster, spell, p, cell)
+			if bool(p.get("swap", false)) and is_alive(caster):
+				_swap_with_target(caster, entity_at(cell))
 		"heal":
 			summary = _resolve_heal(caster, spell, p, cell)
 		"buff":
@@ -3273,6 +3281,52 @@ func _explode_destroyed_bombs() -> void:
 
 
 ## Inversion : l'Artificier et sa balise échangent leur place (1 fois par tour).
+## V561 : ruée — le lanceur avance en ligne droite vers `cell` et s'arrête au contact de la cible
+## (ou devant le premier obstacle). Aucun PM dépensé ; les cases parcourues nourrissent l'élan.
+func _dash_toward(caster: Dictionary, cell: Vector2i) -> int:
+	var start: Vector2i = pos_of(caster)
+	if Combat.has_status(caster, "root"):
+		return 0
+	var dir: Vector2i = Combat.dir_to(start, cell)
+	if dir == Vector2i.ZERO:
+		return 0
+	var path: Array[Vector2i] = [start]
+	var cur: Vector2i = start
+	for _i: int in range(Combat.manhattan(start, cell)):
+		var nxt: Vector2i = cur + dir
+		if nxt == cell or not _in_bounds(nxt) or obstacles.has(nxt) or grid[nxt.y][nxt.x] != null:
+			break
+		cur = nxt
+		path.append(cur)
+	if cur == start:
+		return 0
+	grid[start.y][start.x] = null
+	grid[cur.y][cur.x] = caster
+	caster["x"] = cur.x
+	caster["y"] = cur.y
+	caster["facing"] = dir
+	caster["elan"] = int(caster.get("elan", 0)) + path.size() - 1
+	fx.emit("move", {"entity": caster, "path": path, "from": start})
+	entity_moved.emit(caster, start, cur)
+	_glyphs_on_path(caster, path)
+	_barriers_on_path(caster, path)
+	_check_traps(caster)
+	_take_orbs(caster, path)
+	return path.size() - 1
+
+
+## V561 : [échange] — le lanceur et sa cible (alliée ou ennemie) échangent leurs places.
+func _swap_with_target(caster: Dictionary, t: Dictionary) -> void:
+	if t.is_empty() or not is_alive(t) or bool(t.get("terrain", false)) or bool(t.get("beacon", false)) \
+			or bool(t.get("static", false)) or int(t.get("span", 1)) > 1:
+		return
+	var b: Vector2i = pos_of(t)
+	_do_swap(caster, t)
+	caster["swapped"] = false   # ce n'est pas la Transposition : elle reste disponible
+	if is_alive(t) and pos_of(t) != b:
+		_check_traps(t)
+
+
 func _do_swap(caster: Dictionary, m: Dictionary) -> void:
 	var a: Vector2i = pos_of(caster)
 	var b: Vector2i = pos_of(m)

@@ -30,6 +30,9 @@ static func signature(p: Dictionary, pa: int) -> String:
 		extra.append("par_invocation")
 	if bool(p.get("mine", false)):
 		extra.append("mine")
+	for kb: String in ["dash", "swap"]:   # V562 : ruée (Champion) et échange de place (Magnétiseur)
+		if bool(p.get(kb, false)):
+			extra.append(kb)
 	for k3: String in ["push", "pull", "ignore_def", "stun_turns", "glyph_turns"]:
 		if int(p.get(k3, 0)) > 0:
 			extra.append(k3)

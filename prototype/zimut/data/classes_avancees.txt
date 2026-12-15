@@ -39,3 +39,11 @@ Artificier,demolisseur,artilleur,Artilleur,✸,#ff8a3d,Obus et frappes lourdes s
 Artificier,demolisseur,saboteur,Saboteur,➶,#c9a0a0,"Fumée, chevrotine et IEM : désorganise l'ennemi.",flingueur,force:0.1|agility:0.1,Grenade fumigène|Chevrotine|Balle IEM
 Artificier,mecanicien,ingenieur_siege,Ingénieur de siège,⚙,#8fb4d6,Tourelles surpuissantes et blindage réactif.,mecanicien,defense:0.1|force:0.1,Surchauffe|Blindage réactif|Réparation d'urgence
 Artificier,mecanicien,tacticien,Tacticien,✶,#a6d6a0,Drones et matériel pour toute l'équipe.,mecanicien,defense:0.1|wisdom:0.1,Drone soigneur|Kit de survie|Surcharge d'équipe
+Champion,duelliste,bretteur,Bretteur,➶,#e05a5a,"Escrime létale : percer la garde, faire saigner.",bretteur,agility:0.15|force:0.05,Botte du bretteur|Fente éclair|Mille entailles
+Champion,duelliste,gladiateur,Gladiateur,⚔,#d68a4a,"Le spectacle de l'arène : filet, trident et clameur.",gladiateur,force:0.15|vita:0.05,Filet du rétiaire|Trident|Clameur de la foule
+Champion,porte_etendard,heraut,Héraut,⚑,#e8c05a,"Sonne la charge et soutient l'équipe.",heraut,wisdom:0.1|vita:0.1,Bannière de guerre|Sonner la charge|Hymne des braves
+Champion,porte_etendard,croise,Croisé,✚,#f0e0a0,"Protège ses alliés et charge au nom de la cité.",heraut,defense:0.1|force:0.1,Bouclier du croisé|Charge sacrée|Rempart d'acier
+Magnétiseur,aimant,polariste,Polariste,🧲,#7fb0e0,"Maître des pôles : tout se déplace à son ordre.",polariste,intelligence:0.15|wisdom:0.05,Inversion|Spirale|Singularité
+Magnétiseur,aimant,ferromancien,Ferromancien,✸,#b07fe0,"Lances, dissolution et météores de fer.",corrosif,intelligence:0.15|force:0.05,Lances de fer|Dissolution|Météore ferreux
+Magnétiseur,ferrolithe,forgeur,Forgeur de boucliers,⛨,#9aa6b4,"Forge des boucliers pour toute l'équipe.",forgeron,defense:0.1|wisdom:0.1,Égide forgée|Rempart magnétique|Sanctuaire de fer
+Magnétiseur,ferrolithe,colosse_fer,Colosse de fer,⚙,#6f7f90,"Une armure vivante qui renvoie les coups.",forgeron,defense:0.15|vita:0.05,Peau d'acier|Riposte aimantée|Masse critique

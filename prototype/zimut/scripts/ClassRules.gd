@@ -146,8 +146,8 @@ const CLASSES := {
 	},
 	"Géomancien": {
 		"xp": 1.0, "pa": [90], "pm": [],
-		"aff": {"intelligence": "A", "defense": "A", "vita": "B", "wisdom": "B", "agility": "C", "force": "C"},
-		"auto": {"intelligence": 3, "defense": 3, "vita": 2},   # V561 : armure de Fer
+		"aff": {"intelligence": "A", "defense": "B", "vita": "B", "wisdom": "B", "agility": "C", "force": "C"},
+		"auto": {"intelligence": 3, "wisdom": 2, "vita": 1, "defense": 1},   # V562 : retour au Tissu
 		"role": "Contrôle du terrain : piliers, murailles et failles bloquent les passages. +1 PA au niv. 90.",
 	},
 	"Artificier": {
@@ -155,6 +155,20 @@ const CLASSES := {
 		"aff": {"force": "A", "agility": "A", "vita": "B", "defense": "B", "intelligence": "C", "wisdom": "C"},
 		"auto": {"force": 3, "agility": 2, "vita": 1, "defense": 1},
 		"role": "Ingénieur : bombes, mines, tourelles et glyphes à déclencher. +1 PA au niv. 85.",
+	},
+	# V561 : deux héros en armure de Fer, débloqués automatiquement au niveau 25 du joueur.
+	"Champion": {
+		"xp": 1.0, "pa": [90], "pm": [50], "unlock_level": 25,
+		"aff": {"force": "A", "defense": "A", "vita": "B", "agility": "B", "wisdom": "C", "intelligence": "C"},
+		"auto": {"force": 3, "defense": 2, "vita": 2, "agility": 1},
+		"role": "Guerrier mobile : charges, élan et coups tournoyants. +1 PM au niv. 50.",
+	},
+	"Magnétiseur": {
+		"xp": 1.0, "pa": [85], "pm": [],
+		"unlock_level": 25,
+		"aff": {"intelligence": "A", "defense": "A", "vita": "B", "force": "B", "agility": "C", "wisdom": "C"},
+		"auto": {"intelligence": 3, "defense": 3, "vita": 2},
+		"role": "Maître du métal : attire, repousse, arrache les armures. +1 PA au niv. 85.",
 	},
 }
 

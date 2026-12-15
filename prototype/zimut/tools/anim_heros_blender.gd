@@ -354,6 +354,118 @@ func _preset(name: String) -> Dictionary:
 						"bras.l": Vector3(-14.0 * h, 0, 0), "bras.r": Vector3(8.0 * h, 0, -10.0 * h), "main.r": Vector3(0, 0, 10.0 * h),
 						"cuisse.l": Vector3(8.0 * h, 0, 0), "cuisse.r": Vector3(-6.0 * h, 0, 0)})},
 			}
+		# Champion (V562) : modèle généré puis riggé par tools/rig_heros_bpy.py (pose en T, une épée dans chaque main).
+		# Garde : bras abaissés, avant-bras relevés, lames pointées vers l'avant. Attaque = taille croisée de l'épée droite
+		# avec fente ; sort = les deux épées levées (cri d'arène / étendard).
+		"champion":
+			var guard := func(extra: Dictionary) -> Dictionary:
+				var d: Dictionary = {"bras.l": Vector3(10, 0, -58), "bras.r": Vector3(10, 0, 58),
+					"avantbras.l": Vector3(55, 0, 0), "avantbras.r": Vector3(55, 0, 0),
+					"main.l": Vector3(-20, 0, 0), "main.r": Vector3(-20, 0, 0)}
+				var st: Dictionary = _stance("", 1.0)
+				for k: String in st.keys():
+					d[k] = (d.get(k, Vector3.ZERO) as Vector3) + (st[k] as Vector3)
+				for k: String in extra.keys():
+					d[k] = (d.get(k, Vector3.ZERO) as Vector3) + (extra[k] as Vector3)
+				return d
+			return {
+				"Idle": {"dur": 5.0, "loop": true, "fn": func(t: float) -> Dictionary:
+					var br: float = sin(t * TAU * 3.0)
+					var e: Dictionary = _idle_extra(t, "", 1.0)
+					e["bras.l"] = Vector3(2.0 * br, 0, 2.0 * br)
+					e["bras.r"] = Vector3(-2.0 * br, 0, -2.0 * br)
+					return guard.call(e)},
+				"Walk": {"dur": 0.7, "loop": true, "fn": func(t: float) -> Dictionary:
+					var p: float = sin(t * TAU)
+					var q: float = cos(t * TAU)
+					return guard.call({"cuisse.l": Vector3(30.0 * p, 0, 0), "cuisse.r": Vector3(-30.0 * p, 0, 0),
+						"tibia.l": Vector3(-36.0 * maxf(0.0, -q), 0, 0), "tibia.r": Vector3(-36.0 * maxf(0.0, q), 0, 0),
+						"bras.l": Vector3(-14.0 * p, 0, 0), "bras.r": Vector3(14.0 * p, 0, 0),
+						"thorax": Vector3(-5.0, 7.0 * p, 0)})},
+				"Attack": {"dur": 0.9, "loop": false, "fn": func(t: float) -> Dictionary:
+					return guard.call({
+						"bras.r": Vector3(_curve([0, 10, 25, 70, 85, 60, 15, 0], t), 0, _curve([0, -60, -105, -20, 10, 5, 0, 0], t)),
+						"avantbras.r": Vector3(_curve([0, -30, -60, -10, 0, -10, -30, 0], t), 0, 0),
+						"main.r": Vector3(_curve([0, 10, 30, -20, -30, -20, -5, 0], t), 0, 0),
+						"bras.l": Vector3(_curve([0, -10, -20, 20, 35, 25, 8, 0], t), 0, _curve([0, 10, 20, -5, -15, -10, -3, 0], t)),
+						"thorax": Vector3(_curve([0, 4, 8, -12, -18, -14, -4, 0], t), _curve([0, 16, 26, -12, -26, -20, -6, 0], t), 0),
+						"tete": Vector3(_curve([0, 2, 4, -3, -6, -5, -1, 0], t), _curve([0, -8, -12, 6, 12, 10, 3, 0], t), 0),
+						"cuisse.r": Vector3(_curve([0, -5, -10, 24, 36, 30, 8, 0], t), 0, 0),
+						"tibia.r": Vector3(_curve([0, 0, 0, -14, -22, -16, -4, 0], t), 0, 0),
+						"cuisse.l": Vector3(_curve([0, 6, 10, -16, -26, -20, -5, 0], t), 0, 0),
+						"tibia.l": Vector3(_curve([0, 0, 4, -8, -16, -10, -2, 0], t), 0, 0)})},
+				"Cast": {"dur": 1.2, "loop": false, "fn": func(t: float) -> Dictionary:
+					var up: float = _curve([0, 0.5, 1.0, 1.0, 1.0, 0.6, 0.0], t)
+					return guard.call({
+						"bras.l": Vector3(-10.0 * up, 0, 120.0 * up), "bras.r": Vector3(-10.0 * up, 0, -120.0 * up),
+						"avantbras.l": Vector3(-40.0 * up, 0, 0), "avantbras.r": Vector3(-40.0 * up, 0, 0),
+						"main.l": Vector3(40.0 * up, 0, 0), "main.r": Vector3(40.0 * up, 0, 0),
+						"thorax": Vector3(10.0 * up, 0, 0), "tete": Vector3(18.0 * up, 0, 0),
+						"cuisse.l": Vector3(-6.0 * up, 0, 6.0 * up), "cuisse.r": Vector3(6.0 * up, 0, -6.0 * up)})},
+				"Dead": {"dur": 1.0, "loop": false, "fn": func(t: float) -> Dictionary:
+					return guard.call(_dead_pose(t, 1.0))},
+				"Hit": {"dur": 0.5, "loop": false, "fn": func(t: float) -> Dictionary:
+					var h: float = _curve([0.0, 1.0, 0.55, 0.0], t)
+					return guard.call({"thorax": Vector3(18.0 * h, 0, 5.0 * h), "tete": Vector3(14.0 * h, 0, 0),
+						"bras.l": Vector3(-14.0 * h, 0, 10.0 * h), "bras.r": Vector3(-14.0 * h, 0, -10.0 * h),
+						"cuisse.r": Vector3(8.0 * h, 0, 0), "cuisse.l": Vector3(-6.0 * h, 0, 0)})},
+			}
+		# Magnétiseur (V562) : modèle généré puis riggé par tools/rig_heros_bpy.py (pose en T, gantelets magnétiques).
+		# Repos : avant-bras levés, gantelets présentés. Attaque = poussée de la paume droite (répulsion) ; sort = les deux
+		# gantelets tendus puis écartés (champ magnétique).
+		"magnetiseur":
+			var ready := func(extra: Dictionary) -> Dictionary:
+				var d: Dictionary = {"bras.l": Vector3(15, 0, -55), "bras.r": Vector3(15, 0, 55),
+					"avantbras.l": Vector3(60, 0, 0), "avantbras.r": Vector3(60, 0, 0),
+					"main.l": Vector3(0, 0, 15), "main.r": Vector3(0, 0, -15)}
+				var st: Dictionary = _stance("", 1.0)
+				for k: String in st.keys():
+					d[k] = (d.get(k, Vector3.ZERO) as Vector3) + (st[k] as Vector3)
+				for k: String in extra.keys():
+					d[k] = (d.get(k, Vector3.ZERO) as Vector3) + (extra[k] as Vector3)
+				return d
+			return {
+				"Idle": {"dur": 5.0, "loop": true, "fn": func(t: float) -> Dictionary:
+					var br: float = sin(t * TAU * 3.0)
+					var e: Dictionary = _idle_extra(t, "", 1.0)
+					e["avantbras.l"] = Vector3(4.0 * br, 0, 0)
+					e["avantbras.r"] = Vector3(-4.0 * br, 0, 0)
+					return ready.call(e)},
+				"Walk": {"dur": 0.8, "loop": true, "fn": func(t: float) -> Dictionary:
+					var p: float = sin(t * TAU)
+					var q: float = cos(t * TAU)
+					return ready.call({"cuisse.l": Vector3(28.0 * p, 0, 0), "cuisse.r": Vector3(-28.0 * p, 0, 0),
+						"tibia.l": Vector3(-34.0 * maxf(0.0, -q), 0, 0), "tibia.r": Vector3(-34.0 * maxf(0.0, q), 0, 0),
+						"bras.l": Vector3(-12.0 * p, 0, 0), "bras.r": Vector3(12.0 * p, 0, 0),
+						"thorax": Vector3(-3.0, 6.0 * p, 0)})},
+				"Attack": {"dur": 0.9, "loop": false, "fn": func(t: float) -> Dictionary:
+					var arm: float = _curve([0, 0.6, 1.0, 0.1, -0.2, -0.1, 0.0, 0.0], t)
+					var push: float = _curve([0, 0.0, 0.0, 0.9, 1.0, 0.8, 0.3, 0.0], t)
+					return ready.call({
+						"bras.r": Vector3(-25.0 * arm + 65.0 * push, 0, 10.0 * arm - 45.0 * push),
+						"avantbras.r": Vector3(30.0 * arm - 55.0 * push, 0, 0),
+						"main.r": Vector3(0, 0, -30.0 * push),
+						"bras.l": Vector3(20.0 * arm - 25.0 * push, 0, 10.0 * push),
+						"thorax": Vector3(-8.0 * push, 18.0 * arm - 22.0 * push, 0),
+						"tete": Vector3(0, -8.0 * arm + 10.0 * push, 0),
+						"cuisse.r": Vector3(-6.0 * arm + 26.0 * push, 0, 0), "tibia.r": Vector3(-16.0 * push, 0, 0),
+						"cuisse.l": Vector3(6.0 * arm - 18.0 * push, 0, 0), "tibia.l": Vector3(-8.0 * push, 0, 0)})},
+				"Cast": {"dur": 1.4, "loop": false, "fn": func(t: float) -> Dictionary:
+					var fw: float = _curve([0, 0.7, 1.0, 1.0, 0.6, 0.2, 0.0], t)
+					var sp: float = _curve([0, 0.0, 0.3, 1.0, 1.0, 0.5, 0.0], t)
+					return ready.call({
+						"bras.l": Vector3(55.0 * fw, 0, 40.0 * fw + 45.0 * sp), "bras.r": Vector3(55.0 * fw, 0, -40.0 * fw - 45.0 * sp),
+						"avantbras.l": Vector3(-50.0 * fw, 0, 0), "avantbras.r": Vector3(-50.0 * fw, 0, 0),
+						"thorax": Vector3(6.0 * sp - 4.0 * fw, 0, 0), "tete": Vector3(10.0 * sp, 0, 0),
+						"cuisse.l": Vector3(-6.0 * fw, 0, 5.0 * sp), "cuisse.r": Vector3(8.0 * fw, 0, -5.0 * sp)})},
+				"Dead": {"dur": 1.0, "loop": false, "fn": func(t: float) -> Dictionary:
+					return ready.call(_dead_pose(t, 1.0))},
+				"Hit": {"dur": 0.5, "loop": false, "fn": func(t: float) -> Dictionary:
+					var h: float = _curve([0.0, 1.0, 0.55, 0.0], t)
+					return ready.call({"thorax": Vector3(18.0 * h, 0, -5.0 * h), "tete": Vector3(14.0 * h, 0, 0),
+						"bras.l": Vector3(-14.0 * h, 0, 10.0 * h), "bras.r": Vector3(-14.0 * h, 0, -10.0 * h),
+						"cuisse.l": Vector3(8.0 * h, 0, 0), "cuisse.r": Vector3(-6.0 * h, 0, 0)})},
+			}
 		"invocateur":
 			return {
 				# repos : lanterne tenue le long du corps (bras abaissé, main compensée : la lanterne reste droite), livre levé

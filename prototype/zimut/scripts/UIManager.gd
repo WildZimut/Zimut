@@ -2601,6 +2601,10 @@ func _result_player_card(content: VBoxContainer, save: Dictionary) -> void:
 		full_btn.name = "FullVersionBtn"
 		full_btn.pressed.connect(Edition.open_full_version)
 		v.add_child(full_btn)
+	for c in rep.get("auto_unlocked", []):   # V561 : héros qui rejoignent l'équipe à un niveau donné
+		var al := UK.lbl("🔓  NOUVEAU HÉROS : %s rejoint vos rangs !" % String(c).to_upper(), 20, Color(1.0, 0.86, 0.45), true)
+		al.name = "AutoUnlock_" + String(c)
+		v.add_child(al)
 	var pend: int = HeroUnlock.pending_unlocks(save)
 	if pend > 0:
 		var b := UK.btn("🔓  CHOISIR UN NOUVEAU HÉROS  (%d)" % pend, Color(0.95, 0.78, 0.30), 22, Vector2(0, 58))

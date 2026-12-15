@@ -52,7 +52,7 @@ const SHELL_WORDS := ["roquette", "canon", "artillerie", "obus", "mortier"]
 const ANGEL_WORDS := ["resurrection", "renaissance", "intervention divine", "ange", "grace supreme"]
 const ARROW_WORDS := ["tir", "fleche", "volee", "javelot", "carreau", "salve", "pluie", "averse", "trait"]
 const SHOOTERS := ["Chasseur", "Artificier"]
-const CASTERS := ["Mage", "Invocateur", "Druide", "Heal", "Sylvain", "Géomancien"]
+const CASTERS := ["Mage", "Invocateur", "Druide", "Heal", "Sylvain", "Géomancien", "Magnétiseur"]
 
 static var _tex: Dictionary = {}
 static var _shaders: Dictionary = {}

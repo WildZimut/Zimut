@@ -432,3 +432,92 @@ Artificier,Réparation d'urgence,3,0,3,Restaure 30% PV + supprime les effets né
 Artificier,Drone soigneur,3,0,0,Soigne 20 PV/tour pendant 3 tours à tous les alliés,40,Soin,0,0,0,0,0,0,0,0,0
 Artificier,Kit de survie,2,0,3,Restaure 70 PV et +20% défense (2 tours; allié),55,Soin,0,0,70,0,0,0,0,0,0
 Artificier,Surcharge d'équipe,4,0,0,+1 PA et +20% dégâts pour l'équipe (1 tour),75,Buff,0,0,0,0,0,0,0,0,0
+Champion,Estoc,2,0,1,24 dégâts,1,Attaque,24,0,0,0,0,0,0,0,0
+Champion,Ruée,2,0,4,16 dégâts [ruée] [min 2],1,Attaque,16,0,0,0,0,0,0,0,0
+Champion,Cri d'arène,2,0,0,+15% dégâts (2 tours),1,Buff,0,0,0,0,0,0,0,0,0
+Champion,Fente d'arène,3,0,2,30 dégâts (ignore 20% défense) [ligne],2,Attaque,30,0,0,0,0,0,0,0,0
+Champion,Pas d'escrime,1,0,0,+1 PM (1 tour) [1/tour],3,Buff,0,0,0,0,0,0,0,0,0
+Champion,Coup tournoyant,3,0,1,26 dégâts à tous les ennemis adjacents,5,Attaque,26,0,0,0,0,0,0,0,0
+Champion,Charge héroïque,3,0,5,34 dégâts + étourdit 1 tour (30%) [ruée] [min 2],7,Attaque,34,0,0,0,0,0,0,0,0
+Champion,Taille,3,0,1,36 dégâts + saignement (10 dégâts/tour; 2 tours),8,Attaque,36,0,0,0,0,0,0,0,0
+Champion,Élan du gladiateur,2,0,0,+2 PM et +10% dégâts (2 tours),10,Buff,0,0,0,0,0,0,0,0,0
+Champion,Coup de pommeau,2,0,1,28 dégâts + -1 PA (1 tour),12,Attaque,28,0,0,0,0,0,0,0,0
+Champion,Garde du duelliste,2,0,0,+25% esquive (2 tours),15,Buff,0,0,0,0,0,0,0,0,0
+Champion,Défi de l'arène,2,0,3,Force l'ennemi à attaquer ce perso (1 tour),18,Debuff,0,0,0,0,0,0,0,0,0
+Champion,Percée,4,0,5,52 dégâts (ignore 25% défense) [ruée] [min 2],20,Attaque,52,0,0,0,0,0,0,0,0
+Champion,Ronde des lames,4,0,2,48 dégâts en zone + saignement (8 dégâts/tour; 2 tours) [zone croix 1],24,Attaque,48,0,0,0,0,0,0,0,0
+Champion,Riposte du champion,2,0,0,+20% défense et +15% dégâts (2 tours) [guet],28,Buff,0,0,0,0,0,0,0,0,0
+Champion,Assaut éclair,4,0,4,62 dégâts [ruée] [Combo étourdissement : bonus 40%],32,Attaque,62,0,0,0,0,0,0,0,0
+Champion,Souffle du champion,3,0,1,Restaure 25% PV,36,Soin,0,0,0,0,0,0,0,0,0
+Champion,Coup de grâce,4,0,1,140 dégâts (<30% pv),40,Attaque,140,0,0,0,0,0,0,0,0
+Champion,Frappe perçante,3,0,3,58 dégâts + -20% défense (2 tours) [diagonale],44,Attaque,58,0,0,0,0,0,0,0,0
+Champion,Étendard levé,3,0,0,+15% dégâts et +15% défense pour l'équipe (2 tours),48,Buff,0,0,0,0,0,0,0,0,0
+Champion,Ruée sanglante,4,0,5,78 dégâts + saignement (15 dégâts/tour; 2 tours) [ruée] [min 2],50,Attaque,78,0,0,0,0,0,0,0,0
+Champion,Moulinet,4,0,2,72 dégâts en zone + -20% dégâts (1 tour) [zone carre 3],55,Attaque,72,0,0,0,0,0,0,0,0
+Champion,Volonté du champion,2,0,0,Immunité aux effets négatifs (1 tour),58,Buff,0,0,0,0,0,0,0,0,0
+Champion,Frappe d'élan,4,0,1,96 dégâts [Enchaînement après Ruée : bonus 40%],62,Attaque,96,0,0,0,0,0,0,0,0
+Champion,Coup de bélier,4,0,1,88 dégâts + repousse de 2 cases,65,Attaque,88,0,0,0,0,0,0,0,0
+Champion,Charge du conquérant,5,0,6,115 dégâts + repousse de 2 cases [ruée] [min 2],70,Attaque,115,0,0,0,0,0,0,0,0
+Champion,Tempête d'acier,5,0,1,95 dégâts à tous les ennemis adjacents + saignement (14 dégâts/tour; 2 tours),75,Attaque,95,0,0,0,0,0,0,0,0
+Champion,Cri de ralliement,3,0,0,+2 PM et +20% dégâts pour l'équipe (2 tours),80,Buff,0,0,0,0,0,0,0,0,0
+Champion,Verdict de l'arène,4,0,3,160 dégâts magiques + étourdit 1 tour (40%) [croix],85,Attaque,0,160,0,0,0,0,0,0,0
+Champion,Gloire de l'arène,3,0,0,+40% dégâts et +2 PA (2 tours),90,Buff,0,0,0,0,0,0,0,0,0
+Champion,Lame du destin,5,0,1,170 dégâts (ignore 40% défense) [Enchaînement après Percée : bonus 30%],95,Attaque,170,0,0,0,0,0,0,0,0
+Champion,Chute céleste,6,0,5,160 dégâts en zone + étourdit 1 tour (60%) [zone losange 1] [min 2],100,Attaque,160,0,0,0,0,0,0,0,0
+Champion,Botte du bretteur,3,0,1,70 dégâts + ralentit 2 pm (1 tour),40,Attaque,70,0,0,0,0,0,0,0,0
+Champion,Fente éclair,3,0,4,80 dégâts + immobilise (1 tour) [ruée] [min 2],55,Attaque,80,0,0,0,0,0,0,0,0
+Champion,Mille entailles,4,0,1,120 dégâts + saignement (20 dégâts/tour; 3 tours) + -20% dégâts (1 tour),75,Attaque,120,0,0,0,0,0,0,0,0
+Champion,Filet du rétiaire,2,0,3,40 dégâts + immobilise (1 tour),40,Attaque,40,0,0,0,0,0,0,0,0
+Champion,Trident,3,0,3,70 dégâts + attire de 2 cases [ligne],55,Attaque,70,0,0,0,0,0,0,0,0
+Champion,Clameur de la foule,3,0,0,+35% dégâts et +25% esquive (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
+Champion,Bannière de guerre,3,0,0,+20% dégâts pour l'équipe (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
+Champion,Sonner la charge,3,0,0,+2 PM pour l'équipe (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Champion,Hymne des braves,4,0,0,Restaure 60 PV à tous les alliés,75,Soin,0,0,60,0,0,0,0,0,0
+Champion,Bouclier du croisé,3,0,3,+30% défense (2 tours; allié),40,Buff,0,0,0,0,0,0,0,0,0
+Champion,Charge sacrée,4,0,5,85 dégâts magiques + étourdit 1 tour (40%) [ruée] [min 2],55,Attaque,0,85,0,0,0,0,0,0,0
+Champion,Rempart d'acier,3,0,0,+30% résistance pour l'équipe (2 tours),75,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Décharge magnétique,2,0,4,20 dégâts,1,Attaque,0,20,0,0,0,0,0,0,0
+Magnétiseur,Attraction,2,0,5,14 dégâts + attire de 2 cases [ligne],1,Attaque,0,14,0,0,0,0,0,0,0
+Magnétiseur,Bouclier de limaille,2,0,1,+15% défense (2 tours; allié),1,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Répulsion,2,0,3,16 dégâts + repousse de 2 cases [ligne],2,Attaque,0,16,0,0,0,0,0,0,0
+Magnétiseur,Aimantation,2,0,4,-15% défense (2 tours),3,Debuff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Polarité inversée,2,0,4,18 dégâts [échange],5,Attaque,0,18,0,0,0,0,0,0,0
+Magnétiseur,Éclats de fer,3,0,4,30 dégâts en zone [zone croix 1],7,Attaque,0,30,0,0,0,0,0,0,0
+Magnétiseur,Arrache-armure,3,0,3,34 dégâts + -20% défense (2 tours),8,Attaque,0,34,0,0,0,0,0,0,0
+Magnétiseur,Champ magnétique,3,0,4,24 dégâts + ralentit 2 pm (1 tour) [zone carre 3],10,Attaque,0,24,0,0,0,0,0,0,0
+Magnétiseur,Aimant de garde,3,0,0,+20% résistance pour l'équipe (2 tours),12,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Projection,3,0,3,36 dégâts + repousse de 3 cases + -20% défense (2 tours),15,Attaque,0,36,0,0,0,0,0,0,0
+Magnétiseur,Entrave de fer,3,0,4,22 dégâts + immobilise (1 tour),18,Attaque,0,22,0,0,0,0,0,0,0
+Magnétiseur,Vortex,4,0,4,32 dégâts en zone + attire de 1 case [zone losange 1],20,Attaque,0,32,0,0,0,0,0,0,0
+Magnétiseur,Bouclier réactif,2,0,0,+20% résistance (2 tours),14,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Lame aimantée,3,0,5,48 dégâts (ignore 25% défense) [diagonale],24,Attaque,0,48,0,0,0,0,0,0,0
+Magnétiseur,Carapace de fer,3,0,0,+35% défense (2 tours),28,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Choc métallique,4,0,3,55 dégâts + étourdit 1 tour (35%),32,Attaque,0,55,0,0,0,0,0,0,0
+Magnétiseur,Corrosion,3,0,4,38 dégâts + poison (10 dégâts/tour; 2 tours) + -25% défense (2 tours),36,Attaque,0,38,0,0,0,0,0,0,0
+Magnétiseur,Permutation,2,0,6,25 dégâts + immobilise (1 tour) [échange] [min 2],40,Attaque,0,25,0,0,0,0,0,0,0
+Magnétiseur,Pluie de clous,4,0,5,52 dégâts en zone [zone carre 3],44,Attaque,0,52,0,0,0,0,0,0,0
+Magnétiseur,Électroaimant,4,0,4,64 dégâts + attire de 3 cases [ligne] [Combo immobilisation : bonus 40%],48,Attaque,0,64,0,0,0,0,0,0,0
+Magnétiseur,Champ de force,4,0,0,+25% défense et +15% dégâts pour l'équipe (2 tours),50,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Broyeur magnétique,4,0,3,82 dégâts + -30% défense (2 tours) + étourdit 1 tour (30%),55,Attaque,0,82,0,0,0,0,0,0,0
+Magnétiseur,Onde de répulsion,4,0,1,60 dégâts à tous les ennemis adjacents + repousse de 2 cases,58,Attaque,0,60,0,0,0,0,0,0,0
+Magnétiseur,Aimant vivant,3,0,0,Immunité aux effets négatifs (1 tour),62,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Fléau de fer,4,0,5,96 dégâts + -1 PA (1 tour) [croix] [min 2],65,Attaque,0,96,0,0,0,0,0,0,0
+Magnétiseur,Implosion,5,0,4,80 dégâts en zone + attire de 2 cases [zone carre 3],70,Attaque,0,80,0,0,0,0,0,0,0
+Magnétiseur,Collision,4,0,3,110 dégâts + repousse de 3 cases [Enchaînement après Arrache-armure : bonus 30%],75,Attaque,0,110,0,0,0,0,0,0,0
+Magnétiseur,Cage de fer,4,0,4,60 dégâts + immobilise (2 tours) [zone croix 1],80,Attaque,0,60,0,0,0,0,0,0,0
+Magnétiseur,Égide magnétique,4,0,0,+35% résistance et +15% dégâts pour l'équipe (2 tours),85,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Rupture d'armure,5,0,4,140 dégâts + -40% défense (2 tours) (ignore 30% défense),90,Attaque,0,140,0,0,0,0,0,0,0
+Magnétiseur,Polarité absolue,4,0,0,+40% dégâts et +2 PA (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Tempête magnétique,6,0,5,150 dégâts en zone + étourdit 1 tour (40%) [zone carre 3] [min 2],100,Attaque,0,150,0,0,0,0,0,0,0
+Magnétiseur,Inversion,2,0,5,30 dégâts + -20% dégâts (1 tour) [échange],40,Attaque,0,30,0,0,0,0,0,0,0
+Magnétiseur,Spirale,4,0,4,70 dégâts en zone + attire de 1 case [zone losange 2],55,Attaque,0,70,0,0,0,0,0,0,0
+Magnétiseur,Singularité,5,0,5,120 dégâts en zone + immobilise (1 tour) [zone carre 3],75,Attaque,0,120,0,0,0,0,0,0,0
+Magnétiseur,Lances de fer,3,0,5,75 dégâts + saignement (12 dégâts/tour; 2 tours) [ligne],40,Attaque,0,75,0,0,0,0,0,0,0
+Magnétiseur,Dissolution,3,0,4,60 dégâts + -35% défense (2 tours) [zone losange 1],55,Attaque,0,60,0,0,0,0,0,0,0
+Magnétiseur,Météore ferreux,5,0,6,140 dégâts en zone [zone losange 1] [min 2],75,Attaque,0,140,0,0,0,0,0,0,0
+Magnétiseur,Égide forgée,3,0,3,+35% défense et +1 PM (2 tours; allié),40,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Rempart magnétique,4,0,0,+1 PA pour l'équipe (2 tours),55,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Sanctuaire de fer,4,0,0,Restaure 55 PV à tous les alliés,75,Soin,0,0,55,0,0,0,0,0,0
+Magnétiseur,Peau d'acier,3,0,0,Immunité aux dégâts physiques (1 tour),40,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Riposte aimantée,3,0,0,+30% défense et +20% esquive (2 tours) [guet],55,Buff,0,0,0,0,0,0,0,0,0
+Magnétiseur,Masse critique,5,0,1,110 dégâts à tous les ennemis adjacents + étourdit 1 tour (40%),75,Attaque,0,110,0,0,0,0,0,0,0
