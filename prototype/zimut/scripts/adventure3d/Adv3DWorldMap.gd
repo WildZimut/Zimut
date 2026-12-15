@@ -57,8 +57,8 @@ func _draw() -> void:
 	var zones: Dictionary = ProgressionManager.ADVENTURE_ZONES
 	if zones.is_empty():
 		return
-	if _tex == null and ResourceLoader.exists(MAP_PATH):
-		_tex = load(MAP_PATH) as Texture2D
+	if _tex == null and ResourceLoader.exists(WorldLayout.map_path(MAP_PATH)):
+		_tex = load(WorldLayout.map_path(MAP_PATH)) as Texture2D   # V566 : carte générée si présente
 	var legend_h := 46.0
 	var area := Rect2(Vector2(12, 12), size - Vector2(24, 24 + legend_h))
 	var ratio: float = 1.5
@@ -73,7 +73,7 @@ func _draw() -> void:
 	var unlocked: Array = _state.get("zones_unlocked", ["foret_sylve"])
 	var pos: Dictionary = {}
 	for z: String in zones.keys():
-		var np: Vector2 = NATION_POS.get(z, Vector2(0.5, 0.5))
+		var np: Vector2 = WorldLayout.nation_pos(z, NATION_POS)
 		pos[z] = r_map.position + np * r_map.size
 	# Portails entre nations, le long de l'ordre de progression : vert = ouvert, rouge pointillé = scellé.
 	# V142 : un portail n'est ouvert que si la Nation d'arrivée est accessible (tous les donjons de la

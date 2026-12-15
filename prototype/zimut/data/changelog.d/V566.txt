@@ -1,0 +1,4 @@
+V566|Nouvelle carte du monde, générée à partir du jeu : une région par nation dans l'ordre du voyage, en spirale jusqu'à la Porte du Donjon au centre, avec le sol et le décor de chaque nation
+V566|Le Plateau des Vents et le Marais des Brumes flottent dans les airs (le Marais est noyé dans la brume), les Côtes des Marées forment une île au large
+V566|Routes entre nations voisines, routes maritimes et ponts de lumière vers les îles, rivières, coulées de lave des Terres de Cendre, villes de la Conquête replacées dans leur nation
+V566|La carte des nations (onglet Monde) et la carte de la Conquête utilisent la nouvelle carte ; l'ancienne carte peinte reste disponible en secours

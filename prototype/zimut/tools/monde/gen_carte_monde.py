@@ -68,12 +68,15 @@ BIOME_DECOR = {
 # Densité du décor (points par 10 000 px²) et relief (montagnes peintes) par biome.
 BIOME_DENSITY = {"Forêt": 1.45, "Brumes": 1.1, "Ombres": 1.0, "Montagne": 0.8, "Désert": 0.45, "Brasier": 0.7,
                  "Vents": 0.7, "Marées": 0.8, "Cristaux": 0.85, "Rouages": 0.75, "Donjon": 0.6}
-BIOME_PEAKS = {"Montagne": (1.0, True), "Vents": (0.25, False), "Brasier": (0.4, False), "Cristaux": (0.0, False),
+BIOME_PEAKS = {"Montagne": (1.0, True), "Vents": (0.0, False), "Brasier": (0.4, False), "Cristaux": (0.0, False),
                "Désert": (0.08, False), "Ombres": (0.15, False), "Donjon": (0.35, False),
                "Aimants": (0.5, False), "Arènes": (0.1, False)}
 # Teinte appliquée aux couleurs de la tuile (le sable des Dunes est presque blanc à l'état brut).
 BIOME_TINT = {"Désert": (1.0, 0.88, 0.66), "Vents": (0.80, 0.86, 0.66), "Marées": (0.98, 0.93, 0.80),
+              "Brumes": (0.80, 0.92, 0.86),
               "Arènes": (1.05, 0.78, 0.58), "Aimants": (0.70, 0.78, 0.92)}
+# Nations hors du continent : île au large (« island ») ou île flottante dans les airs (« sky »).
+BIOME_MODE = {"Vents": "sky", "Brumes": "sky", "Marées": "island"}
 CITY_ROLES = ["maison", "maison_2", "tour", "dome", "forge"]
 FONT_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "C:/Windows/Fonts/georgiab.ttf",
                    "/Library/Fonts/Georgia Bold.ttf", "/System/Library/Fonts/Supplemental/Georgia Bold.ttf"]
@@ -185,22 +188,42 @@ def generate(data, out_img, out_json, W, H, seed):
         n["seed0"] = seeds[i]
         n["folder_wk"] = folder_of(n)
         n["weight"] = 0.55 if n["biome"] == "Donjon" else 1.0
+        n["mode"] = BIOME_MODE.get(n["biome"], "land")
+    landn = [i for i, n in enumerate(nations) if n["mode"] == "land"]
+    special = [i for i, n in enumerate(nations) if n["mode"] != "land"]
+    # Les îles (au large ou dans les airs) quittent le continent : poussées vers la mer, dans la direction de
+    # leur place sur la spirale (elles restent à côté des nations qu'elles relient), sans se chevaucher.
+    CX, CY, RX, RY = 0.5, 0.52, (0.40 if special else 0.47), (0.39 if special else 0.45)
+    placed_sp = []
+    for i in special:
+        sx, sy = nations[i]["seed"]
+        ang = math.atan2(sy - CY, (sx - CX) * 1.5) if math.hypot(sx - CX, sy - CY) > 0.03 else -math.pi / 2
+        for tries in range(24):
+            px_ = CX + math.cos(ang) * RX * 1.02 / 1.0
+            py_ = CY + math.sin(ang) * RY * 1.08
+            px_ = min(0.89, max(0.11, px_))
+            py_ = min(0.86, max(0.14, py_))
+            if all(math.hypot((px_ - qx) * 1.5, py_ - qy) > 0.26 for (qx, qy) in placed_sp):
+                break
+            ang += 0.22 * (1 if tries % 2 == 0 else -1) * (tries // 2 + 1)
+        placed_sp.append((px_, py_))
+        nations[i]["seed"] = nations[i]["seed0"] = (px_, py_)
 
     # ── Continent et régions (calculés à 1/4, puis agrandis)
     qw, qh = W // 4, H // 4
     yy, xx = np.mgrid[0:qh, 0:qw].astype(np.float32)
     xn, yn = xx / qw, yy / qh
     # continent : grande ellipse aux bords rongés par le bruit (+ renflements autour des nations)
-    ell = 1.0 - np.hypot((xn - 0.5) / 0.47, (yn - 0.5) / 0.45)
+    ell = 1.0 - np.hypot((xn - CX) / RX, (yn - CY) / RY)
     blob = np.zeros((qh, qw), np.float32)
-    for n in nations:
+    for n in [nations[i] for i in landn]:
         sx, sy = n["seed"]
         r = 0.13 * n["weight"]
         blob = np.maximum(blob, np.exp(-(((xn - sx) * 1.5) ** 2 + (yn - sy) ** 2) / (2 * r * r)))
     shape = fbm(qh, qw, rng, octaves=6, base=3)
     landf = ell * 1.25 + blob * 0.35 + (shape - 0.5) * 0.55
     land = landf > 0.16
-    for n in nations:                       # chaque capitale est à terre
+    for n in [nations[i] for i in landn]:   # chaque capitale est à terre
         cx, cy = int(n["seed"][0] * qw), int(n["seed"][1] * qh)
         cv2.circle(land.view(np.uint8), (cx, cy), int(qh * 0.07), 1, -1)
     land = cv2.morphologyEx(land.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
@@ -211,18 +234,48 @@ def generate(data, out_img, out_json, W, H, seed):
         if stats[i, cv2.CC_STAT_AREA] > 60:
             keep[lab == i] = 1
     land = keep
+    # îles des nations hors continent (forme ovale rongée par le bruit), séparées du continent par un bras de mer
+    sp_noise = fbm(qh, qw, rng, octaves=5, base=6)
+    island = np.zeros((qh, qw), np.uint8)
+    sky = np.zeros((qh, qw), np.uint8)
+    away = cv2.dilate(land, np.ones((15, 15), np.uint8))
+    for i in special:
+        sx, sy = nations[i]["seed"]
+        big = 1.1 if nations[i]["mode"] == "sky" else 1.0
+        rad = np.hypot((xn - sx) / (0.092 * big), (yn - sy) / (0.118 * big)) + (sp_noise - 0.5) * 0.6
+        m = (rad < 1.0).astype(np.uint8)
+        if nations[i]["mode"] == "island":
+            m &= (away == 0)
+            island |= m
+        else:
+            sky |= m
+        nations[i]["mask_q"] = m.astype(bool)
+    # sous une île flottante : la mer (on voit son socle et son ombre), le continent se retire
+    if sky.any():
+        land = land & (cv2.dilate(sky, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 61))) == 0)
+        land = cv2.morphologyEx(land, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        nlab, lab, stats, _ = cv2.connectedComponentsWithStats(land)
+        keep = np.zeros_like(land)
+        for i in range(1, nlab):
+            if stats[i, cv2.CC_STAT_AREA] > 60:
+                keep[lab == i] = 1
+        land = keep
+    land_cont = land.copy()
+    land = land | island
     # régions : diagramme de puissance sur des coordonnées déformées (frontières organiques)
     wx = (fbm(qh, qw, rng, 4, 4) - 0.5) * 0.17
     wy = (fbm(qh, qw, rng, 4, 4) - 0.5) * 0.17
-    landb = land.astype(bool)
-    target = np.array([0.35 if n["biome"] == "Donjon" else 1.0 for n in nations])
-    target = target / target.sum() * landb.sum()
+    landb = land_cont.astype(bool)
+    target = np.array([0.35 if n["biome"] == "Donjon" else (1.0 if n["mode"] == "land" else 0.0) for n in nations])
+    target = target / max(target.sum(), 1e-6) * landb.sum()
     wts = np.array([n["weight"] for n in nations], np.float32)
 
     def regions_of():
         best = np.full((qh, qw), 1e9, np.float32)
         reg = np.zeros((qh, qw), np.int32)
         for i, n in enumerate(nations):
+            if n["mode"] != "land":
+                continue
             sx, sy = n["seed"]
             d = np.hypot((xn + wx - sx) * 1.5, yn + wy - sy) / wts[i]
             m = d < best
@@ -235,6 +288,8 @@ def generate(data, out_img, out_json, W, H, seed):
     for it in range(36):
         region = regions_of()
         for i, n in enumerate(nations):
+            if n["mode"] != "land":
+                continue
             m = (region == i) & landb
             a = float(m.sum())
             wts[i] *= float(np.clip((target[i] / max(a, 1.0)) ** 0.22, 0.85, 1.18))
@@ -248,10 +303,15 @@ def generate(data, out_img, out_json, W, H, seed):
                     nx_, ny_ = ox + (nx_ - ox) * 0.07 / dd, oy + (ny_ - oy) * 0.07 / dd
                 n["seed"] = (nx_, ny_)
     region = regions_of()
+
+    def put_specials():
+        for i2 in special:
+            region[nations[i2]["mask_q"]] = i2
+    put_specials()
     # une seule pièce par région : les morceaux détachés rejoignent la région voisine qui les entoure le plus
     for _pass in range(3):
         changed = False
-        for i in range(N):
+        for i in landn:
             m = ((region == i) & landb).astype(np.uint8)
             nlab2, lab2, st2, _ = cv2.connectedComponentsWithStats(m)
             if nlab2 <= 2:
@@ -269,9 +329,11 @@ def generate(data, out_img, out_json, W, H, seed):
                     changed = True
         if not changed:
             break
+    put_specials()
+    groundq = landb | island.astype(bool) | sky.astype(bool)
     # point le plus « intérieur » de chaque région (loin de ses bords) : médaillon, nom et capitale
     for i, n in enumerate(nations):
-        m = ((region == i) & landb).astype(np.uint8)
+        m = ((region == i) & groundq).astype(np.uint8)
         nlab2, lab2, st2, _ = cv2.connectedComponentsWithStats(m)
         if nlab2 > 1:
             big = 1 + int(np.argmax(st2[1:, cv2.CC_STAT_AREA]))
@@ -284,6 +346,9 @@ def generate(data, out_img, out_json, W, H, seed):
     landF = cv2.resize(land.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
     landF = cv2.GaussianBlur(landF, (0, 0), 3)
     landM = landF > 0.5
+    skyF = cv2.GaussianBlur(cv2.resize(sky.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR), (0, 0), 3)
+    skyM = (skyF > 0.5) & ~landM
+    groundM = landM | skyM
     regionF = cv2.resize(region.astype(np.float32), (W, H), interpolation=cv2.INTER_NEAREST).astype(np.int32)
 
     # ── Sol peint par région (fondus doux entre régions)
@@ -323,6 +388,20 @@ def generate(data, out_img, out_json, W, H, seed):
     shade = cv2.resize(shade, (W, H), interpolation=cv2.INTER_CUBIC)
     ground *= shade[..., None]
 
+    # ── Brasier : coulées de lave entre les roches (et masque d'animation « lave »)
+    lava = np.zeros((H, W), np.float32)
+    for i, n in enumerate(nations):
+        if n["biome"] != "Brasier":
+            continue
+        m = (regionF == i).astype(np.float32)
+        m = cv2.GaussianBlur(cv2.erode(m, np.ones((25, 25), np.uint8)), (0, 0), 6)
+        ln = cv2.resize(fbm(H // 4, W // 4, rng, 5, 7), (W, H))
+        crack = np.exp(-((ln - 0.5) / 0.018) ** 2) * m
+        glow = cv2.GaussianBlur(crack, (0, 0), 6) * 0.8
+        lava = np.maximum(lava, np.clip(crack + glow * 0.5, 0, 1))
+        ground = ground * (1 - glow[..., None] * 0.5) + np.array([255, 110, 30.0]) * glow[..., None] * 0.5
+        ground = ground * (1 - crack[..., None]) + np.array([255, 196, 70.0]) * crack[..., None]
+
     # ── Océan et côtes
     dist_in = cv2.distanceTransform(landM.astype(np.uint8), cv2.DIST_L2, 5)
     dist_out = cv2.distanceTransform((~landM).astype(np.uint8), cv2.DIST_L2, 5)
@@ -356,15 +435,66 @@ def generate(data, out_img, out_json, W, H, seed):
     halo = cv2.GaussianBlur(cv2.dilate(edge_r.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 4)
     img = img * (1 + 0.06 * halo[..., None])
 
+    # ── Îles flottantes : ombre portée sur la mer, socle rocheux effilé, puis le dessus peint
+    dist_sky = cv2.distanceTransform(skyM.astype(np.uint8), cv2.DIST_L2, 5)
+    if skyM.any():
+        sh = np.zeros((H, W), np.float32)
+        M = np.float32([[1, 0, 70], [0, 1, 210]])
+        sh = cv2.warpAffine(skyM.astype(np.float32), M, (W, H))
+        sh = cv2.GaussianBlur(sh, (0, 0), 28)
+        img = img * (1 - 0.38 * sh[..., None])
+        rock_n = cv2.resize(fbm(H // 4, W // 4, rng, 4, 14), (W, H))
+        under = np.zeros((H, W), np.float32)
+        depth = np.zeros((H, W), np.float32)
+        base = skyM.astype(np.uint8)
+        steps = 16
+        # flanc de l'île : falaise de terre sous le bord (sans rétrécir), puis socle rocheux qui s'effile
+        wall = np.zeros((H, W), np.float32)
+        for k in range(1, 7):
+            Mk = np.float32([[1, 0, 0], [0, 1, k * 9]])
+            wall = np.maximum(wall, cv2.warpAffine(base.astype(np.float32), Mk, (W, H)))
+        wallm = (wall > 0.5) & ~skyM
+        for k in range(1, steps + 1):
+            er = cv2.erode(base, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k * 9 + 1, 2 * k * 5 + 1)))
+            if not er.any():
+                break
+            Mk = np.float32([[1, 0, 0], [0, 1, k * 13]])
+            sh_k = cv2.warpAffine(er.astype(np.float32), Mk, (W, H))
+            newm = (sh_k > 0.5) & (under == 0)
+            depth[newm] = k / steps
+            under = np.maximum(under, sh_k)
+        # pointes de roche sous le socle
+        drip = (rock_n > 0.55) & (cv2.dilate((under > 0.5).astype(np.uint8), np.ones((1, 1), np.uint8)) > 0)
+        um = (under > 0.5) & ~skyM
+        rock = np.array([112, 98, 86.0])
+        rc = rock[None, None, :] * (1.0 - 0.55 * depth[..., None]) * (0.85 + 0.3 * rock_n[..., None])
+        # côté gauche éclairé, côté droit dans l'ombre
+        xs_ = np.arange(W)[None, :].astype(np.float32)
+        img = np.where(um[..., None], rc, img)
+        # flanc : terre brune striée, plus sombre vers le bas, herbe qui déborde au sommet
+        strata = (0.82 + 0.18 * np.sin(np.arange(H)[:, None] / 5.0 + rock_n * 6))
+        earth = np.array([132, 96, 62.0])[None, None, :] * strata[..., None] * (0.8 + 0.3 * rock_n[..., None])
+        img = np.where(wallm[..., None], earth, img)
+        edge_w = wallm & (cv2.erode(wallm.astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
+        img[edge_w] = img[edge_w] * 0.5
+        rim = (np.abs(dist_sky - 1.0) < 2.2) & skyM
+        top = np.where(skyM[..., None], ground, img)
+        top = top * (1 + 0.10 * np.clip(1 - dist_sky / 30, 0, 1))[..., None] * np.where(skyM, 1.0, 1.0)[..., None]
+        img = np.where(skyM[..., None], top, img)
+        img[rim] = img[rim] * 0.45
+        lip = (dist_sky > 2) & (dist_sky < 9) & skyM
+        img[lip] = img[lip] * 1.08
+
     canvas = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
     draw = ImageDraw.Draw(canvas, "RGBA")
+    dist_g = np.maximum(dist_in, dist_sky)          # distance au bord des terres (continent, îles, îles flottantes)
 
     # ── Rivières : depuis les hauteurs vers la mer, en serpentant
     hF = cv2.resize(hgt, (W, H), interpolation=cv2.INTER_LINEAR)
     river_mask = np.zeros((H, W), np.uint8)
     river_srcs = []
     for n in nations:
-        if n["biome"] in ("Montagne", "Forêt", "Brumes", "Cristaux", "Vents"):
+        if n["biome"] in ("Montagne", "Forêt", "Cristaux", "Ombres") and n["mode"] == "land":
             river_srcs.append(n["seed"])
     for (sx, sy) in river_srcs[:5]:
         x, y = sx * W + prng.uniform(-120, 120), sy * H + prng.uniform(-80, 80)
@@ -426,10 +556,35 @@ def generate(data, out_img, out_json, W, H, seed):
             px += math.sin(t * 9 + a) * 10
             py += math.cos(t * 7 + b) * 8
             pts.append((px, py))
-        draw.line(pts, fill=(92, 66, 40, 200), width=13, joint="curve")
-        draw.line(pts, fill=(196, 160, 104, 255), width=8, joint="curve")
-        for k in range(0, len(pts) - 1, 3):
-            draw.line([pts[k], pts[k + 1]], fill=(150, 116, 72, 230), width=3)
+        # sur terre : chemin de terre battue ; au-dessus de la mer : route maritime ; vers une île flottante :
+        # pont de lumière en pointillés (les portails la relient)
+        sky_route = nations[a]["mode"] == "sky" or nations[b]["mode"] == "sky"
+        runs, cur, cur_on = [], [], None
+        for (px, py) in pts:
+            xi, yi = int(np.clip(px, 0, W - 1)), int(np.clip(py, 0, H - 1))
+            on = bool(groundM[yi, xi])
+            if cur_on is None or on == cur_on:
+                cur.append((px, py))
+            else:
+                runs.append((cur_on, cur + [(px, py)]))
+                cur = [(px, py)]
+            cur_on = on
+        runs.append((cur_on, cur))
+        for on, seg in runs:
+            if len(seg) < 2:
+                continue
+            if on and not sky_route:
+                draw.line(seg, fill=(92, 66, 40, 200), width=13, joint="curve")
+                draw.line(seg, fill=(196, 160, 104, 255), width=8, joint="curve")
+                for k in range(0, len(seg) - 1, 3):
+                    draw.line([seg[k], seg[k + 1]], fill=(150, 116, 72, 230), width=3)
+            elif sky_route:
+                for k in range(0, len(seg) - 1, 4):
+                    x0, y0 = seg[k]
+                    draw.ellipse([x0 - 6, y0 - 6, x0 + 6, y0 + 6], fill=(150, 230, 255, 200), outline=(255, 255, 255, 230), width=2)
+            else:
+                for k in range(0, len(seg) - 1, 4):
+                    draw.line([seg[k], seg[min(k + 2, len(seg) - 1)]], fill=(250, 250, 245, 220), width=5)
         for (px, py) in pts:
             gx_, gy_ = int(px / 8), int(py / 8)
             blocked[max(0, gy_ - 2):gy_ + 3, max(0, gx_ - 2):gx_ + 3] = True
@@ -443,7 +598,7 @@ def generate(data, out_img, out_json, W, H, seed):
         by_biome.setdefault(c["biome"], []).append(c)
     for i, n in enumerate(nations):
         cs = by_biome.get(n["biome"], [])
-        reg = (regionF == i) & landM & (dist_in > 40)
+        reg = (regionF == i) & groundM & (dist_g > 40)
         ys, xs = np.nonzero(reg[::8, ::8])
         cand = list(zip(xs * 8, ys * 8))
         prng.shuffle(cand)
@@ -467,7 +622,7 @@ def generate(data, out_img, out_json, W, H, seed):
             gx_, gy_ = int(pos[0] / 8), int(pos[1] / 8)
             blocked[max(0, gy_ - 6):gy_ + 4, max(0, gx_ - 7):gx_ + 8] = True
         gx_, gy_ = int(n["seed"][0] * W / 8), int(n["seed"][1] * H / 8)
-        blocked[max(0, gy_ - 12):gy_ + 12, max(0, gx_ - 18):gx_ + 18] = True   # médaillon et nom
+        blocked[max(0, gy_ - 20):gy_ + 8, max(0, gx_ - 20):gx_ + 20] = True   # médaillon (dessous) et nom (dessus)
 
     # ── Montagnes peintes (sommets enneigés en montagne, pitons sombres ailleurs)
     items = []          # (y_pied, kind, data)
@@ -475,7 +630,7 @@ def generate(data, out_img, out_json, W, H, seed):
         k, snow = BIOME_PEAKS.get(n["biome"], (0.0, False))
         if k <= 0:
             continue
-        reg = (regionF[::8, ::8] == i) & landM[::8, ::8] & ~blocked
+        reg = (regionF[::8, ::8] == i) & groundM[::8, ::8] & ~blocked
         ys, xs = np.nonzero(reg)
         cnt = int(len(xs) * 0.022 * k)
         sel = prng.sample(range(len(xs)), min(cnt, len(xs))) if len(xs) else []
@@ -491,7 +646,7 @@ def generate(data, out_img, out_json, W, H, seed):
             px = gx + prng.uniform(-step * 0.45, step * 0.45)
             py = gy + prng.uniform(-step * 0.45, step * 0.45)
             xi, yi = int(px), int(py)
-            if xi < 0 or yi < 0 or xi >= W or yi >= H or not landM[yi, xi] or dist_in[yi, xi] < 14:
+            if xi < 0 or yi < 0 or xi >= W or yi >= H or not groundM[yi, xi] or dist_g[yi, xi] < 14:
                 continue
             if blocked[yi // 8, xi // 8] or river_mask[yi, xi]:
                 continue
@@ -522,6 +677,8 @@ def generate(data, out_img, out_json, W, H, seed):
                 items.append((cy + oy, "sprite", (cx + ox, cy + oy, sp, prng.random() < 0.5)))
 
     items.sort(key=lambda it: it[0])
+    crystal_pts = [(d[0], d[1] - d[2].height * 0.5, d[2].height) for _, kind, d in items
+                   if kind == "sprite" and nations[regionF[int(min(H - 1, max(0, d[1]))), int(min(W - 1, max(0, d[0])))]]["biome"] == "Cristaux"]
     shadow_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow_layer)
     for _, kind, d in items:
@@ -542,13 +699,37 @@ def generate(data, out_img, out_json, W, H, seed):
         else:
             _draw_peak(canvas, *d)
 
+    # ── Brumes : île noyée dans la brume ; Vents : nuages accrochés sous l'île
+    arr0 = np.asarray(canvas).astype(np.float32)
+    for i, n in enumerate(nations):
+        if n["mode"] != "sky":
+            continue
+        m = ((regionF == i) & skyM).astype(np.uint8)
+        if not m.any():
+            continue
+        d_out = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5)
+        d_in = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+        wisps = cv2.resize(fbm(H // 4, W // 4, rng, 5, 12), (W, H))
+        if n["biome"] == "Brumes":
+            ring = np.exp(-((d_out - 30) / 75) ** 2) * (m == 0) + np.clip(1 - d_in / 50, 0, 1) * 0.3 * (m > 0)
+            below = np.exp(-((d_out - 90) / 110) ** 2) * 0.45
+            fog = np.clip((ring + below) * (0.55 + 0.7 * wisps) - 0.15, 0, 0.88)
+            fc = np.array([226, 222, 240.0])
+        else:
+            ring = np.exp(-((d_out - 25) / 70) ** 2) * (m == 0)
+            fog = np.clip(ring * (wisps - 0.35) * 2.6, 0, 0.95)
+            fc = np.array([250, 250, 252.0])
+        arr0[..., :3] = arr0[..., :3] * (1 - fog[..., None]) + fc * fog[..., None]
+    canvas = Image.fromarray(np.clip(arr0, 0, 255).astype(np.uint8), "RGBA")
+
     # ── Nuages sur les bords et voile
     arr = np.asarray(canvas).astype(np.float32)
     cl = cv2.resize(fbm(H // 8, W // 8, rng, 5, 4), (W, H))
-    edge = np.minimum.reduce([np.linspace(0, 1, W)[None, :].repeat(H, 0), np.linspace(1, 0, W)[None, :].repeat(H, 0),
-                              np.linspace(0, 1, H)[:, None].repeat(W, 1), np.linspace(1, 0, H)[:, None].repeat(W, 1)])
+    ex_ = np.arange(W, dtype=np.float32)[None, :]
+    ey_ = np.arange(H, dtype=np.float32)[:, None]
+    edge = np.minimum(np.minimum(ex_, W - 1 - ex_), np.minimum(ey_, H - 1 - ey_)) / float(H)
     cl2 = cv2.resize(fbm(H // 4, W // 4, rng, 5, 10), (W, H))
-    cover = np.clip(1 - edge / 0.055, 0, 1)
+    cover = np.clip(1 - edge / 0.06, 0, 1)
     cloud = np.clip(((cl * 0.6 + cl2 * 0.4) - 0.70 + cover * 0.38) * 5.0, 0, 1) * np.clip(cover * 3, 0, 1)
     cshade = np.clip(1.0 - (cv2.GaussianBlur(cloud, (0, 0), 6) - cloud) * 0.0 - (1 - cl2) * 0.18, 0.75, 1.0)
     cc = (238 * cshade)[..., None] * np.array([1.0, 1.0, 1.04])
@@ -567,7 +748,8 @@ def generate(data, out_img, out_json, W, H, seed):
         font = ImageFont.load_default()
     d2 = ImageDraw.Draw(canvas, "RGBA")
     for n in nations:
-        x, y = n["seed"][0] * W, n["seed"][1] * H + 70 * H / 2048
+        # au-dessus du cœur de la région : le médaillon de la carte des nations et son nom occupent le dessous
+        x, y = n["seed"][0] * W, n["seed"][1] * H - 118 * H / 2048
         txt = n["name"]
         tb = d2.textbbox((0, 0), txt, font=font)
         tw, th = tb[2] - tb[0], tb[3] - tb[1]
@@ -578,8 +760,22 @@ def generate(data, out_img, out_json, W, H, seed):
         d2.text((x - tw / 2 - tb[0], y - th / 2 - tb[1]), txt, font=font, fill=(62, 44, 26, 255))
 
     canvas.convert("RGB").save(out_img, quality=90)
+    # masques d'animation (même convention que tools/conquest_fx_masks.py) : R eau, G lave, B cristaux
+    fw, fh = 768, 512
+    water = (~groundM).astype(np.float32)
+    water[river_mask > 0] = 1.0
+    sky_sh = cv2.resize(skyM.astype(np.float32), (fw, fh), interpolation=cv2.INTER_AREA)
+    r = cv2.resize(water, (fw, fh), interpolation=cv2.INTER_AREA) * (1 - np.clip(sky_sh * 2, 0, 1))
+    g = cv2.resize(lava, (fw, fh), interpolation=cv2.INTER_AREA)
+    b = np.zeros((fh, fw), np.float32)
+    for (cx, cy, hh) in crystal_pts:
+        cv2.circle(b, (int(cx * fw / W), int(cy * fh / H)), max(2, int(hh * 0.35 * fw / W)), 1.0, -1)
+    b = cv2.GaussianBlur(b, (0, 0), 2)
+    fx = np.dstack([np.clip(r, 0, 1), np.clip(g * 1.4, 0, 1), np.clip(b, 0, 1)])
+    fx_path = os.path.splitext(out_img)[0] + "_fx.png"
+    Image.fromarray((fx * 255).astype(np.uint8), "RGB").save(fx_path)
     layout = {
-        "size": [W, H], "seed": seed,
+        "size": [W, H], "seed": seed, "image": os.path.basename(out_img), "fx": os.path.basename(fx_path),
         "nations": {n["zone"]: [round(n["seed"][0], 4), round(n["seed"][1], 4)] for n in nations},
         "cities": {k: [round(v[0], 4), round(v[1], 4)] for k, v in city_pos.items()},
     }

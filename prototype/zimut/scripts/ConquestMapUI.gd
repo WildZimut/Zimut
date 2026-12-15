@@ -133,6 +133,8 @@ const PIN_SIZE := Vector2(96, 84)
 ## Taille du monde en pixels de la carte fournie (V64 : lue au chargement du fond —
 ## n'importe quel fond s'affiche sans distorsion, l'ancien monde 1536×1024 comme le
 ## nouveau monde élargi ; zoom max 3.0 pour lire une carte plus vaste).
+## V566 : positions des villes (carte générée, sinon CITY_POS de la carte peinte).
+var _city_pos: Dictionary = WorldLayout.city_positions(CITY_POS)
 var MAP_W: float = 1536.0
 var MAP_H: float = 1024.0
 
@@ -281,7 +283,7 @@ func _build() -> void:
 	var world_art := TextureRect.new()
 	world_art.name = "ConquestWorldArtwork"
 	world_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	world_art.texture = load(MAP_ART) as Texture2D
+	world_art.texture = load(WorldLayout.map_path(MAP_ART)) as Texture2D   # V566 : carte générée si présente
 	if world_art.texture != null:
 		MAP_W = float(world_art.texture.get_width())
 		MAP_H = float(world_art.texture.get_height())
@@ -289,7 +291,7 @@ func _build() -> void:
 	world_art.stretch_mode = TextureRect.STRETCH_SCALE
 	world_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	world_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	world_art.material = ConquestMapLayers.world_material(load(MAP_FX) as Texture2D, GfxQuality.low())
+	world_art.material = ConquestMapLayers.world_material(load(WorldLayout.fx_path(MAP_FX)) as Texture2D, GfxQuality.low())
 	map.add_child(world_art)
 	_world_art = world_art
 	_territory = ConquestMapLayers.TerritoryBaker.new()
@@ -303,7 +305,7 @@ func _build() -> void:
 	# vers les villes attaquables, sentiers discrets ailleurs.
 	_routes = ConquestMapLayers.Routes.new()
 	_routes.name = "Routes"
-	_routes.city_pos = CITY_POS
+	_routes.city_pos = _city_pos
 	_routes.animate = not GfxQuality.low()
 	_routes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	map.add_child(_routes)
@@ -878,7 +880,7 @@ func _layout_responsive() -> void:
 		var is_cap: bool = city_id == "capitale"
 		var bs: Vector2 = PIN_SIZE * (1.3 if is_cap else 1.0)
 		var btn: Button = _city_buttons[city_id]
-		var p: Vector2 = CITY_POS[city_id] * Vector2(MAP_W, MAP_H)
+		var p: Vector2 = _city_pos[city_id] * Vector2(MAP_W, MAP_H)
 		btn.size = bs
 		btn.custom_minimum_size = bs
 		btn.position = p - Vector2(bs.x * 0.5, bs.y * 0.66)
@@ -1305,7 +1307,7 @@ func _refresh_targets(ids: Array) -> void:
 			String(meta["name"]), int(meta["level"]), kind_txt, String(adv["text"]), String(rw.get("name", "—")) + (" (" + ", ".join(PackedStringArray(parts)) + ")" if not parts.is_empty() else "")])
 		b.pressed.connect(func() -> void:
 			_select_city(id)
-			_center_on(CITY_POS[id]))
+			_center_on(_city_pos[id]))
 		_tab_targets.add_child(b)
 	_add_explorer_button()
 
@@ -1328,7 +1330,7 @@ func _add_explorer_button() -> void:
 ## Nombre de villes encore dans le brouillard (ni conquises, ni révélées, ni voisines de l'empire).
 func _fog_remaining() -> int:
 	var n: int = 0
-	for id: String in CITY_POS.keys():
+	for id: String in _city_pos.keys():
 		if _is_unknown(id):
 			n += 1
 	return n
@@ -2292,7 +2294,7 @@ func _refresh_map_state() -> void:
 			code = ConquestMapLayers.STATE_UNKNOWN
 		elif enemy_kind or st == "lost":
 			code = ConquestMapLayers.STATE_ENEMY
-		bake.append({"pos": CITY_POS[id], "state": code})
+		bake.append({"pos": _city_pos[id], "state": code})
 		var pin: ConquestMapLayers.Pin = (_city_buttons[id] as Button).get_node("CityPin")
 		pin.state = st
 		pin.enemy_kind = enemy_kind
@@ -2329,15 +2331,15 @@ func _refresh_map_state() -> void:
 ## D'où vient la colonne ennemie : une ville voisine hors de l'empire (forteresse de
 ## préférence), sinon la plus proche.
 func _threat_origin(target: String) -> String:
-	if target == "" or not CITY_POS.has(target):
+	if target == "" or not _city_pos.has(target):
 		return ""
 	var owned: Array = _conquest.get("owned", [])
 	var best: String = ""
 	var best_score: float = INF
-	for id: String in CITY_POS.keys():
+	for id: String in _city_pos.keys():
 		if owned.has(id) or id == target:
 			continue
-		var d: float = (CITY_POS[id] as Vector2).distance_to(CITY_POS[target])
+		var d: float = (_city_pos[id] as Vector2).distance_to(_city_pos[target])
 		var linked: bool = false
 		for pair: Array in ProgressionManager.CONQUEST_ROUTES:
 			if (pair[0] == id and pair[1] == target) or (pair[1] == id and pair[0] == target):
