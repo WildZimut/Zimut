@@ -43,6 +43,7 @@ var _gear_slot: String = "arme"   # Forger : emplacement choisi
 var _catalog: bool = false        # Forger : « Tout le catalogue » (liste complète)
 var _prio_edit: bool = false      # Forger : édition des priorités
 var _advisor: ForgeAdvisor
+var _advisor_sig: int = 0
 var _broy: Array = []             # Broyer : objets cochés (dictionnaires du sac)
 var _broy_confirm: bool = false
 var _tier: int = 1                # rang de fabrication (1..10)
@@ -68,6 +69,12 @@ var _sub_lbl: Label
 var _res_row: HBoxContainer
 var _filters_box: VBoxContainer   # barre de filtres (au-dessus de la liste)
 var _list_box: VBoxContainer
+var _list_scroll: ScrollContainer
+var _hero_box: HBoxContainer
+var _hero_scroll_v: int = 0
+var _rarity: String = ""           # Forger (catalogue) : rareté choisie ("" = naturelle)
+var _fu_res: String = "Fer"        # Fusion : ressource choisie
+var _fu_rank: int = 1              # Fusion : rang choisi
 var _detail_box: VBoxContainer
 var _actions: VBoxContainer       # boutons d'action, toujours visibles en bas du panneau
 
@@ -284,6 +291,13 @@ func _build() -> void:
 	_list_box.add_theme_constant_override("separation", 8)
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mscroll.add_child(_list_box)
+	_list_scroll = mscroll
+	# Forger : héros (défilement propre) + silhouette (fixe), hors du défilement de la liste
+	_hero_box = HBoxContainer.new()
+	_hero_box.name = "ForgeHeroView"
+	_hero_box.add_theme_constant_override("separation", 12)
+	_hero_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	midv.add_child(_hero_box)
 
 	var right := PanelContainer.new()
 	right.custom_minimum_size = Vector2(530, 0)
@@ -341,7 +355,11 @@ func refresh() -> void:
 		_message_ok = true
 		Sfx.play("achievement")
 		Sfx.buzz(60)
-	_advisor = ForgeAdvisor.new(_save)
+	# Conseiller : recalculé seulement si les ressources, l'or ou l'équipement ont changé
+	var sig: int = hash([_save.get("resources", {}), int(_save.get("gold", 0)), _save.get("forge_prio", {})])
+	if _advisor == null or sig != _advisor_sig:
+		_advisor = ForgeAdvisor.new(_save)
+		_advisor_sig = sig
 	if _sub_lbl != null:
 		_sub_lbl.text = String(MODE_SUB.get(_mode, ""))
 	_refresh_stock()
@@ -407,7 +425,8 @@ func _refresh_stock() -> void:
 		chip.name = "Res_" + k
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.custom_minimum_size = Vector2(0, 46)
-		chip.add_theme_stylebox_override("normal", U.box(Color(0.16, 0.12, 0.10), col.darkened(0.2), 12, 2, 4))
+		var chip_on: bool = _mode == "fusion" and _fu_res == k
+		chip.add_theme_stylebox_override("normal", U.box(Color(0.26, 0.19, 0.12) if chip_on else Color(0.16, 0.12, 0.10), Color(1.0, 0.80, 0.40) if chip_on else col.darkened(0.2), 12, 3 if chip_on else 2, 4))
 		chip.add_theme_stylebox_override("hover", U.box(Color(0.22, 0.16, 0.12), col, 12, 3, 4))
 		chip.add_theme_stylebox_override("pressed", U.box(Color(0.22, 0.16, 0.12), col, 12, 3, 4))
 		chip.tooltip_text = "%s : %d (rang 1)%s\nToucher : fusion de ressources" % [k, int(res.get(k, 0)), (" + %d de rang supérieur" % hi) if hi > 0 else ""]
@@ -418,7 +437,7 @@ func _refresh_stock() -> void:
 		lab.alignment = BoxContainer.ALIGNMENT_CENTER
 		chip.custom_minimum_size.x = 82.0 + 12.0 * txt.length()
 		chip.add_child(lab)
-		chip.pressed.connect(func() -> void: _set_mode("fusion"))
+		chip.pressed.connect(func() -> void: _open_fusion(k))
 		_res_row.add_child(chip)
 	_res_row.add_child(U.spacer())
 	var n_sh: int = Shards.total(_save)
@@ -453,7 +472,7 @@ func _counts() -> Dictionary:
 	var out: Dictionary = {}
 	for r: Dictionary in ProgressionManager.craft_recipes():
 		var cat: String = _category_of(r)
-		var ok: bool = bool(ProgressionManager.craft_status(_save, r, _tier)["craftable"])
+		var ok: bool = bool(ProgressionManager.craft_status(_save, r, _tier, _rar_for(r))["craftable"])
 		for key: String in [cat, "all"]:
 			if not out.has(key):
 				out[key] = [0, 0]
@@ -634,7 +653,7 @@ func _passes(r: Dictionary, skip_rarity: bool = false, skip_craftable: bool = fa
 		for k: String in _stat_filter:
 			if int(item.get(k, 0)) <= 0:
 				return false
-	if not skip_craftable and _only_craftable and not bool(ProgressionManager.craft_status(_save, r, _tier)["craftable"]):
+	if not skip_craftable and _only_craftable and not bool(ProgressionManager.craft_status(_save, r, _tier, _rar_for(r))["craftable"]):
 		return false
 	return true
 
@@ -644,9 +663,9 @@ func _visible_recipes() -> Array:
 	for r: Dictionary in ProgressionManager.craft_recipes():
 		if not _passes(r):
 			continue
-		var st: Dictionary = ProgressionManager.craft_status(_save, r, _tier)
+		var st: Dictionary = ProgressionManager.craft_status(_save, r, _tier, _rar_for(r))
 		out.append({"r": r, "st": st, "rar": ItemRules.RARITY_ORDER.find(ProgressionManager.recipe_rarity(r)),
-			"pow": ItemRules.power(ProgressionManager.forged_item_ranked(r, _tier))})
+			"pow": ItemRules.power(ProgressionManager.forged_item_ranked(r, _tier, _rar_for(r)))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var c: int = _cmp_rows(a, b)
 		return c > 0 if _sort_desc else c < 0)
@@ -678,17 +697,20 @@ func _refresh_list() -> void:
 	for c in _list_box.get_children():
 		_list_box.remove_child(c)   # retrait immédiat : les nouveaux nœuds gardent leurs noms
 		c.queue_free()
+	_list_scroll.visible = true
+	_hero_box.visible = false
+	var old_hs: ScrollContainer = _hero_box.get_node_or_null("ForgeHeroScroll") as ScrollContainer
+	if old_hs != null:
+		_hero_scroll_v = old_hs.scroll_vertical
+	for c in _hero_box.get_children():
+		_hero_box.remove_child(c)
+		c.queue_free()
 	match _mode:
 		"salvage":
 			_refresh_broyage_list()
 			return
-		"upgrade", "fortify":
-			_upgrade_view_toggle()
+		"upgrade", "fortify", "fusion":
 			_refresh_upgrade_list()
-			return
-		"fusion":
-			_upgrade_view_toggle()
-			_refresh_fusion_list()
 			return
 	if not _catalog:
 		_refresh_hero_view()
@@ -706,7 +728,7 @@ func _refresh_list() -> void:
 func _recipe_row(r: Dictionary, st: Dictionary) -> Control:
 	var ok: bool = bool(st["craftable"])
 	var sel: bool = String(r["name"]) == _selected
-	var item: Dictionary = ProgressionManager.forged_item_ranked(r, _tier)
+	var item: Dictionary = ProgressionManager.forged_item_ranked(r, _tier, _rar_for(r))
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(0, 98)
 	b.focus_mode = Control.FOCUS_NONE
@@ -715,6 +737,8 @@ func _recipe_row(r: Dictionary, st: Dictionary) -> Control:
 	b.add_theme_stylebox_override("hover", U.box(Color(0.20, 0.15, 0.12), Color(1.0, 0.85, 0.5), 14, 3, 10))
 	b.add_theme_stylebox_override("pressed", U.box(Color(0.20, 0.15, 0.12), Color(1.0, 0.75, 0.35), 14, 3, 10))
 	b.pressed.connect(func() -> void:
+		if _selected != String(r["name"]):
+			_rarity = ""
 		_selected = String(r["name"])
 		_message = ""
 		refresh())
@@ -799,21 +823,30 @@ func _refresh_hero_view() -> void:
 		return
 	if not heroes.has(_hero):
 		_hero = heroes[0]
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_box.add_child(row)
-	# Héros
+	_list_scroll.visible = false
+	_hero_box.visible = true
+	# Héros : colonne qui défile seule
+	var hs := ScrollContainer.new()
+	hs.name = "ForgeHeroScroll"
+	TouchScroll.install(hs)
+	hs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hs.custom_minimum_size = Vector2(132, 0)
+	hs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_hero_box.add_child(hs)
 	var col := VBoxContainer.new()
 	col.name = "ForgeHeroes"
 	col.add_theme_constant_override("separation", 6)
 	col.custom_minimum_size = Vector2(118, 0)
-	row.add_child(col)
+	hs.add_child(col)
 	col.add_child(U.lbl("HÉROS", 15, U.C_DIM))
 	for cl: String in heroes:
 		col.add_child(_hero_button(cl))
-	# Silhouette
-	row.add_child(_doll())
+	var keep: int = _hero_scroll_v
+	(func() -> void: hs.scroll_vertical = keep).call_deferred()
+	# Silhouette : fixe
+	var doll: Control = _doll()
+	doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_hero_box.add_child(doll)
 
 
 func _hero_button(cl: String) -> Control:
@@ -936,36 +969,32 @@ func _doll() -> Control:
 			_prio_edit = true
 			refresh())
 		pr.add_child(eb)
-	var dia: float = 236.0 if not _prio_edit else 150.0
-	var medal := Panel.new()
-	medal.name = "HeroMedal"
-	medal.custom_minimum_size = Vector2(dia, dia)
-	medal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER | Control.SIZE_EXPAND
-	medal.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	var msb := StyleBoxFlat.new()
-	msb.bg_color = Color(0.20, 0.14, 0.10)
-	msb.set_corner_radius_all(int(dia / 2.0))
-	msb.anti_aliasing = true
-	medal.add_theme_stylebox_override("panel", msb)
-	medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.add_child(medal)
-	var pic: Control = U.portrait(_hero, dia)
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	medal.add_child(pic)
-	var ring := Panel.new()
-	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ring.custom_minimum_size = Vector2(dia, dia)
-	var rsb := StyleBoxFlat.new()
-	rsb.bg_color = Color(0, 0, 0, 0)
-	rsb.border_color = Color(0.95, 0.72, 0.32)
-	rsb.set_border_width_all(5)
-	rsb.set_corner_radius_all(int(dia / 2.0))
-	rsb.anti_aliasing = true
-	ring.add_theme_stylebox_override("panel", rsb)
-	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	medal.add_child(ring)
+	# Le héros en entier, debout sur un socle lumineux
+	var stage := Control.new()
+	stage.name = "HeroStage"
+	stage.custom_minimum_size = Vector2(0, 170.0 if _prio_edit else 300.0)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(stage)
+	var halo := TextureRect.new()
+	halo.texture = _halo_tex()
+	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	halo.stretch_mode = TextureRect.STRETCH_SCALE
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	halo.anchor_top = 0.78
+	halo.offset_left = 40
+	halo.offset_right = -40
+	stage.add_child(halo)
+	var body := TextureRect.new()
+	body.name = "HeroBody"
+	body.texture = Portraits.get_texture({"classe": _hero, "team": "player", "entity_type": "Player"})
+	body.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	body.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(body)
 	var leg := HBoxContainer.new()
 	leg.alignment = BoxContainer.ALIGNMENT_CENTER
 	leg.add_theme_constant_override("separation", 10)
@@ -973,6 +1002,24 @@ func _doll() -> Control:
 	for rk: String in ItemRules.RARITY_ORDER:
 		leg.add_child(U.lbl("● " + String(ItemRules.RARITY[rk]["label"]), 14, (ItemRules.RARITY[rk]["color"] as Color).lightened(0.2)))
 	return panel
+
+
+## Ellipse dorée floue posée sous les pieds du héros.
+static var _halo: Texture2D
+static func _halo_tex() -> Texture2D:
+	if _halo == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1.0, 0.72, 0.32, 0.55))
+		g.set_color(1, Color(1.0, 0.55, 0.20, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		gt.width = 128
+		gt.height = 128
+		_halo = gt
+	return _halo
 
 
 func _slot_button(sl: String, eq: Dictionary) -> Control:
@@ -1129,7 +1176,8 @@ func _suggestion_card(sug: Dictionary, cur: Dictionary, prio: Array) -> Control:
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	iv.add_child(nm)
-	iv.add_child(U.lbl("%s · rang %d · niveau %d" % [ItemRules.rarity_label(item), tier, int(item.get("level", 1))], 15, U.C_DIM))
+	var matl: String = ItemRules.material_label(item)
+	iv.add_child(U.lbl("%s%s · rang %d · niveau %d" % [ItemRules.rarity_label(item), (" · " + matl) if matl != "" else "", tier, int(item.get("level", 1))], 15, U.C_DIM))
 	v.add_child(_delta_grid(item, cur, prio))
 	var fx: Array[String] = ItemRules.fx_lines(ItemRules.parse_effect(String(item.get("effect", ""))))
 	for l: String in fx:
@@ -1172,13 +1220,13 @@ func _suggestion_card(sug: Dictionary, cur: Dictionary, prio: Array) -> Control:
 		var b1 := U.btn("⚒  FORGER", Color(0.95, 0.65, 0.30), 18, Vector2(0, 50))
 		b1.name = "SugForge_" + kind
 		b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b1.pressed.connect(func() -> void: _forge_for_hero(String(r["name"]), tier, false))
+		b1.pressed.connect(func() -> void: _forge_for_hero(String(r["name"]), tier, false, String(sug.get("rarity", ""))))
 		br.add_child(b1)
 		var b2 := U.btn("⚒  FORGER ET ÉQUIPER", Color(0.45, 0.80, 0.50), 18, Vector2(0, 50))
 		b2.name = "SugEquip_" + kind
 		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b2.disabled = int(item.get("level", 1)) > lvl
-		b2.pressed.connect(func() -> void: _forge_for_hero(String(r["name"]), tier, true))
+		b2.pressed.connect(func() -> void: _forge_for_hero(String(r["name"]), tier, true, String(sug.get("rarity", ""))))
 		br.add_child(b2)
 	else:
 		var fusable: Dictionary = _fusion_fix(st)
@@ -1194,6 +1242,7 @@ func _suggestion_card(sug: Dictionary, cur: Dictionary, prio: Array) -> Control:
 			_open_catalog()
 			_selected = String(r["name"])
 			_tier = tier
+			_rarity = String(sug.get("rarity", ""))
 			refresh())
 		br.add_child(see)
 	return card
@@ -1233,6 +1282,12 @@ func _do_fuse(res_name: String, from_tier: int, times: int) -> void:
 	refresh()
 
 
+## Rareté utilisée pour une recette dans la liste : la rareté choisie pour la recette ouverte,
+## la rareté naturelle pour les autres.
+func _rar_for(r: Dictionary) -> String:
+	return _rarity if String(r["name"]) == _selected else ""
+
+
 func _open_catalog() -> void:
 	_catalog = true
 	_message = ""
@@ -1244,8 +1299,8 @@ func _open_catalog() -> void:
 
 
 ## Forge `recipe_name` au rang `tier` ; `equip` : l'équipe aussitôt sur le héros choisi.
-func _forge_for_hero(recipe_name: String, tier: int, equip: bool) -> void:
-	var err: String = ProgressionManager.craft_item(_save, recipe_name, tier)
+func _forge_for_hero(recipe_name: String, tier: int, equip: bool, rarity: String = "") -> void:
+	var err: String = ProgressionManager.craft_item(_save, recipe_name, tier, rarity)
 	if err == "" and equip:
 		var idx: int = (_save.get("inventory", []) as Array).size() - 1
 		var eq_err: String = ProgressionManager.equip_hero_item(_save, _hero, idx)
@@ -1446,23 +1501,6 @@ func _refresh_broyage_detail() -> void:
 	_add_message()
 
 
-# ── AMÉLIORER : bascule Équipement / Fusion ─────────────────────────────────
-func _upgrade_view_toggle() -> void:
-	if _mode == "fortify":
-		return
-	var row := HBoxContainer.new()
-	row.name = "UpgradeViews"
-	row.add_theme_constant_override("separation", 8)
-	_list_box.add_child(row)
-	for d: Array in [["upgrade", "Équipement"], ["fusion", "Fusion de ressources"]]:
-		var key: String = String(d[0])
-		var b := U.btn(String(d[1]), Color(0.45, 0.72, 1.0) if _mode == key else U.C_BORDER, 17, Vector2(0, 44))
-		b.name = "View_" + key
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void: _set_mode(key))
-		row.add_child(b)
-
-
 func _refresh_detail() -> void:
 	for c in _detail_box.get_children():
 		_detail_box.remove_child(c)   # retrait immédiat : les nouveaux nœuds gardent leurs noms
@@ -1490,8 +1528,8 @@ func _refresh_detail() -> void:
 	if r.is_empty():
 		_detail_box.add_child(U.lbl("Sélectionnez une recette.", 22, U.C_DIM))
 		return
-	var st: Dictionary = ProgressionManager.craft_status(_save, r, _tier)
-	var item: Dictionary = ProgressionManager.forged_item_ranked(r, _tier)
+	var st: Dictionary = ProgressionManager.craft_status(_save, r, _tier, _rarity)
+	var item: Dictionary = ProgressionManager.forged_item_ranked(r, _tier, _rarity)
 	var rc: Color = ItemRules.rarity_color(item)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
@@ -1503,7 +1541,8 @@ func _refresh_detail() -> void:
 	var nm := U.lbl(String(r["name"]), 30, rc.lightened(0.2), true)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hv.add_child(nm)
-	hv.add_child(U.lbl("%s · niveau %d · %s · rang %d" % [r["type"], int(r["level"]), ItemRules.rarity_label(item), _tier], 17, U.C_DIM))
+	var matl: String = ItemRules.material_label(item)
+	hv.add_child(U.lbl("%s%s · niveau %d · %s · rang %d" % [r["type"], (" · " + matl) if matl != "" else "", int(r["level"]), ItemRules.rarity_label(item), _tier], 17, U.C_DIM))
 
 	# Rang de fabrication : 1..10 (ressources de ce rang)
 	_detail_box.add_child(U.lbl("RANG DE FABRICATION", 17, U.C_DIM))
@@ -1511,7 +1550,7 @@ func _refresh_detail() -> void:
 	tiers.add_theme_constant_override("separation", 4)
 	_detail_box.add_child(tiers)
 	for t: int in range(1, ProgressionManager.MAX_RANK + 1):
-		var ok_t: bool = bool(ProgressionManager.craft_status(_save, r, t)["craftable"])
+		var ok_t: bool = bool(ProgressionManager.craft_status(_save, r, t, _rarity)["craftable"])
 		var tb := U.btn(str(t), Color(0.95, 0.65, 0.30) if t == _tier else (Color(0.45, 0.80, 0.50) if ok_t else U.C_BORDER), 18, Vector2(0, 44))
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tb.tooltip_text = "Rang %d : stats x%.2f" % [t, ProgressionManager.rank_mult(t)]
@@ -1520,6 +1559,29 @@ func _refresh_detail() -> void:
 			_message = ""
 			refresh())
 		tiers.add_child(tb)
+
+	# Rareté : celle du niveau de la recette par défaut ; plus haute = plus forte et plus chère
+	var nat: String = ProgressionManager.recipe_rarity(r)
+	_detail_box.add_child(U.lbl("RARETÉ  (naturelle : %s)" % String(ItemRules.RARITY[nat]["label"]), 17, U.C_DIM))
+	var rars := HBoxContainer.new()
+	rars.name = "RarityPicker"
+	rars.add_theme_constant_override("separation", 4)
+	_detail_box.add_child(rars)
+	var cur_r: String = _rarity if _rarity != "" else nat
+	for rk: String in ItemRules.RARITY_ORDER:
+		var rcol: Color = ItemRules.RARITY[rk]["color"]
+		var ok_r: bool = bool(ProgressionManager.craft_status(_save, r, _tier, rk)["craftable"])
+		var rb := U.btn(String(ItemRules.RARITY[rk]["label"]), rcol if rk == cur_r else (rcol.darkened(0.35) if ok_r else U.C_BORDER), 16, Vector2(0, 44))
+		rb.name = "Rar_" + rk
+		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if rk == cur_r:
+			rb.add_theme_stylebox_override("normal", U.box(rcol.darkened(0.55), rcol, 12, 3, 4))
+		rb.tooltip_text = "%s : stats ×%.2f%s" % [ItemRules.RARITY[rk]["label"], float(ItemRules.RARITY[rk]["mult"]), (" + %d bonus" % int(ItemRules.RARITY[rk]["bonus"])) if int(ItemRules.RARITY[rk]["bonus"]) > 0 else ""]
+		rb.pressed.connect(func() -> void:
+			_rarity = "" if rk == nat else rk
+			_message = ""
+			refresh())
+		rars.add_child(rb)
 
 	var tier_end: int = _detail_box.get_child_count()
 	# Choix du personnage : comparaison + équipement direct
@@ -1652,7 +1714,7 @@ func _refresh_detail() -> void:
 	b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b1.disabled = not craftable
 	b1.pressed.connect(func() -> void:
-		var err: String = ProgressionManager.craft_item(_save, _selected, _tier)
+		var err: String = ProgressionManager.craft_item(_save, _selected, _tier, _rarity)
 		_after_craft(err, "%s fabriqué (dans l'inventaire)." % _selected))
 	brow.add_child(b1)
 	var cname: String = String(member.get("classe", "?"))
@@ -1660,7 +1722,7 @@ func _refresh_detail() -> void:
 	b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b2.disabled = not craftable or not can_wear
 	b2.pressed.connect(func() -> void:
-		var err: String = ProgressionManager.craft_and_equip(_save, _selected, _member, _tier)
+		var err: String = ProgressionManager.craft_and_equip(_save, _selected, _member, _tier, _rarity)
 		_after_craft(err, "%s fabriqué et équipé sur %s !" % [_selected, cname]))
 	brow.add_child(b2)
 	if _message != "":
@@ -1700,6 +1762,8 @@ func _refresh_upgrade_list() -> void:
 		return
 	if _mode == "fortify":
 		_append_atelier_row()
+	else:
+		_append_fusion_row()
 	if not (_mode == "fortify" and (_up_key == "atelier|" or (_up_key.begins_with("stone|") and Stones.has(_save, _up_key.substr(6))))):
 		if (_up_key == "" or _find_entry(_up_key).is_empty()) and not entries.is_empty():
 			_up_key = _entry_key(entries[0])
@@ -1709,7 +1773,7 @@ func _refresh_upgrade_list() -> void:
 	for e: Dictionary in entries:
 		var it: Dictionary = e["item"]
 		var key: String = _entry_key(e)
-		var sel: bool = key == _up_key
+		var sel: bool = key == _up_key and _mode != "fusion"
 		var rank: int = int(it.get("rank", 1))
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(0, 84)
@@ -1740,6 +1804,8 @@ func _refresh_upgrade_list() -> void:
 			_up_key = key
 			_message = ""
 			_fs_confirm = ""
+			if _mode == "fusion":
+				_mode = "upgrade"
 			refresh())
 		var tile: Control = ForgeIcons.item_vignette(it, 70.0)
 		tile.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
@@ -1967,101 +2033,140 @@ func _fusion_inline(res_name: String, tier: int, n: int, upgrade_gold: int) -> B
 
 
 # ── Mode FUSION ─────────────────────────────────────────────────────────────
-func _refresh_fusion_list() -> void:
+## Ouvre la Fusion de ressources sur `res_name`, à la case la plus utile (plus bas rang fusionnable).
+func _open_fusion(res_name: String) -> void:
+	var keep_up: String = _up_key
+	_set_mode("fusion")
+	_up_key = keep_up
+	_fu_res = res_name
+	_fu_rank = 1
+	var res: Dictionary = ProgressionManager.resources(_save)
+	for t: int in range(1, ProgressionManager.MAX_RANK):
+		if int(res.get(ProgressionManager.res_key(res_name, t), 0)) >= ProgressionManager.FUSE_RATIO:
+			_fu_rank = t
+			break
+	refresh()
+
+
+## Première ligne de la liste d'Améliorer : la Fusion de ressources (comme l'Atelier d'éclats dans Fortifier).
+func _append_fusion_row() -> void:
+	var sel: bool = _mode == "fusion"
+	var b := Button.new()
+	b.name = "FusionRow"
+	b.custom_minimum_size = Vector2(0, 70)
+	b.focus_mode = Control.FOCUS_NONE
+	var col := Color(0.95, 0.80, 0.35)
+	var stn: StyleBoxFlat = U.box(Color(0.20, 0.16, 0.09, 0.95) if sel else Color(0.15, 0.12, 0.08, 0.92), Color(1.0, 0.75, 0.35) if sel else col.darkened(0.35), 14, 3 if sel else 2, 10)
+	b.add_theme_stylebox_override("normal", stn)
+	b.add_theme_stylebox_override("hover", stn)
+	b.add_theme_stylebox_override("pressed", stn)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.icon = ForgeIcons.res_tex("Fer")
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width", 52)
+	b.text = "FUSION DE RESSOURCES\n%d ressources d'un rang → 1 du rang suivant" % ProgressionManager.FUSE_RATIO
+	b.add_theme_font_size_override("font_size", 19)
+	b.add_theme_color_override("font_color", col.lightened(0.2))
+	b.add_theme_color_override("font_hover_color", col.lightened(0.35))
+	b.add_theme_color_override("font_pressed_color", col.lightened(0.35))
+	b.pressed.connect(func() -> void: _open_fusion(_fu_res))
+	_list_box.add_child(b)
+
+
+## Fusion : grille ressource × rang (comme la grille des éclats), case choisie, action en bas.
+func _refresh_fusion_detail() -> void:
 	var res: Dictionary = ProgressionManager.resources(_save)
 	var gold: int = ProgressionManager.gold(_save)
-	# Bascule ×1 / MAX : évite de taper 20 fois sur le même bouton
-	var qrow := HBoxContainer.new()
-	qrow.add_theme_constant_override("separation", 8)
-	_list_box.add_child(qrow)
-	var ql := U.lbl("Quantité par appui :", 19, U.C_DIM)
-	ql.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ql.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	qrow.add_child(ql)
-	for opt: Array in [[false, "×1"], [true, "MAX"]]:
-		var on: bool = _fuse_max == bool(opt[0])
-		var qb := U.btn(String(opt[1]), Color(0.95, 0.65, 0.30) if on else U.C_BORDER, 20, Vector2(110, 48))
-		qb.pressed.connect(func() -> void:
-			_fuse_max = bool(opt[0])
-			refresh())
-		qrow.add_child(qb)
-	for name_r: String in ProgressionManager.RES_TYPES:
-		var col: Color = U.RES_COLOR.get(name_r, U.C_TXT)
-		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", U.box(Color(0.13, 0.10, 0.09, 0.92), col.darkened(0.25), 14, 2, 10))
-		_list_box.add_child(card)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 6)
-		card.add_child(v)
-		var title := _res_label(name_r, name_r, col.lightened(0.2), 24, 38.0)
-		v.add_child(title)
-		var cells := HBoxContainer.new()
-		cells.add_theme_constant_override("separation", 4)
-		v.add_child(cells)
-		for t: int in range(1, ProgressionManager.MAX_RANK + 1):
-			var have: int = int(res.get(ProgressionManager.res_key(name_r, t), 0))
-			var cell := VBoxContainer.new()
-			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cell.add_theme_constant_override("separation", 2)
-			var rl := U.lbl("R%d" % t, 17, U.C_DIM)
-			rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			cell.add_child(rl)
-			var cl := U.lbl(str(have), 26, col.lightened(0.2) if have > 0 else U.C_DIM, true)
-			cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			cell.add_child(cl)
-			if t < ProgressionManager.MAX_RANK:
-				var gold_cost: int = ProgressionManager.fuse_gold(t + 1)
-				var can: bool = have >= ProgressionManager.FUSE_RATIO and gold >= gold_cost
-				var fb := U.btn("➜R%d" % (t + 1), Color(0.45, 0.80, 0.50) if can else U.C_BORDER, 17, Vector2(0, 46))
-				fb.disabled = not can
-				fb.tooltip_text = "%d × %s R%d + %d or → 1 × %s R%d" % [ProgressionManager.FUSE_RATIO, name_r, t, gold_cost, name_r, t + 1]
-				fb.pressed.connect(func() -> void:
-					var made: int = 0
-					var err: String = ""
-					while true:
-						err = ProgressionManager.fuse_resource(_save, name_r, t)
-						if err != "":
-							break
-						made += 1
-						if not _fuse_max:
-							break
-					_message_ok = made > 0
-					_message = ("%d × %s R%d créé(s) !" % [made, name_r, t + 1]) if made > 0 else err
-					if made > 0:
-						Sfx.play("fuse")
-						ProgressionManager.write_save(_slot, _save)
-						crafted.emit()
-					refresh())
-				cell.add_child(fb)
-			else:
-				cell.add_child(Control.new())
-			cells.add_child(cell)
-
-
-func _refresh_fusion_detail() -> void:
-	_detail_box.add_child(U.lbl("FUSION DE RESSOURCES", 22, Color(1.0, 0.76, 0.38), true))
-	var txt := U.lbl("%d ressources du même type et du même rang se fondent en 1 ressource du rang suivant, contre un peu d'or. Les ressources de rang élevé servent à forger (onglet Forger) et à améliorer (onglet Améliorer) l'équipement jusqu'au rang 10. Quand une amélioration manque d'une ressource, la fusion est aussi proposée directement sur l'objet." % ProgressionManager.FUSE_RATIO, 18, U.C_DIM)
-	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	txt.custom_minimum_size = Vector2(500, 0)
-	_detail_box.add_child(txt)
-	_detail_box.add_child(U.lbl("COÛT PAR RANG", 17, U.C_DIM))
+	_detail_box.add_child(U.lbl("⚗ FUSION DE RESSOURCES", 24, Color(1.0, 0.80, 0.40), true))
+	_detail_box.add_child(U.lbl("RESSOURCES POSSÉDÉES  (toucher une case pour la choisir)", 16, U.C_DIM))
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 22)
+	grid.name = "ResGrid"
+	grid.columns = ProgressionManager.MAX_RANK + 1
+	grid.add_theme_constant_override("h_separation", 3)
 	grid.add_theme_constant_override("v_separation", 4)
 	_detail_box.add_child(grid)
-	for h: String in ["Rang visé", "≈ ressources rang 1", "Or"]:
-		grid.add_child(U.lbl(h, 17, U.C_DIM))
-	for t: int in range(2, ProgressionManager.MAX_RANK + 1):
-		grid.add_child(U.lbl("R%d" % t, 19, U.C_TXT))
-		grid.add_child(U.lbl(str(int(pow(ProgressionManager.FUSE_RATIO, t - 1))), 19, U.C_TXT))
-		grid.add_child(U.lbl("%d" % ProgressionManager.fuse_gold(t), 19, U.C_GOLD))
-	if _message != "":
-		var ml := U.lbl(_message, 20, U.C_GOOD if _message_ok else U.C_BAD)
-		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ml.custom_minimum_size = Vector2(500, 0)
-		_actions.add_child(ml)
-		_actions.move_child(ml, 0)
+	grid.add_child(Control.new())
+	for t: int in range(1, ProgressionManager.MAX_RANK + 1):
+		var hl := U.lbl("R%d" % t, 14, U.C_DIM)
+		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(hl)
+	for name_r: String in ProgressionManager.RES_TYPES:
+		var col: Color = U.RES_COLOR.get(name_r, U.C_TXT)
+		var lab: HBoxContainer = _res_label(name_r, name_r, col.lightened(0.15) if name_r != _fu_res else col.lightened(0.45), 16, 30.0)
+		lab.custom_minimum_size = Vector2(98, 0)
+		grid.add_child(lab)
+		for t: int in range(1, ProgressionManager.MAX_RANK + 1):
+			var have: int = int(res.get(ProgressionManager.res_key(name_r, t), 0))
+			var on: bool = name_r == _fu_res and t == _fu_rank
+			var b := Button.new()
+			b.name = "ResCell_%s_%d" % [name_r, t]
+			b.focus_mode = Control.FOCUS_NONE
+			b.text = (str(have) if have < 1000 else "%dk" % int(have / 1000)) if have > 0 else "·"
+			b.custom_minimum_size = Vector2(36, 40)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.clip_text = true
+			b.add_theme_font_size_override("font_size", 15 if have < 100 else 13)
+			var bg: Color = col.darkened(0.55) if have > 0 else Color(0.12, 0.10, 0.09)
+			for st: String in ["normal", "hover", "pressed"]:
+				b.add_theme_stylebox_override(st, U.box(col.darkened(0.25) if on else bg, Color(1.0, 0.85, 0.45) if on else (col.darkened(0.3) if have > 0 else Color(0.25, 0.20, 0.18)), 7, 3 if on else 1, 1))
+			b.add_theme_color_override("font_color", Color(1, 1, 1) if have > 0 else Color(0.45, 0.42, 0.42))
+			b.tooltip_text = "%s R%d : %d" % [name_r, t, have]
+			b.pressed.connect(func() -> void:
+				_fu_res = name_r
+				_fu_rank = t
+				_message = ""
+				refresh())
+			grid.add_child(b)
+	# Case choisie
+	var key: String = ProgressionManager.res_key(_fu_res, _fu_rank)
+	var have_sel: int = int(res.get(key, 0))
+	var sel := HBoxContainer.new()
+	sel.name = "ResChoice"
+	sel.add_theme_constant_override("separation", 10)
+	_detail_box.add_child(sel)
+	sel.add_child(ForgeIcons.vignette(ForgeIcons.res_tex(_fu_res), _res_frame(_fu_rank), 70.0, {"rank": _fu_rank, "count": have_sel, "dim": have_sel == 0}))
+	if _fu_rank >= ProgressionManager.MAX_RANK:
+		sel.add_child(U.lbl("%s R%d : rang maximum." % [_fu_res, _fu_rank], 19, U.C_DIM))
+	else:
+		var nxt: int = _fu_rank + 1
+		var gcost: int = ProgressionManager.fuse_gold(nxt)
+		var times_max: int = mini(have_sel / ProgressionManager.FUSE_RATIO, gold / maxi(1, gcost))
+		var times: int = mini(1, times_max) if not _fuse_max else times_max
+		sel.add_child(U.lbl("➜", 30, Color(1.0, 0.82, 0.40), true))
+		sel.add_child(ForgeIcons.vignette(ForgeIcons.res_tex(_fu_res), _res_frame(nxt), 70.0, {"rank": nxt, "count": int(res.get(ProgressionManager.res_key(_fu_res, nxt), 0))}))
+		var sv := VBoxContainer.new()
+		sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sv.add_theme_constant_override("separation", 0)
+		sel.add_child(sv)
+		sv.add_child(U.lbl("%d × %s R%d ➜ 1 × R%d" % [ProgressionManager.FUSE_RATIO, _fu_res, _fu_rank, nxt], 18, U.C_TXT, true))
+		sv.add_child(U.lbl("%d or par fusion · possible : %d fois" % [gcost, times_max], 15, U.C_DIM))
+		var used := U.lbl("Sert à : forger au rang %d · améliorer un objet du rang %d au rang %d" % [nxt, _fu_rank, nxt], 15, U.C_DIM)
+		used.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		used.custom_minimum_size = Vector2(460, 0)
+		_detail_box.add_child(used)
+		# Actions : ×1 / MAX puis FONDRE
+		var qrow := HBoxContainer.new()
+		qrow.add_theme_constant_override("separation", 8)
+		_actions.add_child(qrow)
+		for opt: Array in [[false, "×1"], [true, "MAX"]]:
+			var on2: bool = _fuse_max == bool(opt[0])
+			var qb := U.btn(String(opt[1]), Color(0.95, 0.65, 0.30) if on2 else U.C_BORDER, 18, Vector2(90, 60))
+			qb.name = "FuseQty_" + String(opt[1])
+			qb.pressed.connect(func() -> void:
+				_fuse_max = bool(opt[0])
+				refresh())
+			qrow.add_child(qb)
+		var fb := U.btn("⚗  FONDRE  (%d → %d × R%d · %d or)" % [times * ProgressionManager.FUSE_RATIO, times, nxt, times * gcost], Color(0.95, 0.82, 0.35), 20, Vector2(0, 60))
+		fb.name = "FuseGo"
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb.disabled = times < 1
+		fb.pressed.connect(func() -> void: _do_fuse(_fu_res, _fu_rank, times))
+		qrow.add_child(fb)
+	_add_message()
+
+
+func _res_frame(t: int) -> String:
+	return "commun" if t <= 2 else ("rare" if t <= 5 else ("epique" if t <= 8 else "legendaire"))
 
 
 func _after_craft(err: String, ok_msg: String) -> void:

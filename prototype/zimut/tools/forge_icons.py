@@ -25,7 +25,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "ui", "forge")
 S = 256            # taille de dessin
-ITEM_PX = 160      # taille enregistrée des objets
+ITEM_PX = 128      # taille enregistrée des objets (V561 : 128 px, palette de 256 couleurs)
 OUTLINE = (0.09, 0.07, 0.06)
 LW = 7.0
 
@@ -94,12 +94,33 @@ THEMES = {
     "arcenciel": dict(metal="blanc", gem=hx("ff6af0"), glow=hx("ffffff"), prism=True, cloth=hx("6a6aff")),
     "paille": dict(metal="fer", gem=hx("e0b060"), glow=None, cloth=hx("9a7a2c")),
     "mage": dict(metal="acier", trim="or", gem=hx("c084ff"), glow=hx("b77cff"), stars=True, cloth=hx("3a2f9a")),
+    "lin": dict(metal="fer", gem=hx("9fd8ff"), glow=None, cloth=hx("d8c9a0")),
+    "adepte_v": dict(metal="fer", gem=hx("b6ff6a"), glow=hx("b6ff6a"), cloth=hx("4f7a2a")),
+    "laine": dict(metal="fer", gem=hx("ff9a6a"), glow=None, cloth=hx("4f78b8")),
 }
 
 
 def theme_of(name):
     n = name.lower()
     rules = [
+        # V561 : cuir sylvestre (Sylvain, Invocateur)
+        ("clairière", "bois"), ("bosquet", "chasseur"), ("des ronces", "poison"), ("esprit-loup", "argent"),
+        ("sous-bois", "adepte_v"), ("esprit ancien", "mer"), ("sylve profonde", "serpent"),
+        ("meute spectrale", "astral"), ("grand chêne", "legendaire"), ("âme sylvestre", "vent"),
+        # V561 : suffixes des nouvelles tranches (testés avant les anciens mots-clés)
+        ("conscrit", "rouille"), ("soldat", "fer"), ("vétéran", "garde"), ("gardien", "garde"),
+        ("du chevalier", "acier"), ("croisé", "sacre"), ("du champion", "or"), ("seigneur de guerre", "noir"),
+        ("colosse d'airain", "colosse"), ("conquérant", "roi"),
+        ("braconnier", "cuir"), ("pisteur", "chasseur"), ("rôdeur", "chasseur"), ("traqueur nocturne", "noir"),
+        ("loup gris", "argent"), ("basilic", "serpent"), ("de l'ombre", "maudit"), ("manticore", "feu"),
+        ("dragon noir", "noir"), ("chasseur céleste", "vent"),
+        ("apprenti", "lin"), ("novice", "laine"), ("adepte", "bois"), ("enchanteur", "magique"),
+        ("arcaniste", "mage"), ("de la lune", "argent"), ("lunaire", "argent"), ("de l'astre", "astral"),
+        ("grand sage", "sacre"), ("des cieux", "vent"), ("éther", "ultime"), ("jarl", "noir"),
+        ("dragon", "legendaire"), ("paladin", "lumiere"), ("céleste", "vent"), ("de l'ours", "bois"),
+        ("faucon", "chasseur"), ("elfique", "bois"), ("de l'aube", "lumiere"), ("oracle", "mage"),
+        ("sorcier noir", "maudit"), ("étoiles", "astral"), ("phénix", "feu"), ("druide", "bois"),
+        ("tempêtes", "tonnerre"), ("éternité", "ultime"),
         ("ultime", "ultime"), ("arc-en-ciel", "arcenciel"), ("lumière", "lumiere"), ("sacré", "sacre"),
         ("légendaire", "legendaire"), ("roi", "roi"), ("seigneur", "roi"), ("champion", "or"),
         ("runique", "runique"), ("rune", "runique"), ("maudit", "maudit"), ("noir", "noir"),
@@ -126,9 +147,22 @@ def theme_of(name):
     return "fer"
 
 
+PREFIX_SHAPE = [
+    ("chaperon", "capuche"), ("tunique", "armure_cuir"), ("manchettes", "gants"), ("mocassins", "bottes"),
+    ("heaume", "casque"), ("capuche", "capuche"), ("coiffe", "chapeau_mage"), ("cuirasse", "armure"),
+    ("brigandine", "armure_cuir"), ("robe", "robe"), ("gantelets", "gantelet"), ("mitaines", "gants"),
+    ("solerets", "solerets"), ("sandales", "bottes"), ("chevalière", "bague"), ("anneau", "bague"),
+    ("torque", "collier"), ("pendentif", "collier"), ("clou d'oreille", "boucle"), ("pendant d'oreille", "boucle"),
+    ("manteau", "cape"), ("étole", "cape"), ("pavois", "bouclier_tour"), ("égide", "bouclier"),
+]
+
+
 def shape_of(item_type, name):
     n = name.lower()
     t = item_type.lower()
+    for pre, shp in PREFIX_SHAPE:
+        if n.startswith(pre):
+            return shp
     if "arc" in t and "arc" in n and "arc-en-ciel" not in n:
         return "arc"
     if n.startswith("dague"):
@@ -316,6 +350,15 @@ class P:
     def mat(self, key, x0, y0, x1, y1):
         m = MAT[key]
         return self.lin(x0, y0, x1, y1, [(0, m[0]), (0.5, m[1]), (1, m[2])])
+
+
+def leather_mat(th):
+    """Cuir teinté selon le thème (V561 : les pièces de cuir d'une tranche à l'autre se distinguent)."""
+    m = MAT[th.get("leather", "cuir")]
+    t = th.get("leather_tint")
+    if t is None:
+        return m
+    return tuple(mix(c, t, 0.42) for c in m)
 
 
 def deco(p, th, cx, cy, r=70):
@@ -776,7 +819,7 @@ def draw_casque_roi(p, th):
 
 def draw_capuche(p, th):
     background_glow(p, th)
-    m = MAT[th.get("leather", "cuir")]
+    m = leather_mat(th)
     c = p.c
     c.new_path()
     c.move_to(40, 214)
@@ -918,7 +961,7 @@ def draw_armure(p, th):
 
 def draw_armure_cuir(p, th):
     background_glow(p, th)
-    m = MAT["cuir"]
+    m = leather_mat(th)
     torso(p, p.lin(30, 30, 226, 220, [(0, m[0]), (0.5, m[1]), (1, m[2])]))
     c = p.c
     # coutures et lanières
@@ -972,7 +1015,12 @@ def draw_robe(p, th):
 
 def draw_bottes(p, th):
     background_glow(p, th)
-    m = MAT[th.get("leather", "cuir")] if th.get("metal") in ("fer", "acier", "rouille") or th.get("leather") else MAT[th["metal"]]
+    m = leather_mat(th) if th.get("metal") in ("fer", "acier", "rouille") or th.get("leather") else MAT[th["metal"]]
+    if th.get("plate"):
+        m = MAT[th["metal"]] if th["metal"] != "rouille" else MAT["fer"]
+    if th.get("fabric"):
+        cl = th["cloth"]
+        m = (light(cl, 0.35), cl, dark(cl, 0.45))
     c = p.c
     for (ox, shade) in [(30, 0.25), (0, 0.0)]:
         c.save()
@@ -1027,7 +1075,10 @@ def draw_cape(p, th):
 
 def draw_gants(p, th, metal=False):
     background_glow(p, th)
-    m = MAT[th["metal"]] if metal else MAT[th.get("leather", "cuir")]
+    m = MAT[th["metal"]] if metal else leather_mat(th)
+    if th.get("fabric") and not metal:
+        cl = th["cloth"]
+        m = (light(cl, 0.35), cl, dark(cl, 0.45))
     c = p.c
     c.new_path()
     c.move_to(76, 224)
@@ -1211,7 +1262,12 @@ def draw_sablier(p, th):
     p.curve([(90, 60), (88, 80), (92, 96), (104, 108)], (1, 1, 1, 0.8), 4)
 
 
+def draw_solerets(p, th):
+    draw_bottes(p, dict(th, plate=True))
+
+
 SHAPES = {
+    "solerets": draw_solerets,
     "epee": draw_epee, "dague": draw_dague, "lame": draw_lame, "espadon": draw_espadon,
     "hache": draw_hache, "hache2": draw_hache2, "massue": draw_massue, "marteau": draw_marteau,
     "lance": draw_lance, "baton": draw_baton, "grand_baton": draw_grand_baton, "arc": draw_arc,
@@ -1527,24 +1583,34 @@ def catalog():
             for row in csv.reader(f):
                 if not row or row[0] == "Type" or len(row) < 2:
                     continue
-                out[row[1].strip()] = row[0].strip()
+                if row[1].strip() not in out:
+                    out[row[1].strip()] = (row[0].strip(), row[10].strip() if len(row) > 10 else "-")
     return out
+
+
+def save_small(im, path):
+    """PNG à palette (avec transparence) : ~4 fois plus léger, sans perte visible à cette taille."""
+    im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(path, optimize=False)
 
 
 def main():
     os.makedirs(os.path.join(OUT, "items"), exist_ok=True)
     cat = catalog()
     index = []
-    for name, typ in sorted(cat.items()):
+    for name, (typ, mat) in sorted(cat.items()):
         shape = shape_of(typ, name)
         th_key = theme_of(name)
         th = THEMES[th_key]
+        if mat == "tissu":
+            th = dict(th, fabric=True)
+        elif mat == "cuir":
+            th = dict(th, leather="cuir", leather_tint=dark(th["cloth"], 0.1))
         im = render(SHAPES[shape], th, ITEM_PX)
-        im.save(os.path.join(OUT, "items", slug(name) + ".png"))
+        save_small(im, os.path.join(OUT, "items", slug(name) + ".png"))
         index.append((name, shape, th_key))
     # icônes génériques par forme (objets inconnus)
     for shape in SHAPES:
-        render(SHAPES[shape], THEMES["fer"], ITEM_PX).save(os.path.join(OUT, "items", "_" + shape + ".png"))
+        save_small(render(SHAPES[shape], THEMES["fer"], ITEM_PX), os.path.join(OUT, "items", "_" + shape + ".png"))
     for k in RARITY:
         render_frame(k).save(os.path.join(OUT, "frame_%s.png" % k))
     for st in STAT_COL:

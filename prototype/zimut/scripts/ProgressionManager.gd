@@ -723,12 +723,11 @@ func _load_items_catalog() -> void:
 			"vita": _stat(cols, 7),
 			"defense": _stat(cols, 8),
 			"effect": _effect_col(cols),
+			"material": cols[10].strip_edges() if cols.size() > 10 and ["fer", "cuir", "tissu"].has(cols[10].strip_edges()) else "",
 		})
 
-## L'effet est en colonne 9 ; une ligne mal formée (colonne en trop) le met en 10.
+## L'effet est en colonne 9 ; la colonne 10 est la matière (fer, cuir, tissu ou -).
 func _effect_col(cols: PackedStringArray) -> String:
-	if cols.size() > 10:
-		return String(cols[cols.size() - 1].strip_edges())
 	return String(cols[9].strip_edges()) if cols.size() > 9 else ""
 
 func _stat(cols: PackedStringArray, idx: int) -> int:
@@ -1167,7 +1166,10 @@ func _load_craft_recipes() -> void:
 			if c.size() > j + 1:
 					var res: String = c[j].strip_edges()
 					var qty: int = int(c[j + 1].strip_edges()) if c[j + 1].strip_edges().is_valid_int() else 0
-					if res != "" and qty > 0:
+					if res == "Or" and qty > 0:
+						# « Or » dans craft.txt = de l'or (pas une ressource à part) : ajouté au coût en or
+						recipe["gold"] = int(recipe["gold"]) + qty
+					elif res != "" and qty > 0:
 							recipe["cost"][res] = qty
 		_craft_recipes.append(recipe)
 
@@ -1205,7 +1207,7 @@ func craft_recipe(recipe_name: String) -> Dictionary:
 
 ## Objet obtenu en forgeant la recette : stats de stuff.txt (ligne la plus proche en
 ## dessous du niveau de la recette), rareté donnée par `recipe_rarity` (niveau de la recette).
-func forged_item(recipe: Dictionary) -> Dictionary:
+func forged_item(recipe: Dictionary, rarity: String = "") -> Dictionary:
 	var item: Dictionary = {}
 	var best_lvl: int = -1
 	for it: Dictionary in _items_catalog:
@@ -1228,7 +1230,7 @@ func forged_item(recipe: Dictionary) -> Dictionary:
 	# (l'objet affiché dans la Forge est exactement celui qui sera fabriqué).
 	var frng := RandomNumberGenerator.new()
 	frng.seed = hash(String(recipe["name"]))
-	return ItemRules.apply_rarity(item.duplicate(), recipe_rarity(recipe), frng)
+	return ItemRules.apply_rarity(item.duplicate(), _rarity_or_default(recipe, rarity), frng)
 
 
 ## Rareté d'un objet forgé, selon le niveau de la recette :
@@ -1254,6 +1256,18 @@ const FUSE_RATIO := 2
 const UPGRADE_QTY := 1
 ## Ressource principale de chaque emplacement (coût d'amélioration).
 const SLOT_MAIN_RES := {"arme": "Fer", "bouclier": "Fer", "casque": "Cuir", "armure": "Cuir", "bottes": "Cuir", "bague": "Magie"}
+## V561 : une pièce d'armure s'améliore avec la ressource de sa matière.
+const MATERIAL_RES := {"fer": "Fer", "cuir": "Cuir", "tissu": "Bois"}
+
+
+## Ressource principale d'un objet (amélioration, bonus du broyage).
+func main_res_of(item: Dictionary) -> String:
+	var mat: String = String(item.get("material", ""))
+	if MATERIAL_RES.has(mat):
+		return String(MATERIAL_RES[mat])
+	return String(SLOT_MAIN_RES.get(slot_for_type(String(item.get("type", ""))), "Magie"))
+
+
 const RES_TYPES: Array[String] = ["Fer", "Bois", "Cuir", "Magie", "Venin"]
 
 
@@ -1316,37 +1330,67 @@ static func apply_rank(item: Dictionary, rank: int) -> void:
 
 ## Coût (ressources) d'une recette au rang `tier` : x1 au rang 1, ~1/5 de la quantité ensuite
 ## (les ressources de rang supérieur valent FUSE_RATIO fois plus).
-func craft_cost(recipe: Dictionary, tier: int = 1) -> Dictionary:
+## V561 : rareté choisie à la forge. Coût relatif à la rareté « naturelle » de la recette
+## (selon son niveau) : plus bas = moins cher, plus haut = plus cher (+ Magie, + Venin).
+const RARITY_COST := {"commun": 1.0, "rare": 1.5, "epique": 2.2, "legendaire": 3.2}
+const RARITY_GOLD := {"commun": 1.0, "rare": 2.0, "epique": 4.0, "legendaire": 8.0}
+
+
+func _rarity_or_default(recipe: Dictionary, rarity: String) -> String:
+	return rarity if RARITY_COST.has(rarity) else recipe_rarity(recipe)
+
+
+func craft_cost(recipe: Dictionary, tier: int = 1, rarity: String = "") -> Dictionary:
 	var out: Dictionary = {}
+	var r: String = _rarity_or_default(recipe, rarity)
+	var base_r: String = recipe_rarity(recipe)
+	var f: float = float(RARITY_COST[r]) / float(RARITY_COST[base_r])
+	var main_q: int = 0
 	for k: String in recipe["cost"].keys():
-		var q: int = int(recipe["cost"][k])
+		var q: int = maxi(1, roundi(float(int(recipe["cost"][k])) * f))
+		main_q = maxi(main_q, q)
 		if tier > 1:
 			q = maxi(1, ceili(float(q) / 5.0))
-		out[res_key(k, tier)] = q
+		out[res_key(k, tier)] = int(out.get(res_key(k, tier), 0)) + q
+	# Au-dessus de la rareté naturelle : de la Magie (Épique+) puis du Venin (Légendaire)
+	var steps: int = ItemRules.RARITY_ORDER.find(r) - ItemRules.RARITY_ORDER.find(base_r)
+	if steps > 0 and ItemRules.RARITY_ORDER.find(r) >= 2:
+		var extra: Array[String] = ["Magie"]
+		if r == "legendaire":
+			extra.append("Venin")
+		for k: String in extra:
+			var q2: int = maxi(2, roundi(float(main_q) * 0.2 * float(steps)))
+			if tier > 1:
+				q2 = maxi(1, ceili(float(q2) / 5.0))
+			out[res_key(k, tier)] = int(out.get(res_key(k, tier), 0)) + q2
 	return out
 
 
-func craft_gold(recipe: Dictionary, tier: int = 1) -> int:
-	return int(recipe["gold"]) * maxi(1, tier)
+func craft_gold(recipe: Dictionary, tier: int = 1, rarity: String = "") -> int:
+	var r: String = _rarity_or_default(recipe, rarity)
+	var g: float = float(int(recipe["gold"])) * float(RARITY_GOLD[r]) / float(RARITY_GOLD[recipe_rarity(recipe)])
+	if int(recipe["gold"]) == 0 and r != recipe_rarity(recipe) and ItemRules.RARITY_ORDER.find(r) > ItemRules.RARITY_ORDER.find(recipe_rarity(recipe)):
+		g = 10.0 * float(RARITY_GOLD[r])
+	return roundi(g) * maxi(1, tier)
 
 
 ## Objet obtenu en forgeant la recette au rang `tier` (qualité RARE).
-func forged_item_ranked(recipe: Dictionary, tier: int = 1) -> Dictionary:
-	var item: Dictionary = forged_item(recipe)
+func forged_item_ranked(recipe: Dictionary, tier: int = 1, rarity: String = "") -> Dictionary:
+	var item: Dictionary = forged_item(recipe, rarity)
 	apply_rank(item, tier)
 	return item
 
 
 ## État d'une recette pour l'interface : { craftable, missing: {res: n}, gold_missing, cost, gold }.
-func craft_status(data: Dictionary, recipe: Dictionary, tier: int = 1) -> Dictionary:
+func craft_status(data: Dictionary, recipe: Dictionary, tier: int = 1, rarity: String = "") -> Dictionary:
 	var res: Dictionary = data.get("resources", {})
-	var cost: Dictionary = craft_cost(recipe, tier)
+	var cost: Dictionary = craft_cost(recipe, tier, rarity)
 	var missing: Dictionary = {}
 	for k: String in cost.keys():
 		var lack: int = int(cost[k]) - int(res.get(k, 0))
 		if lack > 0:
 			missing[k] = lack
-	var gold: int = craft_gold(recipe, tier)
+	var gold: int = craft_gold(recipe, tier, rarity)
 	var gold_missing: int = maxi(0, gold - int(data.get("gold", 0)))
 	return {"craftable": missing.is_empty() and gold_missing == 0, "missing": missing,
 		"gold_missing": gold_missing, "cost": cost, "gold": gold}
@@ -1354,12 +1398,12 @@ func craft_status(data: Dictionary, recipe: Dictionary, tier: int = 1) -> Dictio
 
 ## Fabrique l'objet de la recette au rang `tier` : consomme ressources et or, l'objet part
 ## dans l'inventaire. Retourne "" si OK, sinon la raison.
-func craft_item(data: Dictionary, recipe_name: String, tier: int = 1) -> String:
+func craft_item(data: Dictionary, recipe_name: String, tier: int = 1, rarity: String = "") -> String:
 	var recipe: Dictionary = craft_recipe(recipe_name)
 	if recipe.is_empty():
 		return "Recette inconnue."
 	tier = clampi(tier, 1, MAX_RANK)
-	var st: Dictionary = craft_status(data, recipe, tier)
+	var st: Dictionary = craft_status(data, recipe, tier, rarity)
 	var res: Dictionary = data.get("resources", {})
 	for k: String in st["cost"].keys():
 		if int(res.get(k, 0)) < int(st["cost"][k]):
@@ -1370,7 +1414,7 @@ func craft_item(data: Dictionary, recipe_name: String, tier: int = 1) -> String:
 		res[k] = int(res.get(k, 0)) - int(st["cost"][k])
 	data["resources"] = res
 	data["gold"] = int(data.get("gold", 0)) - int(st["gold"])
-	data["inventory"].append(forged_item_ranked(recipe, tier))
+	data["inventory"].append(forged_item_ranked(recipe, tier, rarity))
 	data["crafted"] = int(data.get("crafted", 0)) + 1
 	progression_changed.emit()
 	Achievements.bump(data, "crafted")
@@ -1380,8 +1424,8 @@ func craft_item(data: Dictionary, recipe_name: String, tier: int = 1) -> String:
 
 ## Fabrique puis équipe directement sur un membre de l'équipe. Si l'équipement échoue
 ## (niveau trop bas...), l'objet reste dans l'inventaire : retourne alors la raison.
-func craft_and_equip(data: Dictionary, recipe_name: String, member_index: int, tier: int = 1) -> String:
-	var err: String = craft_item(data, recipe_name, tier)
+func craft_and_equip(data: Dictionary, recipe_name: String, member_index: int, tier: int = 1, rarity: String = "") -> String:
+	var err: String = craft_item(data, recipe_name, tier, rarity)
 	if err != "":
 		return err
 	var idx: int = data["inventory"].size() - 1
@@ -1419,8 +1463,7 @@ func upgradable_items(data: Dictionary) -> Array:
 ## Coût d'amélioration d'un objet : { "res": clé, "qty", "gold", "rank", "next" }.
 func upgrade_cost(item: Dictionary) -> Dictionary:
 	var rank: int = clampi(int(item.get("rank", 1)), 1, MAX_RANK)
-	var slot: String = slot_for_type(String(item.get("type", "")))
-	var main: String = String(SLOT_MAIN_RES.get(slot, "Magie"))
+	var main: String = main_res_of(item)
 	var nxt: int = rank + 1
 	return {"res": res_key(main, nxt), "res_name": main, "qty": UPGRADE_QTY, "gold": 30 * nxt, "rank": rank, "next": nxt}
 
@@ -4044,7 +4087,7 @@ func salvage_preview(it: Dictionary) -> Dictionary:
 	var bonus: String = ""
 	var rk: int = int(it.get("rank", 1))
 	if rk >= 2:
-		bonus = res_key(String(SLOT_MAIN_RES.get(slot_for_type(String(it.get("type", ""))), "Magie")), rk - 1)
+		bonus = res_key(main_res_of(it), rk - 1)
 	return {"total": int(info["n"]) * n_per, "pool": info["res"], "bonus": bonus}
 
 

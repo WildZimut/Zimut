@@ -1,5 +1,5 @@
 Type,Nom,Niveau requis,Ressource 1,Quantité 1,Ressource 2,Quantité 2,Ressource 3,Quantité 3,Coût or
-Arme (1 main),Dague en fer,1,Fer,10,,,,
+Arme (1 main),Dague en fer,1,Fer,10,,,,,
 Arme (1 main),Épée du chasseur,12,Fer,15,Bois,5,,,50
 Arme (1 main),Lame de l'assassin,23,Fer,20,Cuir,10,,,100
 Arme (1 main),Massue du tank,34,Fer,25,Bois,15,,,150
@@ -8,66 +8,455 @@ Arme (1 main),Épée maudite,56,Fer,30,Or,5,,,250
 Arme (1 main),Lame légendaire,67,Or,20,Fer,35,Magie,15,400
 Arme (1 main),Épée de lumière,78,Or,25,Magie,20,Cuir,10,500
 Arme (1 main),Dague empoisonnée,89,Or,30,Venin,15,Bois,10,600
+Arme (1 main),Hache du berserker,100,Fer,65,Cuir,16,Magie,10,1100
 Arme (1 main),Épée du roi,100,Or,40,Fer,40,Magie,25,800
-Arme (2 mains),Épée à deux mains,12,Fer,30,,,,
+Arme (2 mains),Épée à deux mains,12,Fer,30,,,,,
 Arme (2 mains),Massue géante,34,Fer,50,Bois,30,,,300
 Arme (2 mains),Lance du chevalier,45,Fer,40,Bois,20,,,400
-Arme (2 mains),Hache de guerre,56,Fer,60,,,,
+Arme (2 mains),Hache de guerre,56,Fer,60,,,,,
 Arme (2 mains),Bâton runique,67,Or,30,Fer,20,Magie,10,500
 Arme (2 mains),Épée légendaire,89,Or,50,Fer,40,Magie,20,800
 Arme (2 mains),Marteau de tonnerre,100,Or,60,Fer,30,,,1000
-Bouclier,Bouclier en bois,1,Bois,10,,,,
-Bouclier,Bouclier en fer,12,Fer,20,,,,
+Épée (1 main),Épée de fer,1,Fer,10,Cuir,2,,,
+Épée (1 main),Épée d'acier,12,Fer,15,Cuir,3,,,130
+Épée (1 main),Épée vive,23,Fer,20,Cuir,5,,,250
+Épée (1 main),Épée flamboyante,34,Fer,25,Cuir,6,,,370
+Épée (1 main),Épée du croisé,45,Fer,35,Cuir,8,Magie,5,500
+Épée (1 main),Épée lunaire,56,Fer,40,Cuir,10,Magie,6,620
+Épée (1 main),Épée du jarl,67,Fer,45,Cuir,11,Magie,7,740
+Épée (1 main),Épée du dragon,78,Fer,50,Cuir,12,Magie,8,860
+Épée (1 main),Épée du paladin,89,Fer,55,Cuir,13,Magie,9,980
+Épée (1 main),Épée céleste,100,Fer,65,Cuir,16,Magie,10,1100
+Épée (2 mains),Espadon rouille,1,Fer,10,Cuir,2,,,
+Épée (2 mains),Espadon de garde,12,Fer,15,Cuir,3,,,130
+Épée (2 mains),Espadon runique,23,Fer,20,Cuir,5,,,250
+Épée (2 mains),Espadon du colosse,34,Fer,25,Cuir,6,,,370
+Épée (2 mains),Espadon du croisé,45,Fer,35,Cuir,8,Magie,5,500
+Épée (2 mains),Espadon lunaire,56,Fer,40,Cuir,10,Magie,6,620
+Épée (2 mains),Espadon du jarl,67,Fer,45,Cuir,11,Magie,7,740
+Épée (2 mains),Espadon du dragon,78,Fer,50,Cuir,12,Magie,8,860
+Épée (2 mains),Espadon du paladin,89,Fer,55,Cuir,13,Magie,9,980
+Épée (2 mains),Espadon céleste,100,Fer,65,Cuir,16,Magie,10,1100
+Hache (1 main),Hache du bucheron,1,Fer,10,Bois,2,,,
+Hache (1 main),Hache du titan,34,Fer,25,Bois,6,,,370
+Hache (1 main),Hache de l'ours,45,Fer,35,Bois,8,Magie,5,500
+Hache (1 main),Hache du croisé,56,Fer,40,Bois,10,Magie,6,620
+Hache (1 main),Hache du jarl,67,Fer,45,Bois,11,Magie,7,740
+Hache (1 main),Hache du dragon,78,Fer,50,Bois,12,Magie,8,860
+Hache (1 main),Hache du conquérant,89,Fer,55,Bois,13,Magie,9,980
+Hache (1 main),Hache céleste,100,Fer,65,Bois,16,Magie,10,1100
+Hache (2 mains),Hache d'armes du bucheron,1,Fer,10,Bois,2,,,
+Hache (2 mains),Hache d'armes de guerre,12,Fer,15,Bois,3,,,130
+Hache (2 mains),Hache d'armes du berserker,23,Fer,20,Bois,5,,,250
+Hache (2 mains),Hache d'armes du titan,34,Fer,25,Bois,6,,,370
+Hache (2 mains),Hache d'armes de l'ours,45,Fer,35,Bois,8,Magie,5,500
+Hache (2 mains),Hache d'armes du croisé,56,Fer,40,Bois,10,Magie,6,620
+Hache (2 mains),Hache d'armes du jarl,67,Fer,45,Bois,11,Magie,7,740
+Hache (2 mains),Hache d'armes du dragon,78,Fer,50,Bois,12,Magie,8,860
+Hache (2 mains),Hache d'armes du conquérant,89,Fer,55,Bois,13,Magie,9,980
+Hache (2 mains),Hache d'armes céleste,100,Fer,65,Bois,16,Magie,10,1100
+Arc,Arc de chasse,1,Bois,10,Cuir,2,,,
+Arc,Arc long,12,Bois,15,Cuir,3,,,130
+Arc,Arc composite,23,Bois,20,Cuir,5,,,250
+Arc,Arc du vent,34,Bois,25,Cuir,6,,,370
+Arc,Arc du faucon,45,Bois,35,Cuir,8,Magie,5,500
+Arc,Arc elfique,56,Bois,40,Cuir,10,Magie,6,620
+Arc,Arc de l'aube,67,Bois,45,Cuir,11,Magie,7,740
+Arc,Arc du tonnerre,78,Bois,50,Cuir,12,Magie,8,860
+Arc,Arc du dragon,89,Bois,55,Cuir,13,Magie,9,980
+Arc,Arc céleste,100,Bois,65,Cuir,16,Magie,10,1100
+Bâton (1 main),Bâton de chene,1,Bois,10,Magie,2,,,
+Bâton (1 main),Bâton grave,12,Bois,15,Magie,3,,,130
+Bâton (1 main),Bâton sage,23,Bois,20,Magie,5,,,250
+Bâton (1 main),Bâton d'archimage,34,Bois,25,Magie,6,,,370
+Bâton (1 main),Bâton lunaire,45,Bois,35,Magie,8,Cuir,5,500
+Bâton (1 main),Bâton de l'oracle,56,Bois,40,Magie,10,Cuir,6,620
+Bâton (1 main),Bâton du sorcier noir,67,Bois,45,Magie,11,Cuir,7,740
+Bâton (1 main),Bâton des étoiles,78,Bois,50,Magie,12,Venin,8,860
+Bâton (1 main),Bâton du phénix,89,Bois,55,Magie,13,Venin,9,980
+Bâton (1 main),Bâton de l'éther,100,Bois,65,Magie,16,Venin,10,1100
+Bâton (2 mains),Grand bâton nodule,1,Bois,10,Magie,2,,,
+Bâton (2 mains),Grand bâton de bataille,12,Bois,15,Magie,3,,,130
+Bâton (2 mains),Grand bâton des mers,23,Bois,20,Magie,5,,,250
+Bâton (2 mains),Grand bâton astral,34,Bois,25,Magie,6,,,370
+Bâton (2 mains),Grand bâton du druide,45,Bois,35,Magie,8,Cuir,5,500
+Bâton (2 mains),Grand bâton lunaire,56,Bois,40,Magie,10,Cuir,6,620
+Bâton (2 mains),Grand bâton de l'oracle,67,Bois,45,Magie,11,Cuir,7,740
+Bâton (2 mains),Grand bâton des tempêtes,78,Bois,50,Magie,12,Venin,8,860
+Bâton (2 mains),Grand bâton du phénix,89,Bois,55,Magie,13,Venin,9,980
+Bâton (2 mains),Grand bâton de l'éternité,100,Bois,65,Magie,16,Venin,10,1100
+Bouclier,Bouclier en bois,1,Bois,10,,,,,
+Bouclier,Pavois du conscrit,1,Fer,10,Cuir,2,,,
+Bouclier,Égide de l'apprenti,1,Fer,10,Magie,2,,,
+Bouclier,Bouclier en fer,12,Fer,20,,,,,
+Bouclier,Pavois du soldat,12,Fer,15,Cuir,3,,,130
+Bouclier,Égide du novice,12,Fer,15,Magie,3,,,130
 Bouclier,Bouclier du tank,23,Fer,30,Cuir,15,,,200
+Bouclier,Pavois du vétéran,23,Fer,20,Cuir,5,,,250
+Bouclier,Égide de l'adepte,23,Fer,20,Magie,5,,,250
 Bouclier,Bouclier magique,34,Fer,25,Magie,15,,,250
+Bouclier,Pavois du gardien,34,Fer,25,Cuir,6,,,370
+Bouclier,Égide de l'enchanteur,34,Fer,25,Magie,6,,,370
 Bouclier,Bouclier de lumière,45,Fer,30,Magie,20,Cuir,5,300
+Bouclier,Pavois du chevalier,45,Fer,35,Cuir,8,Magie,5,500
+Bouclier,Égide de l'arcaniste,45,Fer,35,Magie,8,Cuir,5,500
 Bouclier,Bouclier runique,56,Or,20,Fer,15,Magie,10,400
+Bouclier,Pavois du croisé,56,Fer,40,Cuir,10,Magie,6,620
+Bouclier,Égide de la lune,56,Fer,40,Magie,10,Cuir,6,620
 Bouclier,Bouclier du roi,67,Or,30,Fer,25,Magie,15,500
+Bouclier,Bouclier légendaire,67,Fer,45,Cuir,11,Magie,7,740
+Bouclier,Pavois du champion,67,Fer,45,Cuir,11,Magie,7,740
+Bouclier,Égide de l'astre,67,Fer,45,Magie,11,Cuir,7,740
 Bouclier,Bouclier sacré,78,Or,40,Fer,30,Magie,15,600
+Bouclier,Pavois du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
+Bouclier,Égide du grand sage,78,Fer,50,Magie,12,Venin,8,860
 Bouclier,Bouclier du roi légendaire,89,Or,50,Fer,40,Magie,20,800
+Bouclier,Pavois du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
+Bouclier,Égide des cieux,89,Fer,55,Magie,13,Venin,9,980
 Bouclier,Bouclier ultime,100,Or,60,Fer,50,Magie,25,1000
-Armure,Armure en cuir,1,Cuir,15,,,,
-Armure,Armure en fer,12,Fer,30,,,,
-Armure,Armure du tank,23,Fer,50,Cuir,20,,,300
-Armure,Armure du chasseur,34,Fer,40,Cuir,10,Bois,5,350
-Armure,Armure magique,45,Fer,30,Magie,20,Cuir,10,400
-Armure,Armure de lumière,56,Or,30,Fer,20,Magie,15,500
-Armure,Armure runique,67,Or,40,Fer,30,Magie,20,600
-Armure,Armure légendaire,78,Or,50,Fer,40,Magie,25,800
-Armure,Armure sacrée,89,Or,60,Fer,50,Magie,30,1000
-Armure,Armure ultime,100,Or,70,Fer,60,Magie,35,1200
-Bottes,Bottes en cuir,1,Cuir,10,,,,
-Bottes,Bottes du chasseur,12,Cuir,20,Bois,10,,,150
-Bottes,Bottes magiques,23,Cuir,25,Magie,10,,,200
-Bottes,Bottes de lumière,34,Or,15,Cuir,10,Magie,5,250
-Bottes,Bottes du vent,45,Cuir,30,Or,15,,,400
-Bottes,Bottes runiques,56,Or,20,Cuir,15,Magie,10,500
-Bottes,Bottes sacrées,78,Or,30,Cuir,20,Magie,15,600
-Bottes,Bottes ultimes,89,Or,40,Cuir,25,Magie,20,800
-Bottes,Bottes de vitesse,100,Or,50,Cuir,30,Magie,25,1000
-Casque,Casque en cuir,1,Cuir,10,,,,
-Casque,Casque en fer,12,Fer,20,,,,
+Bouclier,Pavois du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
+Bouclier,Égide de l'éther,100,Fer,65,Magie,16,Venin,10,1100
+Casque,Capuche du braconnier,1,Cuir,10,Fer,2,,,
+Casque,Casque en cuir,1,Cuir,10,,,,,
+Casque,Chapeau de paille,1,Bois,10,Magie,2,,,
+Casque,Chaperon de la clairière,1,Cuir,10,Bois,2,,,
+Casque,Coiffe de l'apprenti,1,Bois,10,Magie,2,,,
+Casque,Heaume du conscrit,1,Fer,10,Cuir,2,,,
+Casque,Capuche du pisteur,12,Cuir,15,Fer,3,,,130
+Casque,Casque en fer,12,Fer,20,,,,,
+Casque,Chapeau de milicien,12,Bois,15,Magie,3,,,130
+Casque,Chaperon du bosquet,12,Cuir,15,Bois,3,,,130
+Casque,Coiffe du novice,12,Bois,15,Magie,3,,,130
+Casque,Heaume du soldat,12,Fer,15,Cuir,3,,,130
+Casque,Capuche du rôdeur,23,Cuir,20,Fer,5,,,250
 Casque,Casque du guerrier,23,Fer,30,Cuir,10,,,200
+Casque,Chapeau de capitaine,23,Bois,20,Magie,5,,,250
+Casque,Chaperon des ronces,23,Cuir,20,Bois,5,,,250
+Casque,Coiffe de l'adepte,23,Bois,20,Magie,5,,,250
+Casque,Heaume du vétéran,23,Fer,20,Cuir,5,,,250
+Casque,Capuche du traqueur nocturne,34,Cuir,25,Fer,6,,,370
+Casque,Chapeau de sorcier,34,Bois,25,Magie,6,,,370
 Casque,Chapeau du mage,34,Magie,25,Cuir,10,,,250
+Casque,Chaperon de l'esprit-loup,34,Cuir,25,Bois,6,,,370
+Casque,Coiffe de l'enchanteur,34,Bois,25,Magie,6,,,370
+Casque,Heaume du gardien,34,Fer,25,Cuir,6,,,370
+Casque,Capuche du loup gris,45,Cuir,35,Fer,8,Magie,5,500
 Casque,Casque du chasseur,45,Cuir,30,Bois,15,,,300
+Casque,Chaperon du sous-bois,45,Cuir,35,Bois,8,Magie,5,500
+Casque,Coiffe de l'arcaniste,45,Bois,35,Magie,8,Cuir,5,500
+Casque,Heaume du chevalier,45,Fer,35,Cuir,8,Magie,5,500
+Casque,Capuche du basilic,56,Cuir,40,Fer,10,Magie,6,620
 Casque,Casque runique,56,Or,20,Fer,15,Magie,10,400
+Casque,Chaperon de l'esprit ancien,56,Cuir,40,Bois,10,Magie,6,620
+Casque,Coiffe de la lune,56,Bois,40,Magie,10,Cuir,6,620
+Casque,Heaume du croisé,56,Fer,40,Cuir,10,Magie,6,620
+Casque,Capuche de l'ombre,67,Cuir,45,Fer,11,Magie,7,740
 Casque,Casque du roi,67,Or,30,Fer,25,Magie,15,500
+Casque,Chaperon de la sylve profonde,67,Cuir,45,Bois,11,Magie,7,740
+Casque,Coiffe de l'astre,67,Bois,45,Magie,11,Cuir,7,740
+Casque,Heaume du champion,67,Fer,45,Cuir,11,Magie,7,740
+Casque,Capuche de la manticore,78,Cuir,50,Fer,12,Magie,8,860
 Casque,Casque de lumière,78,Or,40,Fer,30,Magie,20,600
+Casque,Chaperon de la meute spectrale,78,Cuir,50,Bois,12,Magie,8,860
+Casque,Coiffe du grand sage,78,Bois,50,Magie,12,Venin,8,860
+Casque,Heaume du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
+Casque,Capuche du dragon noir,89,Cuir,55,Fer,13,Magie,9,980
 Casque,Casque noir,89,Or,50,Fer,40,Magie,25,800
+Casque,Chaperon du grand chêne,89,Cuir,55,Bois,13,Magie,9,980
+Casque,Coiffe des cieux,89,Bois,55,Magie,13,Venin,9,980
+Casque,Heaume du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
+Casque,Capuche du chasseur céleste,100,Cuir,65,Fer,16,Magie,10,1100
 Casque,Casque légendaire,100,Or,60,Fer,50,Magie,30,1000
-Accessoire,Bague du serpent,1,Venin,5,,,,
-Accessoire,Collier de force,12,Fer,10,,,,
-Accessoire,Bague de sagesse,23,Magie,10,,,,
-Accessoire,Collier de vie,34,Magie,15,,,,
-Accessoire,Bague de magie,45,Magie,20,,,,
-Accessoire,Collier de défense,56,Fer,20,,,,
-Accessoire,Bague de l'assassin,67,Venin,15,Or,15,,,500
-Accessoire,Collier de mana,78,Magie,25,Or,15,,,600
-Accessoire,Bague de résistance,89,Or,20,Magie,15,Cuir,10,700
-Accessoire,Collier légendaire,100,Or,30,Magie,20,Fer,10,800
-Accessoire,Anneau de célérité,23,Cuir,10,Magie,5,,,120
-Accessoire,Oculaire de visée,34,Fer,10,Magie,10,,,180
-Accessoire,Amulette du tempérament,45,Magie,15,Or,10,,,250
+Casque,Chaperon de l'âme sylvestre,100,Cuir,65,Bois,16,Magie,10,1100
+Casque,Coiffe de l'éther,100,Bois,65,Magie,16,Venin,10,1100
+Casque,Heaume du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
+Armure,Armure en cuir,1,Cuir,15,,,,,
+Armure,Brigandine du braconnier,1,Cuir,10,Fer,2,,,
+Armure,Cuirasse du conscrit,1,Fer,10,Cuir,2,,,
+Armure,Robe de l'apprenti,1,Bois,10,Magie,2,,,
+Armure,Tunique de la clairière,1,Cuir,10,Bois,2,,,
+Armure,Armure en fer,12,Fer,30,,,,,
+Armure,Brigandine du pisteur,12,Cuir,15,Fer,3,,,130
+Armure,Cuirasse du soldat,12,Fer,15,Cuir,3,,,130
+Armure,Robe du novice,12,Bois,15,Magie,3,,,130
+Armure,Tunique du bosquet,12,Cuir,15,Bois,3,,,130
+Armure,Armure du tank,23,Fer,50,Cuir,20,,,300
+Armure,Brigandine du rôdeur,23,Cuir,20,Fer,5,,,250
+Armure,Cuirasse du vétéran,23,Fer,20,Cuir,5,,,250
+Armure,Robe de l'adepte,23,Bois,20,Magie,5,,,250
+Armure,Tunique des ronces,23,Cuir,20,Bois,5,,,250
+Armure,Armure du chasseur,34,Fer,40,Cuir,10,Bois,5,350
+Armure,Brigandine du traqueur nocturne,34,Cuir,25,Fer,6,,,370
+Armure,Cuirasse du gardien,34,Fer,25,Cuir,6,,,370
+Armure,Robe de l'enchanteur,34,Bois,25,Magie,6,,,370
+Armure,Tunique de l'esprit-loup,34,Cuir,25,Bois,6,,,370
+Armure,Armure magique,45,Fer,30,Magie,20,Cuir,10,400
+Armure,Brigandine du loup gris,45,Cuir,35,Fer,8,Magie,5,500
+Armure,Cuirasse du chevalier,45,Fer,35,Cuir,8,Magie,5,500
+Armure,Robe de l'arcaniste,45,Bois,35,Magie,8,Cuir,5,500
+Armure,Tunique du sous-bois,45,Cuir,35,Bois,8,Magie,5,500
+Armure,Armure de lumière,56,Or,30,Fer,20,Magie,15,500
+Armure,Brigandine du basilic,56,Cuir,40,Fer,10,Magie,6,620
+Armure,Cuirasse du croisé,56,Fer,40,Cuir,10,Magie,6,620
+Armure,Robe de la lune,56,Bois,40,Magie,10,Cuir,6,620
+Armure,Tunique de l'esprit ancien,56,Cuir,40,Bois,10,Magie,6,620
+Armure,Armure runique,67,Or,40,Fer,30,Magie,20,600
+Armure,Brigandine de l'ombre,67,Cuir,45,Fer,11,Magie,7,740
+Armure,Cuirasse du champion,67,Fer,45,Cuir,11,Magie,7,740
+Armure,Robe de l'astre,67,Bois,45,Magie,11,Cuir,7,740
+Armure,Tunique de la sylve profonde,67,Cuir,45,Bois,11,Magie,7,740
+Armure,Armure légendaire,78,Or,50,Fer,40,Magie,25,800
+Armure,Brigandine de la manticore,78,Cuir,50,Fer,12,Magie,8,860
+Armure,Cuirasse du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
+Armure,Robe du grand sage,78,Bois,50,Magie,12,Venin,8,860
+Armure,Tunique de la meute spectrale,78,Cuir,50,Bois,12,Magie,8,860
+Armure,Armure sacrée,89,Or,60,Fer,50,Magie,30,1000
+Armure,Brigandine du dragon noir,89,Cuir,55,Fer,13,Magie,9,980
+Armure,Cuirasse du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
+Armure,Robe des cieux,89,Bois,55,Magie,13,Venin,9,980
+Armure,Tunique du grand chêne,89,Cuir,55,Bois,13,Magie,9,980
+Armure,Armure ultime,100,Or,70,Fer,60,Magie,35,1200
+Armure,Brigandine du chasseur céleste,100,Cuir,65,Fer,16,Magie,10,1100
+Armure,Cuirasse du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
+Armure,Robe de l'éther,100,Bois,65,Magie,16,Venin,10,1100
+Armure,Tunique de l'âme sylvestre,100,Cuir,65,Bois,16,Magie,10,1100
+Gants,Gantelets du conscrit,1,Fer,10,Cuir,2,,,
+Gants,Gants de toile,1,Bois,10,Magie,2,,,
+Gants,Gants du braconnier,1,Cuir,10,Fer,2,,,
+Gants,Manchettes de la clairière,1,Cuir,10,Bois,2,,,
+Gants,Mitaines de l'apprenti,1,Bois,10,Magie,2,,,
+Gants,Gantelets du soldat,12,Fer,15,Cuir,3,,,130
+Gants,Gants de mailles,12,Fer,15,Cuir,3,,,130
+Gants,Gants du pisteur,12,Cuir,15,Fer,3,,,130
+Gants,Manchettes du bosquet,12,Cuir,15,Bois,3,,,130
+Gants,Mitaines du novice,12,Bois,15,Magie,3,,,130
+Gants,Gantelets du vétéran,23,Fer,20,Cuir,5,,,250
+Gants,Gants du rôdeur,23,Cuir,20,Fer,5,,,250
+Gants,Gants en cuir bouilli,23,Cuir,20,Fer,5,,,250
+Gants,Manchettes des ronces,23,Cuir,20,Bois,5,,,250
+Gants,Mitaines de l'adepte,23,Bois,20,Magie,5,,,250
+Gants,Gantelets du gardien,34,Fer,25,Cuir,6,,,370
+Gants,Gants du traqueur nocturne,34,Cuir,25,Fer,6,,,370
+Gants,Gants en ecailles,34,Fer,25,Cuir,6,,,370
+Gants,Manchettes de l'esprit-loup,34,Cuir,25,Bois,6,,,370
+Gants,Mitaines de l'enchanteur,34,Bois,25,Magie,6,,,370
+Gants,Gantelets du chevalier,45,Fer,35,Cuir,8,Magie,5,500
+Gants,Gants du loup gris,45,Cuir,35,Fer,8,Magie,5,500
+Gants,Manchettes du sous-bois,45,Cuir,35,Bois,8,Magie,5,500
+Gants,Mitaines de l'arcaniste,45,Bois,35,Magie,8,Cuir,5,500
+Gants,Gantelets du croisé,56,Fer,40,Cuir,10,Magie,6,620
+Gants,Gants du basilic,56,Cuir,40,Fer,10,Magie,6,620
+Gants,Manchettes de l'esprit ancien,56,Cuir,40,Bois,10,Magie,6,620
+Gants,Mitaines de la lune,56,Bois,40,Magie,10,Cuir,6,620
+Gants,Gantelets du champion,67,Fer,45,Cuir,11,Magie,7,740
+Gants,Gants de l'ombre,67,Cuir,45,Fer,11,Magie,7,740
+Gants,Manchettes de la sylve profonde,67,Cuir,45,Bois,11,Magie,7,740
+Gants,Mitaines de l'astre,67,Bois,45,Magie,11,Cuir,7,740
+Gants,Gantelets du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
+Gants,Gants de la manticore,78,Cuir,50,Fer,12,Magie,8,860
+Gants,Manchettes de la meute spectrale,78,Cuir,50,Bois,12,Magie,8,860
+Gants,Mitaines du grand sage,78,Bois,50,Magie,12,Venin,8,860
+Gants,Gantelets du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
+Gants,Gants du dragon noir,89,Cuir,55,Fer,13,Magie,9,980
+Gants,Manchettes du grand chêne,89,Cuir,55,Bois,13,Magie,9,980
+Gants,Mitaines des cieux,89,Bois,55,Magie,13,Venin,9,980
+Gants,Gantelets du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
+Gants,Gants du chasseur céleste,100,Cuir,65,Fer,16,Magie,10,1100
+Gants,Manchettes de l'âme sylvestre,100,Cuir,65,Bois,16,Magie,10,1100
+Gants,Mitaines de l'éther,100,Bois,65,Magie,16,Venin,10,1100
+Bottes,Bottes du braconnier,1,Cuir,10,Fer,2,,,
+Bottes,Bottes du vagabond,1,Cuir,10,Fer,2,,,
+Bottes,Bottes en cuir,1,Cuir,10,,,,,
+Bottes,Mocassins de la clairière,1,Cuir,10,Bois,2,,,
+Bottes,Sandales de l'apprenti,1,Bois,10,Magie,2,,,
+Bottes,Solerets du conscrit,1,Fer,10,Cuir,2,,,
+Bottes,Bottes du chasseur,12,Cuir,20,Bois,10,,,150
+Bottes,Bottes du pisteur,12,Cuir,15,Fer,3,,,130
+Bottes,Bottes du skirmisseur,12,Cuir,15,Fer,3,,,130
+Bottes,Mocassins du bosquet,12,Cuir,15,Bois,3,,,130
+Bottes,Sandales du novice,12,Bois,15,Magie,3,,,130
+Bottes,Solerets du soldat,12,Fer,15,Cuir,3,,,130
+Bottes,Bottes du rôdeur,23,Cuir,20,Fer,5,,,250
+Bottes,Bottes du traqueur,23,Cuir,20,Fer,5,,,250
+Bottes,Bottes magiques,23,Cuir,25,Magie,10,,,200
+Bottes,Mocassins des ronces,23,Cuir,20,Bois,5,,,250
+Bottes,Sandales de l'adepte,23,Bois,20,Magie,5,,,250
+Bottes,Solerets du vétéran,23,Fer,20,Cuir,5,,,250
+Bottes,Bottes de lumière,34,Or,15,Cuir,10,Magie,5,250
+Bottes,Bottes du predateur,34,Cuir,25,Fer,6,,,370
+Bottes,Bottes du traqueur nocturne,34,Cuir,25,Fer,6,,,370
+Bottes,Mocassins de l'esprit-loup,34,Cuir,25,Bois,6,,,370
+Bottes,Sandales de l'enchanteur,34,Bois,25,Magie,6,,,370
+Bottes,Solerets du gardien,34,Fer,25,Cuir,6,,,370
+Bottes,Bottes du loup gris,45,Cuir,35,Fer,8,Magie,5,500
+Bottes,Bottes du vent,45,Cuir,30,Or,15,,,400
+Bottes,Mocassins du sous-bois,45,Cuir,35,Bois,8,Magie,5,500
+Bottes,Sandales de l'arcaniste,45,Bois,35,Magie,8,Cuir,5,500
+Bottes,Solerets du chevalier,45,Fer,35,Cuir,8,Magie,5,500
+Bottes,Bottes du basilic,56,Cuir,40,Fer,10,Magie,6,620
+Bottes,Bottes runiques,56,Or,20,Cuir,15,Magie,10,500
+Bottes,Mocassins de l'esprit ancien,56,Cuir,40,Bois,10,Magie,6,620
+Bottes,Sandales de la lune,56,Bois,40,Magie,10,Cuir,6,620
+Bottes,Solerets du croisé,56,Fer,40,Cuir,10,Magie,6,620
+Bottes,Bottes de l'ombre,67,Cuir,45,Fer,11,Magie,7,740
+Bottes,Bottes légendaires,67,Fer,45,Cuir,11,Magie,7,740
+Bottes,Mocassins de la sylve profonde,67,Cuir,45,Bois,11,Magie,7,740
+Bottes,Sandales de l'astre,67,Bois,45,Magie,11,Cuir,7,740
+Bottes,Solerets du champion,67,Fer,45,Cuir,11,Magie,7,740
+Bottes,Bottes de la manticore,78,Cuir,50,Fer,12,Magie,8,860
+Bottes,Bottes sacrées,78,Or,30,Cuir,20,Magie,15,600
+Bottes,Mocassins de la meute spectrale,78,Cuir,50,Bois,12,Magie,8,860
+Bottes,Sandales du grand sage,78,Bois,50,Magie,12,Venin,8,860
+Bottes,Solerets du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
+Bottes,Bottes du dragon noir,89,Cuir,55,Fer,13,Magie,9,980
+Bottes,Bottes ultimes,89,Or,40,Cuir,25,Magie,20,800
+Bottes,Mocassins du grand chêne,89,Cuir,55,Bois,13,Magie,9,980
+Bottes,Sandales des cieux,89,Bois,55,Magie,13,Venin,9,980
+Bottes,Solerets du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
+Bottes,Bottes de vitesse,100,Or,50,Cuir,30,Magie,25,1000
+Bottes,Bottes du chasseur céleste,100,Cuir,65,Fer,16,Magie,10,1100
+Bottes,Mocassins de l'âme sylvestre,100,Cuir,65,Bois,16,Magie,10,1100
+Bottes,Sandales de l'éther,100,Bois,65,Magie,16,Venin,10,1100
+Bottes,Solerets du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
+Cape,Cape de voyage,1,Fer,10,Cuir,2,,,
+Cape,Cape du braconnier,1,Cuir,10,Venin,2,,,
+Cape,Manteau du conscrit,1,Fer,10,Cuir,2,,,
+Cape,Étole de l'apprenti,1,Magie,10,Bois,2,,,
+Cape,Cape de sentinelle,12,Fer,15,Cuir,3,,,130
+Cape,Cape du pisteur,12,Cuir,15,Venin,3,,,130
+Cape,Manteau du soldat,12,Fer,15,Cuir,3,,,130
+Cape,Étole du novice,12,Magie,15,Bois,3,,,130
+Cape,Cape de heros,23,Fer,20,Cuir,5,,,250
+Cape,Cape du rôdeur,23,Cuir,20,Venin,5,,,250
+Cape,Manteau du vétéran,23,Fer,20,Cuir,5,,,250
+Cape,Étole de l'adepte,23,Magie,20,Bois,5,,,250
+Cape,Cape des brumes,34,Fer,25,Cuir,6,,,370
+Cape,Cape du traqueur nocturne,34,Cuir,25,Venin,6,,,370
+Cape,Manteau du gardien,34,Fer,25,Cuir,6,,,370
+Cape,Étole de l'enchanteur,34,Magie,25,Bois,6,,,370
+Cape,Cape du loup gris,45,Cuir,35,Venin,8,Magie,5,500
+Cape,Manteau du chevalier,45,Fer,35,Cuir,8,Magie,5,500
+Cape,Étole de l'arcaniste,45,Magie,35,Bois,8,Cuir,5,500
+Cape,Cape du basilic,56,Cuir,40,Venin,10,Magie,6,620
 Cape,Cape du coursier,56,Cuir,20,Magie,15,,,320
+Cape,Manteau du croisé,56,Fer,40,Cuir,10,Magie,6,620
+Cape,Étole de la lune,56,Magie,40,Bois,10,Cuir,6,620
+Cape,Cape de l'ombre,67,Cuir,45,Venin,11,Magie,7,740
+Cape,Manteau du champion,67,Fer,45,Cuir,11,Magie,7,740
+Cape,Étole de l'astre,67,Magie,45,Bois,11,Cuir,7,740
+Cape,Cape de la manticore,78,Cuir,50,Venin,12,Magie,8,860
+Cape,Manteau du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
+Cape,Étole du grand sage,78,Magie,50,Bois,12,Venin,8,860
+Cape,Cape du dragon noir,89,Cuir,55,Venin,13,Magie,9,980
+Cape,Manteau du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
+Cape,Étole des cieux,89,Magie,55,Bois,13,Venin,9,980
+Cape,Cape du chasseur céleste,100,Cuir,65,Venin,16,Magie,10,1100
+Cape,Manteau du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
+Cape,Étole de l'éther,100,Magie,65,Bois,16,Venin,10,1100
+Bague,Anneau du braconnier,1,Cuir,10,Venin,2,,,
+Bague,Bague de l'apprenti,1,Magie,10,Bois,2,,,
+Bague,Bague du apprenti,1,Fer,10,Cuir,2,,,
+Bague,Bague du serpent,1,Venin,5,,,,,
+Bague,Chevalière du conscrit,1,Fer,10,Cuir,2,,,
+Bague,Anneau du pisteur,12,Cuir,15,Venin,3,,,130
+Bague,Bague du guerrier,12,Fer,15,Cuir,3,,,130
+Bague,Bague du novice,12,Magie,15,Bois,3,,,130
+Bague,Chevalière du soldat,12,Fer,15,Cuir,3,,,130
+Bague,Anneau de célérité,23,Cuir,10,Magie,5,,,120
+Bague,Anneau du rôdeur,23,Cuir,20,Venin,5,,,250
+Bague,Bague de l'adepte,23,Magie,20,Bois,5,,,250
+Bague,Bague de sagesse,23,Magie,10,,,,,
+Bague,Bague du champion,23,Fer,20,Cuir,5,,,250
+Bague,Chevalière du vétéran,23,Fer,20,Cuir,5,,,250
+Bague,Anneau du traqueur nocturne,34,Cuir,25,Venin,6,,,370
+Bague,Bague de l'enchanteur,34,Magie,25,Bois,6,,,370
+Bague,Bague du seigneur,34,Fer,25,Cuir,6,,,370
+Bague,Chevalière du gardien,34,Fer,25,Cuir,6,,,370
+Bague,Anneau du loup gris,45,Cuir,35,Venin,8,Magie,5,500
+Bague,Bague de l'arcaniste,45,Magie,35,Bois,8,Cuir,5,500
+Bague,Bague de magie,45,Magie,20,,,,,
+Bague,Chevalière du chevalier,45,Fer,35,Cuir,8,Magie,5,500
+Bague,Anneau du basilic,56,Cuir,40,Venin,10,Magie,6,620
+Bague,Bague de la lune,56,Magie,40,Bois,10,Cuir,6,620
+Bague,Chevalière du croisé,56,Fer,40,Cuir,10,Magie,6,620
+Bague,Anneau de l'ombre,67,Cuir,45,Venin,11,Magie,7,740
+Bague,Bague de l'assassin,67,Venin,15,Or,15,,,500
+Bague,Bague de l'astre,67,Magie,45,Bois,11,Cuir,7,740
+Bague,Chevalière du champion,67,Fer,45,Cuir,11,Magie,7,740
+Bague,Anneau de la manticore,78,Cuir,50,Venin,12,Magie,8,860
+Bague,Bague du grand sage,78,Magie,50,Bois,12,Venin,8,860
+Bague,Chevalière du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
+Bague,Anneau du dragon noir,89,Cuir,55,Venin,13,Magie,9,980
+Bague,Bague de résistance,89,Or,20,Magie,15,Cuir,10,700
+Bague,Bague des cieux,89,Magie,55,Bois,13,Venin,9,980
+Bague,Chevalière du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
+Bague,Anneau du chasseur céleste,100,Cuir,65,Venin,16,Magie,10,1100
+Bague,Bague de l'éther,100,Magie,65,Bois,16,Venin,10,1100
+Bague,Chevalière du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
+Collier,Collier de cuir,1,Fer,10,Cuir,2,,,
+Collier,Pendentif du braconnier,1,Cuir,10,Venin,2,,,
+Collier,Torque du conscrit,1,Fer,10,Cuir,2,,,
+Collier,Collier de fer,12,Fer,15,Cuir,3,,,130
+Collier,Collier de force,12,Fer,10,,,,,
+Collier,Pendentif du pisteur,12,Cuir,15,Venin,3,,,130
+Collier,Torque du soldat,12,Fer,15,Cuir,3,,,130
+Collier,Collier d'argent,23,Fer,20,Cuir,5,,,250
+Collier,Pendentif du rôdeur,23,Cuir,20,Venin,5,,,250
+Collier,Torque du vétéran,23,Fer,20,Cuir,5,,,250
+Collier,Collier de vie,34,Magie,15,,,,,
+Collier,Collier runique,34,Fer,25,Cuir,6,,,370
+Collier,Pendentif du traqueur nocturne,34,Cuir,25,Venin,6,,,370
+Collier,Torque du gardien,34,Fer,25,Cuir,6,,,370
+Collier,Pendentif du loup gris,45,Cuir,35,Venin,8,Magie,5,500
+Collier,Torque du chevalier,45,Fer,35,Cuir,8,Magie,5,500
+Collier,Collier de défense,56,Fer,20,,,,,
+Collier,Pendentif du basilic,56,Cuir,40,Venin,10,Magie,6,620
+Collier,Torque du croisé,56,Fer,40,Cuir,10,Magie,6,620
+Collier,Pendentif de l'ombre,67,Cuir,45,Venin,11,Magie,7,740
+Collier,Torque du champion,67,Fer,45,Cuir,11,Magie,7,740
+Collier,Collier de mana,78,Magie,25,Or,15,,,600
+Collier,Pendentif de la manticore,78,Cuir,50,Venin,12,Magie,8,860
+Collier,Torque du seigneur de guerre,78,Fer,50,Cuir,12,Magie,8,860
+Collier,Pendentif du dragon noir,89,Cuir,55,Venin,13,Magie,9,980
+Collier,Torque du colosse d'airain,89,Fer,55,Cuir,13,Magie,9,980
+Collier,Collier légendaire,100,Or,30,Magie,20,Fer,10,800
+Collier,Pendentif du chasseur céleste,100,Cuir,65,Venin,16,Magie,10,1100
+Collier,Torque du conquérant,100,Fer,65,Cuir,16,Magie,10,1100
+Amulette,Amulette de l'apprenti,1,Magie,10,Bois,2,,,
+Amulette,Amulette du novice,12,Magie,15,Bois,3,,,130
+Amulette,Amulette de l'adepte,23,Magie,20,Bois,5,,,250
+Amulette,Amulette de l'enchanteur,34,Magie,25,Bois,6,,,370
+Amulette,Amulette de l'arcaniste,45,Magie,35,Bois,8,Cuir,5,500
+Amulette,Amulette du tempérament,45,Magie,15,Or,10,,,250
+Amulette,Amulette de la lune,56,Magie,40,Bois,10,Cuir,6,620
+Amulette,Amulette de l'astre,67,Magie,45,Bois,11,Cuir,7,740
+Amulette,Amulette du grand sage,78,Magie,50,Bois,12,Venin,8,860
+Amulette,Amulette des cieux,89,Magie,55,Bois,13,Venin,9,980
+Amulette,Amulette de l'éther,100,Magie,65,Bois,16,Venin,10,1100
+Boucle d'oreille,Boucle en bois,1,Fer,10,Cuir,2,,,
+Boucle d'oreille,Clou d'oreille du braconnier,1,Cuir,10,Venin,2,,,
+Boucle d'oreille,Pendant d'oreille de l'apprenti,1,Magie,10,Bois,2,,,
+Boucle d'oreille,Boucle de garde,12,Fer,15,Cuir,3,,,130
+Boucle d'oreille,Clou d'oreille du pisteur,12,Cuir,15,Venin,3,,,130
+Boucle d'oreille,Pendant d'oreille du novice,12,Magie,15,Bois,3,,,130
+Boucle d'oreille,Boucle de veteran,23,Fer,20,Cuir,5,,,250
+Boucle d'oreille,Clou d'oreille du rôdeur,23,Cuir,20,Venin,5,,,250
+Boucle d'oreille,Pendant d'oreille de l'adepte,23,Magie,20,Bois,5,,,250
+Boucle d'oreille,Boucle arc-en-ciel,34,Fer,25,Cuir,6,,,370
+Boucle d'oreille,Clou d'oreille du traqueur nocturne,34,Cuir,25,Venin,6,,,370
+Boucle d'oreille,Pendant d'oreille de l'enchanteur,34,Magie,25,Bois,6,,,370
+Boucle d'oreille,Clou d'oreille du loup gris,45,Cuir,35,Venin,8,Magie,5,500
+Boucle d'oreille,Pendant d'oreille de l'arcaniste,45,Magie,35,Bois,8,Cuir,5,500
+Boucle d'oreille,Clou d'oreille du basilic,56,Cuir,40,Venin,10,Magie,6,620
+Boucle d'oreille,Pendant d'oreille de la lune,56,Magie,40,Bois,10,Cuir,6,620
+Boucle d'oreille,Clou d'oreille de l'ombre,67,Cuir,45,Venin,11,Magie,7,740
+Boucle d'oreille,Pendant d'oreille de l'astre,67,Magie,45,Bois,11,Cuir,7,740
+Boucle d'oreille,Clou d'oreille de la manticore,78,Cuir,50,Venin,12,Magie,8,860
+Boucle d'oreille,Pendant d'oreille du grand sage,78,Magie,50,Bois,12,Venin,8,860
+Boucle d'oreille,Clou d'oreille du dragon noir,89,Cuir,55,Venin,13,Magie,9,980
+Boucle d'oreille,Pendant d'oreille des cieux,89,Magie,55,Bois,13,Venin,9,980
+Boucle d'oreille,Clou d'oreille du chasseur céleste,100,Cuir,65,Venin,16,Magie,10,1100
+Boucle d'oreille,Pendant d'oreille de l'éther,100,Magie,65,Bois,16,Venin,10,1100
+Accessoire,Oculaire de visée,34,Fer,10,Magie,10,,,180
 Accessoire,Sablier de bataille,67,Magie,25,Or,15,,,450
 Accessoire,Gantelet de précision,89,Or,20,Magie,25,Fer,10,700

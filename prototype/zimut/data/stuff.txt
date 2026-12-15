@@ -1,130 +1,462 @@
-Type,Nom,Niveau requis,Bonus Force,Bonus Intelligence,Bonus Agilité,Bonus Sagesse,Bonus Vita,Bonus Défense,Effet spécial
-Arme (1 main),Dague en fer,1,3,0,2,1,0,0,-
-Arme (1 main),Épée du chasseur,12,5,0,4,2,0,1,-
-Arme (1 main),Lame de l'assassin,23,7,1,6,3,0,0,Critique +10%
-Arme (1 main),Massue du tank,34,10,0,1,0,5,3,-
-Arme (1 main),Bâton du mage,45,2,8,1,3,0,0,Dégâts magiques +15%
-Arme (1 main),Épée maudite,56,8,2,5,4,0,1,Vol de vie (5% des dégâts)
-Arme (1 main),Lame légendaire,67,12,3,8,5,0,2,-
-Arme (1 main),Épée de lumière,78,10,5,6,6,5,4,Bénit les alliés (+10% défense)
-Arme (1 main),Dague empoisonnée,89,9,4,7,7,0,0,Poison (10 dégâts/tour; 2 tours)
-Arme (1 main),Hache du berserker,100,15,0,3,0,0,5,-
-Arme (2 mains),Épée à deux mains,12,12,0,5,3,0,0,-
-Arme (2 mains),Massue géante,34,18,0,2,0,8,0,-
-Arme (2 mains),Lance du chevalier,45,14,0,6,4,0,3,-
-Arme (2 mains),Hache de guerre,56,20,0,4,2,0,5,-
-Arme (2 mains),Bâton runique,67,5,15,3,8,0,0,Dégâts magiques +25%
-Arme (2 mains),Épée légendaire,89,25,5,8,8,0,5,-
-Arme (2 mains),Marteau de tonnerre,100,22,0,1,0,10,0,-
-Bouclier,Bouclier en bois,1,0,0,0,0,0,3,-
-Bouclier,Bouclier en fer,12,0,0,0,0,0,5,-
-Bouclier,Bouclier du tank,23,0,0,0,0,5,8,-
-Bouclier,Bouclier magique,34,0,0,3,2,0,10,Résistance magie +15%
-Bouclier,Bouclier de lumière,45,0,5,0,5,0,12,-
-Bouclier,Bouclier runique,56,0,0,5,5,5,15,Résistance magie +20%
-Bouclier,Bouclier légendaire,67,0,0,8,8,10,20,-
-Bouclier,Bouclier sacré,78,5,5,5,5,15,25,Immunité aux effets négatifs (1 tour)
-Bouclier,Bouclier du roi,89,0,0,10,10,20,30,-
-Bouclier,Bouclier ultime,100,0,0,15,15,25,35,-
-Armure,Armure en cuir,1,0,0,2,1,10,0,-
-Armure,Armure en fer,12,0,0,3,2,15,5,-
-Armure,Armure du tank,23,0,0,1,0,20,10,-
-Armure,Armure du chasseur,34,0,0,5,3,10,5,-
-Armure,Armure magique,45,0,5,5,5,5,15,Résistance magie +10%
-Armure,Armure de lumière,56,0,10,5,10,5,20,-
-Armure,Armure runique,67,0,0,10,10,10,25,Résistance magie +15%
-Armure,Armure légendaire,78,0,10,10,10,15,30,-
-Armure,Armure sacrée,89,0,5,5,15,15,20,35,Immunité aux dégâts (1 tour)
-Armure,Armure ultime,100,0,0,20,20,25,40,-
-Bottes,Bottes en cuir,1,1,0,1,0,0,0,-
-Bottes,Bottes du chasseur,12,2,0,3,1,5,0,-
-Bottes,Bottes magiques,23,0,2,3,2,0,5,Résistance magie +5%
-Bottes,Bottes de lumière,34,0,5,5,5,5,10,-
-Bottes,Bottes du vent,45,3,0,5,3,0,10,+1 PM
-Bottes,Bottes runiques,56,0,5,8,5,0,15,Résistance magie +10%
-Bottes,Bottes légendaires,67,5,0,10,10,5,20,-
-Bottes,Bottes sacrées,78,2,2,12,12,10,25,Immunité aux effets négatifs (1 tour)
-Bottes,Bottes ultimes,89,3,3,15,15,15,30,-
-Bottes,Bottes de vitesse,100,5,5,20,20,20,35,+2 PM
-Casque,Casque en cuir,1,0,0,1,0,5,0,-
-Casque,Casque en fer,12,0,0,2,0,10,5,-
-Casque,Casque du guerrier,23,5,0,0,0,15,8,-
-Casque,Chapeau du mage,34,0,5,3,2,0,10,Résistance magie +10%
-Casque,Casque du chasseur,45,0,5,5,5,5,15,-
-Casque,Casque runique,56,0,0,5,5,0,20,Résistance magie +15%
-Casque,Casque du roi,67,10,0,0,0,10,25,-
-Casque,Casque de lumière,78,0,10,10,10,10,30,-
-Casque,Casque noir,89,5,5,15,15,15,35,-
-Casque,Casque légendaire,100,0,0,20,20,0,40,-
-Accessoire,Bague du serpent,1,0,0,2,0,0,0,Venin +10%
-Accessoire,Collier de force,12,5,0,0,0,0,0,-
-Accessoire,Bague de sagesse,23,0,5,0,0,0,0,-
-Accessoire,Collier de vie,34,0,0,0,0,10,0,-
-Accessoire,Bague de magie,45,0,5,5,0,0,0,-
-Accessoire,Collier de défense,56,0,0,0,0,0,10,-
-Accessoire,Bague de l'assassin,67,5,0,5,0,0,0,-
-Accessoire,Collier de mana,78,0,5,0,0,0,0,+10% dégâts magiques
-Accessoire,Bague de résistance,89,0,0,0,0,5,5,-
-Accessoire,Collier légendaire,100,0,0,10,10,10,10,-
-Bague,Bague du apprenti,1,1,1,1,0,2,0,-
-Collier,Collier de cuir,1,0,1,0,1,3,1,-
-Boucle d'oreille,Boucle en bois,1,0,1,1,1,2,0,-
-Gants,Gants de toile,1,1,0,1,0,2,1,-
-Cape,Cape de voyage,1,0,1,0,1,3,1,-
-Casque,Chapeau de paille,1,1,0,0,1,2,2,-
-Bottes,Bottes du vagabond,1,0,0,2,0,2,0,-
-Épée (1 main),Épée de fer,1,3,0,1,0,0,1,-
-Épée (2 mains),Espadon rouille,1,5,0,0,0,0,0,-
-Bâton (1 main),Bâton de chene,1,0,3,0,1,0,1,-
-Bâton (2 mains),Grand bâton nodule,1,0,5,0,1,0,0,-
-Arc,Arc de chasse,1,2,0,3,1,0,0,-
-Bague,Bague du guerrier,12,2,2,2,1,4,1,-
-Collier,Collier de fer,12,1,2,1,2,5,2,-
-Boucle d'oreille,Boucle de garde,12,1,2,2,2,3,1,-
-Gants,Gants de mailles,12,2,1,2,1,4,2,-
-Cape,Cape de sentinelle,12,1,2,1,2,5,2,-
-Casque,Chapeau de milicien,12,2,1,1,2,4,3,-
-Bottes,Bottes du skirmisseur,12,1,1,3,1,3,1,-
-Épée (1 main),Épée d'acier,12,4,1,2,1,1,2,-
-Épée (2 mains),Espadon de garde,12,7,1,1,1,1,1,-
-Bâton (1 main),Bâton grave,12,1,4,1,2,1,2,-
-Bâton (2 mains),Grand bâton de bataille,12,1,7,1,2,1,1,-
-Arc,Arc long,12,3,1,4,2,1,1,-
-Bague,Bague du champion,23,3,3,3,2,6,2,-
-Collier,Collier d'argent,23,2,3,2,3,7,3,-
-Boucle d'oreille,Boucle de veteran,23,2,3,3,3,4,2,-
-Gants,Gants en cuir bouilli,23,3,2,3,2,6,3,-
-Cape,Cape de heros,23,2,3,2,3,7,3,-
-Casque,Chapeau de capitaine,23,3,2,2,3,6,4,-
-Bottes,Bottes du traqueur,23,2,2,4,2,4,2,-
-Épée (1 main),Épée vive,23,5,2,3,2,2,3,-
-Épée (2 mains),Espadon runique,23,9,2,2,2,2,2,-
-Bâton (1 main),Bâton sage,23,2,5,2,3,2,3,-
-Bâton (2 mains),Grand bâton des mers,23,2,9,2,3,2,2,-
-Arc,Arc composite,23,4,2,5,3,2,2,-
-Bague,Bague du seigneur,34,4,4,4,3,8,3,-
-Collier,Collier runique,34,3,4,3,4,9,4,-
-Boucle d'oreille,Boucle arc-en-ciel,34,3,4,4,4,5,3,-
-Gants,Gants en ecailles,34,4,3,4,3,8,4,-
-Cape,Cape des brumes,34,3,4,3,4,9,4,-
-Casque,Chapeau de sorcier,34,4,3,3,4,8,5,-
-Bottes,Bottes du predateur,34,3,3,5,3,5,3,-
-Épée (1 main),Épée flamboyante,34,6,3,4,3,3,4,-
-Épée (2 mains),Espadon du colosse,34,11,3,3,3,3,3,-
-Bâton (1 main),Bâton d'archimage,34,3,6,3,4,3,4,-
-Bâton (2 mains),Grand bâton astral,34,3,11,3,4,3,3,-
-Arc,Arc du vent,34,5,3,6,4,3,3,-
-Hache (1 main),Hache du bucheron,1,3,0,0,0,0,1,-
-Hache (2 mains),Hache d'armes du bucheron,1,5,0,0,0,0,0,-
-Hache (1 main),Hache de guerre,12,4,1,1,1,1,2,-
-Hache (2 mains),Hache d'armes de guerre,12,7,1,1,1,1,1,-
-Hache (1 main),Hache du berserker,23,5,2,2,2,2,3,-
-Hache (2 mains),Hache d'armes du berserker,23,9,2,2,2,2,2,-
-Hache (1 main),Hache du titan,34,6,3,3,3,3,4,-
-Hache (2 mains),Hache d'armes du titan,34,11,3,3,3,3,3,-
-Accessoire,Anneau de célérité,23,0,0,2,0,0,0,+1 PM
-Accessoire,Oculaire de visée,34,0,0,2,2,0,0,+1 Portée
-Accessoire,Amulette du tempérament,45,0,2,0,2,5,0,+1 PA
-Cape,Cape du coursier,56,0,0,3,2,5,0,+1 PM
-Accessoire,Sablier de bataille,67,0,3,0,3,5,0,+1 PA
-Accessoire,Gantelet de précision,89,0,0,4,4,0,0,+1 Portée
+Type,Nom,Niveau requis,Bonus Force,Bonus Intelligence,Bonus Agilité,Bonus Sagesse,Bonus Vita,Bonus Défense,Effet spécial,Matière
+Arme (1 main),Dague en fer,1,3,0,2,1,0,0,-,-
+Arme (1 main),Épée du chasseur,12,5,0,4,2,0,1,-,-
+Arme (1 main),Lame de l'assassin,23,7,1,6,3,0,0,Critique +10%,-
+Arme (1 main),Massue du tank,34,14,0,1,0,7,4,-,-
+Arme (1 main),Bâton du mage,45,4,16,2,6,0,0,Dégâts magiques +15%,-
+Arme (1 main),Épée maudite,56,14,3,8,7,0,2,Vol de vie (5% des dégâts),-
+Arme (1 main),Lame légendaire,67,16,4,11,7,0,3,-,-
+Arme (1 main),Épée de lumière,78,14,7,8,8,7,6,Bénit les alliés (+10% défense),-
+Arme (1 main),Dague empoisonnée,89,17,8,13,13,0,0,Poison (10 dégâts/tour; 2 tours),-
+Arme (1 main),Hache du berserker,100,38,0,8,0,0,13,-,-
+Arme (2 mains),Épée à deux mains,12,12,0,5,3,0,0,-,-
+Arme (2 mains),Massue géante,34,18,0,2,0,8,0,-,-
+Arme (2 mains),Lance du chevalier,45,19,0,8,5,0,4,-,-
+Arme (2 mains),Hache de guerre,56,28,0,6,3,0,7,-,-
+Arme (2 mains),Bâton runique,67,8,25,5,13,0,0,Dégâts magiques +25%,-
+Arme (2 mains),Épée légendaire,89,33,7,11,11,0,7,-,-
+Arme (2 mains),Marteau de tonnerre,100,63,0,3,0,29,0,-,-
+Bouclier,Bouclier en bois,1,0,0,0,0,0,4,-,-
+Bouclier,Bouclier en fer,12,0,0,0,0,0,12,-,-
+Bouclier,Bouclier du tank,23,0,0,0,0,10,16,-,-
+Bouclier,Bouclier magique,34,0,0,5,3,0,17,Résistance magie +15%,-
+Bouclier,Bouclier de lumière,45,0,8,0,8,0,18,-,-
+Bouclier,Bouclier runique,56,0,0,8,8,8,23,Résistance magie +20%,-
+Bouclier,Bouclier légendaire,67,0,0,8,8,10,20,-,-
+Bouclier,Bouclier sacré,78,5,5,5,5,15,25,Immunité aux effets négatifs (1 tour),-
+Bouclier,Bouclier du roi,89,0,0,10,10,20,30,-,-
+Bouclier,Bouclier ultime,100,0,0,15,15,25,35,-,-
+Armure,Armure en cuir,1,0,0,2,1,10,0,-,cuir
+Armure,Armure en fer,12,0,0,3,2,15,5,-,fer
+Armure,Armure du tank,23,0,0,1,0,27,13,-,fer
+Armure,Armure du chasseur,34,0,0,10,6,20,10,-,cuir
+Armure,Armure magique,45,0,7,7,7,7,20,Résistance magie +10%,tissu
+Armure,Armure de lumière,56,0,10,5,10,5,20,-,fer
+Armure,Armure runique,67,0,0,10,10,10,25,Résistance magie +15%,fer
+Armure,Armure légendaire,78,0,10,10,10,15,30,-,fer
+Armure,Armure sacrée,89,0,8,8,23,23,31,Immunité aux dégâts (1 tour),tissu
+Armure,Armure ultime,100,0,0,20,20,25,40,-,fer
+Bottes,Bottes en cuir,1,2,0,2,0,0,0,-,cuir
+Bottes,Bottes du chasseur,12,3,0,5,2,8,0,-,cuir
+Bottes,Bottes magiques,23,0,3,5,3,0,8,Résistance magie +5%,tissu
+Bottes,Bottes de lumière,34,0,5,5,5,5,10,-,tissu
+Bottes,Bottes du vent,45,5,0,17,5,0,9,+1 PM,cuir
+Bottes,Bottes runiques,56,0,7,11,7,0,20,Résistance magie +10%,fer
+Bottes,Bottes légendaires,67,5,0,10,10,5,20,-,fer
+Bottes,Bottes sacrées,78,2,2,12,12,10,25,Immunité aux effets négatifs (1 tour),tissu
+Bottes,Bottes ultimes,89,3,3,15,15,15,30,-,fer
+Bottes,Bottes de vitesse,100,5,5,35,20,20,20,+2 PM,cuir
+Casque,Casque en cuir,1,0,0,2,0,9,0,-,cuir
+Casque,Casque en fer,12,0,0,2,0,10,5,-,fer
+Casque,Casque du guerrier,23,5,0,0,0,15,8,-,fer
+Casque,Chapeau du mage,34,0,7,4,3,0,14,Résistance magie +10%,tissu
+Casque,Casque du chasseur,45,5,0,15,5,5,5,-,cuir
+Casque,Casque runique,56,0,0,7,7,0,29,Résistance magie +15%,fer
+Casque,Casque du roi,67,14,0,0,0,14,34,-,fer
+Casque,Casque de lumière,78,0,10,10,10,10,30,-,fer
+Casque,Casque noir,89,5,5,15,15,15,35,-,fer
+Casque,Casque légendaire,100,0,0,20,20,0,40,-,fer
+Bague,Bague du serpent,1,0,0,3,0,0,0,Venin +10%,-
+Collier,Collier de force,12,9,0,0,0,0,0,-,-
+Bague,Bague de sagesse,23,0,13,0,0,0,0,-,-
+Collier,Collier de vie,34,0,0,0,0,59,0,-,-
+Bague,Bague de magie,45,0,12,12,0,0,0,-,-
+Collier,Collier de défense,56,0,0,0,0,0,30,-,-
+Bague,Bague de l'assassin,67,17,0,17,0,0,0,-,-
+Collier,Collier de mana,78,0,41,0,0,0,0,+10% dégâts magiques,-
+Bague,Bague de résistance,89,0,0,0,0,33,33,-,-
+Collier,Collier légendaire,100,0,0,16,16,16,16,-,-
+Bague,Bague du apprenti,1,1,1,1,0,2,0,-,-
+Collier,Collier de cuir,1,0,1,0,1,3,1,-,-
+Boucle d'oreille,Boucle en bois,1,0,1,1,1,2,0,-,-
+Gants,Gants de toile,1,0,1,0,1,2,1,-,tissu
+Cape,Cape de voyage,1,0,1,0,1,3,1,-,-
+Casque,Chapeau de paille,1,1,0,0,1,2,2,-,tissu
+Bottes,Bottes du vagabond,1,0,0,3,0,3,0,-,cuir
+Épée (1 main),Épée de fer,1,3,0,1,0,0,1,-,-
+Épée (2 mains),Espadon rouille,1,5,0,0,0,0,0,-,-
+Bâton (1 main),Bâton de chene,1,0,3,0,1,0,1,-,-
+Bâton (2 mains),Grand bâton nodule,1,0,5,0,1,0,0,-,-
+Arc,Arc de chasse,1,2,0,3,1,0,0,-,-
+Bague,Bague du guerrier,12,2,2,2,1,4,1,-,-
+Collier,Collier de fer,12,1,2,1,2,5,2,-,-
+Boucle d'oreille,Boucle de garde,12,1,2,2,2,3,1,-,-
+Gants,Gants de mailles,12,2,1,2,1,4,2,-,fer
+Cape,Cape de sentinelle,12,1,2,1,2,5,2,-,-
+Casque,Chapeau de milicien,12,2,1,1,2,4,3,-,tissu
+Bottes,Bottes du skirmisseur,12,2,2,5,2,5,2,-,cuir
+Épée (1 main),Épée d'acier,12,4,1,2,1,1,2,-,-
+Épée (2 mains),Espadon de garde,12,7,1,1,1,1,1,-,-
+Bâton (1 main),Bâton grave,12,1,4,1,2,1,2,-,-
+Bâton (2 mains),Grand bâton de bataille,12,1,7,1,2,1,1,-,-
+Arc,Arc long,12,3,1,4,2,1,1,-,-
+Bague,Bague du champion,23,3,3,3,2,6,2,-,-
+Collier,Collier d'argent,23,2,3,2,3,7,3,-,-
+Boucle d'oreille,Boucle de veteran,23,2,3,3,3,4,2,-,-
+Gants,Gants en cuir bouilli,23,3,2,3,2,6,3,-,cuir
+Cape,Cape de heros,23,2,3,2,3,7,3,-,-
+Casque,Chapeau de capitaine,23,4,3,3,4,8,5,-,tissu
+Bottes,Bottes du traqueur,23,3,3,6,3,6,3,-,cuir
+Épée (1 main),Épée vive,23,5,2,3,2,2,3,-,-
+Épée (2 mains),Espadon runique,23,9,2,2,2,2,2,-,-
+Bâton (1 main),Bâton sage,23,2,5,2,3,2,3,-,-
+Bâton (2 mains),Grand bâton des mers,23,2,9,2,3,2,2,-,-
+Arc,Arc composite,23,4,2,5,3,2,2,-,-
+Bague,Bague du seigneur,34,4,4,4,3,8,3,-,-
+Collier,Collier runique,34,3,4,3,4,9,4,-,-
+Boucle d'oreille,Boucle arc-en-ciel,34,3,4,4,4,5,3,-,-
+Gants,Gants en ecailles,34,4,3,4,3,8,4,-,fer
+Cape,Cape des brumes,34,3,4,3,4,9,4,-,-
+Casque,Chapeau de sorcier,34,5,4,4,5,10,7,-,tissu
+Bottes,Bottes du predateur,34,5,5,8,5,8,5,-,cuir
+Épée (1 main),Épée flamboyante,34,6,3,4,3,3,4,-,-
+Épée (2 mains),Espadon du colosse,34,11,3,3,3,3,3,-,-
+Bâton (1 main),Bâton d'archimage,34,3,6,3,4,3,4,-,-
+Bâton (2 mains),Grand bâton astral,34,3,11,3,4,3,3,-,-
+Arc,Arc du vent,34,5,3,6,4,3,3,-,-
+Hache (1 main),Hache du bucheron,1,3,0,0,0,0,1,-,-
+Hache (2 mains),Hache d'armes du bucheron,1,5,0,0,0,0,0,-,-
+Hache (1 main),Hache de guerre,12,4,1,1,1,1,2,-,-
+Hache (2 mains),Hache d'armes de guerre,12,7,1,1,1,1,1,-,-
+Hache (1 main),Hache du berserker,23,5,2,2,2,2,3,-,-
+Hache (2 mains),Hache d'armes du berserker,23,9,2,2,2,2,2,-,-
+Hache (1 main),Hache du titan,34,6,3,3,3,3,4,-,-
+Hache (2 mains),Hache d'armes du titan,34,11,3,3,3,3,3,-,-
+Bague,Anneau de célérité,23,0,0,13,0,0,0,+1 PM,-
+Accessoire,Oculaire de visée,34,0,0,9,9,0,0,+1 Portée,-
+Amulette,Amulette du tempérament,45,0,9,0,9,22,0,+1 PA,-
+Cape,Cape du coursier,56,0,0,14,10,24,0,+1 PM,-
+Accessoire,Sablier de bataille,67,0,13,0,13,22,0,+1 PA,-
+Accessoire,Gantelet de précision,89,0,0,22,22,0,0,+1 Portée,-
+Casque,Heaume du conscrit,1,1,1,0,0,4,2,-,fer
+Casque,Heaume du soldat,12,2,1,0,0,12,5,-,fer
+Casque,Heaume du vétéran,23,4,2,0,0,20,8,-,fer
+Casque,Heaume du gardien,34,6,3,0,0,27,11,-,fer
+Casque,Heaume du chevalier,45,7,4,0,0,35,14,-,fer
+Casque,Heaume du croisé,56,9,4,0,0,42,17,-,fer
+Casque,Heaume du champion,67,10,5,0,0,50,20,-,fer
+Casque,Heaume du seigneur de guerre,78,12,6,0,0,57,23,-,fer
+Casque,Heaume du colosse d'airain,89,14,7,0,0,65,26,-,fer
+Casque,Heaume du conquérant,100,15,8,0,0,72,29,-,fer
+Casque,Capuche du braconnier,1,1,0,2,0,2,1,-,cuir
+Casque,Capuche du pisteur,12,4,0,5,0,6,2,-,cuir
+Casque,Capuche du rôdeur,23,6,0,8,0,9,3,-,cuir
+Casque,Capuche du traqueur nocturne,34,8,0,11,0,13,4,-,cuir
+Casque,Capuche du loup gris,45,11,0,14,0,16,5,-,cuir
+Casque,Capuche du basilic,56,13,0,18,0,20,7,-,cuir
+Casque,Capuche de l'ombre,67,16,0,21,0,23,8,-,cuir
+Casque,Capuche de la manticore,78,18,0,24,0,27,9,-,cuir
+Casque,Capuche du dragon noir,89,20,0,27,0,30,10,-,cuir
+Casque,Capuche du chasseur céleste,100,23,0,30,0,34,11,-,cuir
+Casque,Coiffe de l'apprenti,1,0,2,0,2,2,1,-,tissu
+Casque,Coiffe du novice,12,0,5,0,4,6,1,-,tissu
+Casque,Coiffe de l'adepte,23,0,8,0,7,9,2,-,tissu
+Casque,Coiffe de l'enchanteur,34,0,11,0,10,13,3,-,tissu
+Casque,Coiffe de l'arcaniste,45,0,14,0,13,16,4,Résistance magie +5%,tissu
+Casque,Coiffe de la lune,56,0,18,0,15,20,4,Résistance magie +5%,tissu
+Casque,Coiffe de l'astre,67,0,21,0,18,23,5,Résistance magie +5%,tissu
+Casque,Coiffe du grand sage,78,0,24,0,21,27,6,Résistance magie +10%,tissu
+Casque,Coiffe des cieux,89,0,27,0,24,30,7,Résistance magie +10%,tissu
+Casque,Coiffe de l'éther,100,0,30,0,26,34,8,Résistance magie +10%,tissu
+Armure,Cuirasse du conscrit,1,1,1,0,0,5,2,-,fer
+Armure,Cuirasse du soldat,12,3,1,0,0,14,5,-,fer
+Armure,Cuirasse du vétéran,23,5,2,0,0,23,9,-,fer
+Armure,Cuirasse du gardien,34,7,3,0,0,31,12,-,fer
+Armure,Cuirasse du chevalier,45,8,4,0,0,40,16,-,fer
+Armure,Cuirasse du croisé,56,10,5,0,0,49,19,-,fer
+Armure,Cuirasse du champion,67,12,6,0,0,57,23,Résistance magie +5%,fer
+Armure,Cuirasse du seigneur de guerre,78,14,7,0,0,66,26,Résistance magie +5%,fer
+Armure,Cuirasse du colosse d'airain,89,16,8,0,0,75,30,Résistance magie +8%,fer
+Armure,Cuirasse du conquérant,100,17,9,0,0,84,33,Résistance magie +8%,fer
+Armure,Brigandine du braconnier,1,2,0,2,0,2,1,-,cuir
+Armure,Brigandine du pisteur,12,4,0,6,0,6,2,-,cuir
+Armure,Brigandine du rôdeur,23,7,0,9,0,11,4,-,cuir
+Armure,Brigandine du traqueur nocturne,34,10,0,13,0,15,5,-,cuir
+Armure,Brigandine du loup gris,45,12,0,17,0,19,6,-,cuir
+Armure,Brigandine du basilic,56,15,0,20,0,23,8,Critique +5%,cuir
+Armure,Brigandine de l'ombre,67,18,0,24,0,27,9,Critique +5%,cuir
+Armure,Brigandine de la manticore,78,21,0,28,0,31,10,Critique +5%,cuir
+Armure,Brigandine du dragon noir,89,23,0,31,0,35,12,Critique +8%,cuir
+Armure,Brigandine du chasseur céleste,100,26,0,35,0,39,13,Critique +8%,cuir
+Armure,Robe de l'apprenti,1,0,2,0,2,2,1,-,tissu
+Armure,Robe du novice,12,0,6,0,5,6,1,-,tissu
+Armure,Robe de l'adepte,23,0,9,0,8,11,2,-,tissu
+Armure,Robe de l'enchanteur,34,0,13,0,11,15,3,-,tissu
+Armure,Robe de l'arcaniste,45,0,17,0,15,19,4,Résistance magie +5%,tissu
+Armure,Robe de la lune,56,0,20,0,18,23,5,Résistance magie +5%,tissu
+Armure,Robe de l'astre,67,0,24,0,21,27,6,Résistance magie +5%,tissu
+Armure,Robe du grand sage,78,0,28,0,24,31,7,Résistance magie +10%,tissu
+Armure,Robe des cieux,89,0,31,0,27,35,8,Résistance magie +10%,tissu
+Armure,Robe de l'éther,100,0,35,0,30,39,9,Résistance magie +10%,tissu
+Gants,Gantelets du conscrit,1,1,1,0,0,3,1,-,fer
+Gants,Gantelets du soldat,12,2,1,0,0,9,4,-,fer
+Gants,Gantelets du vétéran,23,3,2,0,0,15,6,-,fer
+Gants,Gantelets du gardien,34,4,2,0,0,21,8,-,fer
+Gants,Gantelets du chevalier,45,6,3,0,0,27,11,-,fer
+Gants,Gantelets du croisé,56,7,3,0,0,32,13,-,fer
+Gants,Gantelets du champion,67,8,4,0,0,38,15,-,fer
+Gants,Gantelets du seigneur de guerre,78,9,5,0,0,44,17,-,fer
+Gants,Gantelets du colosse d'airain,89,10,5,0,0,50,20,-,fer
+Gants,Gantelets du conquérant,100,12,6,0,0,56,22,-,fer
+Gants,Gants du braconnier,1,1,0,1,0,2,1,-,cuir
+Gants,Gants du pisteur,12,3,0,4,0,4,1,-,cuir
+Gants,Gants du rôdeur,23,5,0,6,0,7,2,-,cuir
+Gants,Gants du traqueur nocturne,34,7,0,9,0,10,3,-,cuir
+Gants,Gants du loup gris,45,8,0,11,0,12,4,-,cuir
+Gants,Gants du basilic,56,10,0,14,0,15,5,-,cuir
+Gants,Gants de l'ombre,67,12,0,16,0,18,6,-,cuir
+Gants,Gants de la manticore,78,14,0,18,0,21,7,-,cuir
+Gants,Gants du dragon noir,89,16,0,21,0,23,8,-,cuir
+Gants,Gants du chasseur céleste,100,17,0,23,0,26,9,-,cuir
+Gants,Mitaines de l'apprenti,1,0,1,0,1,2,1,-,tissu
+Gants,Mitaines du novice,12,0,4,0,3,4,1,-,tissu
+Gants,Mitaines de l'adepte,23,0,6,0,5,7,2,-,tissu
+Gants,Mitaines de l'enchanteur,34,0,9,0,8,10,2,-,tissu
+Gants,Mitaines de l'arcaniste,45,0,11,0,10,12,3,-,tissu
+Gants,Mitaines de la lune,56,0,14,0,12,15,3,-,tissu
+Gants,Mitaines de l'astre,67,0,16,0,14,18,4,-,tissu
+Gants,Mitaines du grand sage,78,0,18,0,16,21,5,-,tissu
+Gants,Mitaines des cieux,89,0,21,0,18,23,5,-,tissu
+Gants,Mitaines de l'éther,100,0,23,0,20,26,6,-,tissu
+Bottes,Solerets du conscrit,1,1,1,0,0,4,2,-,fer
+Bottes,Solerets du soldat,12,2,1,0,0,12,5,-,fer
+Bottes,Solerets du vétéran,23,4,2,0,0,20,8,-,fer
+Bottes,Solerets du gardien,34,6,3,0,0,27,11,-,fer
+Bottes,Solerets du chevalier,45,7,4,0,0,35,14,-,fer
+Bottes,Solerets du croisé,56,9,4,0,0,42,17,-,fer
+Bottes,Solerets du champion,67,10,5,0,0,50,20,-,fer
+Bottes,Solerets du seigneur de guerre,78,12,6,0,0,57,23,-,fer
+Bottes,Solerets du colosse d'airain,89,14,7,0,0,65,26,-,fer
+Bottes,Solerets du conquérant,100,15,8,0,0,72,29,-,fer
+Bottes,Bottes du braconnier,1,1,0,2,0,2,1,-,cuir
+Bottes,Bottes du pisteur,12,4,0,5,0,6,2,-,cuir
+Bottes,Bottes du rôdeur,23,6,0,8,0,9,3,-,cuir
+Bottes,Bottes du traqueur nocturne,34,8,0,11,0,13,4,-,cuir
+Bottes,Bottes du loup gris,45,11,0,14,0,16,5,-,cuir
+Bottes,Bottes du basilic,56,13,0,18,0,20,7,-,cuir
+Bottes,Bottes de l'ombre,67,16,0,21,0,23,8,-,cuir
+Bottes,Bottes de la manticore,78,18,0,24,0,27,9,-,cuir
+Bottes,Bottes du dragon noir,89,20,0,27,0,30,10,-,cuir
+Bottes,Bottes du chasseur céleste,100,23,0,30,0,34,11,-,cuir
+Bottes,Sandales de l'apprenti,1,0,2,0,2,2,1,-,tissu
+Bottes,Sandales du novice,12,0,5,0,4,6,1,-,tissu
+Bottes,Sandales de l'adepte,23,0,8,0,7,9,2,-,tissu
+Bottes,Sandales de l'enchanteur,34,0,11,0,10,13,3,-,tissu
+Bottes,Sandales de l'arcaniste,45,0,14,0,13,16,4,-,tissu
+Bottes,Sandales de la lune,56,0,18,0,15,20,4,-,tissu
+Bottes,Sandales de l'astre,67,0,21,0,18,23,5,-,tissu
+Bottes,Sandales du grand sage,78,0,24,0,21,27,6,-,tissu
+Bottes,Sandales des cieux,89,0,27,0,24,30,7,-,tissu
+Bottes,Sandales de l'éther,100,0,30,0,26,34,8,-,tissu
+Casque,Chaperon de la clairière,1,0,1,2,1,1,1,-,cuir
+Casque,Chaperon du bosquet,12,0,4,5,1,4,1,-,cuir
+Casque,Chaperon des ronces,23,0,6,8,2,6,2,-,cuir
+Casque,Chaperon de l'esprit-loup,34,0,8,11,3,8,3,-,cuir
+Casque,Chaperon du sous-bois,45,0,11,14,4,11,4,-,cuir
+Casque,Chaperon de l'esprit ancien,56,0,13,18,4,13,4,-,cuir
+Casque,Chaperon de la sylve profonde,67,0,16,21,5,16,5,-,cuir
+Casque,Chaperon de la meute spectrale,78,0,18,24,6,18,6,-,cuir
+Casque,Chaperon du grand chêne,89,0,20,27,7,20,7,-,cuir
+Casque,Chaperon de l'âme sylvestre,100,0,23,30,8,23,8,-,cuir
+Armure,Tunique de la clairière,1,0,2,2,1,2,1,-,cuir
+Armure,Tunique du bosquet,12,0,4,6,1,4,1,-,cuir
+Armure,Tunique des ronces,23,0,7,9,2,7,2,-,cuir
+Armure,Tunique de l'esprit-loup,34,0,10,13,3,10,3,-,cuir
+Armure,Tunique du sous-bois,45,0,12,17,4,12,4,-,cuir
+Armure,Tunique de l'esprit ancien,56,0,15,20,5,15,5,Dégâts magiques +5%,cuir
+Armure,Tunique de la sylve profonde,67,0,18,24,6,18,6,Dégâts magiques +5%,cuir
+Armure,Tunique de la meute spectrale,78,0,21,28,7,21,7,Dégâts magiques +5%,cuir
+Armure,Tunique du grand chêne,89,0,23,31,8,23,8,Dégâts magiques +8%,cuir
+Armure,Tunique de l'âme sylvestre,100,0,26,35,9,26,9,Dégâts magiques +8%,cuir
+Gants,Manchettes de la clairière,1,0,1,1,1,1,1,-,cuir
+Gants,Manchettes du bosquet,12,0,3,4,1,3,1,-,cuir
+Gants,Manchettes des ronces,23,0,5,6,2,5,2,-,cuir
+Gants,Manchettes de l'esprit-loup,34,0,7,9,2,7,2,-,cuir
+Gants,Manchettes du sous-bois,45,0,8,11,3,8,3,-,cuir
+Gants,Manchettes de l'esprit ancien,56,0,10,14,3,10,3,-,cuir
+Gants,Manchettes de la sylve profonde,67,0,12,16,4,12,4,-,cuir
+Gants,Manchettes de la meute spectrale,78,0,14,18,5,14,5,-,cuir
+Gants,Manchettes du grand chêne,89,0,16,21,5,16,5,-,cuir
+Gants,Manchettes de l'âme sylvestre,100,0,17,23,6,17,6,-,cuir
+Bottes,Mocassins de la clairière,1,0,1,2,1,1,1,-,cuir
+Bottes,Mocassins du bosquet,12,0,4,5,1,4,1,-,cuir
+Bottes,Mocassins des ronces,23,0,6,8,2,6,2,-,cuir
+Bottes,Mocassins de l'esprit-loup,34,0,8,11,3,8,3,-,cuir
+Bottes,Mocassins du sous-bois,45,0,11,14,4,11,4,-,cuir
+Bottes,Mocassins de l'esprit ancien,56,0,13,18,4,13,4,-,cuir
+Bottes,Mocassins de la sylve profonde,67,0,16,21,5,16,5,-,cuir
+Bottes,Mocassins de la meute spectrale,78,0,18,24,6,18,6,-,cuir
+Bottes,Mocassins du grand chêne,89,0,20,27,7,20,7,-,cuir
+Bottes,Mocassins de l'âme sylvestre,100,0,23,30,8,23,8,-,cuir
+Bague,Chevalière du conscrit,1,1,1,0,0,3,1,-,-
+Bague,Chevalière du soldat,12,2,1,0,0,8,3,-,-
+Bague,Chevalière du vétéran,23,3,1,0,0,13,5,-,-
+Bague,Chevalière du gardien,34,4,2,0,0,18,7,-,-
+Bague,Chevalière du chevalier,45,5,2,0,0,23,9,-,-
+Bague,Chevalière du croisé,56,6,3,0,0,28,11,-,-
+Bague,Chevalière du champion,67,7,3,0,0,33,13,-,-
+Bague,Chevalière du seigneur de guerre,78,8,4,0,0,37,15,-,-
+Bague,Chevalière du colosse d'airain,89,9,4,0,0,42,17,-,-
+Bague,Chevalière du conquérant,100,10,5,0,0,47,19,-,-
+Bague,Anneau du braconnier,1,1,0,1,0,1,1,-,-
+Bague,Anneau du pisteur,12,2,0,3,0,4,1,-,-
+Bague,Anneau du rôdeur,23,4,0,5,0,6,2,-,-
+Bague,Anneau du traqueur nocturne,34,6,0,7,0,8,3,-,-
+Bague,Anneau du loup gris,45,7,0,9,0,11,4,-,-
+Bague,Anneau du basilic,56,9,0,11,0,13,4,-,-
+Bague,Anneau de l'ombre,67,10,0,14,0,15,5,-,-
+Bague,Anneau de la manticore,78,12,0,16,0,18,6,-,-
+Bague,Anneau du dragon noir,89,13,0,18,0,20,7,-,-
+Bague,Anneau du chasseur céleste,100,15,0,20,0,22,7,-,-
+Bague,Bague de l'apprenti,1,0,1,0,1,1,1,-,-
+Bague,Bague du novice,12,0,3,0,3,4,1,-,-
+Bague,Bague de l'adepte,23,0,5,0,5,6,1,-,-
+Bague,Bague de l'enchanteur,34,0,7,0,6,8,2,-,-
+Bague,Bague de l'arcaniste,45,0,9,0,8,11,2,-,-
+Bague,Bague de la lune,56,0,11,0,10,13,3,-,-
+Bague,Bague de l'astre,67,0,14,0,12,15,3,-,-
+Bague,Bague du grand sage,78,0,16,0,14,18,4,-,-
+Bague,Bague des cieux,89,0,18,0,15,20,4,-,-
+Bague,Bague de l'éther,100,0,20,0,17,22,5,-,-
+Collier,Torque du conscrit,1,1,1,0,0,3,1,-,-
+Collier,Torque du soldat,12,2,1,0,0,8,3,-,-
+Collier,Torque du vétéran,23,3,1,0,0,14,5,-,-
+Collier,Torque du gardien,34,4,2,0,0,19,7,-,-
+Collier,Torque du chevalier,45,5,2,0,0,24,9,-,-
+Collier,Torque du croisé,56,6,3,0,0,29,12,-,-
+Collier,Torque du champion,67,7,4,0,0,34,14,-,-
+Collier,Torque du seigneur de guerre,78,8,4,0,0,40,16,-,-
+Collier,Torque du colosse d'airain,89,9,5,0,0,45,18,-,-
+Collier,Torque du conquérant,100,10,5,0,0,50,20,-,-
+Collier,Pendentif du braconnier,1,1,0,1,0,1,1,-,-
+Collier,Pendentif du pisteur,12,3,0,3,0,4,1,-,-
+Collier,Pendentif du rôdeur,23,4,0,6,0,6,2,-,-
+Collier,Pendentif du traqueur nocturne,34,6,0,8,0,9,3,-,-
+Collier,Pendentif du loup gris,45,7,0,10,0,11,4,-,-
+Collier,Pendentif du basilic,56,9,0,12,0,14,5,-,-
+Collier,Pendentif de l'ombre,67,11,0,14,0,16,5,-,-
+Collier,Pendentif de la manticore,78,12,0,17,0,19,6,-,-
+Collier,Pendentif du dragon noir,89,14,0,19,0,21,7,-,-
+Collier,Pendentif du chasseur céleste,100,16,0,21,0,23,8,-,-
+Amulette,Amulette de l'apprenti,1,0,1,0,1,1,1,-,-
+Amulette,Amulette du novice,12,0,3,0,3,4,1,-,-
+Amulette,Amulette de l'adepte,23,0,6,0,5,6,1,-,-
+Amulette,Amulette de l'enchanteur,34,0,8,0,7,9,2,-,-
+Amulette,Amulette de l'arcaniste,45,0,10,0,9,11,2,-,-
+Amulette,Amulette de la lune,56,0,12,0,11,14,3,-,-
+Amulette,Amulette de l'astre,67,0,14,0,13,16,4,-,-
+Amulette,Amulette du grand sage,78,0,17,0,14,19,4,-,-
+Amulette,Amulette des cieux,89,0,19,0,16,21,5,-,-
+Amulette,Amulette de l'éther,100,0,21,0,18,23,5,-,-
+Boucle d'oreille,Clou d'oreille du braconnier,1,1,0,1,0,1,1,-,-
+Boucle d'oreille,Clou d'oreille du pisteur,12,2,0,3,0,4,1,-,-
+Boucle d'oreille,Clou d'oreille du rôdeur,23,4,0,5,0,6,2,-,-
+Boucle d'oreille,Clou d'oreille du traqueur nocturne,34,6,0,7,0,8,3,-,-
+Boucle d'oreille,Clou d'oreille du loup gris,45,7,0,9,0,11,4,-,-
+Boucle d'oreille,Clou d'oreille du basilic,56,9,0,11,0,13,4,-,-
+Boucle d'oreille,Clou d'oreille de l'ombre,67,10,0,14,0,15,5,-,-
+Boucle d'oreille,Clou d'oreille de la manticore,78,12,0,16,0,18,6,-,-
+Boucle d'oreille,Clou d'oreille du dragon noir,89,13,0,18,0,20,7,-,-
+Boucle d'oreille,Clou d'oreille du chasseur céleste,100,15,0,20,0,22,7,-,-
+Boucle d'oreille,Pendant d'oreille de l'apprenti,1,0,1,0,1,1,1,-,-
+Boucle d'oreille,Pendant d'oreille du novice,12,0,3,0,3,4,1,-,-
+Boucle d'oreille,Pendant d'oreille de l'adepte,23,0,5,0,5,6,1,-,-
+Boucle d'oreille,Pendant d'oreille de l'enchanteur,34,0,7,0,6,8,2,-,-
+Boucle d'oreille,Pendant d'oreille de l'arcaniste,45,0,9,0,8,11,2,-,-
+Boucle d'oreille,Pendant d'oreille de la lune,56,0,11,0,10,13,3,-,-
+Boucle d'oreille,Pendant d'oreille de l'astre,67,0,14,0,12,15,3,-,-
+Boucle d'oreille,Pendant d'oreille du grand sage,78,0,16,0,14,18,4,-,-
+Boucle d'oreille,Pendant d'oreille des cieux,89,0,18,0,15,20,4,-,-
+Boucle d'oreille,Pendant d'oreille de l'éther,100,0,20,0,17,22,5,-,-
+Cape,Manteau du conscrit,1,1,1,0,0,3,1,-,-
+Cape,Manteau du soldat,12,2,1,0,0,9,3,-,-
+Cape,Manteau du vétéran,23,3,1,0,0,14,6,-,-
+Cape,Manteau du gardien,34,4,2,0,0,20,8,-,-
+Cape,Manteau du chevalier,45,5,3,0,0,25,10,-,-
+Cape,Manteau du croisé,56,6,3,0,0,31,12,-,-
+Cape,Manteau du champion,67,8,4,0,0,36,14,-,-
+Cape,Manteau du seigneur de guerre,78,9,4,0,0,42,17,-,-
+Cape,Manteau du colosse d'airain,89,10,5,0,0,47,19,-,-
+Cape,Manteau du conquérant,100,11,6,0,0,53,21,-,-
+Cape,Cape du braconnier,1,1,0,1,0,2,1,-,-
+Cape,Cape du pisteur,12,3,0,4,0,4,1,-,-
+Cape,Cape du rôdeur,23,4,0,6,0,7,2,-,-
+Cape,Cape du traqueur nocturne,34,6,0,8,0,9,3,-,-
+Cape,Cape du loup gris,45,8,0,11,0,12,4,-,-
+Cape,Cape du basilic,56,10,0,13,0,14,5,-,-
+Cape,Cape de l'ombre,67,11,0,15,0,17,6,-,-
+Cape,Cape de la manticore,78,13,0,17,0,20,7,-,-
+Cape,Cape du dragon noir,89,15,0,20,0,22,7,-,-
+Cape,Cape du chasseur céleste,100,17,0,22,0,25,8,-,-
+Cape,Étole de l'apprenti,1,0,1,0,1,2,1,-,-
+Cape,Étole du novice,12,0,4,0,3,4,1,-,-
+Cape,Étole de l'adepte,23,0,6,0,5,7,1,-,-
+Cape,Étole de l'enchanteur,34,0,8,0,7,9,2,-,-
+Cape,Étole de l'arcaniste,45,0,11,0,9,12,3,-,-
+Cape,Étole de la lune,56,0,13,0,11,14,3,-,-
+Cape,Étole de l'astre,67,0,15,0,13,17,4,-,-
+Cape,Étole du grand sage,78,0,17,0,15,20,4,-,-
+Cape,Étole des cieux,89,0,20,0,17,22,5,-,-
+Cape,Étole de l'éther,100,0,22,0,19,25,6,-,-
+Bouclier,Pavois du conscrit,1,1,1,0,0,4,2,-,-
+Bouclier,Pavois du soldat,12,2,1,0,0,11,4,-,-
+Bouclier,Pavois du vétéran,23,4,2,0,0,18,7,-,-
+Bouclier,Pavois du gardien,34,5,3,0,0,25,10,-,-
+Bouclier,Pavois du chevalier,45,7,3,0,0,32,13,-,-
+Bouclier,Pavois du croisé,56,8,4,0,0,39,15,-,-
+Bouclier,Pavois du champion,67,10,5,0,0,46,18,-,-
+Bouclier,Pavois du seigneur de guerre,78,11,6,0,0,53,21,-,-
+Bouclier,Pavois du colosse d'airain,89,12,6,0,0,60,24,-,-
+Bouclier,Pavois du conquérant,100,14,7,0,0,67,26,-,-
+Bouclier,Égide de l'apprenti,1,0,1,0,1,1,2,-,-
+Bouclier,Égide du novice,12,0,3,0,2,3,5,-,-
+Bouclier,Égide de l'adepte,23,0,5,0,4,6,8,-,-
+Bouclier,Égide de l'enchanteur,34,0,7,0,5,8,12,-,-
+Bouclier,Égide de l'arcaniste,45,0,8,0,7,10,15,Résistance magie +10%,-
+Bouclier,Égide de la lune,56,0,10,0,8,12,18,Résistance magie +10%,-
+Bouclier,Égide de l'astre,67,0,12,0,10,14,22,Résistance magie +10%,-
+Bouclier,Égide du grand sage,78,0,14,0,11,17,25,Résistance magie +15%,-
+Bouclier,Égide des cieux,89,0,16,0,12,19,28,Résistance magie +15%,-
+Bouclier,Égide de l'éther,100,0,17,0,14,21,31,Résistance magie +15%,-
+Épée (1 main),Épée du croisé,45,15,0,7,0,8,3,-,-
+Épée (1 main),Épée lunaire,56,19,0,8,0,10,3,-,-
+Épée (1 main),Épée du jarl,67,22,0,10,0,12,4,-,-
+Épée (1 main),Épée du dragon,78,25,0,11,0,14,5,-,-
+Épée (1 main),Épée du paladin,89,29,0,13,0,16,5,-,-
+Épée (1 main),Épée céleste,100,32,0,15,0,17,6,-,-
+Épée (2 mains),Espadon du croisé,45,20,0,9,0,11,4,-,-
+Épée (2 mains),Espadon lunaire,56,24,0,11,0,13,4,-,-
+Épée (2 mains),Espadon du jarl,67,28,0,13,0,16,5,-,-
+Épée (2 mains),Espadon du dragon,78,33,0,15,0,18,6,-,-
+Épée (2 mains),Espadon du paladin,89,37,0,17,0,20,7,-,-
+Épée (2 mains),Espadon céleste,100,41,0,19,0,23,8,-,-
+Hache (1 main),Hache de l'ours,45,19,0,0,0,12,4,-,-
+Hache (1 main),Hache du croisé,56,24,0,0,0,15,5,-,-
+Hache (1 main),Hache du jarl,67,28,0,0,0,18,6,-,-
+Hache (1 main),Hache du dragon,78,32,0,0,0,21,7,Vol de vie (5% des dégâts),-
+Hache (1 main),Hache du conquérant,89,36,0,0,0,23,8,Vol de vie (5% des dégâts),-
+Hache (1 main),Hache céleste,100,41,0,0,0,26,9,Vol de vie (5% des dégâts),-
+Hache (2 mains),Hache d'armes de l'ours,45,25,0,0,0,16,5,-,-
+Hache (2 mains),Hache d'armes du croisé,56,31,0,0,0,20,7,-,-
+Hache (2 mains),Hache d'armes du jarl,67,36,0,0,0,23,8,-,-
+Hache (2 mains),Hache d'armes du dragon,78,42,0,0,0,27,9,Vol de vie (5% des dégâts),-
+Hache (2 mains),Hache d'armes du conquérant,89,47,0,0,0,30,10,Vol de vie (5% des dégâts),-
+Hache (2 mains),Hache d'armes céleste,100,53,0,0,0,34,11,Vol de vie (5% des dégâts),-
+Arc,Arc du faucon,45,10,0,15,4,0,0,-,-
+Arc,Arc elfique,56,12,0,18,5,0,0,-,-
+Arc,Arc de l'aube,67,15,0,21,6,0,0,-,-
+Arc,Arc du tonnerre,78,17,0,24,7,0,0,Critique +10%,-
+Arc,Arc du dragon,89,19,0,27,8,0,0,Critique +10%,-
+Arc,Arc céleste,100,21,0,30,9,0,0,Critique +10%,-
+Bâton (1 main),Bâton lunaire,45,0,17,0,8,8,0,-,-
+Bâton (1 main),Bâton de l'oracle,56,0,20,0,10,10,0,-,-
+Bâton (1 main),Bâton du sorcier noir,67,0,24,0,12,12,0,Dégâts magiques +10%,-
+Bâton (1 main),Bâton des étoiles,78,0,28,0,14,14,0,Dégâts magiques +10%,-
+Bâton (1 main),Bâton du phénix,89,0,31,0,16,16,0,Dégâts magiques +15%,-
+Bâton (1 main),Bâton de l'éther,100,0,35,0,17,17,0,Dégâts magiques +15%,-
+Bâton (2 mains),Grand bâton du druide,45,0,22,0,11,11,0,-,-
+Bâton (2 mains),Grand bâton lunaire,56,0,26,0,13,13,0,-,-
+Bâton (2 mains),Grand bâton de l'oracle,67,0,31,0,16,16,0,Dégâts magiques +10%,-
+Bâton (2 mains),Grand bâton des tempêtes,78,0,36,0,18,18,0,Dégâts magiques +10%,-
+Bâton (2 mains),Grand bâton du phénix,89,0,41,0,20,20,0,Dégâts magiques +15%,-
+Bâton (2 mains),Grand bâton de l'éternité,100,0,45,0,23,23,0,Dégâts magiques +15%,-

@@ -31,6 +31,13 @@ const RARITY := {
 	"legendaire": {"label": "Légendaire", "color": Color(1.00, 0.72, 0.18), "mult": 1.50, "bonus": 2},
 }
 const RARITY_ORDER: Array[String] = ["commun", "rare", "epique", "legendaire"]
+## V561 : matière des pièces d'armure (casque, armure, gants, bottes).
+const MATERIAL_LABEL := {"fer": "Fer", "cuir": "Cuir", "tissu": "Tissu"}
+
+
+## « Fer », « Cuir », « Tissu » ou "" (objets sans matière).
+static func material_label(item: Dictionary) -> String:
+	return String(MATERIAL_LABEL.get(String(item.get("material", "")), ""))
 
 ## Poids de tirage : combat normal / boss (le boss garantit au moins du rare)
 const RARITY_WEIGHTS := {

@@ -30,6 +30,11 @@ func _run() -> void:
 		if not ResourceLoader.exists("res://assets/ui/forge/items/%s.png" % FI.slug(String(r["name"]))):
 			missing.append(String(r["name"]))
 	ck(missing.is_empty(), "un dessin par recette (%s)" % ", ".join(missing))
+	var or_res: int = 0
+	for r: Dictionary in pm.craft_recipes():
+		if (r["cost"] as Dictionary).has("Or"):
+			or_res += 1
+	ck(or_res == 0 and int(pm.craft_recipe("Armure de lumière")["gold"]) == 530, "« Or » des recettes compté comme de l'or (Armure de lumière : 500 + 30 or)")
 	ck(FI.slug("Épée de lumière") == "epee_de_lumiere" and FI.slug("Hache d'armes du titan") == "hache_d_armes_du_titan", "slug identique au générateur")
 	ck(FI.item_tex({"name": "Objet inconnu", "type": "Arc"}) != null, "objet hors catalogue : forme générique")
 	var no_shard: PackedStringArray = []
@@ -107,6 +112,15 @@ func _run() -> void:
 	ui.show_mode("fusion")
 	await process_frame
 	ck(ui._mode == "fusion" and (ui.find_child("Tab_upgrade", true, false) as Button) != null, "vue Fusion dans l'onglet Améliorer")
+	ck(ui.find_child("ResGrid", true, false) != null and ui.find_child("FusionRow", true, false) != null, "Fusion : grille ressource × rang, ligne en tête de la liste")
+	var fer2: int = int(data["resources"].get("Fer@2", 0))
+	_btn(ui, "Res_Fer").pressed.emit()
+	await process_frame
+	_btn(ui, "ResCell_Fer_1").pressed.emit()
+	await process_frame
+	_btn(ui, "FuseGo").pressed.emit()
+	await process_frame
+	ck(int(data["resources"].get("Fer@2", 0)) == fer2 + 1, "case Fer R1 choisie, FONDRE ×1 : +1 Fer R2")
 
 	# Fortifier : grille des éclats
 	Shards.stat_add(data, "agility", 3, 2)
