@@ -1,0 +1,4 @@
+V565|Nouveau journal des quêtes : onglet « 📜 Quêtes » de la carte des nations, ouvert aussi en touchant « Quêtes » dans la vue Aventure
+V565|Journal : toutes les quêtes des nations découvertes (à rendre, en cours, à prendre, terminées), avec leur texte, leur progression, l'étape de la chaîne, le donneur, le destinataire d'un message et la récompense
+V565|Journal : la carte de la nation met en avant le PNJ qui donne la quête (or) et celui à rencontrer (bleu), avec leur nom
+V565|Cartes des nations : les PNJ de quête y sont signalés avec leur marque (! quête à prendre, ? à rendre, … en cours)

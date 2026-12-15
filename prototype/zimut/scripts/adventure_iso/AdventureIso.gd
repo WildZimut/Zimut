@@ -811,9 +811,12 @@ func _refresh_quest_tracker() -> void:
 	for c: Node in _quest_box.get_children():
 		c.queue_free()
 	var list: Array = Quests.tracked(manager.state, zone_id, manager.zone_biome(), _npc_defs)
-	if list.is_empty():
-		return
-	var head: Label = U.lbl("📜 Quêtes", 22, U.C_GOLD, true)
+	# V565 : l'en-tête ouvre le journal des quêtes (détails, PNJ sur la carte) — toujours visible
+	var head: Button = U.btn("📜 Quêtes  ›", U.C_BORDER, 20, Vector2(0, 44))
+	head.name = "QuestLogButton"
+	head.add_theme_color_override("font_color", U.C_GOLD)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	head.pressed.connect(_open_quest_log)
 	_quest_box.add_child(head)
 	for q: Dictionary in list:
 		var ready: bool = String(q["st"]) == "ready"
@@ -825,6 +828,13 @@ func _refresh_quest_tracker() -> void:
 		l.add_theme_constant_override("outline_size", 5)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_quest_box.add_child(l)
+
+
+## V565 : journal des quêtes = onglet « Quêtes » de la carte des nations.
+func _open_quest_log() -> void:
+	_open_full_map()
+	if _atlas != null and is_instance_valid(_atlas):
+		_atlas.open_quests()
 
 
 func _on_cell_changed(cell: Vector2i) -> void:

@@ -63,6 +63,7 @@ func _boot() -> void:
 	mm.full = true
 	mm.size = Vector2(900, 700)
 	root.add_child(mm)
+	mm.set_player(Vector2(2, 2), 0.0)      # légende complète (avec « Vous »)
 	check(mm._legend_height() >= 20.0 + 34.0 * 3.0, "légende sur 3 lignes à 900 px (%.0f px)" % mm._legend_height())
 	mm.size = Vector2(1800, 700)
 	check(mm._legend_height() < 20.0 + 34.0 * 3.0, "légende plus courte quand la place le permet")
