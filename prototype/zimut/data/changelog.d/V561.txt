@@ -1,0 +1,3 @@
+V561|Sorts : la fiche montre enfin le sort à son niveau. La zone, la portée, les durées, le critique et les valeurs de la description suivent les améliorations (ex. Pointe de roc : zone croix 3 dès le niveau 4).
+V561|Sorts : chaque niveau rapporte au moins +1 sur les petites valeurs (régénération, petits dégâts, dégâts par tour). Avant, l'arrondi pouvait laisser une valeur figée deux ou trois niveaux de suite.
+V561|Sorts : chaque effet garde sa propre durée (Maléfice, Appel du néant, Poussière aveuglante, Cage de cristal, Malédiction ardente). Le texte du Soin et de la Renaissance du Druide donne le vrai soin. La ligne « Bonus de niveau » ne cite plus que les gains réels, avec le prochain palier.

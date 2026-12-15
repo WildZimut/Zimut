@@ -1598,6 +1598,29 @@ func spell_preview(classe: String, spell_name: String, level: int) -> Dictionary
 			base = int(float(d["value"]))
 			label = "Dégâts par tour"
 	var mult: float = 1.0 + (float(clampi(level, 1, SPELL_LEVEL_MAX)) - 1.0) * SPELL_LEVEL_BONUS_PCT / 100.0
+	# Déc. 2026 : le sort AU NIVEAU DEMANDÉ (comme en combat) → zone, portée, durées, critique et description
+	# de la fiche suivent le niveau (avant, seule la valeur principale bougeait).
+	var lvl_c: int = clampi(level, 1, SPELL_LEVEL_MAX)
+	var spell_l: Dictionary = spell.duplicate(true)
+	if lvl_c > 1:
+		spell_l["spell_level"] = lvl_c
+		spell_l["mult"] = mult
+	var pl: Dictionary = Combat.parse(spell_l)
+	var rng_l: int = int(row["range"])
+	if int(row["range"]) < 99 and Combat.range_scales(pl, int(row["range"])):
+		rng_l += int(pl.get("range_bonus", 0))
+	var gains: Array[String] = Combat.level_gains(spell, lvl_c, int(row["range"]))
+	# Prochain palier qui apporte autre chose que de la puissance
+	var next_gain: String = ""
+	for lv2: int in range(lvl_c + 1, SPELL_LEVEL_MAX + 1):
+		var g2: Array[String] = Combat.level_gains(spell, lv2, int(row["range"]))
+		var fresh: Array[String] = []
+		for gtxt: String in g2:
+			if not gains.has(gtxt):
+				fresh.append(gtxt)
+		if not fresh.is_empty():
+			next_gain = "niveau %d : %s" % [lv2, ", ".join(fresh)]
+			break
 	# Effet en % (bonus de dégâts/défense…) à ce niveau et au suivant, calculé par le vrai parseur
 	var eff: Dictionary = {}
 	for lv: int in [clampi(level, 1, SPELL_LEVEL_MAX), clampi(level + 1, 1, SPELL_LEVEL_MAX)]:
@@ -1615,10 +1638,11 @@ func spell_preview(classe: String, spell_name: String, level: int) -> Dictionary
 			eff["next"] = e2["value"]
 	return {"pct_effect": eff, "pa": int(row["pa"]), "pm": int(row["pm"]), "range": int(row["range"]), "kind": String(p["kind"]),
 		"min_range": int(p["min_range"]), "cast_shape": String(p["cast_shape"]), "friendly_fire": bool(p["friendly_fire"]),
-		"target": String(p["target"]), "aoe": String(p["aoe"]), "zone": int(p["zone_r"]), "zone_shape": String(p["zone_shape"]),
-		"los": bool(p["needs_los"]), "value": Combat.scale_value(base, mult), "base_value": base, "label": label,
-		"mult": mult, "perks": Combat.level_perks(clampi(level, 1, SPELL_LEVEL_MAX)), "range_scales": Combat.range_scales(p, int(row["range"])),
-		"desc": Combat.describe(spell), "type": String(row["type"]), "req": int(row["level"])}
+		"target": String(p["target"]), "aoe": String(p["aoe"]), "zone": int(pl["zone_r"]), "zone_shape": String(pl["zone_shape"]),
+		"los": bool(p["needs_los"]), "value": Combat.scale_value(base, mult, lvl_c), "base_value": base, "label": label,
+		"mult": mult, "perks": Combat.level_perks(lvl_c), "range_scales": Combat.range_scales(p, int(row["range"])),
+		"range_level": rng_l, "gains": gains, "next_gain": next_gain,
+		"desc": Combat.describe(spell_l), "type": String(row["type"]), "req": int(row["level"])}
 
 ## Améliore un sort d'un niveau (coûte `niveau actuel` points de sort). "" si OK, sinon la raison.
 func upgrade_spell(data: Dictionary, classe: String, spell_name: String) -> String:

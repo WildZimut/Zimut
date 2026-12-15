@@ -2032,7 +2032,9 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 	h.add_child(_orb(str(int(pv.get("pa", 1))), "PA", Color(0.16, 0.50, 0.95), 44.0))
 	if int(pv.get("pm", 0)) > 0:
 		h.add_child(_orb(str(int(pv["pm"])), "PM", Color(0.14, 0.64, 0.32), 44.0))
-	var rng_txt: String = "Soi" if String(pv.get("target", "")) == "self" else (str(int(pv.get("range", 1))) if int(pv.get("range", 1)) < 99 else "∞")
+	# Déc. 2026 : portée AU NIVEAU du sort (paliers de portée inclus)
+	var rng_v: int = int(pv.get("range_level", pv.get("range", 1)))
+	var rng_txt: String = "Soi" if String(pv.get("target", "")) == "self" else (str(rng_v) if rng_v < 99 else "∞")
 	# Portée minimale (zone morte) : la pastille affiche « 2-8 » plutôt que la seule portée maximale.
 	if int(pv.get("min_range", 1)) > 1 and String(pv.get("target", "")) != "self":
 		rng_txt = "%d-%s" % [int(pv["min_range"]), rng_txt]
@@ -2072,18 +2074,16 @@ func _spell_card(parent: Control, s: Dictionary, char_level: int, free_pts: int)
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(pl)
 
-	# Paliers de durée / portée (sorts à effet fixe : +PA, +PM, immunités… et sorts utilitaires)
-	var perks: Dictionary = pv.get("perks", {})
-	var bonus_txt: Array[String] = []
-	if int(perks.get("turns", 0)) > 0:
-		bonus_txt.append("durée +%d tour(s)" % int(perks["turns"]))
-	if int(perks.get("range", 0)) > 0 and bool(pv.get("range_scales", false)):
-		bonus_txt.append("portée +%d" % int(perks["range"]))
-	if int(perks.get("zone", 0)) > 0 and String(pv.get("aoe", "")) == "zone" and int(pv.get("zone", 0)) > 0:
-		bonus_txt.append("zone +%d" % int(perks["zone"]))
-	if not bonus_txt.is_empty():
-		# autowrap : sans lui cette ligne (~800 px) élargissait toute la grille et la fiche débordait de l'écran
-		var bl: Label = _lbl("Bonus de niveau : " + ", ".join(bonus_txt) + "  (paliers : durée niv. 5 et 10, portée et zone niv. 4 et 8)", 17, C_GOOD)
+	# Paliers (déc. 2026) : seulement ce que le niveau apporte VRAIMENT à ce sort (durée, portée, zone,
+	# critique, lancers), puis le prochain palier utile.
+	var gains: Array = pv.get("gains", [])
+	var ntxt: String = String(pv.get("next_gain", ""))
+	if not gains.is_empty() or ntxt != "":
+		var gtxt: String = ("Bonus de niveau : " + ", ".join(gains)) if not gains.is_empty() else ""
+		if ntxt != "":
+			gtxt += ("  ·  " if gtxt != "" else "") + "Prochain palier — " + ntxt
+		# autowrap : sans lui cette ligne élargissait toute la grille et la fiche débordait de l'écran
+		var bl: Label = _lbl(gtxt, 17, C_GOOD)
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(bl)
 
