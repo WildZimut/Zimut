@@ -1,0 +1,3 @@
+V568|Combats : fini le gros ralentissement en visant avec Tir précis du Chasseur. Afficher les cases ciblables d'un sort à longue portée prenait jusqu'à plusieurs dixièmes de seconde à chaque toucher, bien plus sur téléphone ; c'est maintenant 100 à 300 fois plus rapide.
+V568|IA : le Chasseur (et tous les héros ou monstres à longue portée) décide son action environ 15 fois plus vite, surtout sur le grand plateau des combats d'Aventure.
+V568|Les cases ciblables restent exactement les mêmes ; un test vérifie la vitesse et le résultat sur tout le plateau.

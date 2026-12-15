@@ -434,7 +434,7 @@ func refresh_highlights() -> void:
 						state[c4] = "nolos"
 			for c2: Vector2i in game_manager.spell_range_cells(e, spell):
 				state[c2] = "range"
-				if game_manager.validate_cast(e, spell, c2) == "":
+				if game_manager.validate_cast(e, spell, c2, true) == "":
 					var ally: bool = p2["target"] == "ally" or p2["target"] == "self" or p2["kind"] == "heal" or p2["kind"] == "buff"
 					state[c2] = "ally" if ally else "target"
 			if _valid(hover_cell) and game_manager.validate_cast(e, spell, hover_cell) == "":

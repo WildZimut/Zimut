@@ -788,7 +788,7 @@ func refresh_highlights() -> void:
 			for c: Vector2i in cells:
 				var cn: Cell = _cell(c)
 				cn.in_spell_range = true
-				if game_manager.validate_cast(e, spell, c) == "":
+				if game_manager.validate_cast(e, spell, c, true) == "":
 					cn.spell_target_ok = true
 					if p["target"] == "ally" or p["target"] == "self" or p["kind"] == "heal" or p["kind"] == "buff":
 						cn.ally_target = true
