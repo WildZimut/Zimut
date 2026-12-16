@@ -242,7 +242,11 @@ def generate(data, out_img, out_json, W, H, seed):
     for i in special:
         sx, sy = nations[i]["seed"]
         big = 1.1 if nations[i]["mode"] == "sky" else 1.0
-        rad = np.hypot((xn - sx) / (0.092 * big), (yn - sy) / (0.118 * big)) + (sp_noise - 0.5) * 0.6
+        # V569 : île flottante vue un peu par en dessous — le dessus est aplati (raccourci
+        # de perspective), le socle se déploie dessous (voir « Îles flottantes » plus bas).
+        ky = 0.80 if nations[i]["mode"] == "sky" else 1.0
+        sy_ = sy - (0.035 if nations[i]["mode"] == "sky" else 0.0)
+        rad = np.hypot((xn - sx) / (0.098 * big), (yn - sy_) / (0.118 * big * ky)) + (sp_noise - 0.5) * 0.6
         m = (rad < 1.0).astype(np.uint8)
         if nations[i]["mode"] == "island":
             m &= (away == 0)
@@ -252,7 +256,11 @@ def generate(data, out_img, out_json, W, H, seed):
         nations[i]["mask_q"] = m.astype(bool)
     # sous une île flottante : la mer (on voit son socle et son ombre), le continent se retire
     if sky.any():
-        land = land & (cv2.dilate(sky, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 61))) == 0)
+        # V569 : on dégage aussi la mer sous l'île, là où pend son socle (≈ 110 px en quart d'échelle)
+        sky_down = sky.copy()
+        for d in range(4, 80, 4):
+            sky_down = np.maximum(sky_down, cv2.warpAffine(sky, np.float32([[1, 0, 0], [0, 1, d]]), (qw, qh)))
+        land = land & (cv2.dilate(sky_down, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 61))) == 0)
         land = cv2.morphologyEx(land, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
         nlab, lab, stats, _ = cv2.connectedComponentsWithStats(land)
         keep = np.zeros_like(land)
@@ -285,14 +293,14 @@ def generate(data, out_img, out_json, W, H, seed):
 
     # équilibrage : chaque nation reçoit une part comparable du continent (Donjon plus petit) et son
     # germe glisse vers le centre de sa région (l'ordre du voyage est conservé : déplacement partiel)
-    for it in range(36):
+    for it in range(80):
         region = regions_of()
         for i, n in enumerate(nations):
             if n["mode"] != "land":
                 continue
             m = (region == i) & landb
             a = float(m.sum())
-            wts[i] *= float(np.clip((target[i] / max(a, 1.0)) ** 0.22, 0.85, 1.18))
+            wts[i] *= float(np.clip((target[i] / max(a, 1.0)) ** (0.22 / (1.0 + it / 20.0)), 0.88, 1.14))
             if a > 10 and it < 30 and n["biome"] != "Donjon":
                 cx, cy = float(xn[m].mean()), float(yn[m].mean())
                 sx, sy = n["seed"]
@@ -303,6 +311,10 @@ def generate(data, out_img, out_json, W, H, seed):
                     nx_, ny_ = ox + (nx_ - ox) * 0.07 / dd, oy + (ny_ - oy) * 0.07 / dd
                 n["seed"] = (nx_, ny_)
     region = regions_of()
+    if os.environ.get("CARTE_DEBUG"):
+        for i, n in enumerate(nations):
+            if n["mode"] == "land":
+                print("aire %-14s %.2f" % (n["biome"], float(((region == i) & landb).sum()) / max(target[i], 1.0)))
 
     def put_specials():
         for i2 in special:
@@ -435,51 +447,115 @@ def generate(data, out_img, out_json, W, H, seed):
     halo = cv2.GaussianBlur(cv2.dilate(edge_r.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 4)
     img = img * (1 + 0.06 * halo[..., None])
 
-    # ── Îles flottantes : ombre portée sur la mer, socle rocheux effilé, puis le dessus peint
+    # ── Îles flottantes (V569) : l'île est légèrement basculée vers le spectateur — on voit
+    # son dessus aplati, une falaise de terre, puis tout le dessous rocheux en cône bombé
+    # (éclairé à gauche, dans l'ombre à droite), des racines qui pendent, des rochers qui
+    # flottent sous elle, et une ombre portée loin en contrebas sur la mer.
     dist_sky = cv2.distanceTransform(skyM.astype(np.uint8), cv2.DIST_L2, 5)
+    under_vis = np.zeros((H, W), np.float32)
     if skyM.any():
-        sh = np.zeros((H, W), np.float32)
-        M = np.float32([[1, 0, 70], [0, 1, 210]])
-        sh = cv2.warpAffine(skyM.astype(np.float32), M, (W, H))
-        sh = cv2.GaussianBlur(sh, (0, 0), 28)
-        img = img * (1 - 0.38 * sh[..., None])
+        base = skyM.astype(np.uint8)
+        ys, xs = np.nonzero(base)
+        sh = cv2.warpAffine(skyM.astype(np.float32), np.float32([[0.9, 0, 0.05 * W * 0.9 + 60], [0, 0.75, 0.25 * ys.mean() + 330]]), (W, H))
+        sh = cv2.GaussianBlur(sh, (0, 0), 34)
+        img = img * (1 - 0.34 * sh[..., None])
         rock_n = cv2.resize(fbm(H // 4, W // 4, rng, 4, 14), (W, H))
+        fine_n = cv2.resize(fbm(H // 2, W // 2, rng, 3, 40), (W, H))
+        xs_ = np.arange(W)[None, :].astype(np.float32)
+        # 1. dessous : cône bombé, empilement de sections qui rétrécissent en descendant
         under = np.zeros((H, W), np.float32)
         depth = np.zeros((H, W), np.float32)
-        base = skyM.astype(np.uint8)
-        steps = 16
-        # flanc de l'île : falaise de terre sous le bord (sans rétrécir), puis socle rocheux qui s'effile
-        wall = np.zeros((H, W), np.float32)
-        for k in range(1, 7):
-            Mk = np.float32([[1, 0, 0], [0, 1, k * 9]])
-            wall = np.maximum(wall, cv2.warpAffine(base.astype(np.float32), Mk, (W, H)))
-        wallm = (wall > 0.5) & ~skyM
+        steps = 22
+        # position horizontale relative dans chaque île : -1 bord gauche … +1 bord droit
+        cent = np.full(W, W / 2.0, np.float32)
+        half = np.full(W, W / 2.0, np.float32)
+        for st in cv2.connectedComponentsWithStats(base)[2][1:]:
+            x0, _, bw, _ = st[:4]
+            cent[x0:x0 + bw] = x0 + bw / 2.0
+            half[x0:x0 + bw] = max(1.0, bw / 2.0)
+        colside = np.clip((np.arange(W) - cent) / half, -1, 1)[None, :].repeat(H, 0)
         for k in range(1, steps + 1):
-            er = cv2.erode(base, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k * 9 + 1, 2 * k * 5 + 1)))
+            t = k / steps
+            # rétrécit lentement d'abord (ventre bombé), puis vite (pointe)
+            ex = int(4 + 300 * t ** 1.5)
+            ey = int(2 + 60 * t ** 1.5)
+            er = cv2.erode(base, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * ex + 1, 2 * ey + 1)))
             if not er.any():
                 break
-            Mk = np.float32([[1, 0, 0], [0, 1, k * 13]])
-            sh_k = cv2.warpAffine(er.astype(np.float32), Mk, (W, H))
-            newm = (sh_k > 0.5) & (under == 0)
-            depth[newm] = k / steps
-            under = np.maximum(under, sh_k)
-        # pointes de roche sous le socle
-        drip = (rock_n > 0.55) & (cv2.dilate((under > 0.5).astype(np.uint8), np.ones((1, 1), np.uint8)) > 0)
+            dy = 20 + k * 12
+            sh_k = cv2.warpAffine(er.astype(np.float32), np.float32([[1, 0, 0], [0, 1, dy]]), (W, H)) > 0.5
+            newm = sh_k & (under == 0)
+            depth[newm] = t
+            under[sh_k] = 1.0
         um = (under > 0.5) & ~skyM
-        rock = np.array([112, 98, 86.0])
-        rc = rock[None, None, :] * (1.0 - 0.55 * depth[..., None]) * (0.85 + 0.3 * rock_n[..., None])
-        # côté gauche éclairé, côté droit dans l'ombre
-        xs_ = np.arange(W)[None, :].astype(np.float32)
+        # bord déchiqueté : quelques pointes sous le cône
+        drip = cv2.dilate((um & (rock_n > 0.58)).astype(np.uint8), np.ones((1, 3), np.uint8))
+        for k in range(1, 6):
+            drip = np.maximum(drip, cv2.warpAffine(drip, np.float32([[1, 0, 0], [0, 1, 6]]), (W, H)) * (rock_n > 0.5 + 0.03 * k))
+        um = um | ((drip > 0) & ~skyM)
+        under_vis = cv2.GaussianBlur(um.astype(np.float32), (0, 0), 12)
+        depth = np.where(um & (depth == 0), 1.0, depth)
+        rock = np.array([118, 104, 92.0])
+        light = np.clip(0.95 - 0.40 * colside - 0.55 * depth, 0.22, 1.15)       # lumière venant de la gauche
+        strata_r = 0.88 + 0.12 * np.sin(np.arange(H)[:, None] / 7.0 + rock_n * 9)
+        rc = rock[None, None, :] * (light * strata_r * (0.82 + 0.36 * fine_n))[..., None]
+        # veines de minerai bleuté / mousse sur le ventre de l'île
+        moss = (fine_n > 0.70) & (rock_n > 0.5) & (depth < 0.25)
+        rc[moss] = rc[moss] * np.array([0.78, 0.98, 0.80])
         img = np.where(um[..., None], rc, img)
-        # flanc : terre brune striée, plus sombre vers le bas, herbe qui déborde au sommet
-        strata = (0.82 + 0.18 * np.sin(np.arange(H)[:, None] / 5.0 + rock_n * 6))
-        earth = np.array([132, 96, 62.0])[None, None, :] * strata[..., None] * (0.8 + 0.3 * rock_n[..., None])
+        # 2. falaise de terre sous le bord du plateau (épaisseur du sol vue de face)
+        wall = np.zeros((H, W), np.float32)
+        for k in range(1, 9):
+            wall = np.maximum(wall, cv2.warpAffine(base.astype(np.float32), np.float32([[1, 0, 0], [0, 1, k * 4]]), (W, H)))
+        wallm = (wall > 0.5) & ~skyM
+        strata = (0.80 + 0.20 * np.sin(np.arange(H)[:, None] / 3.5 + rock_n * 6))
+        wl = np.clip(1.0 - 0.30 * colside, 0.6, 1.2)
+        earth = np.array([138, 100, 64.0])[None, None, :] * (strata * wl * (0.8 + 0.3 * rock_n))[..., None]
         img = np.where(wallm[..., None], earth, img)
-        edge_w = wallm & (cv2.erode(wallm.astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
-        img[edge_w] = img[edge_w] * 0.5
+        # liseré d'herbe qui déborde du plateau
+        grass_lip = wallm & (cv2.warpAffine(base.astype(np.float32), np.float32([[1, 0, 0], [0, 1, 5]]), (W, H)) > 0.5) & (fine_n > 0.45)
+        img[grass_lip] = img[grass_lip] * 0.45 + np.array([70, 120, 50.0]) * 0.55
+        edge_w = (wallm | um) & (cv2.erode((wallm | um | skyM).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
+        img[edge_w] = img[edge_w] * 0.45
+        # 3. racines et lianes qui pendent du dessous
+        canvas_r = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+        dr = ImageDraw.Draw(canvas_r, "RGBA")
+        bot = {}
+        uy, ux = np.nonzero(um)
+        for y, x in zip(uy[::7], ux[::7]):
+            if bot.get(x, -1) < y:
+                bot[x] = y
+        rr = np.random.default_rng(seed + 69)
+        for x in sorted(bot)[::11]:
+            if rr.random() < 0.55:
+                continue
+            y = bot[x] - int(rr.integers(10, 60))
+            if y < 0 or not um[y, x]:
+                continue
+            ln = int(rr.integers(25, 90))
+            pts = [(x + 4 * np.sin(j / 6.0 + x), y + j) for j in range(0, ln, 3)]
+            dr.line(pts, fill=(58, 44, 30, 210), width=2)
+            if rr.random() < 0.5:
+                dr.ellipse((pts[-1][0] - 3, pts[-1][1] - 3, pts[-1][0] + 3, pts[-1][1] + 3), fill=(80, 128, 60, 220))
+        # 4. rochers qui flottent sous l'île (avec leur petite ombre sur la mer)
+        lbl = cv2.connectedComponentsWithStats(base)[2]
+        for li in range(1, len(lbl)):
+            x0, y0, bw, bh = lbl[li][:4]
+            if bw * bh < 2000:
+                continue
+            for _ in range(int(rr.integers(4, 7))):
+                fx = x0 + bw * rr.uniform(0.1, 0.9)
+                fy = y0 + bh + rr.uniform(90, 260)
+                r = rr.uniform(10, 26)
+                dr.ellipse((fx - r + 40, fy + r * 3 + 150, fx + r + 40, fy + r * 3.6 + 150), fill=(0, 0, 0, 40))
+                dr.polygon([(fx - r, fy), (fx + r, fy), (fx + r * 0.4, fy + r * 1.6), (fx - r * 0.2, fy + r * 1.9)], fill=(92, 80, 70, 255))
+                dr.polygon([(fx - r, fy), (fx + r, fy), (fx + r * 0.6, fy - r * 0.35), (fx - r * 0.7, fy - r * 0.3)], fill=(96, 134, 64, 255))
+                dr.line([(fx - r, fy), (fx - r * 0.2, fy + r * 1.9)], fill=(150, 136, 120, 200), width=2)
+        img = np.asarray(canvas_r).astype(np.float32)
+        # 5. le dessus : sol peint, bord clair, ourlet sombre
         rim = (np.abs(dist_sky - 1.0) < 2.2) & skyM
         top = np.where(skyM[..., None], ground, img)
-        top = top * (1 + 0.10 * np.clip(1 - dist_sky / 30, 0, 1))[..., None] * np.where(skyM, 1.0, 1.0)[..., None]
+        top = top * (1 + 0.10 * np.clip(1 - dist_sky / 30, 0, 1))[..., None]
         img = np.where(skyM[..., None], top, img)
         img[rim] = img[rim] * 0.45
         lip = (dist_sky > 2) & (dist_sky < 9) & skyM
@@ -719,6 +795,8 @@ def generate(data, out_img, out_json, W, H, seed):
             ring = np.exp(-((d_out - 25) / 70) ** 2) * (m == 0)
             fog = np.clip(ring * (wisps - 0.35) * 2.6, 0, 0.95)
             fc = np.array([250, 250, 252.0])
+        # le dessous de l'île reste visible : la brume s'y éclaircit (un voile pour les Brumes)
+        fog = fog * (1.0 - (0.55 if n["biome"] == "Brumes" else 0.85) * under_vis)
         arr0[..., :3] = arr0[..., :3] * (1 - fog[..., None]) + fc * fog[..., None]
     canvas = Image.fromarray(np.clip(arr0, 0, 255).astype(np.uint8), "RGBA")
 

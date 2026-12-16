@@ -2319,7 +2319,7 @@ func _refresh_map_state() -> void:
 		pin.siege = 0 if owned.has(id) else ProgressionManager.conquest_siege_progress(_conquest, id)
 		pin.siege_max = ProgressionManager.CONQUEST_SIEGE_BATTLES
 		pin.level = ConquestSystem.city_level(_conquest, id) if owned.has(id) else 0
-		pin.queue_redraw()
+		pin.refresh()
 		var lbl: Label = _city_labels[id]
 		lbl.text = _nameplate_text(id)
 		lbl.add_theme_color_override("font_color", _nameplate_color(id))
@@ -2332,7 +2332,7 @@ func _refresh_map_state() -> void:
 		_routes.threat_city = threat_city
 		_routes.threat_from = _threat_origin(threat_city)
 		_routes.threat_progress = 1.0 - float(int(th.get("eta", 0))) / float(ConquestSystem.THREAT_ETA + 1)
-		_routes.queue_redraw()
+		_routes.queue_redraw_all()
 	if _territory != null:
 		_territory.bake(bake)
 	_refresh_targets(attackable)
