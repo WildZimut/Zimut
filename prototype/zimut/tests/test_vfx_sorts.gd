@@ -111,7 +111,7 @@ func _run() -> void:
 		var max_range: int = int(cols[4])
 		var min_range: int = int(parsed.get("min_range", 1))
 		var contexts: Array[bool] = []
-		if max_range >= min_range:
+		if max_range >= min_range and min_range <= 1:
 			contexts.append(false)
 		if max_range >= maxi(2, min_range):
 			contexts.append(true)
