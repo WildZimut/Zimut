@@ -2258,7 +2258,7 @@ func _play_move(d: Dictionary) -> void:
 		if not is_inside_tree():
 			return
 	_set_moving(v, 0.0)
-	Sfx.play("step", -6.0)
+	Sfx.step(-6.0)
 
 
 func _play_slide(d: Dictionary) -> void:

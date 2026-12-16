@@ -183,6 +183,9 @@ func path_points() -> Array[Vector3]:
 	return _path
 
 
+var _step_dist: float = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if not _path.is_empty():
 		# le stick reprend la main — mais pas notre propre consigne de trajet (restée d'une image à l'autre quand
@@ -229,6 +232,11 @@ func _physics_process(delta: float) -> void:
 		var moved: Vector3 = position - before
 		moved.y = 0.0
 		actor.set_moving(clampf(moved.length() / delta / _speed(), 0.0, 1.0))
+		# V573 : un bruit de pas tous les 0,9 m, selon le sol de la Nation
+		_step_dist += moved.length()
+		if _step_dist > 0.9:
+			_step_dist = 0.0
+			Sfx.step(-14.0)
 
 
 func _place_camera(delta: float) -> void:

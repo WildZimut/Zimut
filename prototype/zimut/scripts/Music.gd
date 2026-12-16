@@ -35,8 +35,18 @@ const TRACKS := {
 }
 const NATION_KEY := {"Cristaux": "cristaux", "Marées": "marees", "Vents": "vents", "Brasier": "brasier", "Brumes": "brumes", "Ombres": "ombres", "Rouages": "brasier", "Arènes": "brasier", "Aimants": "cristaux"}
 
+## V573 : ambiance sonore propre à chaque Nation (vent, oiseaux, braises, foule, ressac…), synthétisée
+## par tools/ambiances.py et jouée en boucle sous la musique, plus bas qu'elle.
+const AMB_DB := -15.0
+const AMBIANCE := {"Forêt": "foret", "Brasier": "brasier", "Brumes": "brumes", "Arènes": "arenes", "Montagne": "montagne",
+	"Aimants": "aimants", "Vents": "vents", "Ombres": "ombres", "Désert": "desert", "Marées": "marees",
+	"Cristaux": "cristaux", "Rouages": "rouages", "Donjon": "donjon"}
+
 var enabled: bool = true
 var _current: String = ""
+var _amb: AudioStreamPlayer = null
+var _amb_key: String = ""
+var _amb_target: float = -60.0
 var _a: AudioStreamPlayer
 var _b: AudioStreamPlayer
 var _fade_out_player: AudioStreamPlayer
@@ -51,6 +61,10 @@ func _ready() -> void:
 		add_child(pl)
 	_a.volume_db = -60.0
 	_b.volume_db = -60.0
+	_amb = AudioStreamPlayer.new()
+	_amb.bus = "Master"
+	_amb.volume_db = -60.0
+	add_child(_amb)
 
 func _process(delta: float) -> void:
 	# Fondu enchaîné simple : la piste active monte, l'ancienne descend.
@@ -59,6 +73,11 @@ func _process(delta: float) -> void:
 			pl.volume_db = minf(BASE_DB, pl.volume_db + delta * (60.0 / FADE_IN))
 		elif not pl.playing and pl.volume_db > -60.0:
 			pass
+	if _amb != null and _amb.playing:
+		_amb.volume_db = move_toward(_amb.volume_db, _amb_target, delta * 30.0)
+		if _amb_target <= -59.0 and _amb.volume_db <= -59.0:
+			_amb.stop()
+			_amb_key = ""
 	if _fade_out_player != null and _fade_out_player.playing:
 		_fade_out_player.volume_db -= delta * (60.0 / FADE_OUT)
 		if _fade_out_player.volume_db <= -60.0:
@@ -69,6 +88,8 @@ func _process(delta: float) -> void:
 func play(key: String, force: bool = false) -> void:
 	if not enabled or not TRACKS.has(key):
 		return
+	if key == "menu":
+		stop_ambience()
 	if key == _current and _a.playing and not force:
 		return
 	if not ResourceLoader.exists(TRACKS[key]):
@@ -89,8 +110,35 @@ func play(key: String, force: bool = false) -> void:
 	_b.play()
 	_current = key
 
+## Ambiance de la Nation (sans effet si c'est déjà elle) ; biome inconnu ou "" : l'ambiance s'éteint.
+func ambience(biome: String) -> void:
+	var key: String = String(AMBIANCE.get(biome, ""))
+	if not enabled or key == "":
+		stop_ambience()
+		return
+	if key == _amb_key and _amb.playing:
+		_amb_target = AMB_DB
+		return
+	var path: String = "res://assets/audio/ambiance/%s.ogg" % key
+	if not ResourceLoader.exists(path):
+		return
+	var st: AudioStream = load(path) as AudioStream
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	_amb.stream = st
+	_amb.volume_db = -40.0
+	_amb.play(randf() * 10.0)
+	_amb_key = key
+	_amb_target = AMB_DB
+
+
+func stop_ambience() -> void:
+	_amb_target = -60.0
+
+
 ## Musique du combat selon le biome ; variante aléatoire quand il y en a deux.
 func play_combat(biome: String) -> void:
+	ambience(biome)
 	match biome:
 		"Forêt":
 			play("combat_forest_2" if _rng.randf() < 0.5 else "combat_forest")
@@ -107,6 +155,7 @@ func play_combat(biome: String) -> void:
 
 ## Musique d'exploration de l'Aventure : calme et propre à la nation, sinon le thème commun.
 func play_adventure(biome: String) -> void:
+	ambience(biome)
 	if NATION_KEY.has(biome):
 		play("explore_" + String(NATION_KEY[biome]))
 	else:
@@ -115,6 +164,7 @@ func play_adventure(biome: String) -> void:
 func stop() -> void:
 	_fade_out_player = _a if _a.playing else _b
 	_current = ""
+	stop_ambience()
 
 func set_enabled(on: bool) -> void:
 	enabled = on

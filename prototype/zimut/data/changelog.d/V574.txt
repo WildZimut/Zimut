@@ -1,0 +1,3 @@
+V574|Ambiance sonore propre à chaque Nation (oiseaux et vent en Forêt, braises au Brasier, foule aux Arènes, ressac aux Marées, forge aux Rouages…), jouée en boucle sous la musique ; elle s'éteint sur la carte de Conquête et au menu.
+V574|Bruits de pas selon le sol : herbe, neige, pierre, sable ou métal, en exploration comme en combat ; la musique d'exploration joue désormais en Aventure.
+V574|Météo des Nations en exploration et en combat : feuilles, neige, braises et cendres, pluie fine, nappes de brume et lucioles, poussière, rafales, éclats, volutes, étincelles et vapeur (coupée en qualité graphique basse).

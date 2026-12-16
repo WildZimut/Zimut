@@ -114,6 +114,8 @@ func _ready() -> void:
 
 func _build_environment() -> void:
 	set_meta("da_biome", String((ProgressionManager.ADVENTURE_ZONES.get(zone_id, {}) as Dictionary).get("biome", "")))
+	Music.play_adventure(String(get_meta("da_biome")))
+	Sfx.ground = String(get_meta("da_biome"))
 	AdvIsoWorld.make_environment(self, AdvIsoWorld.background_for(zone_id))
 
 

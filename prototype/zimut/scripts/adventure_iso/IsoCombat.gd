@@ -149,6 +149,7 @@ func _ready() -> void:
 
 	grid_view.init(gm)
 	Music.play_combat(String(gm.fight_biome))
+	Sfx.ground = String(gm.fight_biome)
 	ui.init(gm)
 	turns.init(gm)
 	_start_on_map()

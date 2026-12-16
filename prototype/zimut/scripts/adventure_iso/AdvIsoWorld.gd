@@ -1182,6 +1182,13 @@ static func make_environment(parent: Node, background: Variant = null) -> void:
 	layer.add_child(r)
 	if DA and parent.has_meta("da_fg"):
 		_da_foreground(layer, String(parent.get_meta("da_biome")))
+	elif DA and String(parent.get_meta("da_biome", "")) != "":
+		var host := Control.new()
+		host.name = "DAWeather"
+		host.set_anchors_preset(Control.PRESET_FULL_RECT)
+		host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(host)
+		_da_weather(host, String(parent.get_meta("da_biome")))
 
 
 ## DA V571 : silhouettes sombres au premier plan (bords de l'écran) et feuilles qui tombent.
@@ -1227,38 +1234,106 @@ static func _da_foreground(layer: CanvasLayer, biome: String) -> void:
 			tr.offset_bottom = h * 0.45
 		tr.modulate = Color(0.08, 0.11, 0.09, 0.94)
 		host.add_child(tr)
-	var leaf := Image.create(10, 6, false, Image.FORMAT_RGBA8)
-	for y: int in 6:
-		for x: int in 10:
-			var e: float = pow((float(x) - 4.5) / 5.0, 2.0) + pow((float(y) - 2.5) / 3.0, 2.0)
-			leaf.set_pixel(x, y, Color(1, 1, 1, 1.0 if e < 1.0 else 0.0))
+	_da_weather(host, biome)
+
+
+## V573 : météo propre à chaque Nation (exploration et combat), en particules 2D légères.
+##   Forêt : feuilles · Cimes : neige · Brasier : braises qui montent et cendres · Marées : pluie fine
+##   Brumes : nappes de brume au sol · Sables / Arènes : poussière qui file · Vents : rafales et plumes
+##   Cristaux : éclats qui scintillent · Ombres : volutes violettes · Rouages : étincelles et vapeur
+##   Aimants : arcs bleus · Donjon : poussière qui flotte
+static func _soft_dot(w: int, h: int, hard: float = 1.0) -> Texture2D:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y: int in h:
+		for x: int in w:
+			var e: float = pow((float(x) - (w - 1) * 0.5) / (w * 0.5), 2.0) + pow((float(y) - (h - 1) * 0.5) / (h * 0.5), 2.0)
+			var a: float = clampf(1.0 - e, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a if hard < 1.0 else (1.0 if e < 1.0 else 0.0)))
+	return ImageTexture.create_from_image(img)
+
+
+static func _da_particles(host: Control, tex: Texture2D, amount: int, life: float, pos: Vector2, ext: Vector2, dir: Vector2,
+		spread: float, vmin: float, vmax: float, grav: Vector2, smin: float, smax: float, c0: Color, c1: Color, spin: float = 0.0) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
-	p.texture = ImageTexture.create_from_image(leaf)
-	p.amount = 18
-	p.lifetime = 14.0
-	p.preprocess = 14.0
+	p.texture = tex
+	p.amount = amount
+	p.lifetime = life
+	p.preprocess = life
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	p.emission_rect_extents = Vector2(1100, 10)
-	p.position = Vector2(900, -30)
-	p.direction = Vector2(0.35, 1.0)
-	p.spread = 25.0
-	p.gravity = Vector2(6, 14)
-	p.initial_velocity_min = 30.0
-	p.initial_velocity_max = 55.0
-	p.angular_velocity_min = -90.0
-	p.angular_velocity_max = 90.0
-	p.scale_amount_min = 0.9
-	p.scale_amount_max = 1.6
-	var cols := {"Forêt": [Color(0.86, 0.62, 0.22), Color(0.55, 0.70, 0.25)], "Montagne": [Color(1, 1, 1), Color(0.9, 0.95, 1.0)],
-		"Brasier": [Color(1.0, 0.55, 0.15), Color(0.5, 0.45, 0.42)]}
-	var pair: Array = cols.get(biome, [Color(0.86, 0.80, 0.60), Color(0.70, 0.72, 0.55)])
+	p.emission_rect_extents = ext
+	p.position = pos
+	p.direction = dir
+	p.spread = spread
+	p.gravity = grav
+	p.initial_velocity_min = vmin
+	p.initial_velocity_max = vmax
+	p.angular_velocity_min = -spin
+	p.angular_velocity_max = spin
+	p.scale_amount_min = smin
+	p.scale_amount_max = smax
 	var gr := Gradient.new()
-	gr.set_color(0, Color(pair[0].r, pair[0].g, pair[0].b, 0.0))
-	gr.add_point(0.1, Color(pair[0].r, pair[0].g, pair[0].b, 0.85))
-	gr.add_point(0.85, Color(pair[1].r, pair[1].g, pair[1].b, 0.8))
-	gr.set_color(gr.get_point_count() - 1, Color(pair[1].r, pair[1].g, pair[1].b, 0.0))
+	gr.offsets = PackedFloat32Array([0.0, 0.12, 0.85, 1.0])
+	gr.colors = PackedColorArray([Color(c0, 0.0), c0, c1, Color(c1, 0.0)])
 	p.color_ramp = gr
 	host.add_child(p)
+	return p
+
+
+static func _da_weather(host: Control, biome: String) -> void:
+	if GfxQuality.low():
+		return
+	var leaf: Texture2D = _soft_dot(10, 6)
+	var dot: Texture2D = _soft_dot(12, 12, 0.0)
+	var blob: Texture2D = _soft_dot(96, 48, 0.0)
+	var streak: Texture2D = _soft_dot(4, 34, 0.0)
+	var top := Vector2(900, -30)
+	var wide := Vector2(1100, 10)
+	match biome:
+		"Forêt", "Brumes":
+			if biome == "Forêt":
+				_da_particles(host, leaf, 18, 14.0, top, wide, Vector2(0.35, 1), 25.0, 30.0, 55.0, Vector2(6, 14), 0.9, 1.6,
+					Color(0.86, 0.62, 0.22, 0.85), Color(0.55, 0.70, 0.25, 0.8), 90.0)
+			else:
+				# nappes de brume qui glissent au ras du sol
+				_da_particles(host, blob, 14, 22.0, Vector2(960, 700), Vector2(1200, 220), Vector2(1, 0), 8.0, 12.0, 26.0, Vector2.ZERO, 4.0, 7.0,
+					Color(0.86, 0.90, 0.88, 0.30), Color(0.80, 0.84, 0.84, 0.22))
+				_da_particles(host, dot, 10, 6.0, Vector2(960, 600), Vector2(1000, 300), Vector2(0, -1), 60.0, 4.0, 10.0, Vector2.ZERO, 0.4, 0.8,
+					Color(0.85, 1.0, 0.55, 0.0), Color(0.85, 1.0, 0.55, 0.7))     # lucioles
+		"Montagne":
+			_da_particles(host, dot, 90, 12.0, top, wide, Vector2(0.2, 1), 20.0, 40.0, 80.0, Vector2(4, 10), 0.6, 1.6,
+				Color(1, 1, 1, 0.95), Color(0.92, 0.96, 1.0, 0.8))
+		"Brasier":
+			_da_particles(host, dot, 40, 6.0, Vector2(960, 900), Vector2(1100, 10), Vector2(0.1, -1), 30.0, 50.0, 110.0, Vector2(8, -6), 0.5, 1.2,
+				Color(1.0, 0.75, 0.25, 1.0), Color(1.0, 0.30, 0.05, 0.8))
+			_da_particles(host, dot, 24, 12.0, top, wide, Vector2(0.3, 1), 30.0, 20.0, 40.0, Vector2(4, 8), 0.7, 1.4,
+				Color(0.55, 0.52, 0.50, 0.8), Color(0.35, 0.33, 0.32, 0.6))
+		"Marées":
+			_da_particles(host, streak, 260, 1.6, Vector2(900, -40), Vector2(1200, 10), Vector2(-0.25, 1), 3.0, 700.0, 900.0, Vector2.ZERO, 1.0, 1.4,
+				Color(0.85, 0.92, 1.0, 0.60), Color(0.85, 0.92, 1.0, 0.45))
+		"Désert", "Arènes":
+			_da_particles(host, dot, 130, 5.0, Vector2(-40, 540), Vector2(10, 500), Vector2(1, -0.05), 10.0, 260.0, 420.0, Vector2(0, 6), 0.6, 1.5,
+				Color(0.96, 0.82, 0.58, 0.75), Color(0.88, 0.68, 0.42, 0.5))
+		"Vents":
+			_da_particles(host, streak, 60, 2.2, Vector2(-40, 450), Vector2(10, 450), Vector2(1, 0.05), 6.0, 600.0, 900.0, Vector2.ZERO, 1.4, 2.6,
+				Color(1, 1, 1, 0.50), Color(1, 1, 1, 0.25))
+			_da_particles(host, leaf, 8, 8.0, Vector2(-40, 450), Vector2(10, 400), Vector2(1, -0.1), 20.0, 160.0, 260.0, Vector2(0, 20), 0.9, 1.4,
+				Color(0.96, 0.96, 0.90, 0.9), Color(0.90, 0.90, 0.85, 0.7), 180.0)
+		"Cristaux":
+			_da_particles(host, dot, 30, 4.0, Vector2(960, 480), Vector2(1100, 480), Vector2(0, -1), 180.0, 3.0, 10.0, Vector2.ZERO, 0.5, 1.1,
+				Color(0.70, 0.90, 1.0, 0.0), Color(0.85, 0.75, 1.0, 1.0))
+		"Ombres":
+			_da_particles(host, blob, 10, 14.0, Vector2(960, 800), Vector2(1100, 150), Vector2(0.2, -1), 30.0, 10.0, 24.0, Vector2.ZERO, 1.5, 3.0,
+				Color(0.45, 0.25, 0.65, 0.28), Color(0.20, 0.10, 0.30, 0.18))
+		"Rouages", "Aimants":
+			var cc: Color = Color(1.0, 0.75, 0.30) if biome == "Rouages" else Color(0.55, 0.80, 1.0)
+			_da_particles(host, dot, 60, 2.0, Vector2(960, 700), Vector2(1100, 300), Vector2(0, -1), 70.0, 60.0, 140.0, Vector2(0, 160), 0.4, 0.9,
+				Color(cc, 1.0), Color(cc, 0.6))
+			if biome == "Rouages":
+				_da_particles(host, blob, 8, 10.0, Vector2(960, 860), Vector2(1100, 40), Vector2(0, -1), 20.0, 18.0, 36.0, Vector2.ZERO, 1.5, 3.0,
+					Color(0.95, 0.95, 0.95, 0.26), Color(0.95, 0.95, 0.95, 0.0))
+		"Donjon":
+			_da_particles(host, dot, 30, 10.0, Vector2(960, 480), Vector2(1100, 480), Vector2(0.1, 0.2), 180.0, 4.0, 10.0, Vector2.ZERO, 0.4, 0.9,
+				Color(0.95, 0.88, 0.70, 0.0), Color(0.95, 0.88, 0.70, 0.6))
 
 
 ## Atlas des tuiles (cases de 256 × 128) avec mipmaps. Une tuile absente laisse sa case vert sombre.
