@@ -121,4 +121,4 @@ Le détail des volumes, des responsabilités de chaque fichier, de la sélection
 - Les lecteurs 2D et isométrique partagent le résolveur et les images, mais leurs restrictions de qualité ne sont pas alignées : la qualité Économie désactive cinq familles en 2D, sans garde équivalente dans `IsoSpellVfx.play()`.
 - Le test VFX tactique est inscrit dans la CI ; le test d'animations isométriques `test_vfx_sorts.gd` ne l'est pas actuellement. Sa mesure de couverture ne reflète pas le contexte runtime (classe, type parsé et distance réelle).
 
-Cette cartographie reste statique. Le prochain changement technique doit ajouter un test de catalogue utilisant réellement `Combat.parse()`, puis être exécuté par le workflow headless avant toute modification plus large des effets.
+Cette cartographie initiale est statique, mais un test Godot de catalogue utilisant réellement `Combat.parse()` a maintenant été ajouté et inscrit dans `tests/ci` par la PR #576. Le verdict CI de ce nouveau test est en attente ; aucune réussite n'est revendiquée à ce stade.
