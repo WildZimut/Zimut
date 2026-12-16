@@ -120,9 +120,9 @@ La parité des familles et des textures est donc meilleure que la parité des pr
 ## 5. Couverture des tests constatée
 
 - `tests/test_vfx_tactique.gd` est enregistré dans `tests/ci/test_vfx_tactique.ci` et donc dans la boucle headless du workflow. Il vérifie les textures, 16 correspondances de noms/classe et le déroulement complet d'un échantillon de 12 animations 2D. Il ne parcourt pas les 522 sorts.
-- `tests/test_vfx_sorts.gd` n'a pas de marqueur `.ci` correspondant et n'est pas dans la liste fixe du workflow actuel. Il couvre un échantillon manuel d'animations isométriques, mais sa boucle de couverture lit les colonnes du fichier sans passer la classe à `style_for()`, n'utilise pas le `kind`/`dtype` réel de `Combat.parse()`, et déduit `ranged` de la portée maximale. Son résultat de couverture ne représente donc pas la sélection runtime réelle du catalogue.
-- Une assertion de ce test contient `... or true` et ne peut pas échouer ; elle ne protège rien dans son état actuel.
-- Le marqueur CI VFX trouvé est celui de `test_vfx_tactique`. Aucun marqueur `test_vfx_sorts.ci` ni `test_iso_combat.ci` n'a été trouvé dans le répertoire `tests/ci`.
+- `tests/test_vfx_sorts.gd` a été corrigé dans la PR #576 : il construit chaque sort héros, appelle `Combat.parse()`, transmet la classe et teste les contextes proche/à distance autorisés par la portée minimale et maximale. Il vérifie aussi la présence des icônes et des textures pour les familles réellement sélectionnées.
+- Le même test joue maintenant les 29 familles dans le lecteur isométrique, dont le piège, et il a été enregistré dans `tests/ci/test_vfx_sorts.ci`.
+- La CI headless correspondant au commit `2bf0f88f5ae73fbe54c9df67437bba9dbb73ff7e` est en cours ; son résultat n'est pas encore connu.
 
 ## 6. Synchronisation animation / impact / dégâts
 
@@ -138,10 +138,9 @@ La structure évite en principe que l'événement de dégâts dépasse le cast e
 
 ## 7. Suite proposée
 
-1. Ajouter un test Godot de catalogue qui construit chaque sort, appelle réellement `Combat.parse()`, puis `IsoSpellVfx.style_for()` avec la classe et des contextes de distance valides. Vérifier les textures et les replis des deux lecteurs.
-2. Enregistrer ce test dans `tests/ci` afin qu'il soit exécuté par le workflow headless.
-3. Corriger la parité du profil Économie entre 2D et isométrique, si le comportement attendu est bien le même.
-4. Produire ensuite un échantillon de combat démonstrateur Sylvestre couvrant contact, projectile, zone, glyphe, soin, altération, invocation et poussée.
-5. Capturer et mesurer le même scénario en 2D et en isométrique, puis sur Android.
+1. Obtenir et corriger le verdict CI du nouveau test de catalogue runtime.
+2. Décider puis corriger la parité du profil Économie entre 2D et isométrique ; le lecteur 3D doit aussi conserver un repli projectile si une famille n'est pas jouée.
+3. Produire ensuite un échantillon de combat démonstrateur Sylvestre couvrant contact, projectile, zone, glyphe, soin, altération, invocation et poussée.
+4. Capturer et mesurer le même scénario en 2D et en isométrique, puis sur Android.
 
 Aucun changement des règles de dégâts, PA/PM, portée, ligne de vue, initiative ou sauvegardes n'est requis pour ces étapes.
