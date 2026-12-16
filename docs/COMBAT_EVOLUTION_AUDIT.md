@@ -104,3 +104,17 @@ Cette liste est une première sélection, pas un relevé exhaustif de la suite C
 ## 6. Prochaine action
 
 Terminer le Lot A et le Lot B par extraction des catalogues et lecture des points d'entrée réels (`GridManager._play_cast`, `IsoGridView` et les lecteurs VFX), puis proposer un premier changement de code limité et testable. Aucun nouveau système de pipeline ni asset supplémentaire ne doit être ajouté avant cette cartographie.
+
+## 7. Première cartographie quantitative du catalogue
+
+Lecture de `data/sorts.csv` au commit de base audité :
+
+- 146 entrées de sorts au total.
+- 7 classes représentées : Tank (21), Assassin (21), Chasseur (20), Mage (21), Support (21), Heal (20), Invocateur (22).
+- Répartition par type déclaré : Attaque (47), Soin (41), Buff (35), Debuff (17), Invocation (6).
+- Le catalogue d'invocations est séparé dans `data/sorts_invocations.csv` ; il devra être inclus dans l'audit visuel complet.
+- Le répertoire `assets/vfx_combat/` contient 79 PNG au commit audité. Ce nombre inclut les images de familles et variantes ; ce n'est pas un nombre de sorts couverts.
+- Les lecteurs 2D et isométrique contiennent chacun une sélection de 29 familles (avec des chemins de repli différents). La présence de 79 images ne signifie donc pas que chaque sort possède une animation dédiée.
+
+### Conséquence pour la suite
+La matrice ne doit pas compter uniquement les familles. Elle doit relier chaque entrée réelle du CSV à : classe, nom, type, effet parsé, famille choisie par `style_for`, texture réellement résolue, mode 2D/iso, comportement en qualité Économie et repli utilisé. Les sorts de soutien, d'invocation et les effets sans mot-clé doivent être explicitement audités : un style vide peut être intentionnel et ne doit pas être automatiquement considéré comme un défaut.
