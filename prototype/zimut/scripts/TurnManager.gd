@@ -205,7 +205,7 @@ func _best_cast_here(e: Dictionary) -> Dictionary:
 			continue
 		var p: Dictionary = Combat.parse(spell)
 		for c: Vector2i in game_manager.spell_range_cells(e, spell):
-			if game_manager.validate_cast(e, spell, c) != "":
+			if game_manager.validate_cast(e, spell, c, true) != "":
 				continue
 			var sc: float = _score_cast(e, spell, p, c)
 			if sc <= 0.0:

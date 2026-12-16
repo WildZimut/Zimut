@@ -1988,6 +1988,9 @@ func spell_range_cells(caster: Dictionary, spell: Dictionary) -> Array[Vector2i]
 		return out
 	var rng: int = int(spell["range"])
 	var cast_shape: String = String(p.get("cast_shape", ""))
+	# Déc. 2026 : obstacles de ligne de vue calculés UNE fois (avant : copie du dictionnaire pour
+	# chaque case testée — très lent sur les grandes portées comme Tir précis).
+	var blockers: Dictionary = los_blockers() if bool(p["needs_los"]) else {}
 	for dy: int in range(-rng, rng + 1):
 		for dx: int in range(-rng, rng + 1):
 			var d: int = absi(dx) + absi(dy)
@@ -1999,20 +2002,38 @@ func spell_range_cells(caster: Dictionary, spell: Dictionary) -> Array[Vector2i]
 			# [ligne] / [croix] / [diagonale] : le sort ne part que dans certains axes.
 			if not Combat.align_ok(cpos, c, cast_shape):
 				continue
-			if p["needs_los"] and d > 1 and not Combat.has_los(cpos, c, los_blockers()):
+			if p["needs_los"] and d > 1 and not Combat.has_los(cpos, c, blockers):
 				continue
 			out.append(c)
 	return out
 
 
+## Même règle que spell_range_cells, pour UNE case (déc. 2026). validate_cast l'utilise : avant, il
+## recalculait toute la portée pour chaque case testée (affichage des cibles et IA en O(cases²)).
+func in_spell_range(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
+	var p: Dictionary = Combat.parse(spell)
+	var cpos: Vector2i = pos_of(caster)
+	if p["target"] == "self":
+		return cell == cpos
+	var d: int = absi(cell.x - cpos.x) + absi(cell.y - cpos.y)
+	if d > int(spell["range"]) or d < int(p["min_range"]) or not _in_bounds(cell):
+		return false
+	if not Combat.align_ok(cpos, cell, String(p.get("cast_shape", ""))):
+		return false
+	if p["needs_los"] and d > 1 and not Combat.has_los(cpos, cell, los_blockers()):
+		return false
+	return true
+
+
 ## Retourne "" si le lancer est valide, sinon la raison de l'échec.
-func validate_cast(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> String:
+## `in_range_known` : la case vient déjà de spell_range_cells (affichage, IA) → pas de second calcul de portée.
+func validate_cast(caster: Dictionary, spell: Dictionary, cell: Vector2i, in_range_known: bool = false) -> String:
 	if not can_afford(caster, spell):
 		return "Pas assez de PA/PM pour %s." % spell["name"]
 	if casts_left(caster, spell) <= 0:
 		return "%s ne peut plus être lancé ce tour." % spell["name"]
 	var p: Dictionary = Combat.parse(spell)
-	if not spell_range_cells(caster, spell).has(cell):
+	if not in_range_known and not in_spell_range(caster, spell, cell):
 		return "Cible hors de portée ou sans ligne de vue."
 	var t: Dictionary = entity_at(cell)
 	var cpos: Vector2i = pos_of(caster)
