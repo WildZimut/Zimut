@@ -2113,14 +2113,27 @@ func _on_fx(kind: String, data: Dictionary) -> void:
 		_pump()
 
 
+var _trace_combat: bool = OS.is_debug_build() and "--trace-combat" in OS.get_cmdline_user_args()
+var _trace_event: int = 0
+
+
+func _trace_step(step: String, detail: String = "") -> void:
+	if _trace_combat:
+		print("COMBAT_TRACE ", JSON.stringify([Time.get_ticks_usec(), Engine.get_process_frames(), "iso", get_instance_id(), _trace_event, step, detail]))
+
+
 func _pump() -> void:
 	_pumping = true
 	var gen: int = _gen
 	while not _queue.is_empty():
 		var ev: Array = _queue.pop_front()
+		if _trace_combat:
+			_trace_event += 1
+			_trace_step("begin", String(ev[0]))
 		await _play(String(ev[0]), ev[1])
 		if not is_inside_tree() or gen != _gen:
 			return
+		_trace_step("end")
 	_pumping = false
 	cam_home()
 	_sync_now()
@@ -2283,6 +2296,8 @@ func _play_slide(d: Dictionary) -> void:
 func _play_cast(d: Dictionary) -> void:
 	var caster: Dictionary = d.get("caster", {})
 	var v: Node3D = _view(caster)
+	if _trace_combat:
+		_trace_step("cast" if v != null else "missing_caster_view", String(d.get("spell", "")))
 	var to_c: Vector2i = d.get("to", Vector2i(-1, -1))
 	var to_w: Vector3 = cell_world(to_c) if _valid(to_c) else (v.position if v != null else center_world())
 	var col: Color = _kind_color(String(d.get("kind", "attack")), String(d.get("dtype", "phys")))
@@ -2308,6 +2323,7 @@ func _play_cast(d: Dictionary) -> void:
 		else:
 			_hop(v)
 		var dur: float = _role(v, "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack")
+		_trace_step("sound_request")
 		Sfx.play("cast" if ranged else "swing", -3.0)
 		if vfx != null:
 			if ranged or String(d.get("kind", "attack")) != "attack":
@@ -2319,6 +2335,7 @@ func _play_cast(d: Dictionary) -> void:
 				vfx.telegraph(tcells if not tcells.is_empty() else [to_w], col)
 		await _wait(minf(0.45, dur * 0.55) if dur > 0.0 else 0.2)
 		if ranged and style == "":
+			_trace_step("projectile")
 			await _projectile(from_w, to_w + Vector3(0.0, 1.0, 0.0), col)
 	var cells: Array = d.get("cells", [])
 	for c: Vector2i in cells:
@@ -2333,6 +2350,7 @@ func _play_cast(d: Dictionary) -> void:
 		elif cw.has(to_w):
 			cw.erase(to_w)
 			cw.push_front(to_w)
+		_trace_step("vfx_attempt", style)
 		if await vfx.play(style, from_w, to_w, cw, col, col2, String(d.get("spell", ""))):
 			if String(d.get("kind", "attack")) == "heal" or String(d.get("kind", "")) == "buff":
 				_pillar(to_w, col2, 0.5)
@@ -2388,16 +2406,19 @@ func _play_damage(d: Dictionary) -> void:
 	var t: Dictionary = d.get("target", {})
 	var v: Node3D = _view(t)
 	if v == null:
+		_trace_step("missing_target_view")
 		return
 	var crit: bool = bool(d.get("crit", false))
 	var dot: bool = String(d.get("dtype", "")) == "dot"
 	var fatal: bool = int(d.get("pv_after", 1)) <= 0 and _is_fighter(t)
+	_trace_step("damage_text")
 	_float(v, ("-%d !" if crit else "-%d") % int(d.get("amount", 0)), Color(1.0, 0.85, 0.3) if crit else Color(1.0, 0.45, 0.35), 50 if crit else 40, not dot)
 	if bool(d.get("back", false)) and not dot:
 		_float(v, "DE DOS !", Color(1.0, 0.7, 0.95), 28)
 	if bool(d.get("combo", false)):
 		_float(v, "COMBO", Color(1.0, 0.85, 0.25), 30)
 	if fatal:
+		_trace_step("fatal")
 		await _fatal_blow(v, t)
 		return
 	_role(v, "hit")
@@ -2414,6 +2435,7 @@ func _play_damage(d: Dictionary) -> void:
 	if crit:
 		_shake(0.22, 0.25)
 	_update_hp(v, t, int(d.get("pv_after", t.get("current_pv", 0))))
+	_trace_step("sound_request")
 	Sfx.play("hit", -2.0 if crit else -4.0)
 	await _wait(0.28 if crit else 0.18)
 

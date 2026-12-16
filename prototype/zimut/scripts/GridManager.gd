@@ -1024,14 +1024,27 @@ func _on_fx(kind: String, data: Dictionary) -> void:
 		_pump()
 
 
+var _trace_combat: bool = OS.is_debug_build() and "--trace-combat" in OS.get_cmdline_user_args()
+var _trace_event: int = 0
+
+
+func _trace_step(step: String, detail: String = "") -> void:
+	if _trace_combat:
+		print("COMBAT_TRACE ", JSON.stringify([Time.get_ticks_usec(), Engine.get_process_frames(), "2D", get_instance_id(), _trace_event, step, detail]))
+
+
 func _pump() -> void:
 	_pumping = true
 	var gen: int = _gen
 	while not _queue.is_empty():
 		var ev: Array = _queue.pop_front()
+		if _trace_combat:
+			_trace_event += 1
+			_trace_step("begin", String(ev[0]))
 		await _play(String(ev[0]), ev[1])
 		if not is_inside_tree() or gen != _gen:
 			return
+		_trace_step("end")
 	_pumping = false
 	_sync_now()
 	game_manager.state_changed.emit()
@@ -1251,6 +1264,8 @@ func _fx_cells(cells: Array) -> Array:
 func _play_cast(d: Dictionary) -> void:
 	var caster: Dictionary = d["caster"]
 	var v: EntityView = _view(caster)
+	if _trace_combat:
+		_trace_step("cast" if v != null else "missing_caster_view", String(d.get("spell", "")))
 	var from: Vector2i = d["from"]
 	var to: Vector2i = d["to"]
 	var kind: String = String(d["kind"])
@@ -1283,6 +1298,7 @@ func _play_cast(d: Dictionary) -> void:
 			v.tint_flash(col, 0.3, 0.35)
 			await _wait(0.12)
 			v.play_pose("attack", 0.6, String(d.get("spell", "")))
+			_trace_step("sound_request")
 			Sfx.play("magic" if not phys else "cast")
 			# V154 : avec une animation 3D, le projectile part du bout du bâton à l'image d'impact du geste
 			var t_hit: float = v.impact_delay("attack")
@@ -1294,10 +1310,12 @@ func _play_cast(d: Dictionary) -> void:
 				_burst(start, col, 8, 90.0, 0.3, 3.0)
 			var played: bool = false
 			if style != "":
+				_trace_step("vfx_attempt", style)
 				played = await vfx.play(style, start, to_pos + Vector2(0, 26), _fx_cells(d["cells"]), col, cols[1],
 					String(d.get("spell", "")))
 			if not played and multi and style == "arrow":
 				# Volée / pluie de flèches : tir vers le ciel, puis les flèches retombent sur toute la zone
+				_trace_step("projectile")
 				await _projectile_el(start, start + Vector2(40.0, -260.0), elem, phys)
 				var k: int = 0
 				for zc: Vector2i in d["cells"]:
@@ -1306,16 +1324,19 @@ func _play_cast(d: Dictionary) -> void:
 					k += 1
 				await _wait(0.3 + 0.04 * k)
 			elif not played:
+				_trace_step("projectile")
 				await _projectile_el(start, to_pos, elem, phys)
 		elif v != null:
 			if elem != "physical":
 				_charge(v, elem, false)
+			_trace_step("sound_request")
 			Sfx.play("slash")
 			v.lunge(grid_to_screen(to.x, to.y), String(d.get("spell", "")))
 			await get_tree().create_timer(maxf(0.1, v.impact_delay("attack"))).timeout
 			var melee_played: bool = false
 			if style != "":
 				var tip: Vector2 = v.tip_position(v.position + Vector2(0, -50))
+				_trace_step("vfx_attempt", style)
 				melee_played = await vfx.play(style, tip, to_pos + Vector2(0, 26), _fx_cells(d["cells"]), col,
 					cols[1], String(d.get("spell", "")))
 			if not melee_played:
@@ -1326,6 +1347,7 @@ func _play_cast(d: Dictionary) -> void:
 		if multi:
 			_aoe_ripple(d["cells"], to, col, elem)
 	else:
+		_trace_step("sound_request")
 		Sfx.play("heal" if kind == "heal" else ("buff" if kind == "buff" else "cast"))
 		if v != null:
 			_charge(v, elem, false)
@@ -1340,6 +1362,7 @@ func _play_cast(d: Dictionary) -> void:
 				await _wait(maxf(0.12, v.impact_delay("cast")))
 				await _support_wisp(v.tip_position(v.position + Vector2(0, -50)), to_pos, col, cols[1])
 			if style != "":
+				_trace_step("vfx_attempt", style)
 				await vfx.play(style, v.position + Vector2(0, -40), to_pos + Vector2(0, 26), _fx_cells(d["cells"]),
 					col, cols[1], String(d.get("spell", "")))
 		if multi:
@@ -1648,6 +1671,7 @@ func _play_damage(d: Dictionary) -> void:
 	var t: Dictionary = d["target"]
 	var v: EntityView = _view(t)
 	if v == null:
+		_trace_step("missing_target_view")
 		return
 	var amount: int = int(d["amount"])
 	var crit: bool = bool(d["crit"])
@@ -1668,6 +1692,7 @@ func _play_damage(d: Dictionary) -> void:
 		txt += " !"
 	if combo > 1:
 		txt += "  ×%d" % combo
+	_trace_step("damage_text")
 	_float_text(v, txt, SpellFx.dmg_color(elem, dtype), SpellFx.dmg_size(w, crit), Color(0.45, 0.25, 0.0, 0.98) if crit else Color(0, 0, 0, 0.95))
 	if bool(d.get("back", false)):
 		_float_text(v, "Dans le dos !", Color(1.0, 0.7, 0.3), 20)
@@ -1680,6 +1705,7 @@ func _play_damage(d: Dictionary) -> void:
 	elif kill or w >= SpellFx.HEAVY_HIT:
 		_hit_stop(0.05)          # V374 : coup lourd ou coup fatal — bref arrêt sur image
 	v.tint_flash(SpellFx.colors(elem)[0], 0.28, 0.75 if crit else 0.55)   # V47 : le sprite touché prend la teinte de l'élément
+	_trace_step("sound_request")
 	Sfx.play("crit" if crit else "hit")
 	if crit:
 		Sfx.buzz(25)
