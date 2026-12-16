@@ -147,6 +147,12 @@ func _run() -> void:
 		"arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble", "glyph", "hammer",
 		"tornado", "dagger", "orb", "angel", "bullet", "shock", "trap", "banner",
 	]
+	var settings: Node = root.get_node("GameSettings")
+	var previous_quality: int = int(settings.get("graphics_quality"))
+	settings.set("graphics_quality", 1)
+	for st: String in all_styles:
+		ck(V.can_play_style(st) == (st not in V2D.HEAVY), "sélection iso Économie " + st)
+	settings.set("graphics_quality", 2)
 	for st: String in all_styles:
 		var ok: bool = await vfx.play(st, Vector3(0, 1, 0), Vector3(4.5, 0, 4.5),
 			[Vector3(4.5, 0, 4.5), Vector3(6, 0, 4.5)], Color.ORANGE, Color.WHITE)
@@ -165,5 +171,7 @@ func _run() -> void:
 	vfx.trap_fx(Vector3(3, 0, 3))
 	await create_timer(1.5).timeout
 	ck(Engine.time_scale == 1.0, "vitesse du jeu rétablie après les arrêts sur image")
+	settings.set("graphics_quality", previous_quality)
 	print("ÉCHECS : %d" % fails)
 	quit(1 if fails > 0 else 0)
+

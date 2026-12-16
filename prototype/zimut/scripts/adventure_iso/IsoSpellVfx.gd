@@ -287,12 +287,15 @@ func sparks(p: Vector3, col: Color, col2: Color, n: int, up: bool = false) -> vo
 var _spell_name: String = ""     # nom du sort en cours (variantes : obus pour roquettes et canons)
 
 
+static func can_play_style(style: String) -> bool:
+	if style == "" or (style in ECONOMY_DISABLED_STYLES and GfxQuality.low()):
+		return false
+	return tex(_probe(style)) != null
+
+
 func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, col2: Color, spell_name: String = "") -> bool:
 	_spell_name = norm(spell_name)
-	if style == "" or tex(_probe(style)) == null:
-		return false
-	# Maintient la parité avec SpellVfx2D et évite les pics de sprites sur les téléphones modestes.
-	if GfxQuality.low() and style in ECONOMY_DISABLED_STYLES:
+	if not can_play_style(style):
 		return false
 	if cells.is_empty():
 		cells = [to]
@@ -1317,3 +1320,4 @@ func sfx(name: String, db: float = 0.0) -> void:
 	var s: Node = get_node_or_null("/root/Sfx")
 	if s != null:
 		s.call("play", name, db)
+

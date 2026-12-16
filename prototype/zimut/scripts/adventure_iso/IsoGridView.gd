@@ -2294,7 +2294,7 @@ func _play_cast(d: Dictionary) -> void:
 	var ranged: bool = bool(d.get("ranged", false))
 	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), String(d.get("kind", "attack")), String(d.get("dtype", "phys")), ranged, String(caster.get("classe", "")))
 	_last_elem[int(caster.get("uid", -1))] = elem
-	if style != "" and IsoSpellVfx.tex(IsoSpellVfx._probe(style)) == null:
+	if not IsoSpellVfx.can_play_style(style):
 		style = ""
 	var from_w: Vector3 = to_w + Vector3(0.0, 1.0, 0.0)
 	if v != null:
@@ -2373,7 +2373,7 @@ func _play_beacon(d: Dictionary) -> void:
 	Sfx.play("chime", -6.0)
 	await _wait(0.22)
 	var style: String = IsoSpellVfx.style_for(sname, String(d.get("kind", "attack")), String(d.get("dtype", "phys")), true, String(caster.get("classe", "")))
-	if style != "" and IsoSpellVfx.tex(IsoSpellVfx._probe(style)) == null:
+	if not IsoSpellVfx.can_play_style(style):
 		style = ""
 	if style != "" and vfx != null:
 		var sky: Vector3 = to_w + Vector3(0.8, 6.0, -0.8)
@@ -2853,3 +2853,4 @@ func _process(delta: float) -> void:
 func _order_text(e: Dictionary) -> String:
 	var o: int = int(e.get("ord", 0))
 	return str(o) if o > 0 else ""
+
