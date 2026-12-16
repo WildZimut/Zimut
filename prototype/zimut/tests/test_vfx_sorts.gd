@@ -187,7 +187,10 @@ func _run() -> void:
 			if probe == "" or V.tex(probe) == null or not V2D.supports(style):
 				missing_textures.append("%s (%s/%s, %s)" % [key, kind, dtype, style])
 
+	matrix.flush()
+	var export_error := matrix.get_error()
 	matrix.close()
+	ck(export_error == OK, "écriture complète du CSV : " + error_string(export_error))
 	print("  info  contextes spéciaux par type : ", special)
 	print("  info  contextes sans classification : ", unresolved)
 	settings.set("graphics_quality", previous_quality)
