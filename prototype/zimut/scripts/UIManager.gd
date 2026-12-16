@@ -196,7 +196,7 @@ class SpellCard extends Button:
 		sb.border_color = col if usable else Color(0.4, 0.42, 0.48)
 		sb.set_border_width_all(1)
 		sb.set_corner_radius_all(8)
-		draw_style_box(sb, rc)
+		draw_style_box(UiSkin.remap_box(sb), rc)
 		draw_string(font, rc.position + Vector2(6, 13), txt, HORIZONTAL_ALIGNMENT_LEFT, w, 12, col.lightened(0.5) if usable else Color(0.62, 0.64, 0.7))
 		return x + w + 4.0
 
@@ -346,7 +346,7 @@ class SpellCard extends Button:
 			sb.set_corner_radius_all(4)
 			sb.border_color = Color(1.0, 0.9, 0.45, 0.8)
 			sb.set_border_width_all(1)
-			draw_style_box(sb, hb)
+			draw_style_box(UiSkin.remap_box(sb), hb)
 			draw_string(font, hb.position + Vector2(0, 13), str(hotkey % 10), HORIZONTAL_ALIGNMENT_CENTER, 17.0, 12, Color(1.0, 0.92, 0.55))
 		# Sélection : halo doré + coins
 		if selected:
@@ -355,13 +355,13 @@ class SpellCard extends Button:
 			glow.border_color = Color(1.0, 0.86, 0.3, 0.95)
 			glow.set_border_width_all(2)
 			glow.set_corner_radius_all(14)
-			draw_style_box(glow, Rect2(1, 1, lw - 2, lh - 2))
+			draw_style_box(UiSkin.remap_box(glow), Rect2(1, 1, lw - 2, lh - 2))
 		# Indisponible : voile sombre
 		if not usable:
 			var veil := StyleBoxFlat.new()
 			veil.bg_color = Color(0.02, 0.03, 0.06, 0.34)
 			veil.set_corner_radius_all(14)
-			draw_style_box(veil, Rect2(0, 0, lw, lh))
+			draw_style_box(UiSkin.remap_box(veil), Rect2(0, 0, lw, lh))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	## Badge minimaliste : icône propre au sort et coûts visibles uniquement.
@@ -398,12 +398,12 @@ class SpellCard extends Button:
 			glow.border_color = Color(1.0, 0.86, 0.3, 0.95)
 			glow.set_border_width_all(2)
 			glow.set_corner_radius_all(12)
-			draw_style_box(glow, Rect2(1, 1, lw - 2, lh - 2))
+			draw_style_box(UiSkin.remap_box(glow), Rect2(1, 1, lw - 2, lh - 2))
 		if not usable:
 			var veil := StyleBoxFlat.new()
 			veil.bg_color = Color(0.02, 0.03, 0.06, 0.34)
 			veil.set_corner_radius_all(12)
-			draw_style_box(veil, Rect2(0, 0, lw, lh))
+			draw_style_box(UiSkin.remap_box(veil), Rect2(0, 0, lw, lh))
 
 	## Icônes vectorielles distinctes, sélectionnées selon le nom du sort.
 	func _spell_badge_icon(c: Vector2, s: Dictionary, p: Dictionary) -> void:
@@ -693,7 +693,7 @@ class TimelineView extends Control:
 			empty_bg.border_color = Color(0.4, 0.5, 0.7, 0.35)
 			empty_bg.set_border_width_all(1)
 			empty_bg.set_corner_radius_all(12)
-			draw_style_box(empty_bg, Rect2(8.0, 8.0, maxf(0.0, size.x - 16.0), 48.0))
+			draw_style_box(UiSkin.remap_box(empty_bg), Rect2(8.0, 8.0, maxf(0.0, size.x - 16.0), 48.0))
 			return
 		# Mémoriser l'ordre d'initiative initial : il ne tourne plus autour du personnage actif.
 		# Les personnages morts disparaissent, mais les survivants gardent leur position relative.
@@ -766,7 +766,7 @@ class TimelineView extends Control:
 			var rect := Rect2(x, y, w, w)
 			# Zone de sélection légèrement élargie pour faciliter les taps.
 			_entity_rects[int(e2.get("uid", -1))] = rect.grow(3.0)
-			draw_style_box(bg, rect)
+			draw_style_box(UiSkin.remap_box(bg), rect)
 			var tex: Texture2D = Portraits.get_texture(e2)
 			if tex != null:
 				draw_texture_rect_region(tex, rect.grow(-6.0), Portraits.head_region(tex))
@@ -935,7 +935,7 @@ class StatsView extends Control:
 		bg.set_corner_radius_all(20)
 		bg.shadow_color = Color(0, 0, 0, 0.55)
 		bg.shadow_size = 8
-		draw_style_box(bg, Rect2(Vector2.ZERO, size))
+		draw_style_box(UiSkin.remap_box(bg), Rect2(Vector2.ZERO, size))
 		# V42 : jauge jaune-or du timer de tour autour de TOUTE la vignette
 		# rectangulaire (tête + PV + PA/PM). Le périmètre restant est proportionnel
 		# au temps restant : 100 % au début du tour, 0 % à l'expiration.
@@ -963,7 +963,7 @@ class StatsView extends Control:
 		var tint := StyleBoxFlat.new()
 		tint.bg_color = Color(team_col.r, team_col.g, team_col.b, 0.13)
 		tint.set_corner_radius_all(18)
-		draw_style_box(tint, Rect2(3, 3, size.x - 6, 46))
+		draw_style_box(UiSkin.remap_box(tint), Rect2(3, 3, size.x - 6, 46))
 		# Portrait
 		var pr := Rect2(12, 14, 100, 100)
 		var halo := StyleBoxFlat.new()
@@ -971,13 +971,13 @@ class StatsView extends Control:
 		halo.set_corner_radius_all(20)
 		halo.shadow_color = Color(team_col.r, team_col.g, team_col.b, 0.45)
 		halo.shadow_size = 10
-		draw_style_box(halo, pr.grow(2.0))
+		draw_style_box(UiSkin.remap_box(halo), pr.grow(2.0))
 		var pbg := StyleBoxFlat.new()
 		pbg.bg_color = team_col.darkened(0.6)
 		pbg.border_color = Color(1, 0.84, 0.3)
 		pbg.set_border_width_all(3)
 		pbg.set_corner_radius_all(16)
-		draw_style_box(pbg, pr)
+		draw_style_box(UiSkin.remap_box(pbg), pr)
 		var tex: Texture2D = Portraits.get_texture(e)
 		if tex != null:
 			draw_texture_rect_region(tex, pr.grow(-5.0), Portraits.head_region(tex))
@@ -1005,7 +1005,7 @@ class StatsView extends Control:
 		hpf.border_color = Color(0.5, 0.6, 0.78, 0.9)
 		hpf.set_border_width_all(2)
 		hpf.set_corner_radius_all(9)
-		draw_style_box(hpf, hb.grow(2.0))
+		draw_style_box(UiSkin.remap_box(hpf), hb.grow(2.0))
 		var ratio: float = clampf(float(e["current_pv"]) / maxf(1.0, float(e["max_pv"])), 0.0, 1.0)
 		var fill_col: Color
 		if not is_player:
@@ -1021,11 +1021,11 @@ class StatsView extends Control:
 			var fl := StyleBoxFlat.new()
 			fl.bg_color = fill_col.darkened(0.2)
 			fl.set_corner_radius_all(7)
-			draw_style_box(fl, Rect2(hb.position, Vector2(fw, hb.size.y)))
+			draw_style_box(UiSkin.remap_box(fl), Rect2(hb.position, Vector2(fw, hb.size.y)))
 			var hi := StyleBoxFlat.new()
 			hi.bg_color = fill_col.lightened(0.25)
 			hi.set_corner_radius_all(6)
-			draw_style_box(hi, Rect2(hb.position + Vector2(2, 2), Vector2(maxf(0.0, fw - 4.0), hb.size.y * 0.42)))
+			draw_style_box(UiSkin.remap_box(hi), Rect2(hb.position + Vector2(2, 2), Vector2(maxf(0.0, fw - 4.0), hb.size.y * 0.42)))
 		for q: int in range(1, 4):
 			var qx: float = hb.position.x + hb.size.x * float(q) * 0.25
 			draw_line(Vector2(qx, hb.position.y + 3), Vector2(qx, hb.end.y - 3), Color(0, 0, 0, 0.35), 1.5)
@@ -1047,7 +1047,7 @@ class StatsView extends Control:
 			chip.border_color = ccol
 			chip.set_border_width_all(1)
 			chip.set_corner_radius_all(9)
-			draw_style_box(chip, Rect2(cx, 99, cw, 19))
+			draw_style_box(UiSkin.remap_box(chip), Rect2(cx, 99, cw, 19))
 			draw_string(font, Vector2(cx + 7, 113), label, HORIZONTAL_ALIGNMENT_LEFT, cw, 12, ccol.lightened(0.5))
 			cx += cw + 4.0
 			shown += 1
@@ -1067,7 +1067,7 @@ class StatsView extends Control:
 		turn_box.border_color = Color(1, 0.85, 0.4) if mine else Color(1, 0.55, 0.5)
 		turn_box.set_border_width_all(1)
 		turn_box.set_corner_radius_all(12)
-		draw_style_box(turn_box, Rect2(size.x - 140, gy - 18, 124, 36))
+		draw_style_box(UiSkin.remap_box(turn_box), Rect2(size.x - 140, gy - 18, 124, 36))
 		draw_string(font, Vector2(size.x - 140, gy - 3), Loc.t("TOUR %d" % int(gm.turn_count)), HORIZONTAL_ALIGNMENT_CENTER, 124.0, 13, Color(0.85, 0.9, 1.0))
 		draw_string(font, Vector2(size.x - 140, gy + 12), rest, HORIZONTAL_ALIGNMENT_CENTER, 124.0, 13, Color(1, 0.88, 0.45) if mine else Color(1, 0.6, 0.55))
 		# Aide : pour les effets, un nom de classe sur la ligne du bas si l'entité n'a rien
@@ -1097,6 +1097,10 @@ func init(manager: Node) -> void:
 		c.queue_free()
 
 	_build_ui()
+	if UiSkin.on:
+		UiSkin.reskin(_root)
+		if not get_tree().node_added.is_connected(_on_node_added_skin):
+			get_tree().node_added.connect(_on_node_added_skin)
 	_connect_signals()
 	_refresh()
 	# Réaffirme la visibilité après la première passe de layout du CanvasLayer.
@@ -1244,6 +1248,16 @@ func _on_hud_resized() -> void:
 		_timeline.queue_redraw()
 	if _stats != null:
 		_stats.queue_redraw()
+
+
+func _skin_later(n: Node) -> void:
+	if is_instance_valid(_root) and is_instance_valid(n) and _root.is_ancestor_of(n):
+		UiSkin.reskin(n)
+
+
+func _on_node_added_skin(n: Node) -> void:
+	if UiSkin.on and n is Control and is_instance_valid(_root) and _root.is_ancestor_of(n):
+		_skin_later.call_deferred(n)
 
 
 func _build_ui() -> void:
