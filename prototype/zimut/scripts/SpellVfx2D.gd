@@ -35,13 +35,15 @@ static func supports(style: String) -> bool:
 	return style != "" and tex(IsoSpellVfx._probe(style)) != null
 
 
+static func can_play_style(style: String) -> bool:
+	return supports(style) and not (GfxQuality.low() and style in HEAVY)
+
+
 ## Joue l'effet d'un sort. Renvoie true si le style a été pris en charge.
 ## from / to / cells sont en coordonnées écran du plateau.
 func play(style: String, from: Vector2, to: Vector2, cells: Array, col: Color, col2: Color,
 		spell_name: String = "") -> bool:
-	if not supports(style):
-		return false
-	if GfxQuality.low() and style in HEAVY:
+	if not can_play_style(style):
 		return false
 	if not is_inside_tree():
 		return false

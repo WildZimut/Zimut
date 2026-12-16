@@ -2,6 +2,14 @@ extends SceneTree
 ## Audit VFX isométrique : familles, catalogue héros et lecture des animations.
 ## Lancement : godot --headless --path . -s tests/test_vfx_sorts.gd
 
+# Chemins possibles après cast dans GameManager. Leur exécution dépend des cibles.
+const FOLLOW_UP := {
+	"glyph": "glyph_set", "recall": "beacon", "recall_mech": "beacon",
+	"recall_summon": "beacon", "revive": "summon", "reinforce": "status",
+	"teleport": "teleport", "transpose": "teleport",
+	"trigger": "selon_mecanisme", "trigger_all": "selon_mecanisme",
+}
+
 var fails: int = 0
 
 func ck(c: bool, m: String) -> void:
@@ -84,6 +92,19 @@ func _run() -> void:
 	var missing_textures: Array[String] = []
 	var family_counts: Dictionary = {}
 	var empty_by_kind: Dictionary = {}
+	var settings: Node = root.get_node("GameSettings")
+	var previous_quality: int = int(settings.get("graphics_quality"))
+	var matrix := FileAccess.open("user://combat_vfx.csv", FileAccess.WRITE)
+	if matrix == null:
+		ck(false, "création du fichier de couverture")
+		quit(1)
+		return
+	matrix.store_csv_line(["classe", "sort", "kind", "dtype", "distance", "famille", "texture_sonde", "mode", "qualite", "rendu", "suite_possible"])
+	var anomalies: Array[String] = []
+	var classes: Dictionary = {}
+	var matrix_rows: int = 0
+	var special: Dictionary = {}
+	var unresolved: Array[String] = []
 	var context_count: int = 0
 	for i: int in range(1, rows.size()):
 		var cols: PackedStringArray = rows[i].strip_edges().split(",")
@@ -114,15 +135,50 @@ func _run() -> void:
 		var max_range: int = int(cols[4])
 		var min_range: int = int(parsed.get("min_range", 1))
 		var contexts: Array[bool] = []
-		if max_range >= min_range and min_range <= 1:
+		classes[classe] = true
+		if max_range == 0:
+			contexts.append(false)
+		elif max_range >= min_range and min_range <= 1:
 			contexts.append(false)
 		if max_range >= maxi(2, min_range):
 			contexts.append(true)
 		if contexts.is_empty():
+			anomalies.append(key + " : portée incohérente")
 			continue
 		for ranged: bool in contexts:
 			context_count += 1
 			var style: String = String(V.style_for(name, kind, dtype, ranged, classe))
+			var distance := "distance" if ranged else ("soi" if max_range == 0 else "contact")
+			var texture: String = String(V._probe(style)) if style != "" else ""
+			var generic: String = "a_examiner"
+			if style == "":
+				if kind == "attack" and (ranged or dtype == "phys"):
+					generic = "anomalie_attaque"
+					anomalies.append(key + " : attaque sans famille " + distance)
+				elif kind == "attack":
+					generic = "generique_magie_contact"
+				elif kind in ["buff", "debuff", "summon"]:
+					generic = "generique_" + kind
+				elif FOLLOW_UP.has(kind):
+					generic = "action_speciale"
+					special[kind] = int(special.get(kind, 0)) + 1
+				else:
+					unresolved.append(key + " / " + kind + " / " + distance)
+			for quality: int in [1, 2, 3]:
+				settings.set("graphics_quality", quality)
+				var tactical: bool = V2D.can_play_style(style)
+				var iso: bool = V.can_play_style(style)
+				if tactical != iso:
+					anomalies.append(key + " : divergence " + GfxQuality.LABELS[quality])
+				for mode: String in ["2D", "iso"]:
+					var enabled: bool = tactical if mode == "2D" else iso
+					var result := generic
+					if enabled:
+						result = "famille"
+					elif style != "":
+						result = "repli_economie" if quality == 1 and style in V2D.HEAVY else "anomalie_texture"
+					matrix.store_csv_line([classe, name, kind, dtype, distance, style, texture, mode, GfxQuality.LABELS[quality], result, String(FOLLOW_UP.get(kind, ""))])
+					matrix_rows += 1
 			if style == "":
 				empty_by_kind[kind] = int(empty_by_kind.get(kind, 0)) + 1
 				continue
@@ -131,7 +187,17 @@ func _run() -> void:
 			if probe == "" or V.tex(probe) == null or not V2D.supports(style):
 				missing_textures.append("%s (%s/%s, %s)" % [key, kind, dtype, style])
 
-	ck(row_count > 0, "le catalogue des sorts héros est chargé")
+	matrix.flush()
+	var export_error := matrix.get_error()
+	matrix.close()
+	ck(export_error == OK, "écriture complète du CSV : " + error_string(export_error))
+	print("  info  contextes spéciaux par type : ", special)
+	print("  info  contextes sans classification : ", unresolved)
+	settings.set("graphics_quality", previous_quality)
+	print("Matrice VFX : %d lignes dans %s" % [matrix_rows, ProjectSettings.globalize_path("user://combat_vfx.csv")])
+	ck(anomalies.is_empty(), "cohérence de la matrice %s" % str(anomalies))
+	ck(matrix_rows == context_count * 6 and context_count >= row_count, "deux modes et trois qualités par contexte")
+	ck(row_count >= 522 and classes.size() >= 12, "le catalogue des sorts héros est chargé")
 	ck(seen.size() == row_count, "chaque sort héros possède une clé classe/nom unique")
 	ck(missing_icons.is_empty(), "tous les sorts héros ont une entrée d'icône %s" % str(missing_icons))
 	ck(missing_textures.is_empty(), "toutes les familles réellement sélectionnées ont une texture 2D/iso %s" % str(missing_textures))
@@ -147,8 +213,6 @@ func _run() -> void:
 		"arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble", "glyph", "hammer",
 		"tornado", "dagger", "orb", "angel", "bullet", "shock", "trap", "banner",
 	]
-	var settings: Node = root.get_node("GameSettings")
-	var previous_quality: int = int(settings.get("graphics_quality"))
 	settings.set("graphics_quality", 1)
 	for st: String in all_styles:
 		ck(V.can_play_style(st) == (st not in V2D.HEAVY), "sélection iso Économie " + st)
