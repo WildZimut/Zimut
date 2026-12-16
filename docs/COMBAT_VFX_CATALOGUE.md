@@ -113,9 +113,9 @@ Un style vide n'est pas automatiquement un défaut : il faut le juger avec le `k
 - Les 28 textures pointées par `_probe()` existent dans le répertoire.
 - Les deux lecteurs bornent les grandes zones à `MAX_CELLS = 9`.
 
-**Écart de qualité à traiter :** `SpellVfx2D.play()` refuse cinq familles en qualité Économie : `meteor`, `quake`, `hammer`, `tornado`, `explosion`. Le lecteur isométrique `IsoSpellVfx.play()` ne contient pas de contrôle équivalent via `GfxQuality.low()`. Il utilise `BIG_STYLES` pour assombrir la scène, avec une liste différente : `meteor`, `quake`, `hammer`, `holy`, `angel`, `plant`, `explosion`, `lightning`, `rock`.
+**Parité Économie corrigée dans la PR #576 :** les lecteurs tactique et isométrique refusent maintenant les mêmes cinq familles lourdes en qualité Économie : `meteor`, `quake`, `hammer`, `tornado`, `explosion`. Dans les deux modes, le lecteur renvoie `false` afin que le repli générique existant puisse prendre le relais. Le lecteur isométrique applique cette garde avant l'assombrissement de scène et le lancement du son.
 
-La parité des familles et des textures est donc meilleure que la parité des profils de qualité. Il faut décider explicitement si le profil Économie doit aussi limiter les effets isométriques, puis tester le coût réel sur Android avant de fixer les listes.
+La liste isométrique `BIG_STYLES` reste distincte : elle détermine uniquement l'assombrissement de la scène en qualité normale, et n'est pas le profil de limitation Économie. Un test CI vérifie que les deux listes de limitation restent identiques. Cette correction établit la parité de politique ; elle ne remplace pas une mesure de performances sur Android.
 
 ## 5. Couverture des tests constatée
 
