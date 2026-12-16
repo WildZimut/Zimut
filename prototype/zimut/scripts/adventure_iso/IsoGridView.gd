@@ -181,6 +181,9 @@ func _slab(c: Vector2i, on: bool, kind: String = "rock") -> void:
 		if _slabs.has(c):
 			(_slabs[c] as Node3D).visible = false
 		return
+	if AdvIsoWorld.DA:
+		_prop(c, kind)
+		return
 	if not _slabs.has(c):
 		var mi := MeshInstance3D.new()
 		mi.mesh = _slab_mesh_get()
@@ -199,6 +202,83 @@ func _slab(c: Vector2i, on: bool, kind: String = "rock") -> void:
 		add_child(mi)
 		_slabs[c] = mi
 	(_slabs[c] as Node3D).visible = true
+
+
+## DA V571 : la case bloquée garde un vrai objet du décor de la Nation (souche, rocher, caisses…)
+## au lieu d'une dalle grise ; même encombrement, mêmes règles.
+const DA_PROPS := {"tree": ["souche", "souche_champignons", "buisson", "buisson_2", "fougeres"],
+	"rock": ["rocher", "rocher_2", "rocher_mousse", "eboulis", "acc_caisses", "acc_tonneaux"]}
+const DA_PROP_H := {"souche": 0.95, "souche_champignons": 1.0, "buisson": 1.15, "buisson_2": 1.1, "fougeres": 0.9,
+	"rocher": 1.0, "rocher_2": 0.9, "rocher_mousse": 1.05, "eboulis": 0.75, "acc_caisses": 1.15, "acc_tonneaux": 1.2}
+
+
+func _prop(c: Vector2i, kind: String) -> void:
+	if _slabs.has(c):
+		(_slabs[c] as Node3D).visible = true
+		return
+	var dir: String = AdvIsoWorld.nation_dir(biome)
+	var pool: Array = DA_PROPS["tree" if kind == "tree" else "rock"]
+	var h: int = absi(hash(c * 7 + Vector2i(3, 1)))
+	var tex: Texture2D = null
+	var name_: String = ""
+	for i: int in range(pool.size()):
+		name_ = String(pool[(h + i) % pool.size()])
+		tex = AdvIsoWorld.decor_texture(dir + "/" + name_) if dir != "" else null
+		if tex == null:
+			tex = AdvIsoWorld.decor_texture("sylve_wk/" + name_)
+		if tex != null:
+			break
+	var root := Node3D.new()
+	root.position = cell_world(c)
+	add_child(root)
+	_slabs[c] = root
+	# ombre de contact
+	var sh := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(STEP * 0.95, STEP * 0.95)
+	sh.mesh = q
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.albedo_texture = _ring_texture_soft()
+	sm.albedo_color = Color(0.02, 0.03, 0.02, 0.55)
+	sm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	sh.material_override = sm
+	sh.position.y = 0.02
+	root.add_child(sh)
+	if tex == null:
+		return
+	var spr := Sprite3D.new()
+	spr.texture = tex
+	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	spr.shaded = false
+	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var hm: float = float(DA_PROP_H.get(name_, 1.0)) * (0.9 + float(h % 20) / 100.0)
+	spr.pixel_size = hm / float(tex.get_height())
+	spr.centered = true
+	spr.offset = Vector2(0.0, float(tex.get_height()) * 0.5 - float(tex.get_height()) * 0.06)
+	spr.flip_h = h % 2 == 0
+	spr.position = Vector3(0.0, 0.0, 0.0)
+	root.add_child(spr)
+
+
+static var _soft_tex: Texture2D = null
+static func _ring_texture_soft() -> Texture2D:
+	if _soft_tex != null:
+		return _soft_tex
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1.0))
+	g.set_color(1, Color(1, 1, 1, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 64
+	gt.height = 64
+	_soft_tex = gt
+	return _soft_tex
 
 
 func apply_biome(b: String) -> void:
@@ -344,6 +424,22 @@ static func _grid_texture() -> Texture2D:
 	img.generate_mipmaps()
 	_grid_tex = ImageTexture.create_from_image(img)
 	return _grid_tex
+
+
+## DA V571 : simple trait fin, intérieur vide (le sol peint reste lisible, comme chez Dofus).
+static var _grid_tex_da: Texture2D = null
+static func _grid_texture_da() -> Texture2D:
+	if _grid_tex_da != null:
+		return _grid_tex_da
+	var n: int = 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
+			img.set_pixel(x, y, Color(1, 1, 1, 1.0 if d < 1 else (0.5 if d < 2 else 0.0)))
+	img.generate_mipmaps()
+	_grid_tex_da = ImageTexture.create_from_image(img)
+	return _grid_tex_da
 
 
 static func _ring_texture() -> Texture2D:
@@ -639,7 +735,10 @@ func _paint(c: Vector2i, st: String) -> void:
 		"hero": col = Color(0.30, 0.62, 1.0, 0.40)
 		"hero_sel": col = Color(1.0, 0.85, 0.25, 0.95)
 		"move_danger", "path_danger": col = Color(1.0, 0.28, 0.14, 0.90)
-		_: col = Color(0.10, 0.16, 0.05, 0.62) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.50)
+		_:
+			col = Color(0.10, 0.16, 0.05, 0.62) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.50)
+			if AdvIsoWorld.DA:
+				col = Color(0.05, 0.07, 0.03, 0.34) if biome == "Forêt" else Color(1.0, 0.98, 0.90, 0.30)
 	# V477 : terrain jouable visible même sans surbrillance (mare bleue, hautes herbes vertes).
 	if st == "" and game_manager != null:
 		var tkind: String = String(game_manager.terrain.get(c, ""))
@@ -677,7 +776,7 @@ func _paint(c: Vector2i, st: String) -> void:
 		else:
 			mat.albedo_texture = _strong_fill_texture()
 	else:
-		mat.albedo_texture = _grid_texture() if (st == "" and c != hover_cell) else _fill_texture()
+		mat.albedo_texture = (_grid_texture_da() if AdvIsoWorld.DA else _grid_texture()) if (st == "" and c != hover_cell) else _fill_texture()
 
 
 ## Case de sort / déplacement qui chevauche une zone préparée : remplissage à la couleur du sort,

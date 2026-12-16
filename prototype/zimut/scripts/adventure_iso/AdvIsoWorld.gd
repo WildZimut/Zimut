@@ -333,6 +333,7 @@ uniform float outline = 2.2;                    // épaisseur du contour encré 
 varying vec3 foot;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
+global uniform float iso_da;
 global uniform sampler2D iso_arena_mask;
 // Contraste du combat (façon Wakfu) : 0 dans le plateau (forme libre, masque par case), 1 au-dehors.
 float arena_out(vec2 p) {
@@ -345,7 +346,9 @@ vec3 arena_dim(vec3 col, vec2 p) {
 	float ao = arena_out(p) * iso_arena_on;
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	return mix(col * (1.0 + 0.05 * iso_arena_on), dim, ao);
+	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
+	dim = mix(dim, dim_da, iso_da);
+	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
 }
 varying vec3 cpos;
 void vertex() {
@@ -494,6 +497,7 @@ uniform float strength = 0.8;
 varying vec3 wpos;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
+global uniform float iso_da;
 global uniform sampler2D iso_arena_mask;
 // Contraste du combat (façon Wakfu) : 0 dans le plateau (forme libre, masque par case), 1 au-dehors.
 float arena_out(vec2 p) {
@@ -506,7 +510,9 @@ vec3 arena_dim(vec3 col, vec2 p) {
 	float ao = arena_out(p) * iso_arena_on;
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	return mix(col * (1.0 + 0.05 * iso_arena_on), dim, ao);
+	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
+	dim = mix(dim, dim_da, iso_da);
+	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
 }
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -547,6 +553,7 @@ uniform vec2 o;
 varying vec3 wpos;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
+global uniform float iso_da;
 global uniform sampler2D iso_arena_mask;
 // Contraste du combat (façon Wakfu) : 0 dans le plateau (forme libre, masque par case), 1 au-dehors.
 float arena_out(vec2 p) {
@@ -559,7 +566,9 @@ vec3 arena_dim(vec3 col, vec2 p) {
 	float ao = arena_out(p) * iso_arena_on;
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	return mix(col * (1.0 + 0.05 * iso_arena_on), dim, ao);
+	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
+	dim = mix(dim, dim_da, iso_da);
+	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
 }
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -714,6 +723,7 @@ uniform float crisp = 0.0;           // 1 : tuiles « façon Wakfu » nettes (pa
 varying vec3 wpos;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
+global uniform float iso_da;
 global uniform sampler2D iso_arena_mask;
 // Contraste du combat (façon Wakfu) : 0 dans le plateau (forme libre, masque par case), 1 au-dehors.
 float arena_out(vec2 p) {
@@ -726,7 +736,9 @@ vec3 arena_dim(vec3 col, vec2 p) {
 	float ao = arena_out(p) * iso_arena_on;
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	return mix(col * (1.0 + 0.05 * iso_arena_on), dim, ao);
+	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
+	dim = mix(dim, dim_da, iso_da);
+	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
 }
 
 
@@ -796,8 +808,21 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, float t) {
 	col *= 1.0 - clamp(mc.g, 0.0, 1.0) * 0.18;          // ombre de contact, discrète
 	float big = texture(noise, wpos.xz * 0.016 + vec2(0.37, 0.11)).r;
 	col *= mix(vec3(0.95, 0.97, 0.93), vec3(1.04, 1.03, 0.97), smoothstep(0.25, 0.75, big));
+	// DA V571 : grandes taches peintes (herbe sombre, terre sèche, lumière chaude) qui cassent la répétition.
+	if (iso_da > 0.5) {
+		float b2 = texture(noise, wpos.xz * 0.031 + vec2(0.71, 0.43)).r;
+		float b3 = texture(noise, wpos.xz * 0.062 + vec2(0.13, 0.87)).r;
+		col *= mix(iso_da > 1.5 ? vec3(0.76, 0.80, 0.90) : vec3(0.70, 0.78, 0.66), vec3(1.0), smoothstep(0.30, 0.62, big));
+		float dry = smoothstep(0.60, 0.74, b2) * (0.65 + 0.35 * b3);
+		// terres chaudes : taches de terre sèche ; terres froides (neige, cristal, brume) : ombres bleutées
+		vec3 patch_tint = iso_da > 1.5 ? vec3(0.84, 0.90, 1.06) : vec3(1.18, 1.02, 0.70) * 0.92;
+		col = mix(col, col * patch_tint, dry * 0.55);
+		float lum0 = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(vec3(lum0), col, 0.82);
+		col *= 0.94 + 0.12 * b3;
+	}
 	float cl = texture(noise, wpos.xz * 0.008 + t * cloud_speed * vec2(0.0045, 0.0022)).r;
-	col *= 1.0 - smoothstep(0.56, 0.76, cl) * 0.10;
+	col *= 1.0 - smoothstep(0.56, 0.76, cl) * (0.10 + 0.14 * iso_da);
 	return arena_dim(clamp(col * vec3(1.03, 1.01, 0.95), 0.0, 1.0), wpos.xz);
 }
 
@@ -931,6 +956,7 @@ uniform float speed = 1.0;
 varying vec3 wpos;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
+global uniform float iso_da;
 global uniform sampler2D iso_arena_mask;
 float arena_out(vec2 p) {
 	vec2 uv = (p - iso_arena.xy) / max(iso_arena.zw - iso_arena.xy, vec2(0.001));
@@ -942,7 +968,9 @@ vec3 arena_dim(vec3 col, vec2 p) {
 	float ao = arena_out(p) * iso_arena_on;
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	return mix(col * (1.0 + 0.05 * iso_arena_on), dim, ao);
+	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
+	dim = mix(dim, dim_da, iso_da);
+	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
 }
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -1074,7 +1102,14 @@ static func enable_msaa(node: Node) -> void:
 
 ## Lumière et étalonnage communs à la carte et au combat sur place, plus une vignette douce.
 ## Sol et décor sont peints (sans éclairage) ; la lumière ne sert qu'aux marqueurs 3D.
+## V571 : direction artistique plus immersive (façon Dofus) : étalonnage, sol peint, obstacles en décor, cadrage.
+static var DA: bool = true
+## Dernier réglage appliqué : 0 ancienne DA, 1 terres chaudes, 2 terres froides.
+static var da_level: float = 0.0
+
 static func make_environment(parent: Node, background: Variant = null) -> void:
+	var da_b: String = String(parent.get_meta("da_biome", ""))
+	var cold: bool = da_b in ["Montagne", "Cristaux", "Brumes", "Aimants", "Vents"]
 	enable_msaa(parent)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -1091,6 +1126,13 @@ static func make_environment(parent: Node, background: Variant = null) -> void:
 	env.adjustment_saturation = 1.08
 	env.adjustment_contrast = 1.0
 	env.adjustment_brightness = 1.07
+	da_level = (2.0 if cold else 1.0) if DA else 0.0
+	RenderingServer.global_shader_parameter_set(&"iso_da", da_level)
+	if DA:
+		# DA V571 : couleurs plus douces, contraste plus franc, ombres bleutées (ambiance Dofus).
+		env.adjustment_saturation = 0.90
+		env.adjustment_contrast = 1.10
+		env.adjustment_brightness = 0.98
 	# Étalonnage chaud : ombres légèrement bleutées, tons moyens et clairs dorés (lumière de fin d'après-midi).
 	var grad := Gradient.new()
 	grad.set_offset(0, 0.0)
@@ -1098,6 +1140,11 @@ static func make_environment(parent: Node, background: Variant = null) -> void:
 	grad.set_offset(1, 1.0)
 	grad.set_color(1, Color(1.0, 0.97, 0.88))
 	grad.add_point(0.5, Color(0.56, 0.53, 0.46))
+	if DA:
+		grad.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		grad.colors = PackedColorArray([Color(0.05, 0.07, 0.11), Color(0.52, 0.51, 0.45), Color(1.0, 0.95, 0.84)])
+		if cold:
+			grad.colors = PackedColorArray([Color(0.04, 0.06, 0.12), Color(0.48, 0.50, 0.53), Color(0.95, 0.97, 1.0)])
 	var cc := GradientTexture1D.new()
 	cc.gradient = grad
 	cc.width = 256
@@ -1118,8 +1165,8 @@ static func make_environment(parent: Node, background: Variant = null) -> void:
 	parent.add_child(layer)
 	var g := Gradient.new()
 	g.set_color(0, Color(1.0, 0.95, 0.80, 0.0))
-	g.set_color(1, Color(0.02, 0.05, 0.03, 0.20))
-	g.add_point(0.75, Color(0.0, 0.0, 0.0, 0.0))
+	g.set_color(1, Color(0.02, 0.05, 0.03, 0.42 if DA else 0.20))
+	g.add_point(0.62 if DA else 0.75, Color(0.0, 0.0, 0.0, 0.0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill = GradientTexture2D.FILL_RADIAL
@@ -1133,6 +1180,85 @@ static func make_environment(parent: Node, background: Variant = null) -> void:
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(r)
+	if DA and parent.has_meta("da_fg"):
+		_da_foreground(layer, String(parent.get_meta("da_biome")))
+
+
+## DA V571 : silhouettes sombres au premier plan (bords de l'écran) et feuilles qui tombent.
+static func _da_foreground(layer: CanvasLayer, biome: String) -> void:
+	var host := Control.new()
+	host.name = "DAForeground"
+	host.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(host)
+	var dir: String = nation_dir(biome)
+	if dir == "":
+		dir = "sylve_wk"
+	var vs: Vector2 = Vector2(1920, 864)
+	# [image, ancre (fraction de l'écran), hauteur (fraction), miroir, suspendu en haut]
+	var spots: Array = [[dir + "/sapin", Vector2(0.95, 1.12), 0.66, false, false], [dir + "/buisson", Vector2(0.05, 1.06), 0.30, false, false]]
+	for sp: Array in spots:
+		var tex: Texture2D = decor_texture(String(sp[0]))
+		if tex == null:
+			tex = decor_texture("sylve/" + String(sp[0]).get_file())
+		if tex == null:
+			continue
+		var tr := TextureRect.new()
+		tr.texture = tex
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.flip_h = bool(sp[3])
+		var h: float = vs.y * float(sp[2])
+		var w: float = h * float(tex.get_width()) / float(tex.get_height())
+		tr.size = Vector2(w, h)
+		tr.anchor_left = (sp[1] as Vector2).x
+		tr.anchor_right = (sp[1] as Vector2).x
+		tr.anchor_top = (sp[1] as Vector2).y
+		tr.anchor_bottom = (sp[1] as Vector2).y
+		tr.offset_left = -w * 0.5
+		tr.offset_right = w * 0.5
+		tr.offset_top = -h
+		tr.offset_bottom = 0.0
+		if bool(sp[4]):
+			# feuillage qui pend du haut de l'écran : on n'en voit que le bas
+			tr.flip_v = true
+			tr.offset_top = -h * 0.55
+			tr.offset_bottom = h * 0.45
+		tr.modulate = Color(0.08, 0.11, 0.09, 0.94)
+		host.add_child(tr)
+	var leaf := Image.create(10, 6, false, Image.FORMAT_RGBA8)
+	for y: int in 6:
+		for x: int in 10:
+			var e: float = pow((float(x) - 4.5) / 5.0, 2.0) + pow((float(y) - 2.5) / 3.0, 2.0)
+			leaf.set_pixel(x, y, Color(1, 1, 1, 1.0 if e < 1.0 else 0.0))
+	var p := CPUParticles2D.new()
+	p.texture = ImageTexture.create_from_image(leaf)
+	p.amount = 18
+	p.lifetime = 14.0
+	p.preprocess = 14.0
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(1100, 10)
+	p.position = Vector2(900, -30)
+	p.direction = Vector2(0.35, 1.0)
+	p.spread = 25.0
+	p.gravity = Vector2(6, 14)
+	p.initial_velocity_min = 30.0
+	p.initial_velocity_max = 55.0
+	p.angular_velocity_min = -90.0
+	p.angular_velocity_max = 90.0
+	p.scale_amount_min = 0.9
+	p.scale_amount_max = 1.6
+	var cols := {"Forêt": [Color(0.86, 0.62, 0.22), Color(0.55, 0.70, 0.25)], "Montagne": [Color(1, 1, 1), Color(0.9, 0.95, 1.0)],
+		"Brasier": [Color(1.0, 0.55, 0.15), Color(0.5, 0.45, 0.42)]}
+	var pair: Array = cols.get(biome, [Color(0.86, 0.80, 0.60), Color(0.70, 0.72, 0.55)])
+	var gr := Gradient.new()
+	gr.set_color(0, Color(pair[0].r, pair[0].g, pair[0].b, 0.0))
+	gr.add_point(0.1, Color(pair[0].r, pair[0].g, pair[0].b, 0.85))
+	gr.add_point(0.85, Color(pair[1].r, pair[1].g, pair[1].b, 0.8))
+	gr.set_color(gr.get_point_count() - 1, Color(pair[1].r, pair[1].g, pair[1].b, 0.0))
+	p.color_ramp = gr
+	host.add_child(p)
 
 
 ## Atlas des tuiles (cases de 256 × 128) avec mipmaps. Une tuile absente laisse sa case vert sombre.

@@ -1,0 +1,4 @@
+V571|Aventure plus immersive (façon Dofus) : couleurs plus douces, contraste plus franc, ombres bleutées et vignette ; réglage froid pour la neige, le cristal et la brume.
+V571|Sol peint : de grandes taches d'herbe sombre, de terre sèche et de lumière cassent la répétition des tuiles ; le décor autour du plateau reste vivant pendant le combat.
+V571|Combat : grille en trait fin, cases bloquées marquées par un vrai objet de la Nation (souche, rocher, buisson, caisses, tonneaux) au lieu des dalles grises ; sapin sombre au premier plan et feuilles (ou neige) qui tombent.
+V571|Vignette du héros actif réorganisée : les pastilles PA / PM et le bandeau de tour ne chevauchent plus les boutons FIN DU TOUR et PIVOTER.

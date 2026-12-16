@@ -113,6 +113,7 @@ func _ready() -> void:
 # ═══════════════════════════════════════════════════════════════════════
 
 func _build_environment() -> void:
+	set_meta("da_biome", String((ProgressionManager.ADVENTURE_ZONES.get(zone_id, {}) as Dictionary).get("biome", "")))
 	AdvIsoWorld.make_environment(self, AdvIsoWorld.background_for(zone_id))
 
 

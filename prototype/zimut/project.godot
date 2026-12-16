@@ -95,3 +95,7 @@ iso_arena_mask={
 "type": "sampler2D",
 "value": ""
 }
+iso_da={
+"type": "float",
+"value": 0.0
+}
