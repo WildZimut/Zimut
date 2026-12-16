@@ -1,0 +1,3 @@
+V575|Interface de combat aux couleurs du monde : les panneaux bleu nuit (vignette du héros, sorts, journal, objectifs, boutons, colonne des tours) deviennent du bois sombre cerclé de bronze.
+V575|Les couleurs de jeu ne changent pas : PV, PA, PM, cases, boutons FIN DU TOUR et PIVOTER, bleu et rouge des équipes.
+V575|Première étape : seul le combat passe au bois ; les menus suivront.
