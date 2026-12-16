@@ -7,6 +7,8 @@ extends Node3D
 ## Chaque style est une famille ; un sort y est rangé par mots-clés de son nom (style_for).
 
 const DIR := "res://assets/vfx_combat/"
+## Même garde-fou que le lecteur tactique : ces familles sont remplacées par le repli générique en Économie.
+const ECONOMY_DISABLED_STYLES := ["meteor", "quake", "hammer", "tornado", "explosion"]
 ## Sorts « spectaculaires » : la scène s'assombrit un instant pour que les effets lumineux ressortent.
 const BIG_STYLES := ["meteor", "quake", "hammer", "holy", "angel", "plant", "explosion", "lightning", "rock"]
 ## Son de chaque famille (synthétisés dans Sfx), joué au lancement de l'effet (l'impact a son propre son).
@@ -288,6 +290,9 @@ var _spell_name: String = ""     # nom du sort en cours (variantes : obus pour r
 func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, col2: Color, spell_name: String = "") -> bool:
 	_spell_name = norm(spell_name)
 	if style == "" or tex(_probe(style)) == null:
+		return false
+	# Maintient la parité avec SpellVfx2D et évite les pics de sprites sur les téléphones modestes.
+	if GfxQuality.low() and style in ECONOMY_DISABLED_STYLES:
 		return false
 	if cells.is_empty():
 		cells = [to]
