@@ -2505,3 +2505,52 @@ Champion Déchu	Fallen Champion
 Titan Magnétique	Magnetic Titan
 Pierre de Gloire	Stone of Glory
 Pierre Polaire	Polar Stone
+Passifs :	Passives:
+se déclenchent tout seuls en combat selon la situation.	trigger on their own in combat, depending on the situation.
+1er emplacement au niveau %d du héros.	1st slot at hero level %d.
+CONSEILLÉS	SUGGESTED
+Remplit les emplacements avec les passifs conseillés pour le style du build.	Fills the slots with the passives suggested for the build's style.
+＋  choisir un passif	＋  choose a passive
+🔒  niveau %d	🔒  level %d
+Passif — emplacement %d	Passive — slot %d
+Ouverture	Opening
+Achèvement	Finisher
+Opportuniste	Opportunist
+Bagarreur	Brawler
+Venin tenace	Lingering venom
+Seconde peau	Second skin
+Épines	Thorns
+Garde	Guard
+Sang-froid	Composure
+Main secourable	Helping hand
+Vampirisme	Vampirism
+Bénédiction durable	Lasting blessing
+Protecteur	Protector
+Pas cadencé	Steady pace
+Œil de lynx	Lynx eye
+Concentration	Focus
++25 % de dégâts sur une cible qui a tous ses PV.	+25% damage against a target at full HP.
++20 % de dégâts sur une cible sous 30 % de ses PV.	+20% damage against a target below 30% HP.
++15 % de dégâts sur une cible ralentie, immobilisée ou étourdie.	+15% damage against a slowed, rooted or stunned target.
+Vaincre un ennemi rend 1 PA (une fois par tour).	Defeating an enemy restores 1 AP (once per turn).
++4 % de dégâts par case au-delà de 3 (maximum +16 %).	+4% damage per tile beyond 3 (up to +16%).
++15 % de dégâts sur une cible au contact.	+15% damage against an adjacent target.
+Poison, brûlure et saignement infligés durent 1 tour de plus.	Poison, burn and bleed you inflict last 1 more turn.
+Sous 35 % de ses PV : −20 % de dégâts subis.	Below 35% HP: −20% damage taken.
+Le premier coup reçu à chaque tour de jeu est réduit de 30 %.	The first hit taken each round is reduced by 30%.
+Renvoie 15 % des dégâts reçus au corps à corps.	Returns 15% of melee damage taken.
+Finir son tour sans s'être déplacé : −15 % de dégâts subis jusqu'à son prochain tour.	End your turn without moving: −15% damage taken until your next turn.
+Les altérations subies durent 1 tour de moins (au moins 1).	Negative effects on you last 1 turn less (at least 1).
+Les coups critiques reçus n'infligent pas de dégâts en plus.	Critical hits against you deal no extra damage.
++20 % de soins sur un allié sous 40 % de ses PV.	+20% healing on an ally below 40% HP.
+Récupère 8 % des dégâts infligés par ses sorts.	Recover 8% of the damage dealt by your spells.
+Les bonus lancés sur un allié durent 1 tour de plus.	Buffs you cast on an ally last 1 more turn.
+Les alliés au contact subissent 10 % de dégâts en moins.	Adjacent allies take 10% less damage.
++1 PM à chaque tour impair (1er, 3e, 5e…).	+1 MP on every odd round (1st, 3rd, 5th…).
+Chaque PM encore disponible donne +1 de portée aux sorts (maximum +2).	Each MP you still have gives +1 spell range (up to +2).
+Finir son tour avec au moins 2 PA non dépensés : +10 % de dégâts et de soins au tour suivant.	End your turn with at least 2 unspent AP: +10% damage and healing next turn.
+Soutien	Support
+Tempo	Tempo
+  ·  conseillé	  ·  suggested
+  ·  emplacement %d	  ·  slot %d
+Ferveur +1 PA	Fervor +1 AP

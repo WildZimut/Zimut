@@ -526,6 +526,8 @@ func init_entities() -> void:
 			"color": st["color"], "fx": pfx,
 		}, true)
 		player["spells"] = _build_spells(classe, plevel)
+		# Déc. 2026 : passifs choisis (emplacements ouverts aux niveaux 10, 15 et 20)
+		player["passives"] = Passives.combat_set(active_save, classe) if not active_save.is_empty() else {}
 		# V42 : seuls les sorts ACTIFS du build courant sont disponibles en combat
 		if not active_save.is_empty():
 			var active_names: Array = Builds.active_spells(active_save, classe)
@@ -1383,6 +1385,12 @@ func _begin_turn(e: Dictionary) -> void:
 	e["chain"] = 0
 	e["swapped"] = false
 	e["elan"] = 0   # V561 : cases parcourues ce tour (élan du Champion)
+	# Passifs (déc. 2026) : état du tour
+	e["_concentre"] = bool(e.get("_concentre_next", false))
+	e["_concentre_next"] = false
+	e["_garde"] = false
+	e["_ferveur_used"] = false
+	e["_start_pos"] = pos_of(e)
 	if String(e["team"]) == "enemy" and turn_count > ENRAGE_AFTER_TURN:
 		Combat.add_status(e, "dmg_up", 2, 10.0 * float(turn_count - ENRAGE_AFTER_TURN))
 
@@ -1397,6 +1405,8 @@ func _begin_turn(e: Dictionary) -> void:
 	# règles dynamiques : les monstres sont plus mobiles (ils poursuivent, contournent, prennent à revers)
 	if dynamic_rules and String(e["team"]) == "enemy" and not bool(e.get("terrain", false)):
 		pm += 2 if String(e.get("classe", "")) == "Loup" else 1   # les loups rôdent et contournent
+	if Passives.has(e, "pas_cadence") and turn_count % 2 == 1:
+		pm += 1
 	if Combat.has_status(e, "root"):
 		pm = 0
 	e["current_pa"] = maxi(0, pa)
@@ -1478,6 +1488,7 @@ func end_current_turn() -> void:
 	# V42 : annule le timer de tour (le joueur a fini avant la limite)
 	_stop_turn_timer()
 	var e: Dictionary = active_entity
+	_passives_end_turn(e)
 	var bdmg: int = BiomeEffects.end_turn_damage(fight_biome, e)
 	if bdmg > 0:
 		_apply_damage({}, e, bdmg, "dot", false, false, true)
@@ -1897,6 +1908,7 @@ func _refresh_board_markers() -> void:
 		var tp: Vector2i = pos_of(t)
 		var sides: int = 0
 		var allies_adj: int = 0
+		var protege: bool = false
 		for d: Vector2i in Combat.DIRS:
 			var c: Vector2i = tp + d
 			if not _in_bounds(c):
@@ -1908,6 +1920,8 @@ func _refresh_board_markers() -> void:
 				# V484 : une construction (mur, pilier) n'est pas un camarade de ligne.
 				if not bool(n.get("terrain", false)) and not bool(n.get("beacon", false)):
 					allies_adj += 1
+					if Passives.has(n, "protecteur"):
+						protege = true   # passif Protecteur d'un allié au contact
 				continue
 			sides += 1
 		t["flanked"] = sides
@@ -1922,6 +1936,7 @@ func _refresh_board_markers() -> void:
 		var creature: bool = not bool(t.get("terrain", false))
 		t["bond"] = creature and allies_adj > 0
 		t["lonely"] = creature and allies_adj == 0
+		t["_protege"] = protege
 
 
 ## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
@@ -1987,6 +2002,7 @@ func spell_range_cells(caster: Dictionary, spell: Dictionary) -> Array[Vector2i]
 		out.append(cpos)
 		return out
 	var rng: int = int(spell["range"])
+	rng += Passives.range_bonus(caster, rng)   # passif Œil de lynx
 	var cast_shape: String = String(p.get("cast_shape", ""))
 	# Déc. 2026 : obstacles de ligne de vue calculés UNE fois (avant : copie du dictionnaire pour
 	# chaque case testée — très lent sur les grandes portées comme Tir précis).
@@ -2016,7 +2032,8 @@ func in_spell_range(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bo
 	if p["target"] == "self":
 		return cell == cpos
 	var d: int = absi(cell.x - cpos.x) + absi(cell.y - cpos.y)
-	if d > int(spell["range"]) or d < int(p["min_range"]) or not _in_bounds(cell):
+	var rng: int = int(spell["range"]) + Passives.range_bonus(caster, int(spell["range"]))
+	if d > rng or d < int(p["min_range"]) or not _in_bounds(cell):
 		return false
 	if not Combat.align_ok(cpos, cell, String(p.get("cast_shape", ""))):
 		return false
@@ -2531,9 +2548,15 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 				dmg_out = maxi(1, roundi(float(dmg_out) * cover))
 				if bool(caster.get("is_active", false)):
 					fx.emit("status", {"target": t, "text": "Couvert −20 %", "color": Color(0.80, 0.86, 0.95)})
+			# Passif Seconde peau : premier coup reçu à chaque tour de jeu réduit
+			if Passives.has(t, "seconde_peau") and int(t.get("_peau_round", -1)) != turn_count and dmg_out > 0:
+				t["_peau_round"] = turn_count
+				dmg_out = maxi(1, roundi(float(dmg_out) * (1.0 - Passives.SECONDE_PEAU_PCT / 100.0)))
+				fx.emit("status", {"target": t, "text": "Seconde peau", "color": Color(0.50, 0.70, 0.98), "good": true})
 			dealt = _apply_damage(caster, t, dmg_out, String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
 			_chip_construction(caster, t, dmg_out)
 			_register_focus(caster, t)
+			_passives_on_hit(caster, t, dealt)
 		if Combat.has_status(caster, "mark"):
 			Combat.remove_status(caster, "mark")
 	if int(t["current_pv"]) <= 0:
@@ -2552,6 +2575,18 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 	if int(p["pull"]) > 0 and int(t["current_pv"]) > 0:
 		_push(caster, t, int(p["pull"]), true)
 	return dealt
+
+
+## Passifs de fin de tour (déc. 2026) : Concentration (PA gardés) et Garde (pas bougé).
+func _passives_end_turn(e: Dictionary) -> void:
+	if not is_alive(e):
+		return
+	if Passives.has(e, "concentration") and int(e.get("current_pa", 0)) >= Passives.CONCENTRATION_PA:
+		e["_concentre_next"] = true
+		fx.emit("status", {"target": e, "text": "Concentration", "color": Color(0.98, 0.82, 0.40), "good": true})
+	if Passives.has(e, "garde") and e.has("_start_pos") and pos_of(e) == (e["_start_pos"] as Vector2i):
+		e["_garde"] = true
+		fx.emit("status", {"target": e, "text": "Garde", "color": Color(0.50, 0.70, 0.98), "good": true})
 
 
 ## Applique des dégâts ; renvoie la valeur réellement infligée.
@@ -2584,6 +2619,13 @@ func _apply_damage(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype: Strin
 					Achievements.bestiary_kill(active_save, tgt)
 				if _first_kill_uid < 0 and String(tgt.get("team", "")) == "enemy":
 					_first_kill_uid = int(tgt.get("uid", -1))
+				# Passif Ferveur : vaincre un ennemi pendant son tour rend 1 PA (une fois par tour)
+				if Passives.has(attacker, "ferveur") and not bool(attacker.get("_ferveur_used", false)) \
+						and String(tgt.get("team", "")) != String(attacker.get("team", "")) \
+						and not active_entity.is_empty() and int(active_entity.get("uid", -1)) == int(attacker.get("uid", -2)):
+					attacker["_ferveur_used"] = true
+					attacker["current_pa"] = int(attacker["current_pa"]) + 1
+					fx.emit("status", {"target": attacker, "text": "Ferveur +1 PA", "color": Color(0.95, 0.50, 0.40), "good": true})
 	var st_t: Dictionary = _stat(tgt)
 	if not st_t.is_empty():
 		st_t["taken"] = int(st_t["taken"]) + real_dmg
@@ -2597,6 +2639,18 @@ func _apply_damage(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype: Strin
 		if dtype != "dot":
 			_on_hit_item_effects(attacker, tgt, dmg, dtype)
 	return dmg
+
+
+## Passifs à l'impact d'un sort (déc. 2026) : Vampirisme (attaquant), Épines (cible, au contact).
+func _passives_on_hit(caster: Dictionary, t: Dictionary, dealt: int) -> void:
+	if dealt <= 0 or caster.is_empty():
+		return
+	if Passives.has(caster, "vampirisme") and is_alive(caster):
+		_do_heal(caster, caster, maxi(1, roundi(float(dealt) * Passives.VAMPIRISME_PCT / 100.0)))
+	if Passives.has(t, "epines") and is_alive(t) and is_alive(caster) \
+			and Combat.manhattan(pos_of(caster), pos_of(t)) == 1:
+		_apply_damage(t, caster, maxi(1, roundi(float(dealt) * Passives.EPINES_PCT / 100.0)), "dot", false, false, true)
+		fx.emit("status", {"target": caster, "text": "Épines", "color": Color(0.55, 0.85, 0.40)})
 
 
 ## Effets d'objets déclenchés à l'impact : vol de vie, poison de l'arme.
@@ -2646,6 +2700,14 @@ func _apply_status(src: Dictionary, tgt: Dictionary, id: String, turns: int, val
 				return
 	if id == "poison" and not src.is_empty():
 		value *= 1.0 + float(src.get("fx", {}).get("poison_pct", 0)) / 100.0
+	# Passifs de durée (déc. 2026)
+	if id in ["poison", "burn", "bleed"] and Passives.has(src, "venin_tenace"):
+		turns += 1
+	if Combat.NEGATIVE.has(id) and Passives.has(tgt, "esprit_clair"):
+		turns = maxi(1, turns - 1)
+	if not Combat.NEGATIVE.has(id) and Passives.has(src, "benediction_durable") and not src.is_empty() \
+			and int(src.get("uid", -1)) != int(tgt.get("uid", -2)) and String(src.get("team", "")) == String(tgt.get("team", "")):
+		turns += 1
 	var t: int = turns
 	var is_active_target: bool = not active_entity.is_empty() and int(tgt["uid"]) == int(active_entity["uid"])
 	if is_active_target:
@@ -2716,6 +2778,11 @@ func _heal_amount(caster: Dictionary, p: Dictionary, t: Dictionary) -> int:
 			float(caster.get("fx", {}).get("heal_pct", 0)), talent_heal))
 	if int(p["heal_pct"]) > 0:
 		amt = roundi(float(t["max_pv"]) * float(p["heal_pct"]) / 100.0 * talent_heal)
+	# Passifs de soin (déc. 2026)
+	if Passives.has(caster, "main_secourable") and float(t.get("current_pv", 0)) < float(t.get("max_pv", 1)) * Passives.SECOURS_HP:
+		amt = roundi(float(amt) * (1.0 + Passives.SECOURS_PCT / 100.0))
+	if Passives.has(caster, "concentration") and bool(caster.get("_concentre", false)):
+		amt = roundi(float(amt) * (1.0 + Passives.CONCENTRATION_PCT / 100.0))
 	return amt
 
 
