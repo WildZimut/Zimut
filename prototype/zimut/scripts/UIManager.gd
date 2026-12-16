@@ -999,7 +999,7 @@ class StatsView extends Control:
 		draw_string(font, Vector2(128, 36), short, HORIZONTAL_ALIGNMENT_LEFT, size.x - 140.0, 24, Color(1, 0.95, 0.8))
 		draw_string(font, Vector2(128, 56), Loc.t("%s · niveau %d" % [sub, lvl]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 140.0, 14, Color(0.7, 0.78, 0.92))
 		# Barre de PV
-		var hb := Rect2(128, 66, size.x - 144.0, 26)
+		var hb := Rect2(128, 66, size.x - 144.0, 24)
 		var hpf: StyleBoxFlat = StyleBoxFlat.new()
 		hpf.bg_color = Color(0.02, 0.03, 0.06, 0.95)
 		hpf.border_color = Color(0.5, 0.6, 0.78, 0.9)
@@ -1047,17 +1047,19 @@ class StatsView extends Control:
 			chip.border_color = ccol
 			chip.set_border_width_all(1)
 			chip.set_corner_radius_all(9)
-			draw_style_box(chip, Rect2(cx, 100, cw, 19))
-			draw_string(font, Vector2(cx + 7, 114), label, HORIZONTAL_ALIGNMENT_LEFT, cw, 12, ccol.lightened(0.5))
+			draw_style_box(chip, Rect2(cx, 99, cw, 19))
+			draw_string(font, Vector2(cx + 7, 113), label, HORIZONTAL_ALIGNMENT_LEFT, cw, 12, ccol.lightened(0.5))
 			cx += cw + 4.0
 			shown += 1
 		# Gemmes PA / PM + bandeau de tour
-		_gem(Vector2(150, 142), 21.0, Color(0.05, 0.25, 0.65), Color(0.2, 0.62, 1.0), "%d" % int(e["current_pa"]))
-		draw_string_outline(font, Vector2(176, 138), Loc.t("PA"), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 14, 4, Color(0, 0, 0, 0.9))
-		draw_string(font, Vector2(176, 138), Loc.t("PA"), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 14, Color(0.6, 0.8, 1.0))
-		_gem(Vector2(236, 142), 21.0, Color(0.05, 0.4, 0.15), Color(0.25, 0.8, 0.35), "%d" % int(e["current_pm"]))
-		draw_string_outline(font, Vector2(262, 138), Loc.t("PM"), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 14, 4, Color(0, 0, 0, 0.9))
-		draw_string(font, Vector2(262, 138), Loc.t("PM"), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 14, Color(0.6, 1.0, 0.7))
+		# déc. 2026 : rangée PA / PM / tour sous le portrait et les effets, bien au-dessus des boutons
+		var gy: float = 150.0
+		_gem(Vector2(40, gy), 21.0, Color(0.05, 0.25, 0.65), Color(0.2, 0.62, 1.0), "%d" % int(e["current_pa"]))
+		draw_string_outline(font, Vector2(66, gy + 5), Loc.t("PA"), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 15, 4, Color(0, 0, 0, 0.9))
+		draw_string(font, Vector2(66, gy + 5), Loc.t("PA"), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 15, Color(0.6, 0.8, 1.0))
+		_gem(Vector2(130, gy), 21.0, Color(0.05, 0.4, 0.15), Color(0.25, 0.8, 0.35), "%d" % int(e["current_pm"]))
+		draw_string_outline(font, Vector2(156, gy + 5), Loc.t("PM"), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 15, 4, Color(0, 0, 0, 0.9))
+		draw_string(font, Vector2(156, gy + 5), Loc.t("PM"), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 15, Color(0.6, 1.0, 0.7))
 		var mine: bool = gm.current_turn == 0
 		var rest: String = Loc.t("À vous" if mine else ("Auto…" if gm.auto_mode else "Adverse"))
 		var turn_box := StyleBoxFlat.new()
@@ -1065,9 +1067,9 @@ class StatsView extends Control:
 		turn_box.border_color = Color(1, 0.85, 0.4) if mine else Color(1, 0.55, 0.5)
 		turn_box.set_border_width_all(1)
 		turn_box.set_corner_radius_all(12)
-		draw_style_box(turn_box, Rect2(size.x - 128, 126, 116, 32))
-		draw_string(font, Vector2(size.x - 128, 139), Loc.t("TOUR %d" % int(gm.turn_count)), HORIZONTAL_ALIGNMENT_CENTER, 116.0, 13, Color(0.85, 0.9, 1.0))
-		draw_string(font, Vector2(size.x - 128, 153), rest, HORIZONTAL_ALIGNMENT_CENTER, 116.0, 13, Color(1, 0.88, 0.45) if mine else Color(1, 0.6, 0.55))
+		draw_style_box(turn_box, Rect2(size.x - 140, gy - 18, 124, 36))
+		draw_string(font, Vector2(size.x - 140, gy - 3), Loc.t("TOUR %d" % int(gm.turn_count)), HORIZONTAL_ALIGNMENT_CENTER, 124.0, 13, Color(0.85, 0.9, 1.0))
+		draw_string(font, Vector2(size.x - 140, gy + 12), rest, HORIZONTAL_ALIGNMENT_CENTER, 124.0, 13, Color(1, 0.88, 0.45) if mine else Color(1, 0.6, 0.55))
 		# Aide : pour les effets, un nom de classe sur la ligne du bas si l'entité n'a rien
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -1297,7 +1299,7 @@ func _build_ui() -> void:
 	st.offset_left = 18.0
 	st.offset_right = 458.0
 	st.offset_top = 14.0
-	st.offset_bottom = 226.0
+	st.offset_bottom = 266.0          # déc. 2026 : vignette plus haute, rien ne se chevauche
 	_root.add_child(st)
 	_stats = st
 
@@ -1313,7 +1315,7 @@ func _build_ui() -> void:
 	_spell_scroll.anchor_bottom = 1.0
 	_spell_scroll.offset_left = 18.0
 	_spell_scroll.offset_right = 18.0 + badge_w + 18.0
-	_spell_scroll.offset_top = 244.0
+	_spell_scroll.offset_top = 284.0
 	_spell_scroll.offset_bottom = -20.0
 	_spell_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	var spell_panel := PanelContainer.new()
@@ -1323,7 +1325,7 @@ func _build_ui() -> void:
 	spell_panel.anchor_bottom = 1.0
 	spell_panel.offset_left = 10.0
 	spell_panel.offset_right = 18.0 + badge_w + 26.0
-	spell_panel.offset_top = 236.0
+	spell_panel.offset_top = 276.0
 	spell_panel.offset_bottom = -12.0
 	spell_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spell_panel.add_theme_stylebox_override("panel", _flat(Color(0.03, 0.05, 0.09, 0.30), Color(0.35, 0.48, 0.65, 0.35), 20, 1))
@@ -1386,8 +1388,8 @@ func _build_ui() -> void:
 	# Bouton rentré dans la vignette (marge ≥ 14 px) pour ne plus chevaucher la jauge de temps.
 	_end_btn.offset_left = 34.0
 	_end_btn.offset_right = 254.0
-	_end_btn.offset_top = 168.0
-	_end_btn.offset_bottom = 220.0
+	_end_btn.offset_top = 196.0
+	_end_btn.offset_bottom = 248.0
 	_end_btn.pressed.connect(func() -> void:
 		Sfx.play("click")
 		end_turn_requested.emit())
@@ -1411,8 +1413,8 @@ func _build_ui() -> void:
 	_pivot_btn.anchor_bottom = 0.0
 	_pivot_btn.offset_left = 262.0
 	_pivot_btn.offset_right = 440.0          # V557 : reste dans la vignette (18 → 458), marge de 18 px
-	_pivot_btn.offset_top = 168.0
-	_pivot_btn.offset_bottom = 220.0
+	_pivot_btn.offset_top = 196.0
+	_pivot_btn.offset_bottom = 248.0
 	_pivot_btn.pressed.connect(func() -> void:
 		Sfx.play("click")
 		pivot_requested.emit())

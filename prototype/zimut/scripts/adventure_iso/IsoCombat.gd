@@ -86,6 +86,8 @@ func _ready() -> void:
 		_room = AdvIsoRoom.build(String(gm.fight_biome), AdvIsoRoom.kind_for(dungeon_key), room_no)
 	if _room.is_empty():
 		gm.grid_size = ISO_N
+		set_meta("da_biome", String(gm.fight_biome))
+		set_meta("da_fg", true)
 		AdvIsoWorld.make_environment(self, AdvIsoWorld.background_for(zone_id))
 		world_root = AdvIsoWorld.build(zone_id)
 	else:
