@@ -1,4 +1,0 @@
-V569|Carte de Conquête bien plus fluide : le réseau de routes est dessiné en un seul lot au lieu de milliers de traits (environ 9 300 appels de dessin par image avant, 440 après), seuls les repères animés se redessinent et les autres sont figés dans une petite image.
-V569|Le fond animé de la carte lit un bruit précalculé au lieu de le calculer pour chaque pixel ; le territoire de l'empire tient compte des 54 villes (32 au plus auparavant).
-V569|Îles flottantes des Vents et des Brumes légèrement basculées : on voit le dessous rocheux, les racines qui pendent et des rochers qui flottent sous elles ; la mer est dégagée en contrebas.
-V569|Carte du monde : les régions du continent ont désormais toutes la même superficie (équilibrage amorti).
