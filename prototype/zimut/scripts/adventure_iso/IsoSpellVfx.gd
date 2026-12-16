@@ -7,6 +7,8 @@ extends Node3D
 ## Chaque style est une famille ; un sort y est rangé par mots-clés de son nom (style_for).
 
 const DIR := "res://assets/vfx_combat/"
+## Même garde-fou que le lecteur tactique : ces familles sont remplacées par le repli générique en Économie.
+const ECONOMY_DISABLED_STYLES := ["meteor", "quake", "hammer", "tornado", "explosion"]
 ## Sorts « spectaculaires » : la scène s'assombrit un instant pour que les effets lumineux ressortent.
 const BIG_STYLES := ["meteor", "quake", "hammer", "holy", "angel", "plant", "explosion", "lightning", "rock"]
 ## Son de chaque famille (synthétisés dans Sfx), joué au lancement de l'effet (l'impact a son propre son).
@@ -285,9 +287,15 @@ func sparks(p: Vector3, col: Color, col2: Color, n: int, up: bool = false) -> vo
 var _spell_name: String = ""     # nom du sort en cours (variantes : obus pour roquettes et canons)
 
 
+static func can_play_style(style: String) -> bool:
+	if style == "" or (style in ECONOMY_DISABLED_STYLES and GfxQuality.low()):
+		return false
+	return tex(_probe(style)) != null
+
+
 func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, col2: Color, spell_name: String = "") -> bool:
 	_spell_name = norm(spell_name)
-	if style == "" or tex(_probe(style)) == null:
+	if not can_play_style(style):
 		return false
 	if cells.is_empty():
 		cells = [to]
@@ -1312,3 +1320,4 @@ func sfx(name: String, db: float = 0.0) -> void:
 	var s: Node = get_node_or_null("/root/Sfx")
 	if s != null:
 		s.call("play", name, db)
+
