@@ -118,7 +118,7 @@ Le détail des volumes, des responsabilités de chaque fichier, de la sélection
 - Tous les noms de sorts héros de `sorts.txt` ont une entrée dans `spell_icons.txt`.
 - `sorts_styles.txt` contient des corrections d'étiquettes de styles de jeu, pas les familles VFX ; les étiquettes sont calculées par `Styles.gd` via `Combat.parse()`.
 - `sorts_invocations.txt` décrit les capacités des invocations, distinctes des 25 sorts héros de type Invocation.
-- Les lecteurs 2D et isométrique partagent le résolveur et les images, mais leurs restrictions de qualité ne sont pas alignées : la qualité Économie désactive cinq familles en 2D, sans garde équivalente dans `IsoSpellVfx.play()`.
-- Le test VFX tactique est inscrit dans la CI ; le test d'animations isométriques `test_vfx_sorts.gd` ne l'est pas actuellement. Sa mesure de couverture ne reflète pas le contexte runtime (classe, type parsé et distance réelle).
+- Les lecteurs 2D et isométrique partagent le résolveur et les images. La parité du profil Économie a été corrigée dans la PR #576 : les deux lecteurs désactivent les mêmes cinq familles lourdes et laissent le repli générique prendre le relais.
+- Le test VFX tactique et le test d'animations isométriques `test_vfx_sorts.gd` sont maintenant inscrits dans la CI. Ce dernier analyse le catalogue avec `Combat.parse()`, la classe du lanceur et des contextes de distance autorisés.
 
-Cette cartographie initiale est statique, mais un test Godot de catalogue utilisant réellement `Combat.parse()` a maintenant été ajouté et inscrit dans `tests/ci` par la PR #576. Le verdict CI de ce nouveau test est en attente ; aucune réussite n'est revendiquée à ce stade.
+Cette cartographie initiale reste en partie statique. Le test Godot de catalogue utilisant réellement `Combat.parse()` est exécuté par la CI via `tests/ci`. La CI a réussi sur le commit `d6540ffbfe26aa2757591fcd180f67e3f3b89c4c`; la nouvelle exécution incluant la correction de parité Économie est en cours.
