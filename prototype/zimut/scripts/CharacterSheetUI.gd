@@ -1890,6 +1890,7 @@ func _build_spells() -> void:
 	act_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act_row.add_child(act_hint)
 	_content.add_child(_playstyle_bar(func() -> void: refresh()))
+	_content.add_child(_passives_bar())
 	var rep_l := _lbl("Répartition %s — %s" % [
 		"automatique" if bool(ent.get("spell_auto", false)) else "manuelle",
 		"les points de sort gagnés plus tard sont dépensés pour vous" if bool(ent.get("spell_auto", false)) else "améliorez vous-même vos sorts (ou RÉPARTITION AUTO)"], 16, C_DIM)
@@ -2937,6 +2938,163 @@ func _roster_talents() -> Dictionary:
 
 
 ## ── Sélecteur de sorts actifs (popup) ──
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  Passifs (déc. 2026) : 3 emplacements ouverts aux niveaux 10, 15 et 20
+# ═══════════════════════════════════════════════════════════════════════════
+
+func _passives_bar() -> Control:
+	var box := VBoxContainer.new()
+	box.name = "PassivesBar"
+	box.add_theme_constant_override("separation", 6)
+	var lvl: int = ProgressionManager.member_level(_save, _classe)
+	var open: int = Passives.slots_for_level(lvl)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+	var t := _lbl("Passifs :", 19, C_GOLD)
+	head.add_child(t)
+	var hint := _lbl("se déclenchent tout seuls en combat selon la situation." if open > 0
+		else "1er emplacement au niveau %d du héros." % Passives.SLOT_LEVELS[0], 15, C_DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hint)
+	if open > 0:
+		var adv := _btn("CONSEILLÉS", Color(0.70, 0.55, 0.95), 16, Vector2(150, 40))
+		adv.name = "PassivesAdvice"
+		adv.tooltip_text = "Remplit les emplacements avec les passifs conseillés pour le style du build."
+		adv.pressed.connect(func() -> void:
+			Passives.apply_suggestion(_save, _classe)
+			_persist()
+			refresh())
+		head.add_child(adv)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	var cur: Array[String] = Passives.slots(_save, _classe)
+	for i: int in Passives.MAX_SLOTS:
+		var b: Button
+		if i >= open:
+			b = _btn("🔒  niveau %d" % Passives.SLOT_LEVELS[i], Color(0.40, 0.40, 0.48), 16, Vector2(0, 52))
+			b.disabled = true
+		elif cur[i] == "":
+			b = _btn("＋  choisir un passif", Color(0.55, 0.60, 0.70), 16, Vector2(0, 52))
+		else:
+			var inf: Dictionary = Passives.info(cur[i])
+			var cat: Dictionary = Passives.CATEGORIES.get(String(inf["cat"]), {})
+			b = _btn("%s  %s" % [String(inf["icon"]), String(inf["name"])], cat.get("color", C_GOLD), 17, Vector2(0, 52))
+			b.tooltip_text = String(inf["desc"])
+		b.name = "PassiveSlot_%d" % i
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		var slot: int = i
+		b.pressed.connect(func() -> void: _open_passive_picker(slot))
+		row.add_child(b)
+	# Rappel de l'effet des passifs choisis (le doigt n'ouvre pas les infobulles)
+	for id: String in Passives.equipped(_save, _classe):
+		var inf2: Dictionary = Passives.info(id)
+		var dl := _lbl("%s %s : %s" % [String(inf2["icon"]), String(inf2["name"]), String(inf2["desc"])], 15, C_TXT)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(dl)
+	return box
+
+
+func _open_passive_picker(slot: int) -> void:
+	var dlg := Window.new()
+	dlg.name = "PassivePicker"
+	dlg.title = "Passif — %s" % _classe
+	dlg.initial_position = Window.WINDOW_INITIAL_POSITION_CENTER_MAIN_WINDOW_SCREEN
+	dlg.size = Vector2i(980, 720)
+	dlg.borderless = true
+	var close_fn := func() -> void:
+		dlg.queue_free()
+		refresh()
+	dlg.close_requested.connect(close_fn)
+	add_child(dlg)
+	var pad := MarginContainer.new()
+	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 24)
+	pad.add_theme_constant_override("margin_top", 18)
+	pad.add_theme_constant_override("margin_bottom", 18)
+	dlg.add_child(pad)
+	var bg := Panel.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.add_theme_stylebox_override("panel", _box(Color(0.10, 0.12, 0.16), C_GOLD.darkened(0.2), 14, 3, 0))
+	dlg.add_child(bg)
+	dlg.move_child(bg, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	pad.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var ttl := _lbl("Passif — emplacement %d" % (slot + 1), 26, C_GOLD, true)
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(ttl)
+	var clear := _btn("RETIRER", Color(0.85, 0.55, 0.40), 18, Vector2(140, 56))
+	clear.disabled = Passives.slots(_save, _classe)[slot] == ""
+	clear.pressed.connect(func() -> void:
+		Passives.set_slot(_save, _classe, slot, "")
+		_persist()
+		close_fn.call())
+	head.add_child(clear)
+	var xb := _btn("✕", Color(0.85, 0.45, 0.40), 30, Vector2(64, 56))
+	xb.pressed.connect(close_fn)
+	head.add_child(xb)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	TouchScroll.install(scroll)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(grid)
+	var cur: Array[String] = Passives.slots(_save, _classe)
+	var sug: Array[String] = Passives.suggest(_save, _classe)
+	for row: Array in Passives.LIST:
+		var id: String = String(row[0])
+		var inf: Dictionary = Passives.info(id)
+		var cat: Dictionary = Passives.CATEGORIES.get(String(inf["cat"]), {})
+		var col: Color = cat.get("color", C_GOLD)
+		var where: int = cur.find(id)
+		var b := Button.new()
+		b.name = "Pick_" + id
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 96)
+		b.add_theme_stylebox_override("normal", _box(Color(0.13, 0.15, 0.21) if where != slot else col.darkened(0.55), col.darkened(0.15), 12, 2, 8))
+		b.add_theme_stylebox_override("hover", _box(col.darkened(0.6), col, 12, 2, 8))
+		b.add_theme_stylebox_override("pressed", _box(col.darkened(0.5), col, 12, 2, 8))
+		var inner := VBoxContainer.new()
+		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+		inner.offset_left = 12
+		inner.offset_right = -12
+		inner.offset_top = 8
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(inner)
+		var tag: String = String(cat.get("label", ""))
+		if where >= 0:
+			tag += "  ·  emplacement %d" % (where + 1)
+		elif sug.has(id):
+			tag += "  ·  conseillé"
+		var nl := _lbl("%s  %s" % [String(inf["icon"]), String(inf["name"])], 20, col, true)
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.add_child(nl)
+		var dl := _lbl(String(inf["desc"]), 15, C_TXT)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.add_child(dl)
+		var tl := _lbl(tag, 13, C_DIM)
+		tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.add_child(tl)
+		b.pressed.connect(func() -> void:
+			Passives.set_slot(_save, _classe, slot, id)
+			_persist()
+			close_fn.call())
+		grid.add_child(b)
+
 
 func _open_spell_picker() -> void:
 	var dlg := Window.new()

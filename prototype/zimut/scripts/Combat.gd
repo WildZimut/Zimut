@@ -411,6 +411,9 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 		mult *= 1.0 + float(afx.get("phys_pct", 0)) / 100.0
 	# V42 : bonus de l'arbre de talents du héros (via fx)
 	mult *= float(afx.get("talent_dmg_pct", 1.0))
+	# Déc. 2026 : passifs (conditionnels) de l'attaquant et de la cible
+	mult *= Passives.dealt_mult(att, tgt, dtype)
+	mult *= Passives.taken_mult(tgt)
 	var crit_chance: float = StatEffects.crit_chance(float(att.get("agility", 0)), float(afx.get("crit", 0)), float(afx.get("talent_crit_pct", 0.0)))
 	# V503 : « [crit +8%] » — le sort lui-même ajoute des chances de coup critique, plafonnées comme le reste.
 	if crit_bonus > 0.0:
@@ -421,7 +424,7 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 			mult *= 1.0 + crit_chance * 0.5
 	elif not crit:
 		crit = randf() < crit_chance
-	if crit:
+	if crit and not Passives.has(tgt, "sang_froid"):   # Sang-froid : pas de dégâts critiques en plus
 		mult *= StatEffects.CRIT_MULT
 
 	# V488 : « Défense − » (glyphe sismique, cercle de mort) entame la défense avant résistance.

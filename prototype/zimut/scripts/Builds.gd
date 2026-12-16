@@ -360,6 +360,7 @@ static func _store_voie(b: Dictionary, ent: Dictionary) -> void:
 	b["capital"] = {"invested": (ent.get("invested", {}) as Dictionary).duplicate(true), "auto": bool(ent.get("auto", true)),
 		"voie_auto": bool(ent.get("voie_auto", false))}
 	b["play_style"] = String(ent.get("play_style", ""))
+	b["passives"] = (ent.get("passives", []) as Array).duplicate()   # déc. 2026 : passifs du build
 
 
 ## Rend au héros la voie et le capital du build (anciens builds sans voie : rien ne change).
@@ -367,6 +368,8 @@ static func _store_voie(b: Dictionary, ent: Dictionary) -> void:
 ## ne remet pas à zéro le prix des changements de voie).
 static func _apply_voie(data: Dictionary, classe: String, b: Dictionary, ent: Dictionary) -> void:
 	ent["play_style"] = String(b.get("play_style", ""))
+	if b.has("passives"):
+		ent["passives"] = (b["passives"] as Array).duplicate()
 	if not b.has("voie"):
 		return
 	var changes: int = int((ent.get("voie", {}) as Dictionary).get("changes", 0))
