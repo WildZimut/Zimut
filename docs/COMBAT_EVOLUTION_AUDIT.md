@@ -105,16 +105,20 @@ Cette liste est une première sélection, pas un relevé exhaustif de la suite C
 
 Terminer le Lot A et le Lot B par extraction des catalogues et lecture des points d'entrée réels (`GridManager._play_cast`, `IsoGridView` et les lecteurs VFX), puis proposer un premier changement de code limité et testable. Aucun nouveau système de pipeline ni asset supplémentaire ne doit être ajouté avant cette cartographie.
 
-## 7. Première cartographie quantitative du catalogue
+## 7. Cartographie quantitative corrigée
 
-Lecture de `data/sorts.csv` au commit de base audité :
+La première version de cet audit citait à tort `data/sorts.csv`. La source correcte et actuelle est `prototype/zimut/data/sorts.txt`. Les anciens chiffres (146 sorts / 7 classes) sont obsolètes et ne doivent plus être utilisés.
 
-- 146 entrées de sorts au total.
-- 7 classes représentées : Tank (21), Assassin (21), Chasseur (20), Mage (21), Support (21), Heal (20), Invocateur (22).
-- Répartition par type déclaré : Attaque (47), Soin (41), Buff (35), Debuff (17), Invocation (6).
-- Le catalogue d'invocations est séparé dans `data/sorts_invocations.csv` ; il devra être inclus dans l'audit visuel complet.
-- Le répertoire `assets/vfx_combat/` contient 79 PNG au commit audité. Ce nombre inclut les images de familles et variantes ; ce n'est pas un nombre de sorts couverts.
-- Les lecteurs 2D et isométrique contiennent chacun une sélection de 29 familles (avec des chemins de repli différents). La présence de 79 images ne signifie donc pas que chaque sort possède une animation dédiée.
+La vérification statique du catalogue actuel donne 522 sorts héros répartis sur 12 classes. Elle a aussi relié les tables de progression, voies, classes avancées, icônes, styles de jeu, sorts d'invocations et traductions anglaises.
 
-### Conséquence pour la suite
-La matrice ne doit pas compter uniquement les familles. Elle doit relier chaque entrée réelle du CSV à : classe, nom, type, effet parsé, famille choisie par `style_for`, texture réellement résolue, mode 2D/iso, comportement en qualité Économie et repli utilisé. Les sorts de soutien, d'invocation et les effets sans mot-clé doivent être explicitement audités : un style vide peut être intentionnel et ne doit pas être automatiquement considéré comme un défaut.
+Le détail des volumes, des responsabilités de chaque fichier, de la sélection VFX, des profils de qualité et de la couverture CI est maintenant documenté dans **`docs/COMBAT_VFX_CATALOGUE.md`**.
+
+### Conclusions immédiates
+
+- Tous les noms de sorts héros de `sorts.txt` ont une entrée dans `spell_icons.txt`.
+- `sorts_styles.txt` contient des corrections d'étiquettes de styles de jeu, pas les familles VFX ; les étiquettes sont calculées par `Styles.gd` via `Combat.parse()`.
+- `sorts_invocations.txt` décrit les capacités des invocations, distinctes des 25 sorts héros de type Invocation.
+- Les lecteurs 2D et isométrique partagent le résolveur et les images, mais leurs restrictions de qualité ne sont pas alignées : la qualité Économie désactive cinq familles en 2D, sans garde équivalente dans `IsoSpellVfx.play()`.
+- Le test VFX tactique est inscrit dans la CI ; le test d'animations isométriques `test_vfx_sorts.gd` ne l'est pas actuellement. Sa mesure de couverture ne reflète pas le contexte runtime (classe, type parsé et distance réelle).
+
+Cette cartographie reste statique. Le prochain changement technique doit ajouter un test de catalogue utilisant réellement `Combat.parse()`, puis être exécuté par le workflow headless avant toute modification plus large des effets.
