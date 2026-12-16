@@ -23,6 +23,9 @@ func _run() -> void:
 		quit(1)
 		return
 
+	ck(V.ECONOMY_DISABLED_STYLES == V2D.HEAVY,
+		"les profils Économie tactique et isométrique désactivent les mêmes familles lourdes")
+
 	var cases: Array = [
 		["Avalanche", "attack", "phys", false, "Géomancien", "rock"],
 		["Météore", "attack", "mag", true, "Mage", "meteor"],
