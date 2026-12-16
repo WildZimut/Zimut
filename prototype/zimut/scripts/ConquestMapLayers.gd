@@ -22,23 +22,14 @@ const MAP_SHADER := """
 shader_type canvas_item;
 uniform sampler2D fx_masks : filter_linear, repeat_disable;
 uniform sampler2D territory : filter_linear, repeat_disable;
+// V569 : bruit précalculé et raccordable (R : bruit de valeur, 8 cellules ; G : fbm 3 octaves,
+// 4 cellules) — une lecture de texture au lieu d'une douzaine de hachages par pixel.
+uniform sampler2D noise_tex : filter_linear, repeat_enable;
 uniform float fx = 1.0;          // 0 : rendu économique (pas d'animation)
 uniform float has_territory = 0.0;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-	float v = 0.0;
-	float a = 0.55;
-	for (int i = 0; i < 3; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
-	return v;
-}
+float noise(vec2 p) { return texture(noise_tex, p * 0.125).r; }
+float fbm(vec2 p) { return texture(noise_tex, p * 0.25).g; }
 
 void fragment() {
 	vec2 uv = UV;
@@ -83,7 +74,7 @@ void fragment() {
 const BAKE_SHADER := """
 shader_type canvas_item;
 render_mode blend_disabled;
-uniform vec4 cities[32];
+uniform vec4 cities[64];
 uniform int count = 0;
 uniform float radius = 0.088;
 const vec2 ASP = vec2(1.5, 1.0);
@@ -95,7 +86,7 @@ void fragment() {
 	float f_oth = 0.0;
 	float f_unk = 0.0;
 	float f_en = 0.0;
-	for (int i = 0; i < 32; i++) {
+	for (int i = 0; i < 64; i++) {
 		if (i >= count) { break; }
 		vec4 c = cities[i];
 		vec2 dd = (uv - c.xy) * ASP / radius;
@@ -126,6 +117,7 @@ static func world_material(masks: Texture2D, low: bool) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = _map_shader
 	mat.set_shader_parameter("fx_masks", masks)
+	mat.set_shader_parameter("noise_tex", load("res://assets/ui/conquest/bruit_carte.png") as Texture2D)
 	mat.set_shader_parameter("fx", 0.0 if low else 1.0)
 	return mat
 
@@ -155,11 +147,11 @@ class TerritoryBaker:
 		for c: Dictionary in cities:
 			var p: Vector2 = c["pos"]
 			arr.append(Vector4(p.x, p.y, float(c["state"]), 0.0))
-		while arr.size() < 32:
+		while arr.size() < 64:
 			arr.append(Vector4(-5.0, -5.0, STATE_NEUTRAL, 0.0))
 		var mat: ShaderMaterial = _rect.material
-		mat.set_shader_parameter("cities", arr.slice(0, 32))
-		mat.set_shader_parameter("count", mini(cities.size(), 32))
+		mat.set_shader_parameter("cities", arr.slice(0, 64))
+		mat.set_shader_parameter("count", mini(cities.size(), 64))
 		render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -176,15 +168,67 @@ class Routes:
 	var animate: bool = true
 	var _t: float = 0.0
 	var _curves: Dictionary = {}         # "a|b" -> PackedVector2Array (normalisée)
+	# V569 : les tirets et les points sont regroupés en un seul lot de triangles par couche
+	# (avant : un appel de dessin par tiret ou par point, soit des milliers par image).
+	# Le réseau fixe n'est redessiné qu'au changement d'état ; seule la petite couche
+	# des routes vers les cibles et de l'offensive ennemie s'anime.
+	var _fx: RoutesFx = null
+	var _bp := PackedVector2Array()
+	var _bc := PackedColorArray()
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fx = RoutesFx.new()
+		_fx.routes = self
+		_fx.name = "RoutesFx"
+		_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_fx)
 
 	func _process(d: float) -> void:
 		if not animate or not is_visible_in_tree():
 			return
 		_t += d
+		if _fx != null and _has_motion():
+			_fx.queue_redraw()
+
+	## Vrai si quelque chose bouge sur les routes (cible attaquable ou colonne ennemie).
+	func _has_motion() -> bool:
+		return threat_city != "" or not attackable.is_empty()
+
+	func queue_redraw_all() -> void:
 		queue_redraw()
+		if _fx != null:
+			_fx.queue_redraw()
+
+	# ── lot de triangles ──
+	func _quad(a: Vector2, b: Vector2, w: float, col: Color) -> void:
+		var d: Vector2 = b - a
+		if d.length_squared() < 0.0001:
+			return
+		var n: Vector2 = Vector2(-d.y, d.x).normalized() * (w * 0.5)
+		_bp.append_array(PackedVector2Array([a + n, b + n, b - n, a + n, b - n, a - n]))
+		for i: int in 6:
+			_bc.append(col)
+
+	func _dot(p: Vector2, r: float, col: Color) -> void:
+		var prev: Vector2 = p + Vector2(r, 0.0)
+		for k: int in range(1, 9):
+			var a: float = float(k) * TAU / 8.0
+			var cur: Vector2 = p + Vector2(cos(a), sin(a)) * r
+			_bp.append_array(PackedVector2Array([p, prev, cur]))
+			_bc.append_array(PackedColorArray([col, col, col]))
+			prev = cur
+
+	func _flush(ci: CanvasItem) -> void:
+		if _bp.size() >= 3:
+			var idx := PackedInt32Array()
+			idx.resize(_bp.size())
+			for i: int in _bp.size():
+				idx[i] = i
+			RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, _bp, _bc)
+		_bp = PackedVector2Array()
+		_bc = PackedColorArray()
 
 	static func _bezier(a: Vector2, b: Vector2, seed_str: String) -> PackedVector2Array:
 		var mid: Vector2 = (a + b) * 0.5
@@ -245,7 +289,7 @@ class Routes:
 				var step: float = minf(seg - s, (dash - local) if local < dash else (period - local))
 				step = maxf(step, 0.5)
 				if local < dash:
-					draw_line(a.lerp(b, s / seg), a.lerp(b, minf(s + step, seg) / seg), col, w, true)
+					_quad(a.lerp(b, s / seg), a.lerp(b, minf(s + step, seg) / seg), w, col)
 				s += step
 			acc += seg
 
@@ -257,52 +301,83 @@ class Routes:
 			var seg: float = a.distance_to(b)
 			var s: float = carry
 			while s < seg:
-				draw_circle(a.lerp(b, s / seg), r, col)
+				_dot(a.lerp(b, s / seg), r, col)
 				s += spacing
 			carry = s - seg
 
+	## Tracé d'une route, depuis l'empire vers l'extérieur, raccourci aux deux bouts.
+	func _route_pts(a_id: String, b_id: String) -> PackedVector2Array:
+		var pts: PackedVector2Array
+		if owned.has(b_id) and not owned.has(a_id):
+			pts = curve(b_id, a_id)
+		else:
+			pts = curve(a_id, b_id)
+		return _trim(pts, 22.0)
+
+	func _is_target_route(a_id: String, b_id: String) -> bool:
+		return (owned.has(a_id) and attackable.has(b_id)) or (owned.has(b_id) and attackable.has(a_id))
+
+	## Réseau fixe : redessiné seulement quand l'empire change.
 	func _draw() -> void:
+		for pair: Array in ProgressionManager.CONQUEST_ROUTES:
+			var a_id: String = String(pair[0])
+			var b_id: String = String(pair[1])
+			var pts: PackedVector2Array = _route_pts(a_id, b_id)
+			if pts.size() < 2:
+				continue
+			var fade: float = 0.35 if (unknown.has(a_id) or unknown.has(b_id)) else 1.0
+			if owned.has(a_id) and owned.has(b_id):
+				draw_polyline(pts, Color(0.22, 0.14, 0.06, 0.55), 8.0, true)
+				draw_polyline(pts, Color(0.93, 0.76, 0.40, 0.95), 4.5, true)
+				_dashed(pts, 6.0, 12.0, 0.0, Color(1.0, 0.94, 0.70, 0.55), 1.6)
+			elif _is_target_route(a_id, b_id):
+				draw_polyline(pts, Color(0.18, 0.10, 0.04, 0.50), 7.0, true)
+				if not animate:
+					_target_dashes(pts, 0.0, fade)
+			else:
+				_dotted(pts, 11.0, Color(0.20, 0.13, 0.06, 0.55 * fade), 2.4)
+				_dotted(pts, 11.0, Color(0.93, 0.84, 0.62, 0.55 * fade), 1.4)
+		_flush(self)
+		if not animate:
+			_draw_threat(self)
+
+	## Pointillés dorés qui avancent vers la cible, et pointe de flèche.
+	func _target_dashes(pts: PackedVector2Array, march: float, fade: float) -> void:
+		_dashed(pts, 14.0, 9.0, -march, Color(1.0, 0.84, 0.36, 0.98 * fade), 4.0)
+		var tip: Vector2 = pts[pts.size() - 1]
+		var dir: Vector2 = (tip - pts[pts.size() - 2]).normalized()
+		var nrm := Vector2(-dir.y, dir.x)
+		var c := Color(1.0, 0.84, 0.36, fade)
+		_bp.append_array(PackedVector2Array([tip + dir * 9.0, tip - dir * 6.0 + nrm * 7.0, tip - dir * 6.0 - nrm * 7.0]))
+		_bc.append_array(PackedColorArray([c, c, c]))
+
+	## Couche animée (RoutesFx) : routes vers les cibles et colonne ennemie.
+	func _draw_fx(ci: CanvasItem) -> void:
+		if not animate:
+			return
 		var march: float = _t * 26.0
 		for pair: Array in ProgressionManager.CONQUEST_ROUTES:
 			var a_id: String = String(pair[0])
 			var b_id: String = String(pair[1])
-			var a_own: bool = owned.has(a_id)
-			var b_own: bool = owned.has(b_id)
-			var pts: PackedVector2Array
-			if b_own and not a_own:
-				pts = curve(b_id, a_id)     # toujours dessinée depuis l'empire vers l'extérieur
-			else:
-				pts = curve(a_id, b_id)
-			pts = _trim(pts, 22.0)
+			if not _is_target_route(a_id, b_id):
+				continue
+			var pts: PackedVector2Array = _route_pts(a_id, b_id)
 			if pts.size() < 2:
 				continue
 			var fade: float = 0.35 if (unknown.has(a_id) or unknown.has(b_id)) else 1.0
-			if a_own and b_own:
-				draw_polyline(pts, Color(0.22, 0.14, 0.06, 0.55), 8.0, true)
-				draw_polyline(pts, Color(0.93, 0.76, 0.40, 0.95), 4.5, true)
-				_dashed(pts, 6.0, 12.0, 0.0, Color(1.0, 0.94, 0.70, 0.55), 1.6)
-			elif (a_own and attackable.has(b_id)) or (b_own and attackable.has(a_id)):
-				draw_polyline(pts, Color(0.18, 0.10, 0.04, 0.50), 7.0, true)
-				_dashed(pts, 14.0, 9.0, -march, Color(1.0, 0.84, 0.36, 0.98 * fade), 4.0)
-				# pointe de flèche à l'arrivée
-				var tip: Vector2 = pts[pts.size() - 1]
-				var dir: Vector2 = (tip - pts[pts.size() - 2]).normalized()
-				var nrm := Vector2(-dir.y, dir.x)
-				draw_colored_polygon(PackedVector2Array([tip + dir * 9.0, tip - dir * 6.0 + nrm * 7.0, tip - dir * 6.0 - nrm * 7.0]),
-					Color(1.0, 0.84, 0.36, fade))
-			else:
-				_dotted(pts, 11.0, Color(0.20, 0.13, 0.06, 0.55 * fade), 2.4)
-				_dotted(pts, 11.0, Color(0.93, 0.84, 0.62, 0.55 * fade), 1.4)
-		_draw_threat()
+			_target_dashes(pts, march, fade)
+		_flush(ci)
+		_draw_threat(ci)
 
 	## Colonne ennemie en marche vers la ville menacée.
-	func _draw_threat() -> void:
+	func _draw_threat(ci: CanvasItem) -> void:
 		if threat_city == "" or threat_from == "" or not city_pos.has(threat_from):
 			return
 		var pts: PackedVector2Array = _trim(curve(threat_from, threat_city), 20.0)
 		if pts.size() < 2:
 			return
 		_dashed(pts, 10.0, 8.0, -_t * 34.0, Color(0.95, 0.20, 0.16, 0.92), 3.5)
+		_flush(ci)
 		var f: float = clampf(threat_progress + sin(_t * 1.3) * 0.025, 0.0, 1.0)
 		var total: float = 0.0
 		for i: int in range(1, pts.size()):
@@ -316,21 +391,32 @@ class Routes:
 				p = pts[i - 1].lerp(pts[i], (want - acc) / maxf(seg, 0.001))
 				break
 			acc += seg
-		draw_set_transform(p, 0.0, Vector2(1.35, 1.35))
+		ci.draw_set_transform(p, 0.0, Vector2(1.35, 1.35))
 		p = Vector2.ZERO
 		# trois soldats qui piétinent derrière l'étendard
 		for k: int in range(3):
 			var off := Vector2(-10.0 + 10.0 * float(k), 12.0 + absf(sin(_t * 6.0 + float(k))) * -3.0)
-			draw_circle(p + off + Vector2(0, 2), 4.5, Color(0.0, 0.0, 0.0, 0.35))
-			draw_circle(p + off, 4.0, Color(0.20, 0.06, 0.08))
-			draw_line(p + off + Vector2(2, -2), p + off + Vector2(5, -11), Color(0.75, 0.75, 0.78), 1.5, true)
-		draw_line(p + Vector2(0, 8), p + Vector2(0, -22), Color(0.15, 0.10, 0.08), 2.5, true)
+			ci.draw_circle(p + off + Vector2(0, 2), 4.5, Color(0.0, 0.0, 0.0, 0.35))
+			ci.draw_circle(p + off, 4.0, Color(0.20, 0.06, 0.08))
+			ci.draw_line(p + off + Vector2(2, -2), p + off + Vector2(5, -11), Color(0.75, 0.75, 0.78), 1.5, true)
+		ci.draw_line(p + Vector2(0, 8), p + Vector2(0, -22), Color(0.15, 0.10, 0.08), 2.5, true)
 		var wave: float = sin(_t * 5.0) * 2.0
-		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -22), p + Vector2(17, -19 + wave), p + Vector2(15, -11 + wave), p + Vector2(0, -12)]),
+		ci.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -22), p + Vector2(17, -19 + wave), p + Vector2(15, -11 + wave), p + Vector2(0, -12)]),
 			Color(0.55, 0.06, 0.08))
-		var font: Font = get_theme_default_font()
-		draw_string(font, p + Vector2(3, -13 + wave * 0.5), "☠", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.92, 0.85))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var font: Font = ThemeDB.fallback_font
+		ci.draw_string(font, p + Vector2(3, -13 + wave * 0.5), "☠", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.92, 0.85))
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+
+## Couche animée des routes, au-dessus du réseau fixe.
+class RoutesFx:
+	extends Control
+	var routes: Routes = null
+
+	func _draw() -> void:
+		if routes != null:
+			routes._draw_fx(self)
 
 
 ## Repère compact d'une ville, dessiné dans un bouton (cible tactile généreuse).
@@ -358,8 +444,14 @@ class Pin:
 		if not is_visible_in_tree():
 			return
 		_t += d
-		if animate or selected:
+		if selected or (animate and _moves()):
 			queue_redraw()
+
+	## V569 : seuls les repères animés sont redessinés à chaque image (drapeau de l'empire,
+	## cible qui pulse, menace, crâne de général, fumée) ; les autres restent fixes.
+	func _moves() -> bool:
+		return state == "owned" or state == "capital" or state == "attackable" or threatened or smoke \
+			or (general and state != "owned")
 
 	func _fill() -> Color:
 		match state:
@@ -385,40 +477,91 @@ class Pin:
 			return "☠"
 		return "⚔" if enemy_kind else "⌂"
 
+	# V569 : un repère immobile est dessiné une fois dans une petite image (SubViewport
+	# mise à jour à la demande, suréchantillonnée) puis affiché d'un seul trait ; seuls les
+	# repères animés refont leurs dizaines de tracés à chaque image.
+	const BAKE_MARGIN := 30.0
+	const BAKE_SCALE := 3.0
+	var _vp: SubViewport = null
+	var _art: PinArt = null
+	var _baked_size := Vector2.ZERO
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			refresh()
+
+	## À appeler après un changement d'état du repère.
+	func refresh() -> void:
+		if _art != null:
+			_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			_art.queue_redraw()
+		queue_redraw()
+
+	func _live() -> bool:
+		return not baked or selected or (animate and _moves())
+
+	var baked: bool = true
+
+	func _ensure_bake() -> void:
+		if _vp == null:
+			_vp = SubViewport.new()
+			_vp.transparent_bg = true
+			_vp.disable_3d = true
+			_vp.gui_disable_input = true
+			_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+			_art = PinArt.new()
+			_art.pin = self
+			_vp.add_child(_art)
+			add_child(_vp)
+		if _baked_size != size:
+			_baked_size = size
+			_vp.size = Vector2i(ceili((size.x + BAKE_MARGIN * 2.0) * BAKE_SCALE), ceili((size.y + BAKE_MARGIN * 2.0) * BAKE_SCALE))
+			_vp.canvas_transform = Transform2D(0.0, Vector2(BAKE_SCALE, BAKE_SCALE), 0.0, Vector2(BAKE_MARGIN, BAKE_MARGIN) * BAKE_SCALE)
+			_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			_art.queue_redraw()
+
 	func _draw() -> void:
+		if _live() or size.x < 1.0:
+			_paint(self)
+			return
+		_ensure_bake()
+		draw_texture_rect(_vp.get_texture(), Rect2(-Vector2(BAKE_MARGIN, BAKE_MARGIN), size + Vector2(BAKE_MARGIN, BAKE_MARGIN) * 2.0), false)
+
+	## Dessin complet du repère, sur `ci` (le repère lui-même ou son image figée).
+	func _paint(ci: CanvasItem) -> void:
 		var s: float = 1.3 if state == "capital" else 1.0
 		var g := Vector2(size.x * 0.5, size.y * 0.66)      # point au sol = emplacement de la ville
 		var r: float = 15.0 * s
 		var c: Vector2 = g + Vector2(0, -r - 11.0 * s)       # centre du médaillon
 		var pulse: float = 0.5 + 0.5 * sin(_t * 3.0)
 		# ombre au sol
-		draw_set_transform(g, 0.0, Vector2(1.0, 0.38))
-		draw_circle(Vector2.ZERO, 13.0 * s, Color(0, 0, 0, 0.40))
+		ci.draw_set_transform(g, 0.0, Vector2(1.0, 0.38))
+		ci.draw_circle(Vector2.ZERO, 13.0 * s, Color(0, 0, 0, 0.40))
 		if state == "attackable":
-			draw_arc(Vector2.ZERO, 20.0 * s + pulse * 6.0, 0.0, TAU, 40, Color(1.0, 0.84, 0.36, 0.85 - 0.5 * pulse), 3.0, true)
+			ci.draw_arc(Vector2.ZERO, 20.0 * s + pulse * 6.0, 0.0, TAU, 40, Color(1.0, 0.84, 0.36, 0.85 - 0.5 * pulse), 3.0, true)
 		if threatened:
-			draw_arc(Vector2.ZERO, 22.0 * s + pulse * 8.0, 0.0, TAU, 40, Color(1.0, 0.22, 0.16, 0.95 - 0.6 * pulse), 4.0, true)
+			ci.draw_arc(Vector2.ZERO, 22.0 * s + pulse * 8.0, 0.0, TAU, 40, Color(1.0, 0.22, 0.16, 0.95 - 0.6 * pulse), 4.0, true)
 		if selected:
 			for k: int in range(8):
 				var a0: float = _t * 1.4 + float(k) * TAU / 8.0
-				draw_arc(Vector2.ZERO, 26.0 * s, a0, a0 + 0.45, 6, Color(1.0, 0.88, 0.42, 0.95), 3.5, true)
+				ci.draw_arc(Vector2.ZERO, 26.0 * s, a0, a0 + 0.45, 6, Color(1.0, 0.88, 0.42, 0.95), 3.5, true)
 		if far:
 			# anneau pointillé : repère « vue de loin », pas encore à portée
 			for k: int in range(14):
 				var a1: float = float(k) * TAU / 14.0
-				draw_arc(Vector2.ZERO, 20.0 * s, a1, a1 + 0.2, 4, Color(0.86, 0.90, 0.95, 0.75), 2.5, true)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				ci.draw_arc(Vector2.ZERO, 20.0 * s, a1, a1 + 0.2, 4, Color(0.86, 0.90, 0.95, 0.75), 2.5, true)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# halo de la capitale
 		if state == "capital":
 			for i: int in range(4):
-				draw_circle(c, r * (2.1 - 0.25 * float(i)), Color(1.0, 0.85, 0.35, 0.05 + 0.03 * pulse))
+				ci.draw_circle(c, r * (2.1 - 0.25 * float(i)), Color(1.0, 0.85, 0.35, 0.05 + 0.03 * pulse))
 		# tige du repère
-		draw_line(c + Vector2(0, r * 0.7), g, Color(0.12, 0.08, 0.05, 0.9), 3.0 * s, true)
+		ci.draw_line(c + Vector2(0, r * 0.7), g, Color(0.12, 0.08, 0.05, 0.9), 3.0 * s, true)
 		# drapeau qui flotte (villes de l'empire)
 		if state == "owned" or state == "capital":
 			var base: Vector2 = c + Vector2(r * 0.55, -r * 0.55)
 			var top: Vector2 = base + Vector2(0, -22.0 * s)
-			draw_line(base, top, Color(0.25, 0.17, 0.08), 2.0 * s, true)
+			ci.draw_line(base, top, Color(0.25, 0.17, 0.08), 2.0 * s, true)
 			var pts := PackedVector2Array()
 			var fw: float = 18.0 * s
 			var fh: float = 11.0 * s
@@ -429,59 +572,70 @@ class Pin:
 				var x2: float = float(i) / 6.0
 				pts.append(top + Vector2(x2 * fw, fh + sin(_t * 5.0 - x2 * 4.0) * 2.2 * x2 * s))
 			var flag_col: Color = Color(0.95, 0.78, 0.25) if state == "capital" else Color(0.20, 0.62, 0.34)
-			draw_colored_polygon(pts, flag_col)
-			draw_polyline(pts.slice(0, 7), Color(1.0, 0.92, 0.6, 0.9), 1.4, true)
+			ci.draw_colored_polygon(pts, flag_col)
+			ci.draw_polyline(pts.slice(0, 7), Color(1.0, 0.92, 0.6, 0.9), 1.4, true)
 		# médaillon
 		var fill: Color = _fill()
 		if locked:
 			fill = fill.darkened(0.35)
 		if far:
 			fill = fill.darkened(0.2)
-		draw_circle(c + Vector2(0, 2), r + 3.0, Color(0, 0, 0, 0.45))
-		draw_circle(c, r + 3.0 * s, accent if state != "unknown" else Color(0.45, 0.47, 0.50))
-		draw_circle(c, r, fill)
-		draw_arc(c, r - 2.0, PI * 1.1, PI * 1.9, 12, Color(1, 1, 1, 0.28), 2.0, true)
+		ci.draw_circle(c + Vector2(0, 2), r + 3.0, Color(0, 0, 0, 0.45))
+		ci.draw_circle(c, r + 3.0 * s, accent if state != "unknown" else Color(0.45, 0.47, 0.50))
+		ci.draw_circle(c, r, fill)
+		ci.draw_arc(c, r - 2.0, PI * 1.1, PI * 1.9, 12, Color(1, 1, 1, 0.28), 2.0, true)
 		if state == "capital" or state == "owned":
-			draw_arc(c, r + 3.0 * s, 0.0, TAU, 32, Color(1.0, 0.90, 0.55), 1.6, true)
+			ci.draw_arc(c, r + 3.0 * s, 0.0, TAU, 32, Color(1.0, 0.90, 0.55), 1.6, true)
 		var font: Font = get_theme_default_font()
 		var fs: int = int(17.0 * s)
 		var glyph: String = _glyph()
 		var gw: float = font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string_outline(font, c + Vector2(-gw * 0.5, fs * 0.36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.6))
-		draw_string(font, c + Vector2(-gw * 0.5, fs * 0.36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.97, 0.88))
+		ci.draw_string_outline(font, c + Vector2(-gw * 0.5, fs * 0.36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.6))
+		ci.draw_string(font, c + Vector2(-gw * 0.5, fs * 0.36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.97, 0.88))
 		# niveau de la ville (petites tours dorées)
 		if state == "owned" or state == "capital":
 			for i: int in range(level):
 				var p := c + Vector2((float(i) - float(level - 1) * 0.5) * 8.0 * s, r + 6.0 * s)
-				draw_rect(Rect2(p - Vector2(2.5, 3.0), Vector2(5, 6)), Color(1.0, 0.86, 0.40))
-				draw_rect(Rect2(p - Vector2(2.5, 3.0), Vector2(5, 6)), Color(0.25, 0.15, 0.05), false, 1.0)
+				ci.draw_rect(Rect2(p - Vector2(2.5, 3.0), Vector2(5, 6)), Color(1.0, 0.86, 0.40))
+				ci.draw_rect(Rect2(p - Vector2(2.5, 3.0), Vector2(5, 6)), Color(0.25, 0.15, 0.05), false, 1.0)
 		if locked:
 			# cadenas : le Donjon n'ouvre qu'une fois tout Zimut conquis
 			var lk: Vector2 = c + Vector2(r * 0.85, -r * 0.75)
-			draw_arc(lk + Vector2(0, -3), 4.0, PI, TAU, 10, Color(0.85, 0.85, 0.88), 2.0, true)
-			draw_rect(Rect2(lk + Vector2(-6, -3), Vector2(12, 9)), Color(0.95, 0.78, 0.30))
-			draw_rect(Rect2(lk + Vector2(-6, -3), Vector2(12, 9)), Color(0.25, 0.15, 0.05), false, 1.2)
+			ci.draw_arc(lk + Vector2(0, -3), 4.0, PI, TAU, 10, Color(0.85, 0.85, 0.88), 2.0, true)
+			ci.draw_rect(Rect2(lk + Vector2(-6, -3), Vector2(12, 9)), Color(0.95, 0.78, 0.30))
+			ci.draw_rect(Rect2(lk + Vector2(-6, -3), Vector2(12, 9)), Color(0.25, 0.15, 0.05), false, 1.2)
 		# pions de siège
 		if siege > 0:
 			for i: int in range(siege_max):
 				var pp := c + Vector2((float(i) - float(siege_max - 1) * 0.5) * 9.0, -r - 8.0)
-				draw_circle(pp, 3.6, Color(0, 0, 0, 0.6))
-				draw_circle(pp, 2.8, Color(1.0, 0.30, 0.22) if i < siege else Color(0.55, 0.55, 0.55))
+				ci.draw_circle(pp, 3.6, Color(0, 0, 0, 0.6))
+				ci.draw_circle(pp, 2.8, Color(1.0, 0.30, 0.22) if i < siege else Color(0.55, 0.55, 0.55))
 		# crâne du général (forteresse ennemie)
 		if general and state != "owned":
 			var sk: Vector2 = c + Vector2(r * 0.95, -r * 0.95 + sin(_t * 2.0) * 2.0)
-			draw_circle(sk, 8.0, Color(0.85, 0.15, 0.12, 0.35 + 0.25 * pulse))
-			draw_circle(sk, 6.5, Color(0.10, 0.06, 0.08))
-			draw_string(font, sk + Vector2(-5, 4), "☠", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.9, 0.85))
+			ci.draw_circle(sk, 8.0, Color(0.85, 0.15, 0.12, 0.35 + 0.25 * pulse))
+			ci.draw_circle(sk, 6.5, Color(0.10, 0.06, 0.08))
+			ci.draw_string(font, sk + Vector2(-5, 4), "☠", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.9, 0.85))
 		# fumée : ville pillée, ruinée ou perdue
 		if smoke:
 			for k: int in range(5):
 				var ph: float = fposmod(_t * 0.40 + float(k) * 0.2, 1.0)
 				var sp: Vector2 = c + Vector2(-r * 0.3 + sin(ph * 5.0 + float(k)) * 5.0 + ph * 14.0, -r * 0.6 - ph * 42.0)
-				draw_circle(sp, 5.0 + ph * 10.0, Color(0.16, 0.15, 0.15, 0.70 * (1.0 - ph)))
-				draw_circle(sp + Vector2(-1.5, -1.5), 3.0 + ph * 7.0, Color(0.45, 0.43, 0.42, 0.45 * (1.0 - ph)))
+				ci.draw_circle(sp, 5.0 + ph * 10.0, Color(0.16, 0.15, 0.15, 0.70 * (1.0 - ph)))
+				ci.draw_circle(sp + Vector2(-1.5, -1.5), 3.0 + ph * 7.0, Color(0.45, 0.43, 0.42, 0.45 * (1.0 - ph)))
 			# braises
-			draw_circle(c + Vector2(-r * 0.2, -r * 0.4), 2.0 + sin(_t * 7.0), Color(1.0, 0.5, 0.15, 0.8))
+			ci.draw_circle(c + Vector2(-r * 0.2, -r * 0.4), 2.0 + sin(_t * 7.0), Color(1.0, 0.5, 0.15, 0.8))
+
+
+
+## Image figée d'un repère (dessinée dans le SubViewport du repère).
+class PinArt:
+	extends Node2D
+	var pin: Pin = null
+
+	func _draw() -> void:
+		if pin != null:
+			pin._paint(self)
 
 
 ## Vie ambiante : navires sur la mer, oiseaux et nuages.
