@@ -42,6 +42,7 @@ var _threat_of: Dictionary = {}
 var _confirm_tap: bool = false
 var _press_pos: Vector2 = Vector2.ZERO
 var _cam: Camera3D = null
+var _pulse_t: float = 0.0
 
 static var _frame_tex: Texture2D = null
 static var _ring_tex: Texture2D = null
@@ -281,6 +282,73 @@ static func _ring_texture_soft() -> Texture2D:
 	return _soft_tex
 
 
+## V572 : pendant la visée d'un sort, chaque objet qui bloque la case affiche un œil barré :
+## il coupe la ligne de vue (tous les obstacles du plateau la coupent).
+static var _eye_tex: Texture2D = null
+static func _eye_texture() -> Texture2D:
+	if _eye_tex != null:
+		return _eye_tex
+	var n: int = 48
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var c := Vector2(23.5, 23.5)
+	for y: int in n:
+		for x: int in n:
+			var p := Vector2(x, y) - c
+			var d: float = p.length()
+			var col := Color(0, 0, 0, 0)
+			if d < 23.0:
+				col = Color(0.06, 0.07, 0.10, 0.88)
+			# œil : amande + pupille
+			var ex: float = p.x / 16.0
+			var ey: float = p.y / 9.0
+			var almond: float = ex * ex + ey * ey
+			if almond < 1.0 and almond > 0.62:
+				col = Color(0.92, 0.94, 1.0)
+			if p.length() < 4.5:
+				col = Color(0.92, 0.94, 1.0)
+			# barre rouge en diagonale
+			if absf(p.x + p.y) < 3.2 and d < 19.0:
+				col = Color(1.0, 0.30, 0.25)
+			if d >= 21.0 and d < 23.0:
+				col = Color(1.0, 0.30, 0.25, 0.95)
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
+	_eye_tex = ImageTexture.create_from_image(img)
+	return _eye_tex
+
+
+func _show_los_marks(on: bool) -> void:
+	# seuls les obstacles au contact de la portée du sort (ceux qui peuvent couper une visée)
+	var near: Dictionary = {}
+	if on:
+		var cells: Array = game_manager.spell_range_cells(game_manager.active_entity, game_manager.selected_spell)
+		for rc: Vector2i in cells:
+			for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				near[rc + d] = true
+		on = not cells.is_empty()
+	for c: Vector2i in _slabs.keys():
+		var root: Node3D = _slabs[c]
+		if not is_instance_valid(root):
+			continue
+		var mk: Sprite3D = root.get_node_or_null("LosMark")
+		if mk == null:
+			if not on:
+				continue
+			mk = Sprite3D.new()
+			mk.name = "LosMark"
+			mk.texture = _eye_texture()
+			mk.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			mk.no_depth_test = true
+			mk.fixed_size = true
+			mk.shaded = false
+			mk.pixel_size = OVER_PX * 0.55
+			mk.render_priority = 8
+			mk.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			mk.position = Vector3(0.0, 0.9, 0.0)
+			root.add_child(mk)
+		mk.visible = on and root.visible and near.has(c)
+
+
 func apply_biome(b: String) -> void:
 	biome = b
 
@@ -448,9 +516,12 @@ static func _ring_texture() -> Texture2D:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 0.0))
 	g.set_color(1, Color(1, 1, 1, 0.0))
-	g.add_point(0.55, Color(1, 1, 1, 0.18))
-	g.add_point(0.78, Color(1, 1, 1, 1.0))
-	g.add_point(0.9, Color(1, 1, 1, 0.0))
+	# V572 : disque teinté bien visible et anneau plein (camps repérables d'un coup d'œil, façon Dofus)
+	g.add_point(0.50, Color(1, 1, 1, 0.34))
+	g.add_point(0.66, Color(1, 1, 1, 0.40))
+	g.add_point(0.72, Color(1, 1, 1, 1.0))
+	g.add_point(0.84, Color(1, 1, 1, 1.0))
+	g.add_point(0.90, Color(1, 1, 1, 0.0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill = GradientTexture2D.FILL_RADIAL
@@ -502,6 +573,7 @@ func refresh_highlights() -> void:
 		return
 	for v: Node3D in views.values():
 		_set_preview(v, "")
+	_show_los_marks(game_manager.selected_spell is Dictionary and not is_busy() and game_manager.can_player_act())
 	if not is_busy() and game_manager.can_player_act():
 		var e: Dictionary = game_manager.active_entity
 		var spell: Variant = game_manager.selected_spell
@@ -581,7 +653,32 @@ func refresh_highlights() -> void:
 	_update_danger_marks(dz_cells)
 	for c5: Vector2i in _cells.keys():
 		_paint(c5, String(state[c5]))
+	_sync_nolos_marks(state)
 	_declutter_previews()
+
+
+## V572 : chaque case dans la portée mais hors de vue porte aussi l'œil barré (posé à plat, au sol).
+var _nolos_marks: Dictionary = {}     # Vector2i -> Sprite3D
+func _sync_nolos_marks(state: Dictionary) -> void:
+	for c: Vector2i in _nolos_marks.keys():
+		var keep: bool = String(state.get(c, "")).begins_with("nolos")
+		(_nolos_marks[c] as Sprite3D).visible = keep
+	for c: Vector2i in state.keys():
+		if not String(state[c]).begins_with("nolos") or _nolos_marks.has(c):
+			continue
+		var mk := Sprite3D.new()
+		mk.texture = _eye_texture()
+		mk.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mk.no_depth_test = true
+		mk.fixed_size = true
+		mk.shaded = false
+		mk.pixel_size = OVER_PX * 0.38
+		mk.render_priority = 7
+		mk.modulate = Color(1, 1, 1, 0.75)
+		mk.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		mk.position = cell_world(c) + Vector3(0.0, 0.12, 0.0)
+		add_child(mk)
+		_nolos_marks[c] = mk
 
 
 ## V558 : barres de vie, pastilles d'ordre et icônes d'état de créatures voisines qui se chevauchent à
@@ -1412,9 +1509,9 @@ func _sprite_texture(e: Dictionary) -> Texture2D:
 func _team_color(e: Dictionary) -> Color:
 	match String(e.get("team", "")):
 		"player":
-			return Color(0.35, 0.65, 1.0, 0.95) if String(e.get("entity_type", "")) != "Summon" else Color(0.35, 0.90, 0.60, 0.95)
+			return Color(0.22, 0.56, 1.0, 1.0) if String(e.get("entity_type", "")) != "Summon" else Color(0.30, 0.90, 0.55, 1.0)
 		"enemy":
-			return Color(1.0, 0.35, 0.28, 0.95)
+			return Color(1.0, 0.22, 0.18, 1.0)
 	return Color(0.9, 0.9, 0.9, 0.9)
 
 
@@ -1435,12 +1532,91 @@ func _update_label(v: Node3D, e: Dictionary) -> void:
 		var rm: StandardMaterial3D = ring.material_override
 		var col: Color = _team_color(e)
 		rm.albedo_color = col.lightened(0.35) if active else col
+		_set_active_mark(v, active)
+
+
+# ── V572 : personnage qui joue — halo doré qui pulse au sol et chevron qui flotte au-dessus de la tête ──
+static var _chev_tex: Texture2D = null
+static func _chevron_texture() -> Texture2D:
+	if _chev_tex != null:
+		return _chev_tex
+	var w: int = 40
+	var h: int = 30
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y: int in h:
+		for x: int in w:
+			var half: float = (1.0 - float(y) / float(h - 1)) * float(w) * 0.5
+			var dx: float = absf(float(x) - float(w - 1) * 0.5)
+			if dx <= half:
+				var edge: bool = dx > half - 3.0 or y < 3
+				img.set_pixel(x, y, Color(0.25, 0.14, 0.02, 1.0) if edge else Color(1.0, 0.82, 0.25, 1.0))
+	img.generate_mipmaps()
+	_chev_tex = ImageTexture.create_from_image(img)
+	return _chev_tex
+
+
+func _set_active_mark(v: Node3D, on: bool) -> void:
+	var glow: MeshInstance3D = v.get_node_or_null("ActiveGlow")
+	var chev: Sprite3D = v.get_node_or_null("ActiveChevron")
+	if not on:
+		if glow != null:
+			glow.visible = false
+		if chev != null:
+			chev.visible = false
+		return
+	if glow == null:
+		glow = MeshInstance3D.new()
+		glow.name = "ActiveGlow"
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(STEP * 1.25, STEP * 1.25)
+		glow.mesh = pm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_texture = _ring_texture_soft()
+		m.albedo_color = Color(1.0, 0.80, 0.30, 0.55)
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.render_priority = 1
+		glow.material_override = m
+		glow.position.y = 0.045
+		v.add_child(glow)
+	if chev == null:
+		chev = Sprite3D.new()
+		chev.name = "ActiveChevron"
+		chev.texture = _chevron_texture()
+		chev.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		chev.no_depth_test = true
+		chev.fixed_size = true
+		chev.shaded = false
+		chev.pixel_size = OVER_PX * 0.8
+		chev.render_priority = 9
+		chev.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		chev.position = Vector3(0.0, float(v.get_meta("height", UNIT_H)) * 0.85 + 0.12, 0.0)
+		chev.offset = Vector2(0.0, 44.0)
+		v.add_child(chev)
+	glow.visible = true
+	chev.visible = true
+
+
+func _pulse_active(t: float) -> void:
+	for v: Node3D in views.values():
+		if not is_instance_valid(v):
+			continue
+		var glow: MeshInstance3D = v.get_node_or_null("ActiveGlow")
+		if glow != null and glow.visible:
+			var k: float = 0.5 + 0.5 * sin(t * 4.0)
+			glow.scale = Vector3.ONE * (0.92 + 0.16 * k)
+			(glow.material_override as StandardMaterial3D).albedo_color.a = 0.35 + 0.35 * k
+		var chev: Sprite3D = v.get_node_or_null("ActiveChevron")
+		if chev != null and chev.visible:
+			chev.offset = Vector2(0.0, 44.0 + 6.0 * sin(t * 3.0))
 
 
 # ── Au-dessus de chaque personnage : numéro d'ordre, barre de vie, buffs / debuffs (comme en Tactique) ──
 
-const OVER_W := 84.0          # largeur de la barre de vie (pixels écran)
-const OVER_H := 8.0
+const OVER_W := 66.0          # largeur de la barre de vie (pixels écran) — V572 : plus fine (84 → 66)
+const OVER_H := 6.0
 const OVER_PX := 0.0024       # taille d'un pixel écran (Label3D / Sprite3D en taille fixe)
 const OVER_MAX_ST := 5
 ## Statut -> icône dessinée (assets/vfx_combat) ; sinon pastille colorée + code court.
@@ -2619,6 +2795,8 @@ var _decl_t: float = 0.0
 
 func _process(delta: float) -> void:
 	_bar_t += delta
+	_pulse_t += delta
+	_pulse_active(_pulse_t)
 	_ord_t += delta
 	_decl_t += delta
 	_deploy_tick()

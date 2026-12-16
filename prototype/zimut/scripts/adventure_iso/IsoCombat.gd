@@ -320,8 +320,11 @@ func _start_on_map() -> void:
 
 
 func _after_start() -> void:
-	if not _rules_shown and gm.game_over == false:
+	var seen: int = int(GameSettings.tuto_seen.get("iso_rules", 0))
+	if not _rules_shown and gm.game_over == false and seen < 3:   # V572 : rappel des règles aux 3 premiers combats
 		_rules_shown = true
+		GameSettings.tuto_seen["iso_rules"] = seen + 1
+		GameSettings.save_settings()
 		gm.message_requested.emit("Combat sur la carte : quitter le contact d'un ennemi coûte des PM (tacle), frapper de dos fait plus mal, et les zones rouges préparées par les monstres frappent à leur prochain tour.")
 
 

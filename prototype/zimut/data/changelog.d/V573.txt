@@ -1,0 +1,4 @@
+V573|Combat sur la carte plus lisible : cercle bleu sous les héros et rouge sous les monstres, bien visibles ; halo doré qui pulse et chevron au-dessus du personnage qui joue.
+V573|Barres de vie plus fines au-dessus des personnages (la pastille de numéro reste).
+V573|Journal replié sur le dernier message : un toucher l'ouvre sur les 8 derniers ; le rappel des règles (tacle, dos, zones rouges) ne s'affiche qu'aux trois premiers combats.
+V573|Ligne de vue : pendant la visée d'un sort, un œil barré marque chaque case hors de vue et les obstacles qui coupent la visée.
