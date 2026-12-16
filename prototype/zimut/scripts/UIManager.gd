@@ -1460,7 +1460,9 @@ func _build_ui() -> void:
 	_log_panel.offset_top = -40.0
 	_log_panel.offset_bottom = -12.0
 	_log_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_log_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# V572 : journal replié sur le dernier message ; un toucher déplie les derniers messages
+	_log_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_log_panel.gui_input.connect(_on_log_input)
 	_log_panel.visible = false
 	_root.add_child(_log_panel)
 	_log_box = VBoxContainer.new()
@@ -2143,12 +2145,71 @@ func _place_log(right: bool) -> void:
 	call_deferred("_fit_log")
 
 
+var _log_history: Array[String] = []
+var _log_open: bool = false
+const LOG_KEEP := 8
+
+
+func _on_log_input(ev: InputEvent) -> void:
+	var tap: bool = (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) \
+		or (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed)
+	if not tap:
+		return
+	_log_open = not _log_open
+	_rebuild_log()
+	get_viewport().set_input_as_handled()
+
+
+func _log_label(text: String, dim: bool) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", roundi(16.0 * UiFit.user_mult()))
+	l.add_theme_color_override("font_color", Color(0.80, 0.82, 0.86) if dim else Color(1, 1, 0.92))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	l.add_theme_constant_override("outline_size", 4)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(LOG_WIDTH - 24.0, 0)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## Journal ouvert : les derniers messages, du plus ancien au plus récent, sans fondu.
+func _rebuild_log() -> void:
+	if _log_box == null:
+		return
+	for c: Node in _log_box.get_children():
+		_log_box.remove_child(c)
+		c.queue_free()
+	if _log_open:
+		var head := _log_label("▾ Journal (toucher pour replier)", true)
+		head.add_theme_font_size_override("font_size", roundi(13.0 * UiFit.user_mult()))
+		_log_box.add_child(head)
+		for i: int in range(_log_history.size()):
+			_log_box.add_child(_log_label(_log_history[i], i < _log_history.size() - 1))
+		_log_panel.visible = not _log_history.is_empty()
+	else:
+		_log_panel.visible = false
+	call_deferred("_fit_log")
+
+
 func _on_message(text: String) -> void:
 	if text == "" or _log_box == null:
 		return
+	_log_history.append(text)
+	while _log_history.size() > LOG_KEEP:
+		_log_history.pop_front()
+	if _log_open:
+		_rebuild_log()
+		return
+	# replié : une seule ligne (deux au plus), le dernier message remplace le précédent
+	for c: Node in _log_box.get_children():
+		_log_box.remove_child(c)
+		c.queue_free()
 	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", roundi(19.0 * UiFit.user_mult()))
+	l.text = "▸ " + text
+	l.max_lines_visible = 2
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.add_theme_font_size_override("font_size", roundi(17.0 * UiFit.user_mult()))
 	l.add_theme_color_override("font_color", Color(1, 1, 0.92))
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 	l.add_theme_constant_override("outline_size", 5)
@@ -2157,15 +2218,13 @@ func _on_message(text: String) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_log_box.add_child(l)
 	_log_panel.visible = true
-	while _log_box.get_child_count() > 3:
-		var old: Node = _log_box.get_child(0)
-		_log_box.remove_child(old)
-		old.queue_free()
 	call_deferred("_fit_log")
 	var tw: Tween = l.create_tween()
 	tw.tween_interval(6.0)
 	tw.tween_property(l, "modulate:a", 0.0, 1.2)
 	tw.tween_callback(func() -> void:
+		if _log_open:
+			return
 		if is_instance_valid(l):
 			l.queue_free()
 		if is_instance_valid(_log_box) and _log_box.get_child_count() <= 1:
