@@ -150,6 +150,7 @@ var MAP_H: float = 1024.0
 func _ready() -> void:
 	set_process_input(true)
 	Music.play("adventure")
+	Music.stop_ambience()
 	layer = 10
 	_save = GameManager.active_save
 	_slot = GameManager.active_slot

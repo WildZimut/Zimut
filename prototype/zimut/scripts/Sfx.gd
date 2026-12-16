@@ -56,6 +56,12 @@ func _build() -> void:
 	_bank["chime"]   = _concat([_tone(0.12, 1046.0, 1046.0, 0.0, 0.35, 1.5), _tone(0.35, 1568.0, 1568.0, 0.0, 0.35, 2.5)])
 	_bank["ice"]     = _concat([_tone(0.05, 3000.0, 2600.0, 0.3, 0.4, 1.5), _tone(0.2, 2200.0, 1800.0, 0.2, 0.35, 2.5)])
 	_bank["thud"]    = _tone(0.22, 140.0, 40.0, 0.6, 0.95, 2.0)
+	# V573 : bruits de pas selon le sol de la Nation
+	_bank["step_herbe"]  = _tone(0.07, 180.0, 90.0, 0.95, 0.30, 2.4)
+	_bank["step_neige"]  = _concat([_tone(0.03, 2400.0, 1600.0, 0.95, 0.30, 1.2), _tone(0.08, 900.0, 300.0, 0.95, 0.30, 2.0)])
+	_bank["step_pierre"] = _concat([_tone(0.012, 1400.0, 1100.0, 0.6, 0.35, 1.0), _tone(0.05, 260.0, 160.0, 0.5, 0.25, 2.4)])
+	_bank["step_sable"]  = _tone(0.10, 3200.0, 1800.0, 0.98, 0.18, 1.6)
+	_bank["step_metal"]  = _concat([_tone(0.015, 2100.0, 2000.0, 0.3, 0.30, 1.0), _tone(0.10, 620.0, 600.0, 0.1, 0.18, 3.0)])
 	for k: String in _bank.keys():
 		_bank[k] = _make_stream(_bank[k])
 
@@ -72,6 +78,17 @@ func buzz(ms: int = 30) -> void:
 		return
 	if OS.has_feature("mobile"):
 		Input.vibrate_handheld(ms)
+
+
+## V573 : sol sous les pieds (Nation en cours) — choisit le bruit de pas.
+var ground: String = ""
+const STEP_OF := {"Forêt": "step_herbe", "Brumes": "step_herbe", "Marées": "step_sable", "Désert": "step_sable",
+	"Arènes": "step_sable", "Montagne": "step_neige", "Vents": "step_herbe", "Cristaux": "step_pierre",
+	"Ombres": "step_pierre", "Donjon": "step_pierre", "Brasier": "step_pierre", "Rouages": "step_metal", "Aimants": "step_metal"}
+
+
+func step(volume_db: float = -10.0) -> void:
+	play(String(STEP_OF.get(ground, "step")), volume_db + randf_range(-2.0, 1.0))
 
 
 func play(sound: String, volume_db: float = 0.0) -> void:
