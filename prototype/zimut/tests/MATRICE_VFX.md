@@ -9,6 +9,7 @@ La matrice simule les distances admissibles selon la portée de base et le minim
 - famille indique un effet dédié disponible.
 - repli_economie signale une famille lourde désactivée.
 - generique_* indique une branche sans famille dédiée prévue par le résolveur.
+- action_speciale identifie les sorts dont le traitement se poursuit dans GameManager. La colonne suite_possible décrit un événement potentiel ou un traitement dépendant du mécanisme. Elle ne confirme pas sa lecture à l’écran.
 - a_examiner isole les actions spéciales à contrôler en combat. L’absence de famille ne prouve pas une absence d’animation.
 - anomalie_* signale une texture ou une famille attendue absente. La CI vérifie aussi la parité des deux lecteurs.
 

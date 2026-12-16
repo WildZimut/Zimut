@@ -2,6 +2,14 @@ extends SceneTree
 ## Audit VFX isométrique : familles, catalogue héros et lecture des animations.
 ## Lancement : godot --headless --path . -s tests/test_vfx_sorts.gd
 
+# Chemins possibles après cast dans GameManager. Leur exécution dépend des cibles.
+const FOLLOW_UP := {
+	"glyph": "glyph_set", "recall": "beacon", "recall_mech": "beacon",
+	"recall_summon": "beacon", "revive": "summon", "reinforce": "status",
+	"teleport": "teleport", "transpose": "teleport",
+	"trigger": "selon_mecanisme", "trigger_all": "selon_mecanisme",
+}
+
 var fails: int = 0
 
 func ck(c: bool, m: String) -> void:
@@ -91,10 +99,12 @@ func _run() -> void:
 		ck(false, "création du fichier de couverture")
 		quit(1)
 		return
-	matrix.store_csv_line(["classe", "sort", "kind", "dtype", "distance", "famille", "texture_sonde", "mode", "qualite", "rendu"])
+	matrix.store_csv_line(["classe", "sort", "kind", "dtype", "distance", "famille", "texture_sonde", "mode", "qualite", "rendu", "suite_possible"])
 	var anomalies: Array[String] = []
 	var classes: Dictionary = {}
 	var matrix_rows: int = 0
+	var special: Dictionary = {}
+	var unresolved: Array[String] = []
 	var context_count: int = 0
 	for i: int in range(1, rows.size()):
 		var cols: PackedStringArray = rows[i].strip_edges().split(",")
@@ -149,8 +159,11 @@ func _run() -> void:
 					generic = "generique_magie_contact"
 				elif kind in ["buff", "debuff", "summon"]:
 					generic = "generique_" + kind
+				elif FOLLOW_UP.has(kind):
+					generic = "action_speciale"
+					special[kind] = int(special.get(kind, 0)) + 1
 				else:
-					generic = "a_examiner"
+					unresolved.append(key + " / " + kind + " / " + distance)
 			for quality: int in [1, 2, 3]:
 				settings.set("graphics_quality", quality)
 				var tactical: bool = V2D.can_play_style(style)
@@ -164,7 +177,7 @@ func _run() -> void:
 						result = "famille"
 					elif style != "":
 						result = "repli_economie" if quality == 1 and style in V2D.HEAVY else "anomalie_texture"
-					matrix.store_csv_line([classe, name, kind, dtype, distance, style, texture, mode, GfxQuality.LABELS[quality], result])
+					matrix.store_csv_line([classe, name, kind, dtype, distance, style, texture, mode, GfxQuality.LABELS[quality], result, String(FOLLOW_UP.get(kind, ""))])
 					matrix_rows += 1
 			if style == "":
 				empty_by_kind[kind] = int(empty_by_kind.get(kind, 0)) + 1
@@ -175,6 +188,8 @@ func _run() -> void:
 				missing_textures.append("%s (%s/%s, %s)" % [key, kind, dtype, style])
 
 	matrix.close()
+	print("  info  contextes spéciaux par type : ", special)
+	print("  info  contextes sans classification : ", unresolved)
 	settings.set("graphics_quality", previous_quality)
 	print("Matrice VFX : %d lignes dans %s" % [matrix_rows, ProjectSettings.globalize_path("user://combat_vfx.csv")])
 	ck(anomalies.is_empty(), "cohérence de la matrice %s" % str(anomalies))
