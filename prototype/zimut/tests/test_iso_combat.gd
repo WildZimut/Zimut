@@ -27,6 +27,7 @@ func _run() -> void:
 	var gm: Node = root.get_node("GameManager")
 	var pm: Node = root.get_node("ProgressionManager")
 
+	root.get_node("GameSettings").set("hero_3d_direct", false)
 	var d: Dictionary = pm.new_game(4, "IsoCombatTest")
 	pm.rebuild_team(d, ["Sylvain", "Chasseur", "Tank"])
 	d["campaign_mode"] = "adventure"
@@ -127,12 +128,12 @@ func _run() -> void:
 	pc /= float(maxi(1, gm.players.size()))
 	ec /= float(maxi(1, gm.enemies.size()))
 	print("  info  centres des camps à %.1f cases (placement aléatoire partout)" % pc.distance_to(ec))
-	var with_model: int = 0
+	var with_sheet: int = 0
 	for p2: Dictionary in gm.players:
 		var v: Node3D = gv._view(p2)
-		if v != null and v.get_node_or_null("Body") is AdvIsoActor:
-			with_model += 1
-	ck(with_model == 3, "héros affichés en modèles 3D (%d/3)" % with_model)
+		if v != null and v.get_node_or_null("Body") is Sprite3D and v.get_node("Body").has_method("weapon_tip"):
+			with_sheet += 1
+	ck(with_sheet == 3, "planches de combat des trois héros (%d/3)" % with_sheet)
 	var zimut: int = 0
 	for e2: Dictionary in gm.enemies:
 		var ev: Node3D = gv._view(e2)

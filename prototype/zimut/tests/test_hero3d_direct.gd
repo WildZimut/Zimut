@@ -9,13 +9,13 @@ func check(c: bool, m: String) -> void:
 		fails += 1
 func _init() -> void:
 	_boot.call_deferred()
-func _view(classe: String) -> EntityView:
-	var v := EntityView.new()
+func _view(classe: String) -> Node2D:
+	var v: Node2D = load("res://scripts/EntityView.gd").new()
 	root.add_child(v)
 	v.setup({"uid": 5, "classe": classe, "team": "player", "entity_type": "Player", "current_pv": 10, "max_pv": 10, "x": 2, "y": 3})
 	return v
-func _view_ent(e: Dictionary) -> EntityView:
-	var v := EntityView.new()
+func _view_ent(e: Dictionary) -> Node2D:
+	var v: Node2D = load("res://scripts/EntityView.gd").new()
 	root.add_child(v)
 	v.setup(e)
 	return v
@@ -27,7 +27,7 @@ func _boot() -> void:
 	check(FileAccess.file_exists("res://assets/heroes3d/sylvain.glb"), "modèle sylvain.glb présent")
 	check(FileAccess.get_file_as_bytes("res://assets/heroes3d/sylvain.glb").size() < 1_500_000, "modèle léger (< 1,5 Mo)")
 	# réglage par défaut : sprites cuits, pas de 3D
-	var v0: EntityView = _view("Sylvain")
+	var v0: Node2D = _view("Sylvain")
 	await process_frame
 	check(v0._sq_ok and v0._h3d == null, "réglage éteint : sprites cuits, aucun rendu 3D")
 	v0.queue_free()
@@ -35,7 +35,7 @@ func _boot() -> void:
 	gs.set("hero_3d_direct", true)
 	check(Hero3D.is_clip_model("Sylvain") and Hero3D.is_clip_model("Assassin") and Hero3D.is_clip_model("Mage") and Hero3D.is_clip_model("Géomancien"), "Sylvain et Assassin : modèles à clips (V380)")
 	check(Hero3D.model_key({"classe": "Assassin", "team": "player"}) == "Assassin", "classe Assassin -> modèle Assassin")
-	var v: EntityView = _view("Sylvain")
+	var v: Node2D = _view("Sylvain")
 	for _i in range(50):
 		if v._h3d != null:
 			break
@@ -49,7 +49,7 @@ func _boot() -> void:
 	if v._h3d != null:
 		check(v._h3d.texture() != null, "texture disponible une fois cadré")
 	# le héros 3D ne touche pas aux autres classes
-	var v2: EntityView = _view("Paladin")
+	var v2: Node2D = _view("Paladin")
 	await process_frame
 	check(v2._h3d == null, "Classe sans modèle : pas de rendu 3D (aucun modèle)")
 	gs.set("hero_3d_direct", false)
@@ -114,7 +114,7 @@ func _boot() -> void:
 	check(in_box > 1000 and rigid_ok == in_box, "Vorkann : bouclier rigide (%d / %d sommets à 100 %% sur Bone_019)" % [rigid_ok, in_box])
 	vk.free()
 	gs.set("hero_3d_direct", true)
-	var v3: EntityView = _view_ent({"uid": 9, "classe": "Gobelin Roi", "team": "enemy", "entity_type": "Enemy", "boss": true, "current_pv": 10, "max_pv": 10, "x": 3, "y": 3})
+	var v3: Node2D = _view_ent({"uid": 9, "classe": "Gobelin Roi", "team": "enemy", "entity_type": "Enemy", "boss": true, "current_pv": 10, "max_pv": 10, "x": 3, "y": 3})
 	await process_frame
 	await process_frame
 	# sans GPU (headless) le cadrage ne se termine pas : on vérifie seulement que le héros 3D est créé et son modèle chargé

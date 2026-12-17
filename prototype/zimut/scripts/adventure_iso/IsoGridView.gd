@@ -16,7 +16,7 @@ extends Node3D
 signal cell_clicked(x: int, y: int)
 signal hover_changed(pos: Vector2i)
 
-const MageSprite := preload("res://scripts/adventure_iso/MageSprite.gd")
+const CombatSprite := preload("res://scripts/adventure_iso/CombatSprite.gd")
 const STEP := 1.5                    # côté d'une case de combat (m) = une tuile de sol
 const UNIT_H := 1.85                 # hauteur des héros (m) : proportions plus justes face aux bâtiments
 const HERO_SCALE := 1.43              # combat : héros agrandis (retour de Charlie, déc. 2026)
@@ -56,7 +56,7 @@ func init(manager: Node) -> void:
 	_confirm_tap = DisplayServer.is_touchscreen_available()
 	game_manager.fx.connect(_on_fx)
 	if manager.has_signal("game_ended"):
-		manager.connect("game_ended", _celebrate_mages)
+		manager.connect("game_ended", _celebrate_heroes)
 	vfx = IsoSpellVfx.new()
 	vfx.name = "SpellVfx"
 	vfx.view = self
@@ -67,12 +67,12 @@ func init(manager: Node) -> void:
 	_build_cells()
 
 
-func _celebrate_mages(won: bool) -> void:
+func _celebrate_heroes(won: bool) -> void:
 	if not won:
 		return
 	for v: Node3D in views.values():
 		var e: Dictionary = v.get_meta("entity", {})
-		if _body(v) is MageSprite and e.get("team") == "player" and game_manager.is_alive(e):
+		if _body(v) is CombatSprite and e.get("team") == "player" and game_manager.is_alive(e):
 			_role(v, "victory")
 
 
@@ -1124,13 +1124,14 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 		return AdvIsoProcActor.monster(String(e["proc"]), h)
 	var enemy: bool = String(e.get("team", "")) == "enemy"
 	var key: String = Hero3D.model_key(e, biome)
-	if not enemy and e.get("classe") == "Mage" and e.get("entity_type") == "Player":
-		var settings := get_node_or_null("/root/GameSettings")
-		if settings != null and not bool(settings.get("hero_3d_direct")):
-			var mage := MageSprite.new()
-			if mage.setup(h * AdvIsoActor.ISO_ACTOR_SCALE, AdvIsoWorld.CAM_YAW, MOVE_STEP):
-				return mage
-			mage.free()
+	var settings := get_node_or_null("/root/GameSettings")
+	if settings == null or not bool(settings.get("hero_3d_direct")):
+		var base := EntityView.combat_sheet_base(e, biome)
+		if base != "":
+			var sheet := CombatSprite.new()
+			if sheet.setup(h * AdvIsoActor.ISO_ACTOR_SCALE, AdvIsoWorld.CAM_YAW, MOVE_STEP, base):
+				return sheet
+			sheet.free()
 	# Ennemis ordinaires : leur vrai visuel de combat (le monstre de la Nation), pas un modèle de remplacement.
 	if enemy and not bool(e.get("boss", false)):
 		var etex: Texture2D = _sprite_texture(e)
@@ -2096,8 +2097,8 @@ func _face_point(v: Node3D, p: Vector3) -> void:
 
 func _role(v: Node3D, role: String) -> float:
 	var b: Node3D = _body(v)
-	if b is MageSprite:
-		return (b as MageSprite).play_role(role)
+	if b is CombatSprite:
+		return (b as CombatSprite).play_role(role)
 	if b is AdvIsoActor:
 		return (b as AdvIsoActor).play_role(role)
 	if b is AdvIsoProcActor:
@@ -2107,8 +2108,8 @@ func _role(v: Node3D, role: String) -> float:
 
 func _set_moving(v: Node3D, amt: float, steps: int = 0) -> void:
 	var b: Node3D = _body(v)
-	if b is MageSprite:
-		(b as MageSprite).move_path(steps)
+	if b is CombatSprite:
+		(b as CombatSprite).move_path(steps)
 	elif b is AdvIsoActor:
 		(b as AdvIsoActor).set_moving(amt)
 	elif b is AdvIsoProcActor:
@@ -2380,12 +2381,15 @@ func _play_cast(d: Dictionary) -> void:
 			floating = _body(v)
 		elif profile != "flames":
 			_hop(v)
-		var dur: float = _role(v, "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack")
-		var mage := _body(v) as MageSprite
+		var sheet := _body(v) as CombatSprite
+		var gesture := "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack"
+		if sheet != null and d.get("kind") == "attack" and d.get("dtype") == "phys":
+			gesture = "attack"
+		var dur: float = _role(v, gesture)
 		var release := minf(0.38, dur * 0.55) if dur > 0.0 else 0.20
-		if mage != null:
-			release = mage.release_delay()
-			from_w = v.position + mage.crystal(from_w - v.position)
+		if sheet != null:
+			release = sheet.release_delay()
+			from_w = v.position + sheet.weapon_tip(from_w - v.position)
 		var height := float(v.get_meta("height", UNIT_H)) * AdvIsoActor.ISO_ACTOR_SCALE
 		if floating != null:
 			SpellFx.float_cast(floating, "position:y", height * SpellFx.LIFT_RATIO, release * 0.84)
@@ -2402,8 +2406,8 @@ func _play_cast(d: Dictionary) -> void:
 			if String(d.get("kind", "attack")) == "attack" and (tcells.size() > 1 or (not boss and style in ["rock", "meteor", "hammer", "holy", "lightning"])):
 				vfx.telegraph(tcells if not tcells.is_empty() else [to_w], col)
 		await _wait(release)
-		if is_instance_valid(mage) and is_instance_valid(v):
-			from_w = v.position + mage.crystal(from_w - v.position)
+		if is_instance_valid(sheet) and is_instance_valid(v):
+			from_w = v.position + sheet.weapon_tip(from_w - v.position)
 		elif is_instance_valid(floating):
 			from_w.y += floating.position.y
 		if ranged and vfx != null:

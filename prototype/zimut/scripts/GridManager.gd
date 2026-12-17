@@ -98,7 +98,7 @@ func init(manager) -> void:
 	_build_cells()
 	game_manager.fx.connect(_on_fx)
 	if manager.has_signal("game_ended"):
-		manager.connect("game_ended", _celebrate_mages)
+		manager.connect("game_ended", _celebrate_heroes)
 	game_manager.spell_selected.connect(func(_s) -> void: refresh_highlights())
 	game_manager.turn_changed.connect(func(_t: int) -> void: refresh_highlights())
 	game_manager.state_changed.connect(func() -> void: refresh_highlights())
@@ -1039,11 +1039,11 @@ func _unhandled_input(event: InputEvent) -> void:
 #  File d'événements animés
 # ═══════════════════════════════════════════════════════════════════════════
 
-func _celebrate_mages(won: bool) -> void:
+func _celebrate_heroes(won: bool) -> void:
 	if not won:
 		return
 	for v: EntityView in views.values():
-		if is_instance_valid(v) and v.uses_mage_sheet() and v.entity.get("team") == "player" and game_manager.is_alive(v.entity):
+		if is_instance_valid(v) and v.uses_combat_sheet() and v.entity.get("team") == "player" and game_manager.is_alive(v.entity):
 			v.play_pose("victory", 0.6)
 
 
@@ -1339,7 +1339,7 @@ func _play_cast(d: Dictionary) -> void:
 	if kind == "attack":
 		var phys: bool = String(d["dtype"]) == "phys"
 		if ranged and v != null:
-			var gesture := "cast" if not phys and v.uses_mage_sheet() else "attack"
+			var gesture := "cast" if not phys and v.uses_combat_sheet() else "attack"
 			var t_hit: float = v.impact_delay(gesture)
 			var release := 0.12 + t_hit
 			if profile == "levitate":

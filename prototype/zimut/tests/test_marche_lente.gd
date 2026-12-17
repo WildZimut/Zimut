@@ -29,12 +29,12 @@ func _boot() -> void:
 	# cadence, sans dépendre du temps réel : on se place pendant un déplacement
 	v._moving = true
 	v._walk_t0 = 3.0
-	# un cycle (8 images) couvre deux cases : image 0 au départ, image 4 après une case
+	# un cycle couvre deux cases, avec un appui différent après une case
 	var fr: Array = v._sq["walk"]["back" if v._facing_back() else "front"]
 	v._t = v._walk_t0
 	check(v._seq_tex() == fr[0], "la marche part de sa première image")
 	v._t = v._walk_t0 + st + 0.001
-	check(v._seq_tex() == fr[4], "après une case : milieu du cycle (l'autre pied)")
+	check(v._seq_tex() == fr[fr.size() >> 1], "après une case : milieu du cycle (l'autre pied)")
 	v._t = v._walk_t0 + st * 2.0 + 0.001
 	check(v._seq_tex() == fr[0], "après deux cases : cycle complet")
 	print("ÉCHECS : ", fails)

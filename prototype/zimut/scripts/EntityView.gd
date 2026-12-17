@@ -268,6 +268,26 @@ func _a(k: String) -> float:
 	return float(_anim.get(k, ANIM_DEFAUT[k]))
 
 
+## Les planches dessinées ont priorité en mode sprites. Les anciennes séquences
+## compactes et les PNG individuels restent disponibles si une planche manque.
+static func combat_sheet_base(e: Dictionary, biome: String) -> String:
+	if e.get("entity_type") == "Summon" or e.get("boss", false) or e.get("proc", "") != "":
+		return ""
+	var key := ""
+	if e.get("team") == "player" and e.get("entity_type") == "Player":
+		key = sprite_key(String(e.get("classe", "")))
+		if key == "mage":
+			return "res://assets/sprites/players/mage"
+	elif e.get("team") == "enemy":
+		var tex := Nations.enemy_texture(e, biome)
+		if tex != null:
+			key = tex.resource_path.get_file().get_basename()
+	if key == "":
+		return ""
+	var base := "res://assets/sprites/combat/" + key
+	return base if FileAccess.file_exists(base + "_seq.txt") else ""
+
+
 func _load_poses() -> void:
 	if not _has_tex or sprite.texture == null:
 		return
@@ -275,6 +295,11 @@ func _load_poses() -> void:
 	var base: String = _idle_tex.resource_path.get_basename()
 	if base == "":
 		return
+	var settings := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameSettings")
+	if settings == null or not bool(settings.get("hero_3d_direct")):
+		var sheet := combat_sheet_base(entity, _current_biome())
+		if sheet != "" and _load_seq(sheet):
+			return
 	if _load_seq(base):
 		# V380 : un héros à planches cuites peut aussi avoir un modèle « à clips » (Sylvain refait sous Blender) : ses clips
 		# remplacent alors les tables des planches dès que le modèle est prêt (les planches restent le repli).
@@ -342,6 +367,8 @@ func _load_seq(base: String) -> bool:
 			push_warning("Planche de séquences absente : " + path)
 			return false
 		sheets[view] = load(path)
+		if sheets[view] == null:
+			return false
 	var cell: int = int(meta["cell"])
 	var shared_by_view := {"front": {}, "back": {}}
 	for an: String in (meta["anims"] as Dictionary).keys():
@@ -513,7 +540,7 @@ func _seq_tex() -> Texture2D:
 	if _h3d != null and _h3d.ready_ok:
 		return _seq_tex_3d()
 	var back: bool = _facing_back()
-	if uses_mage_sheet():
+	if uses_combat_sheet():
 		# La planche regarde à gauche de face et à droite de dos.
 		var dir := _grid_dir_to_screen(entity.get("facing", Vector2i.ZERO))
 		if _moving:
@@ -1068,13 +1095,13 @@ func _side_3d() -> float:
 	return -1.0 if String(entity.get("team", "")) == "enemy" else 1.0
 
 
-func uses_mage_sheet() -> bool:
-	return _sq_ok and not _is3d() and _sq.has("victory") and entity.get("classe") == "Mage"
+func uses_combat_sheet() -> bool:
+	return _sq_ok and not _is3d() and _sq.has("victory") and _sq.has("run")
 
 
 ## Maintient la dernière image au sol jusqu’au faisceau.
 func start_dead_anim() -> float:
-	if not (_is3d() or uses_mage_sheet()) or not _sq.has("dead"):
+	if not (_is3d() or uses_combat_sheet()) or not _sq.has("dead"):
 		return 0.0
 	_dead_anim = true
 	_dead_t = 0.0
@@ -1086,7 +1113,7 @@ func start_dead_anim() -> float:
 func face_screen_dx(dx: float) -> void:
 	if absf(dx) > 0.1:
 		_move_dx = signf(dx)
-	if _has_tex and absf(dx) > 0.1 and not _is3d():
+	if _has_tex and absf(dx) > 0.1 and not _is3d() and not uses_combat_sheet():
 		sprite.flip_h = dx < 0.0
 
 

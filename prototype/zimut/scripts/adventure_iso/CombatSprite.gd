@@ -1,6 +1,5 @@
 extends Sprite3D
-## Mage V3 en combat ISO. Les coordonnées proviennent des mêmes planches qu'en tactique.
-const BASE := "res://assets/sprites/players/mage_seq"
+## Combat ISO. Les deux modes partagent les mêmes images, durées et repères d'arme.
 var _sheets: Dictionary = {}
 var _clips: Dictionary = {}
 var _role := "idle"
@@ -11,20 +10,23 @@ var _locomotion := "idle"
 var _yaw := PI * 0.25
 
 
-func setup(h: float, yaw: float, step: float) -> bool:
+func setup(h: float, yaw: float, step: float, base: String) -> bool:
+	var path_base := base + "_seq"
 	_yaw = yaw
 	_step = step
-	if not FileAccess.file_exists(BASE + ".txt"):
+	if not FileAccess.file_exists(path_base + ".txt"):
 		return false
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(BASE + ".txt"))
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path_base + ".txt"))
 	if not (data is Dictionary):
 		return false
 	_clips = data["anims"]
 	for side: String in ["front", "back"]:
-		var path := BASE + "_" + side + ".png"
+		var path := path_base + "_" + side + ".png"
 		if not ResourceLoader.exists(path):
 			return false
 		_sheets[side] = load(path)
+		if _sheets[side] == null:
+			return false
 	var cell := int(data["cell"])
 	pixel_size = h / (float(cell) * float(data["char_frac"]))
 	offset = Vector2(0, cell * 0.5 - 8.0)
@@ -53,13 +55,13 @@ func play_role(role: String) -> float:
 	return _period
 
 
-## Les repères du cristal sont en pixels depuis le coin haut gauche de la cellule.
+## Les repères de l’arme ou de la main sont en pixels depuis le coin haut gauche de la cellule.
 func release_delay() -> float:
 	var clip: Dictionary = _clips[_role]
 	return _period * float(clip["key"]) / float(clip["frames"]["front"].size())
 
 
-func crystal(fallback: Vector3) -> Vector3:
+func weapon_tip(fallback: Vector3) -> Vector3:
 	var side := "back" if cos(rotation.y - _yaw) < -0.001 else "front"
 	var clip: Dictionary = _clips[_role]
 	var tips: Array = clip.get("tips", {}).get(side, [])
@@ -67,6 +69,8 @@ func crystal(fallback: Vector3) -> Vector3:
 		return fallback
 	var key: int = clampi(int(_elapsed / _period * tips.size()), 0, tips.size() - 1)
 	var tip: Array = tips[key]
+	if tip[0] < 0:
+		return fallback
 	var x: float = (float(tip[0]) - region_rect.size.x * 0.5) * (-1.0 if flip_h else 1.0)
 	var y: float = offset.y + region_rect.size.y * 0.5 - float(tip[1])
 	var right := Vector3.RIGHT.rotated(Vector3.UP, _yaw)
