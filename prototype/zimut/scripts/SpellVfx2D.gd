@@ -291,7 +291,10 @@ func _boom(p: Vector2, px: float, delay: float) -> void:
 	var smoke := _spr("explosion_fumee", px * 1.1, false, Color(0.55, 0.52, 0.50, 0.8))
 	if smoke != null:
 		smoke.position = p + Vector2(0, -10)
-		_fade(smoke, 0.5, 0.05)
+		var drift := create_tween().set_parallel(true)
+		drift.tween_property(smoke, "position:y", p.y - px * 0.38, 0.40)
+		drift.tween_property(smoke, "scale", smoke.scale * 1.25, 0.40)
+		_fade(smoke, 0.40)
 	_impact(p, Color(1.0, 0.75, 0.35), px * 0.5)
 
 
@@ -608,10 +611,38 @@ func _fireball(from: Vector2, to: Vector2, col: Color, core: Color) -> void:
 	tw.tween_property(shot, "position", hit, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
 	shot.queue_free()
-	if GfxQuality.low():
-		_pop("explosion_feu", hit, 76.0, 0.22, Color.WHITE)
-	else:
-		_boom(hit, 102.0, 0.0)
+	_fire_burst(hit)
+
+
+func _fire_burst(hit: Vector2) -> void:
+	var low := GfxQuality.low()
+	_pop("explosion_flash", hit, 70.0, 0.10, Color(1.0, 0.92, 0.6))
+	if not low:
+		_ring(hit, Color(1.0, 0.62, 0.22), 110.0, 0.25)
+	var jets: Array[Sprite2D] = []
+	for i in range(2 if low else SpellFx.FIRE_JETS.size()):
+		var jet := _spr("impact_flamme", 48.0, true)
+		if jet == null:
+			return
+		jet.position = hit
+		jet.visible = false
+		jets.append(jet)
+	var size := jets[0].scale
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		for i in jets.size():
+			var u := SpellFx.fire_progress(i, t)
+			var d := SpellFx.fire_offset(i, u)
+			var jet := jets[i]
+			jet.visible = u > 0.0 and u < 1.0
+			jet.position = hit + Vector2(d.x, -d.y) * 52.0
+			jet.rotation = atan2(d.x, d.y)
+			jet.scale = size * SpellFx.fire_scale(u)
+			jet.modulate = Color(1.0, 1.0 - 0.55 * u, 0.65, 1.0 - u * u),
+		0.0, 1.0, SpellFx.FIRE_LIFE)
+	tw.tween_callback(func() -> void:
+		for jet in jets:
+			jet.queue_free())
 
 
 func _magnet(from: Vector2, to: Vector2) -> void:

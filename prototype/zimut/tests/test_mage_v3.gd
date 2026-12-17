@@ -32,6 +32,14 @@ func _run() -> void:
 	check(iso._role == "run", "course dès trois cases")
 	iso.move_path(0)
 	check(iso._role == "idle", "retour au repos")
+	var idle_frame: Rect2 = iso.region_rect
+	iso._process(iso._period * 0.62)
+	check(iso._elapsed == 0.0 and iso.region_rect == idle_frame, "repos ISO fixe")
+	iso.play_role("hit")
+	iso._process(iso._period * 0.5)
+	check(iso._elapsed > 0.0, "réaction animée")
+	iso._process(iso._period)
+	check(iso._role == "idle" and iso.region_rect == idle_frame, "retour à la même pose")
 	var covered := {}
 	for role in ["idle", "walk", "run", "attack", "cast", "hit", "victory", "dead"]:
 		var duration: float = iso.play_role(role)

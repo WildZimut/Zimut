@@ -163,6 +163,10 @@ func _ready() -> void:
 		GameSettings.hero_size, func(idx: int) -> void: GameSettings.set_hero_size(idx)))
 	g2.add_child(_setting_cell("Taille des adversaires", GameSettings.CHAR_SIZES,
 		GameSettings.enemy_size, func(idx: int) -> void: GameSettings.set_enemy_size(idx)))
+	g2.add_child(_setting_cell("ISO (Bêta) · Abaisser la caméra", GameSettings.ISO_LOWER,
+		GameSettings.iso_lower_deg, func(idx: int) -> void: GameSettings.set_iso_camera(idx, GameSettings.iso_back_step)))
+	g2.add_child(_setting_cell("ISO (Bêta) · Recul de la caméra", GameSettings.ISO_BACK,
+		GameSettings.iso_back_step, func(idx: int) -> void: GameSettings.set_iso_camera(GameSettings.iso_lower_deg, idx)))
 	var hint := Label.new()
 	hint.text = "La difficulté des ennemis se règle pour chaque partie, dans « Mes Parties »."
 	hint.add_theme_font_size_override("font_size", 18)

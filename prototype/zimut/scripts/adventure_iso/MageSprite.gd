@@ -74,6 +74,10 @@ func crystal(fallback: Vector3) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	# Même immobile, le Mage peut se tourner vers une nouvelle cible.
+	if _role == "idle":
+		_draw_frame()
+		return
 	_elapsed += delta
 	if _elapsed >= _period:
 		if _role == "dead":

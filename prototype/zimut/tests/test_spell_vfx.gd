@@ -9,10 +9,12 @@ func _init() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	# Attendre les autoloads du combat (Sfx) avant de charger ses dépendances.
+	var combat: GDScript = load("res://scripts/Combat.gd")
 	# --- données : chaque statut a un style connu, chaque élément a des couleurs
 	var styles := ["up", "down", "dome", "stars", "roots", "drip", "embers", "swirl", "target", "ghost", "cross", "crown"]
-	for id: String in Combat.STATUS_INFO.keys():
-		var st: String = SpellFx.status_style(id, not Combat.NEGATIVE.has(id))
+	for id: String in combat.STATUS_INFO.keys():
+		var st: String = SpellFx.status_style(id, not combat.NEGATIVE.has(id))
 		check(st in styles, "statut %s -> style %s" % [id, st])
 	check(SpellFx.status_style("inconnu", true) == "up" and SpellFx.status_style("inconnu", false) == "down", "repli up/down")
 	for st2: String in SpellFx.STATUS_VFX.values():
@@ -67,8 +69,8 @@ func _run() -> void:
 		gm.fx.emit("cast", {"caster": caster, "spell": spell[0], "kind": "attack", "dtype": spell[1], "from": cp, "to": fp, "ranged": true, "cells": cells})
 		gm.fx.emit("damage", {"target": foe, "attacker": caster, "amount": 5, "crit": false, "dtype": spell[1], "pv_after": int(foe["current_pv"]), "back": false})
 	for id: String in ["def_up", "stun", "burn", "regen", "mark"]:
-		var info: Dictionary = Combat.STATUS_INFO[id]
-		gm.fx.emit("status", {"target": foe, "id": id, "text": String(info["label"]), "color": info["color"], "good": not Combat.NEGATIVE.has(id)})
+		var info: Dictionary = combat.STATUS_INFO[id]
+		gm.fx.emit("status", {"target": foe, "id": id, "text": String(info["label"]), "color": info["color"], "good": not combat.NEGATIVE.has(id)})
 	await create_timer(0.8).timeout
 	check(layer.get_child_count() < 120, "couche FX bornée pendant la salve (%d)" % layer.get_child_count())
 	await create_timer(7.0).timeout

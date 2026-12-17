@@ -44,6 +44,17 @@ func _run() -> void:
 	a.set("_rest_z", 0.13)
 	body.position.z = 0.13
 	root.add_child(a)
+	a.call("freeze_combat_idle")
+	a.call("_process", 0.1)
+	var idle := body.transform
+	a.call("_process", 0.37)
+	check(body.transform == idle, "aucun balancement entre les actions")
+	a.call("set_moving", 1.0)
+	a.call("_process", 0.19)
+	check(body.transform != idle, "marche toujours animée")
+	a.call("set_moving", 0.0)
+	a.call("_process", 0.1)
+	check(body.transform == idle, "retour à la pose de combat")
 	a.call("play_role", "attack")
 	var motion: Tween = a.get("_gesture")
 	motion.pause()

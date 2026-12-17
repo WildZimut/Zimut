@@ -4,6 +4,27 @@ extends RefCounted
 ## (anneaux, éclairs, entailles, flèches, éclats, piliers de lumière, runes).
 ## GridManager les crée dans sa couche d'effets ; chacun se détruit seul.
 
+## Boule de feu : directions dans le plan de l'écran (y vers le haut).
+## Les deux premiers jets suffisent en économie. Les autres s'éteignent en décalé.
+const FIRE_JETS := [Vector2(-1.0, 0.30), Vector2(0.94, 0.55), Vector2(-0.3, 1.0),
+	Vector2(0.48, -0.5), Vector2(-0.7, -0.34), Vector2(0.38, 0.83)]
+const FIRE_LIFE := 0.42
+
+
+static func fire_progress(i: int, t: float) -> float:
+	var delay := 0.055 * (i % 3)
+	return clampf((t - delay) / (0.72 + 0.14 * (i % 2)), 0.0, 1.0)
+
+
+static func fire_offset(i: int, u: float) -> Vector2:
+	# La poussée initiale ralentit puis les flammes remontent.
+	return FIRE_JETS[i] * (u * (2.0 - u)) + Vector2(0.0, 0.38 * u * u)
+
+
+static func fire_scale(u: float) -> float:
+	return 0.04 + sin(PI * pow(u, 0.65)) * (1.0 - 0.35 * u)
+
+
 const ELEMENTS := {
 	"fire":      {"col": Color(1.00, 0.45, 0.12), "col2": Color(1.00, 0.86, 0.30)},
 	"ice":       {"col": Color(0.55, 0.85, 1.00), "col2": Color(1.00, 1.00, 1.00)},

@@ -37,17 +37,17 @@ func _run() -> void:
 	second.free()
 	third.free()
 	fourth.free()
-	var grid = load("res://scripts/GridManager.gd").new()
-	var back = load("res://scripts/EntityView.gd").new()
-	grid.views = {1: v, 2: back}
-	v.position = Vector2(0, 64)
-	grid._update_occlusion()
-	ck(v.screened and not back.screened, "seule la silhouette devant masque son voisin")
-	v.position.x = 128
-	grid._update_occlusion()
-	ck(not v.screened, "fin du chevauchement")
-	grid.free()
-	back.free()
+	root.add_child(v)
+	v.setup({"team":"player", "entity_type":"Player", "classe":"Mage", "uid":7,
+		"current_pv":100, "max_pv":100, "facing":Vector2i.DOWN})
+	v._process(0.01)
+	var pose: Transform2D = v.sprite.transform
+	var frame: Texture2D = v.sprite.texture
+	var stable := true
+	for i in 20:
+		v._process(0.37)
+		stable = stable and v.sprite.texture == frame and v.sprite.transform == pose and v.sprite.self_modulate.a == 1.0
+	ck(stable, "pose stable et opaque au repos")
 	v.free()
 	print("ÉCHECS : %d" % fails)
 	quit(1 if fails > 0 else 0)

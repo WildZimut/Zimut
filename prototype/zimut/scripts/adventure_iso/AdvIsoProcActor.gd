@@ -651,8 +651,16 @@ var _hit: float = 0.0
 var _dead: bool = false
 
 
+var _combat_idle := false
+
+
+func freeze_combat_idle() -> void:
+	_combat_idle = true
+
+
 func _process(delta: float) -> void:
-	_t += delta * (1.0 + 1.5 * _moving)
+	if not _combat_idle or _moving > 0.08:
+		_t += delta * (1.0 + 1.5 * _moving)
 	_hit = maxf(0.0, _hit - delta * 3.0)
 	if not _dead:
 		_pose(_t)

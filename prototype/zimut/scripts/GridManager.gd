@@ -404,26 +404,9 @@ func _sync_now() -> void:
 		if not alive_uids.has(uid) and not views[uid].dying:
 			views[uid].queue_free()
 			views.erase(uid)
-	_update_occlusion()
 	_sync_traps()
 	_sync_glyphs()
 	refresh_highlights()
-
-
-## Ne pas déplacer les cases ni atténuer les PV, les socles et l'ordre du tour.
-func _update_occlusion() -> void:
-	var units := views.values()
-	for front: EntityView in units:
-		front.screened = false
-		if front.dying or not String(front.entity.get("mech", "")).is_empty():
-			continue
-		for back: EntityView in units:
-			var delta := front.position - back.position
-			if delta.y <= 0.0 or delta.y >= front.height * 0.82 or back.dying:
-				continue
-			if absf(delta.x) < minf(front.height, back.height) * 0.38:
-				front.screened = true
-				break
 
 
 func _ensure_view(e: Dictionary) -> EntityView:

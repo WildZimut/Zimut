@@ -712,29 +712,6 @@ func _declutter_bars() -> void:
 		var sp: Vector2 = cam.unproject_position(p0)
 		var px_per_m: float = absf(cam.unproject_position(p0 + Vector3.UP).y - sp.y)
 		items.append({"v": v, "over": over, "base": base_y, "sp": sp, "ppm": maxf(px_per_m, 1.0)})
-	# Mesure sur les pieds projetés, indépendamment du décalage des barres.
-	for item: Dictionary in items:
-		var unit: Node3D = item["v"]
-		item["feet"] = cam.unproject_position(unit.global_position)
-	for item: Dictionary in items:
-		var unit: Node3D = item["v"]
-		var covered := false
-		var span := float(item["ppm"]) * float(unit.get_meta("height", UNIT_H))
-		for other: Dictionary in items:
-			var diff: Vector2 = item["feet"] - other["feet"]
-			if diff.y > 0.1 and diff.y < span * 0.78 and absf(diff.x) < span * 0.36:
-				covered = true
-				break
-		var chevron: Node3D = unit.get_node_or_null("ActiveChevron")
-		var fade := covered and (chevron == null or not chevron.visible) and not _pumping
-		if fade == bool(unit.get_meta("screened", false)):
-			continue
-		unit.set_meta("screened", fade)
-		for figure: Sprite3D in unit.get_meta("body_sprites", []):
-			if not is_instance_valid(figure):
-				continue
-			figure.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED if fade else SpriteBase3D.ALPHA_CUT_DISCARD
-			figure.modulate.a = 0.55 if fade else 1.0
 	# du bas de l'écran (le plus proche) vers le haut : les plus proches gardent leur place
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["sp"] as Vector2).y > (b["sp"] as Vector2).y)
 	var placed: Array = []
@@ -840,25 +817,22 @@ func _paint(c: Vector2i, st: String) -> void:
 	var danger: bool = st.ends_with("_danger")
 	if danger:
 		st = st.trim_suffix("_danger")
+	# La lumière et le sol 3D ternissent les aplats translucides. Garder les couleurs
+	# du Tactique en limitant le mélange avec le décor, y compris pour les cibles.
+	var fill_alpha := 1.0 if BoardColors.readable() else 0.92
 	var col: Color
 	match st:
-		# Couleurs communes avec le mode Tactique (BoardColors, déc. 2026)
-		# V494 : les deux codes imposés (#126b14 déplacement, #080f70 portée) valent aussi ici ; la cible
-		# valable et la cible alliée sont des nuances de ce même bleu, pas d'autres teintes.
-		# Déc. 2026 : sur l'herbe claire de l'Aventure, le vert #7db81b à 57 % d'opacité disparaissait et le
-		# bleu #080f70 virait au gris-bleu pâle. Cases de déplacement en vert foncé, cases de sort dans le
-		# bleu foncé imposé, quasi opaques (_strong_fill_texture) : on les repère au premier coup d'œil.
-		"move": col = BoardColors.with_alpha(BoardColors.MOVE, BoardColors.overlay_alpha())   # déplacement
+		"move": col = BoardColors.with_alpha(BoardColors.MOVE, fill_alpha)   # déplacement
 		"path": col = BoardColors.with_alpha(BoardColors.PATH, 1.0)
 		# Toute la portée en bleu foncé plein ; la case où le sort peut effectivement partir allume son
 		# contour en bleu clair (cible alliée : contour cyan) — V494, le remplissage reste le bleu imposé.
-		"range": col = BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha())
-		"target": col = BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha())
+		"range": col = BoardColors.with_alpha(BoardColors.RANGE, fill_alpha)
+		"target": col = BoardColors.with_alpha(BoardColors.RANGE, fill_alpha)
 		"nolos": col = BoardColors.with_alpha(BoardColors.NOLOS, 0.45)     # dans la portée mais sans ligne de vue : gris-bleu
-		"ally": col = BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha())
+		"ally": col = BoardColors.with_alpha(BoardColors.RANGE, fill_alpha)
 		"aoe": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
 		"aoe_echo": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
-		"aoe_range": col = BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha())  # zone sur la portée : bleu + contour et trame orange    # zone répliquée par une balise : même orange que la zone visée
+		"aoe_range": col = BoardColors.with_alpha(BoardColors.RANGE, fill_alpha)  # zone sur la portée : bleu + contour et trame orange    # zone répliquée par une balise : même orange que la zone visée
 		"push": col = Color(0.85, 0.45, 1.0, 0.9)           # trajet de la cible poussée / attirée
 		"push_hit": col = Color(1.0, 0.25, 0.75, 1.0)       # arrivée avec choc
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)
@@ -1078,10 +1052,8 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	elif String(e.get("team", "")) == "player" and not small:
 		h = UNIT_H * HERO_SCALE        # héros un peu plus grands que sur la carte : lisibles au zoom de combat
 	var body: Node3D = _make_body(e, h)
-	var sprites := body.find_children("*", "Sprite3D", true, false)
-	if body is Sprite3D:
-		sprites.append(body)
-	v.set_meta("body_sprites", sprites)
+	if body is AdvIsoActor or body is AdvIsoProcActor:
+		body.freeze_combat_idle()
 	body.name = "Body"
 	v.add_child(body)
 	# Cercle d'équipe au sol
@@ -2213,11 +2185,7 @@ func _play(kind: String, d: Dictionary) -> void:
 			cam_home()
 			Sfx.play("turn")
 			var te: Dictionary = d.get("entity", {})
-			if not te.is_empty() and String(te.get("entity_type", "")) != "Summon" and String(te.get("mech", "")) == "":
-				if String(te.get("team", "")) == "player":
-					banner("À TOI DE JOUER !", Color(1.0, 0.82, 0.3), true)
-				else:
-					banner("Tour : %s" % String(te.get("name", "ennemi")), Color(1.0, 0.45, 0.4), false)
+			# UIManager affiche déjà l'annonce du tour, y compris en jeu automatique.
 			_sync_labels()
 			if not te.is_empty() and _view(te) != null:
 				_pulse(_view(te).position, _team_color(te), 0.5)

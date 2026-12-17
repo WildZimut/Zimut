@@ -37,7 +37,7 @@ func _boot() -> void:
 
 	# ── 1. Les images des effets sont là ────────────────────────────────────────────
 	var missing: Array = []
-	for name: String in ["rocher", "meteore", "explosion_feu", "eclair_1", "plante_carnivore_ouverte",
+	for name: String in ["rocher", "meteore", "explosion_feu", "impact_flamme", "explosion_flash", "eclair_1", "plante_carnivore_ouverte",
 			"ronces_racines", "pique_cristal", "pique_glace", "bouclier_lance", "fleche", "arc_tranchant",
 			"nuage_poison", "feuille_1", "lame_ombre", "rayon_sacre", "vague_eau", "eclat_soin",
 			"bulle_protection", "glyphe_magique", "marteau_geant", "tornade", "dague", "orbe_arcane",
@@ -104,6 +104,7 @@ func _boot() -> void:
 		var g: Node = (grid as GDScript).new()
 		check(g.has_method("_fx_cells") and g.get("vfx") == null,
 			"le plateau expose les effets dessinés et son emplacement d'effets")
+		g.free()
 
 	print("ÉCHECS : ", fails)
 	quit(0 if fails == 0 else 1)

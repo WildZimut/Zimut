@@ -339,6 +339,17 @@ func play_role(role: String) -> float:
 
 
 ## 0 = repos, 1 = marche à pleine vitesse.
+var _combat_idle := false
+
+
+## Les modèles sont aussi utilisés en exploration, où le repos reste animé.
+func freeze_combat_idle() -> void:
+	_combat_idle = true
+	if _idle != "" and _idle_pose < 0.0:
+		_idle_pose = float(_ranges.get("idle", [0.0])[0])
+	set_moving(0.0)
+
+
 func set_moving(amount: float) -> void:
 	_moving = amount
 	if _ap == null or _hold:
@@ -414,7 +425,7 @@ func _process(delta: float) -> void:
 		return
 	if not is_static:
 		# Héros figés sur une pose de repos : légère respiration (le corps ne reste jamais pétrifié).
-		if _idle_pose >= 0.0 and not _hold and _moving <= 0.08:
+		if not _combat_idle and _idle_pose >= 0.0 and not _hold and _moving <= 0.08:
 			_t += delta
 			if not has_meta("sc0"):
 				set_meta("sc0", _inst.scale)
@@ -423,6 +434,10 @@ func _process(delta: float) -> void:
 			_inst.scale = Vector3(sc0.x * (1.0 - br * 0.4), sc0.y * (1.0 + br), sc0.z * (1.0 - br * 0.4))
 		elif has_meta("sc0"):
 			_inst.scale = get_meta("sc0")
+		return
+	if _combat_idle and _moving <= 0.08:
+		_inst.position.y = _base_y
+		_inst.rotation.z = 0.0
 		return
 	# Monstres sans squelette : balancement (rebond, roulis) comme en combat.
 	_t += delta

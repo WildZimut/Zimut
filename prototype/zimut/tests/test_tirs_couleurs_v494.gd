@@ -101,14 +101,14 @@ func _boot() -> void:
 		BoardColors.apply_mode(readable)
 		var mode := "lisible" if readable else "standard"
 		var expected_alpha := 0.81 if readable else 0.60
-		check(is_equal_approx(BoardColors.overlay_alpha(), expected_alpha), "opacité commune en mode " + mode)
+		check(is_equal_approx(BoardColors.overlay_alpha(), expected_alpha), "opacité tactique en mode " + mode)
 		for state: String in ["move", "range"]:
 			var expected_hex := MOVE_HEX if state == "move" else RANGE_HEX
 			var base := BoardColors.MOVE if state == "move" else BoardColors.RANGE
 			check(base.to_html(false) == expected_hex, "%s %s — couleur #%s" % [mode, state, expected_hex])
 			iso._paint(cell, state)
 			var fill := material.albedo_color
-			check(fill.to_html(false) == expected_hex and is_equal_approx(fill.a, expected_alpha),
+			check(fill.to_html(false) == expected_hex and is_equal_approx(fill.a, 1.0 if readable else 0.92),
 				"Aventure %s %s — couleur et opacité du matériau" % [mode, state])
 	iso.free()
 	BoardColors.apply_mode(original_mode)

@@ -117,22 +117,10 @@ func _ready() -> void:
 
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = ROOM_CAM_SIZE if not _room.is_empty() else maxf(CAM_SIZE, AdvIsoWorld.zoom_for(zone_id, CAM_SIZE))
 	camera.near = 1.0
 	camera.far = 200.0
 	add_child(camera)
-	var look: Vector3 = arena_centroid() + Vector3(0.0, 0.6, 0.0)
-	var pitch: float = AdvIsoWorld.pitch_for(zone_id) if _room.is_empty() else PITCH_ROOM
-	# Ne pas déformer les sols peints, calibrés pour leur projection d'origine.
-	if _room.is_empty() and not BoardArt.is_painted(zone_id):
-		pitch -= deg_to_rad(5.0)
-	var offset: Vector3 = Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Basis(Vector3.RIGHT, pitch) * Vector3(0.0, 0.0, AdvIsoExplorer.CAM_BACK)
-	camera.global_position = look + offset
-	camera.look_at(look, Vector3.UP)
-	if _room.is_empty():
-		camera.size = _combat_frame(camera.size, look)
-	camera.current = true
-	grid_view.set_camera(camera)
+	_frame_combat_camera(GameSettings.iso_lower_deg, GameSettings.iso_back_step)
 
 	ui = CanvasLayer.new()
 	ui.set_script(load("res://scripts/UIManager.gd"))
@@ -172,6 +160,10 @@ static func best_center(t: Dictionary, around: Vector3) -> Vector3:
 			var c: Vector3 = around + Vector3(float(dx) * half, 0.0, float(dz) * half)
 			var lay: Dictionary = layout(t, c)
 			var free: int = int(lay["free"])
+			# Le carré de secours de layout() ignore les obstacles. Il ne doit pas
+			# battre une arène valide et forcer le cadrage sur les 256 cases.
+			if (lay["obs"] as Dictionary).is_empty():
+				continue
 			var score: float = float(mini(free, 110)) - Vector2(dx, dz).length() * 2.0
 			if score > best_score:
 				best_score = score
@@ -703,6 +695,26 @@ func exit_to_map() -> void:
 
 
 ## Centre (monde) des cases jouables : la caméra vise la tache, pas le cadre.
+func _frame_combat_camera(lower_deg: int, back_step: int) -> void:
+	camera.size = ROOM_CAM_SIZE if not _room.is_empty() else maxf(CAM_SIZE, AdvIsoWorld.zoom_for(zone_id, CAM_SIZE))
+	var look: Vector3 = arena_centroid() + Vector3(0.0, 0.6, 0.0)
+	var pitch: float = AdvIsoWorld.pitch_for(zone_id) if _room.is_empty() else PITCH_ROOM
+	# Le réglage à 0° conserve la référence propre à chaque décor.
+	if _room.is_empty() and not BoardArt.is_painted(zone_id):
+		pitch -= deg_to_rad(5.0)
+	# La plongée est négative. Ajouter des degrés rapproche de l'horizontale.
+	pitch += deg_to_rad(float(lower_deg))
+	var offset: Vector3 = Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Basis(Vector3.RIGHT, pitch) * Vector3(0.0, 0.0, AdvIsoExplorer.CAM_BACK)
+	camera.global_position = look + offset
+	camera.look_at(look, Vector3.UP)
+	if _room.is_empty():
+		camera.size = _combat_frame(camera.size, look)
+	# Appliquer le recul après le cadrage des cases et avant de mémoriser la vue de retour.
+	camera.size *= 1.0 + 0.05 * back_step
+	camera.current = true
+	grid_view.set_camera(camera)
+
+
 func _combat_frame(original: float, look: Vector3) -> float:
 	# Projection orthographique. Réserver les côtés pour les sorts et la timeline.
 	var viewport_size := get_viewport().get_visible_rect().size
