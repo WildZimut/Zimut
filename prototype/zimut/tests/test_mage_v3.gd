@@ -22,9 +22,9 @@ func _run() -> void:
 	root.add_child(actor)
 	actor.setup({"team":"player", "entity_type":"Player", "classe":"Mage", "uid":7,
 		"current_pv":100, "max_pv":100, "facing":Vector2i.DOWN})
-	var iso = load("res://scripts/adventure_iso/MageSprite.gd").new()
+	var iso = load("res://scripts/adventure_iso/CombatSprite.gd").new()
 	root.add_child(iso)
-	if not actor.uses_mage_sheet() or not iso.setup(2.0, PI / 4.0, 0.26):
+	if not actor.uses_combat_sheet() or not iso.setup(2.0, PI / 4.0, 0.26, "res://assets/sprites/players/mage"):
 		print("ÉCHEC chargement des planches du Mage")
 		quit(1)
 		return
@@ -62,7 +62,7 @@ func _run() -> void:
 				check(is_equal_approx(iso.release_delay(), key * duration / frames.size()), "départ synchronisé " + role)
 				iso._elapsed = iso.release_delay() + 0.001
 				iso._draw_frame()
-				var origin: Vector3 = iso.crystal(Vector3.INF)
+				var origin: Vector3 = iso.weapon_tip(Vector3.INF)
 				var right := Vector3.RIGHT.rotated(Vector3.UP, PI / 4.0)
 				var px: Vector2 = Vector2(origin.dot(right) * (-1 if iso.flip_h else 1), -origin.y) / iso.pixel_size
 				px += iso.region_rect.size * 0.5 + Vector2(0, iso.offset.y)

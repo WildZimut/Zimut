@@ -9,14 +9,18 @@ func check(c: bool, m: String) -> void:
 		fails += 1
 func _init() -> void:
 	_boot.call_deferred()
-func _view(classe: String) -> Node2D:
+func _view(classe: String, kind: String = "Player") -> Node2D:
 	var v: Node2D = load("res://scripts/EntityView.gd").new()
 	root.add_child(v)
-	v.setup({"uid": 5, "classe": classe, "team": "player", "entity_type": "Player", "current_pv": 10, "max_pv": 10, "x": 2, "y": 3})
+	v.setup({"uid": 5, "classe": classe, "team": "player", "entity_type": kind, "current_pv": 10, "max_pv": 10, "x": 2, "y": 3})
 	return v
 func _boot() -> void:
 	await process_frame
 	var v: Node2D = _view("Géomancien")
+	check(v.uses_combat_sheet(), "la planche dessinée est prioritaire")
+	# Exercer aussi les anciennes planches compactes, utilisées en repli.
+	v._sq.clear()
+	check(v._load_seq("res://assets/sprites/players/geomancien"), "chargement des séquences compactes")
 	check(v._sq_ok, "Géomancien : séquences 3D chargées")
 	var counts := {"idle": 6, "walk": 8, "attack": 7, "cast": 8, "hit": 4}
 	var ok_n: bool = true
@@ -102,8 +106,8 @@ func _boot() -> void:
 	v.position = Vector2(100, 100)
 	var tw: Tween = v.lunge(Vector2(300, 100), "Coup")
 	check(tw != null and v._sq_act == "attack", "lunge lance l'attaque 3D")
-	# Le Mage possède désormais ses planches V3. Le Chasseur utilise encore les poses PNG.
-	var m: Node2D = _view("Chasseur")
+	# Une invocation portant la même apparence ne doit pas recevoir le jeu de poses du héros.
+	var m: Node2D = _view("Chasseur", "Summon")
 	check(not m._sq_ok and not m._poses.is_empty(), "Chasseur : poses PNG conservées")
 	check(m.impact_delay("attack") == 0.0 and m.tip_position(Vector2(7, 8)) == Vector2(7, 8), "sans séquences : pas de délai, bout de bâton = valeur de repli")
 	m.play_pose("attack", 0.6, "Coup")
