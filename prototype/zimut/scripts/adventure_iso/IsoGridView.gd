@@ -16,6 +16,7 @@ extends Node3D
 signal cell_clicked(x: int, y: int)
 signal hover_changed(pos: Vector2i)
 
+const MageSprite := preload("res://scripts/adventure_iso/MageSprite.gd")
 const STEP := 1.5                    # côté d'une case de combat (m) = une tuile de sol
 const UNIT_H := 1.85                 # hauteur des héros (m) : proportions plus justes face aux bâtiments
 const HERO_SCALE := 1.3              # combat : héros agrandis (retour de Charlie, déc. 2026)
@@ -54,6 +55,8 @@ func init(manager: Node) -> void:
 	game_manager = manager
 	_confirm_tap = DisplayServer.is_touchscreen_available()
 	game_manager.fx.connect(_on_fx)
+	if manager.has_signal("game_ended"):
+		manager.connect("game_ended", _celebrate_mages)
 	vfx = IsoSpellVfx.new()
 	vfx.name = "SpellVfx"
 	vfx.view = self
@@ -62,6 +65,15 @@ func init(manager: Node) -> void:
 	game_manager.turn_changed.connect(func(_t: int) -> void: refresh_highlights())
 	game_manager.state_changed.connect(func() -> void: refresh_highlights())
 	_build_cells()
+
+
+func _celebrate_mages(won: bool) -> void:
+	if not won:
+		return
+	for v: Node3D in views.values():
+		var e: Dictionary = v.get_meta("entity", {})
+		if _body(v) is MageSprite and e.get("team") == "player" and game_manager.is_alive(e):
+			_role(v, "victory")
 
 
 func set_camera(cam: Camera3D) -> void:
@@ -1110,6 +1122,13 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 		return AdvIsoProcActor.monster(String(e["proc"]), h)
 	var enemy: bool = String(e.get("team", "")) == "enemy"
 	var key: String = Hero3D.model_key(e, biome)
+	if not enemy and e.get("classe") == "Mage" and e.get("entity_type") == "Player":
+		var settings := get_node_or_null("/root/GameSettings")
+		if settings != null and not bool(settings.get("hero_3d_direct")):
+			var mage := MageSprite.new()
+			if mage.setup(h * AdvIsoActor.ISO_ACTOR_SCALE, AdvIsoWorld.CAM_YAW, MOVE_STEP):
+				return mage
+			mage.free()
 	# Ennemis ordinaires : leur vrai visuel de combat (le monstre de la Nation), pas un modèle de remplacement.
 	if enemy and not bool(e.get("boss", false)):
 		var etex: Texture2D = _sprite_texture(e)
@@ -2064,6 +2083,8 @@ func _face_point(v: Node3D, p: Vector3) -> void:
 
 func _role(v: Node3D, role: String) -> float:
 	var b: Node3D = _body(v)
+	if b is MageSprite:
+		return (b as MageSprite).play_role(role)
 	if b is AdvIsoActor:
 		return (b as AdvIsoActor).play_role(role)
 	if b is AdvIsoProcActor:
@@ -2071,9 +2092,11 @@ func _role(v: Node3D, role: String) -> float:
 	return 0.0
 
 
-func _set_moving(v: Node3D, amt: float) -> void:
+func _set_moving(v: Node3D, amt: float, steps: int = 0) -> void:
 	var b: Node3D = _body(v)
-	if b is AdvIsoActor:
+	if b is MageSprite:
+		(b as MageSprite).move_path(steps)
+	elif b is AdvIsoActor:
 		(b as AdvIsoActor).set_moving(amt)
 	elif b is AdvIsoProcActor:
 		(b as AdvIsoProcActor).set_moving(amt)
@@ -2261,7 +2284,7 @@ func _play_move(d: Dictionary) -> void:
 	if v == null:
 		return
 	var path: Array = d.get("path", [])
-	_set_moving(v, 1.0)
+	_set_moving(v, 1.0, path.size())
 	for c: Vector2i in path:
 		var to: Vector3 = cell_world(c)
 		_face_point(v, to)

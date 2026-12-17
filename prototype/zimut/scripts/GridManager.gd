@@ -70,6 +70,8 @@ func init(manager) -> void:
 	_build_layers()
 	_build_cells()
 	game_manager.fx.connect(_on_fx)
+	if manager.has_signal("game_ended"):
+		manager.connect("game_ended", _celebrate_mages)
 	game_manager.spell_selected.connect(func(_s) -> void: refresh_highlights())
 	game_manager.turn_changed.connect(func(_t: int) -> void: refresh_highlights())
 	game_manager.state_changed.connect(func() -> void: refresh_highlights())
@@ -1010,6 +1012,14 @@ func _unhandled_input(event: InputEvent) -> void:
 #  File d'événements animés
 # ═══════════════════════════════════════════════════════════════════════════
 
+func _celebrate_mages(won: bool) -> void:
+	if not won:
+		return
+	for v: EntityView in views.values():
+		if is_instance_valid(v) and v.uses_mage_sheet() and v.entity.get("team") == "player" and game_manager.is_alive(v.entity):
+			v.play_pose("victory", 0.6)
+
+
 func _on_fx(kind: String, data: Dictionary) -> void:
 	if kind == "error":
 		Sfx.play("error")
@@ -1297,11 +1307,12 @@ func _play_cast(d: Dictionary) -> void:
 				_rise(v.position, col)   # V391
 			v.tint_flash(col, 0.3, 0.35)
 			await _wait(0.12)
-			v.play_pose("attack", 0.6, String(d.get("spell", "")))
+			var gesture := "cast" if not phys and v.uses_mage_sheet() else "attack"
+			v.play_pose(gesture, 0.6, String(d.get("spell", "")))
 			_trace_step("sound_request")
 			Sfx.play("magic" if not phys else "cast")
 			# V154 : avec une animation 3D, le projectile part du bout du bâton à l'image d'impact du geste
-			var t_hit: float = v.impact_delay("attack")
+			var t_hit: float = v.impact_delay(gesture)
 			if t_hit > 0.0:
 				await _wait(t_hit)
 			var start: Vector2 = v.tip_position(v.position + Vector2(0, -50))

@@ -1,0 +1,81 @@
+extends Sprite3D
+## Mage V3 en combat ISO. Les coordonnées proviennent des mêmes planches qu'en tactique.
+const BASE := "res://assets/sprites/players/mage_seq"
+var _sheets: Dictionary = {}
+var _clips: Dictionary = {}
+var _role := "idle"
+var _elapsed := 0.0
+var _period := 1.0
+var _step := 0.26
+var _locomotion := "idle"
+var _yaw := PI * 0.25
+
+
+func setup(h: float, yaw: float, step: float) -> bool:
+	_yaw = yaw
+	_step = step
+	if not FileAccess.file_exists(BASE + ".txt"):
+		return false
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(BASE + ".txt"))
+	if not (data is Dictionary):
+		return false
+	_clips = data["anims"]
+	for side: String in ["front", "back"]:
+		var path := BASE + "_" + side + ".png"
+		if not ResourceLoader.exists(path):
+			return false
+		_sheets[side] = load(path)
+	var cell := int(data["cell"])
+	pixel_size = h / (float(cell) * float(data["char_frac"]))
+	offset = Vector2(0, cell * 0.5 - 8.0)
+	billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	shaded = false
+	alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	region_enabled = true
+	play_role("idle")
+	return true
+
+
+func move_path(steps: int) -> void:
+	_locomotion = ("run" if steps > 4 else "walk") if steps > 0 else "idle"
+	play_role(_locomotion)
+
+
+func play_role(role: String) -> float:
+	if _role == "dead" or not _clips.has(role):
+		return 0.0
+	_role = role
+	_elapsed = 0.0
+	_period = 2.0 * _step if role in ["run", "walk"] else float(_clips[role]["dur"])
+	_draw_frame()
+	return _period
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if _elapsed >= _period:
+		if _role == "dead":
+			_elapsed = _period
+		elif _clips[_role]["loop"]:
+			_elapsed = fposmod(_elapsed, _period)
+		else:
+			play_role(_locomotion)
+			return
+	_draw_frame()
+
+
+func _draw_frame() -> void:
+	var angle := rotation.y - _yaw
+	var back := cos(angle) < -0.001
+	var side := "back" if back else "front"
+	var frames: Array = _clips[_role]["frames"][side]
+	var idx := mini(frames.size() - 1, int(_elapsed / _period * frames.size()))
+	var r: Array = frames[idx]
+	var rect := Rect2(r[0], r[1], r[2], r[3])
+	if texture != _sheets[side]:
+		texture = _sheets[side]
+	if region_rect != rect:
+		region_rect = rect
+	flip_h = sin(angle) < 0.0 if back else sin(angle) > 0.0
