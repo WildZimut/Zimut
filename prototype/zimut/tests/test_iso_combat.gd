@@ -64,6 +64,22 @@ func _run() -> void:
 		return
 	await create_timer(0.5).timeout
 
+	# Comparer les réglages sur la même arène, sans réécrire les préférences.
+	var cam: Camera3D = cs.camera
+	var original_view := cam.transform
+	var original_size := cam.size
+	cs._frame_combat_camera(0, 0)
+	var base_pitch := cam.rotation.x
+	cs._frame_combat_camera(5, 0)
+	ck(is_equal_approx(rad_to_deg(cam.rotation.x - base_pitch), 5.0), "caméra abaissée de 5°")
+	var lower_size := cam.size
+	cs._frame_combat_camera(5, 4)
+	ck(is_equal_approx(cam.size, lower_size * 1.20), "recul de 20 % après cadrage")
+	ck(is_equal_approx(cs.grid_view._cam_home_size, cam.size), "retour de caméra au recul choisi")
+	var gs := root.get_node("GameSettings")
+	cs._frame_combat_camera(gs.iso_lower_deg, gs.iso_back_step)
+	ck(cam.transform.is_equal_approx(original_view) and is_equal_approx(cam.size, original_size), "cadrage initial retrouvé")
+
 	# Plateau tiré de la carte.
 	var n: int = int(gm.grid_size)
 	ck(n == int(IC.ISO_N) and n > int(gm.GRID_SIZE), "plateau élargi : cadre %d × %d (Tactique : %d)" % [n, n, int(gm.GRID_SIZE)])

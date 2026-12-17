@@ -1111,6 +1111,69 @@ func _magnet(from: Vector3, to: Vector3) -> void:
 	sparks(to + Vector3.UP * 0.6, poles[0], poles[1], 10, true)
 
 
+func cast_fx(profile: String, caster: Node3D, height: float, release: float) -> void:
+	var motif: Dictionary = SpellFx.CAST_MOTIFS[profile]
+	if tex(motif.tex) == null:
+		return
+	var right := Vector3.RIGHT.rotated(Vector3.UP, AdvIsoWorld.CAM_YAW)
+	var sprites: Array[MeshInstance3D] = []
+	for i in range(2 if GfxQuality.low() else 4):
+		var s := spr(motif.tex, height / FX_SCALE, motif.get("add", true))
+		s.visible = false
+		sprites.append(s)
+	SpellFx.animate_cast(self, profile, release, sprites, func(s: MeshInstance3D, mote: SpellFx.CastMote) -> void:
+		s.visible = is_instance_valid(caster) and mote.tint.a > 0.01
+		if not s.visible:
+			return
+		s.position = caster.position + (right * mote.offset.x + Vector3.UP * mote.offset.y) * height
+		s.scale = Vector3.ONE * mote.size
+		_p(s, "spin", -mote.spin)
+		_p(s, "tint", mote.tint))
+
+
+## Libérer le centre dès le flash pour laisser voir la réaction de la cible.
+func _fire_burst(hit: Vector3) -> void:
+	var low := GfxQuality.low()
+	var flash := spr("explosion_flash", 1.85, true)
+	flash.position = hit
+	flash.scale = Vector3.ONE * 0.3
+	create_tween().tween_property(flash, "scale", Vector3.ONE, 0.10)
+	_fade_free(flash, 0.12)
+	if not low:
+		var ring := spr("impact_anneau", 1.0, true)
+		ring.position = hit
+		create_tween().tween_property(ring, "scale", Vector3.ONE * 3.25, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_fade_free(ring, 0.26, 0.0, Color(1.0, 0.62, 0.22))
+		var wave := spr("onde_sol", 3.8, true, 2)
+		wave.position = hit - Vector3.UP * 0.94
+		wave.scale = Vector3.ONE * 0.18
+		create_tween().tween_property(wave, "scale", Vector3.ONE, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_fade_free(wave, 0.30, 0.05, Color(1.0, 0.54, 0.18, 0.85))
+		sparks(hit, Color.ORANGE, Color.YELLOW, 7, true)
+	var right := Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Vector3.RIGHT
+	var jets: Array[MeshInstance3D] = []
+	for i in range(2 if low else SpellFx.FIRE_JETS.size()):
+		var jet := spr("impact_flamme", 1.26, true)
+		jet.position = hit
+		jet.visible = false
+		jets.append(jet)
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		for i in jets.size():
+			var u := SpellFx.fire_progress(i, t)
+			var d := SpellFx.fire_offset(i, u)
+			var jet := jets[i]
+			jet.visible = u > 0.0 and u < 1.0
+			jet.position = hit + (right * d.x + Vector3.UP * d.y) * 1.68
+			jet.scale = Vector3.ONE * SpellFx.fire_scale(u)
+			_p(jet, "spin", -atan2(d.x, d.y))
+			_p(jet, "tint", Color(1.0, 1.0 - 0.55 * u, 0.65, 1.0 - u * u)),
+		0.0, 1.0, SpellFx.FIRE_LIFE)
+	tw.tween_callback(func() -> void:
+		for jet in jets:
+			jet.queue_free())
+
+
 func _orb(from: Vector3, to: Vector3, cells: Array, col: Color, fire: bool = false) -> void:
 	var o := spr("explosion_feu" if fire else "orbe_arcane", 1.15 if fire else 0.9, true, 0, false, Color.WHITE.lerp(col, 0.35))
 	o.position = from
@@ -1137,10 +1200,7 @@ func _orb(from: Vector3, to: Vector3, cells: Array, col: Color, fire: bool = fal
 	if trail != null:
 		_fade_free(trail, 0.12, 0.0, Color(1, 1, 1).lerp(col, 0.4))
 	if fire:
-		if GfxQuality.low():
-			sparks(hit, col, Color.YELLOW, 7, true)
-		else:
-			_boom(to, 1.05)
+		_fire_burst(hit)
 		return
 	for c: Vector3 in cells:
 		var r: MeshInstance3D = spr("impact_runes", 1.6, true, 0, false, col.lightened(0.3))

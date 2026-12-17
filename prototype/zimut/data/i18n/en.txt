@@ -1706,6 +1706,8 @@ Araignée mécanique	Mechanical Spider
 Roue engrenée	Geared Wheel
 Automate de combat	Combat Automaton
 Vitesse des animations	Animation speed
+ISO (Bêta) · Abaisser la caméra	ISO (Beta) · Lower camera
+ISO (Bêta) · Recul de la caméra	ISO (Beta) · Zoom out
 Lente	Slow
 Rappel	Recall
 Poser Bombe incendiaire	Place Fire Bomb

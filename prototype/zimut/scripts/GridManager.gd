@@ -404,26 +404,9 @@ func _sync_now() -> void:
 		if not alive_uids.has(uid) and not views[uid].dying:
 			views[uid].queue_free()
 			views.erase(uid)
-	_update_occlusion()
 	_sync_traps()
 	_sync_glyphs()
 	refresh_highlights()
-
-
-## Ne pas déplacer les cases ni atténuer les PV, les socles et l'ordre du tour.
-func _update_occlusion() -> void:
-	var units := views.values()
-	for front: EntityView in units:
-		front.screened = false
-		if front.dying or not String(front.entity.get("mech", "")).is_empty():
-			continue
-		for back: EntityView in units:
-			var delta := front.position - back.position
-			if delta.y <= 0.0 or delta.y >= front.height * 0.82 or back.dying:
-				continue
-			if absf(delta.x) < minf(front.height, back.height) * 0.38:
-				front.screened = true
-				break
 
 
 func _ensure_view(e: Dictionary) -> EntityView:
@@ -1323,14 +1306,18 @@ func _play_cast(d: Dictionary) -> void:
 	var from: Vector2i = d["from"]
 	var to: Vector2i = d["to"]
 	var kind: String = String(d["kind"])
-	var elem: String = SpellFx.element_for(String(d.get("spell", "")), String(d["dtype"]), kind)
+	var spell := String(d.get("spell", ""))
+	var profile := SpellFx.cast_profile(caster, spell, kind)
+	# Même à une case, le Mage lance son sort depuis le bâton.
+	var ranged := bool(d["ranged"]) or profile in ["flames", "levitate"]
+	var elem: String = SpellFx.element_for(spell, String(d["dtype"]), kind)
 	_cur_element = elem
 	var cols: Array = SpellFx.colors(elem)
 	var col: Color = cols[0]
 	var to_pos: Vector2 = grid_to_screen(to.x, to.y) + Vector2(0, -26)
 	# V506 : famille d'effet du sort (la même que le combat d'Aventure) ; vide = effets génériques.
 	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), kind, String(d["dtype"]),
-		bool(d["ranged"]), String(caster.get("classe", "")))
+		ranged, String(caster.get("classe", "")))
 	if not SpellVfx2D.supports(style) or vfx == null:
 		style = ""
 	if v != null:
@@ -1351,19 +1338,26 @@ func _play_cast(d: Dictionary) -> void:
 			_glow(v.position + Vector2.UP * v.height * 0.55, col, 26.0, 105.0, 0.42)
 	if kind == "attack":
 		var phys: bool = String(d["dtype"]) == "phys"
-		if d["ranged"] and v != null:
-			_charge(v, elem, phys)   # V47 : charge d'incantation / élan côté lanceur
+		if ranged and v != null:
+			var gesture := "cast" if not phys and v.uses_mage_sheet() else "attack"
+			var t_hit: float = v.impact_delay(gesture)
+			var release := 0.12 + t_hit
+			if profile == "levitate":
+				SpellFx.float_cast(v, "cast_lift", v.height * SpellFx.LIFT_RATIO, release * 0.84)
+			if profile != "" and vfx != null:
+				vfx.cast_fx(profile, v, v.height, release)
+			else:
+				_charge(v, elem, phys)
+				if not phys:
+					_rise(v.position, col)
 			if not phys:
-				_rune(v.position, col)   # V73 : sceau de l'élément sous le lanceur
-				_rise(v.position, col)   # V391
+				_rune(v.position, col)
 			v.tint_flash(col, 0.3, 0.35)
 			await _wait(0.12)
-			var gesture := "cast" if not phys and v.uses_mage_sheet() else "attack"
-			v.play_pose(gesture, 0.6, String(d.get("spell", "")))
+			v.play_pose(gesture, 0.6, spell)
 			_trace_step("sound_request")
 			Sfx.play("magic" if not phys else "cast")
 			# V154 : avec une animation 3D, le projectile part du bout du bâton à l'image d'impact du geste
-			var t_hit: float = v.impact_delay(gesture)
 			if t_hit > 0.0:
 				await _wait(t_hit)
 			var start: Vector2 = v.tip_position(v.position + Vector2(0, -50))
@@ -1390,8 +1384,12 @@ func _play_cast(d: Dictionary) -> void:
 			elif not played:
 				_trace_step("projectile")
 				await _projectile_el(start, to_pos, elem, phys)
+			if profile == "levitate" and is_instance_valid(v):
+				SpellFx.float_cast(v, "cast_lift", 0.0, 0.19)
 		elif v != null:
-			if elem != "physical":
+			if profile != "" and vfx != null:
+				vfx.cast_fx(profile, v, v.height, maxf(0.14, v.impact_delay("attack")))
+			elif elem != "physical":
 				_charge(v, elem, false)
 			_trace_step("sound_request")
 			Sfx.play("slash")
@@ -1414,9 +1412,12 @@ func _play_cast(d: Dictionary) -> void:
 		_trace_step("sound_request")
 		Sfx.play("heal" if kind == "heal" else ("buff" if kind == "buff" else "cast"))
 		if v != null:
-			_charge(v, elem, false)
+			if profile != "" and vfx != null:
+				vfx.cast_fx(profile, v, v.height, maxf(0.12, v.impact_delay("cast")))
+			else:
+				_charge(v, elem, false)
+				_rise(v.position, col)
 			_rune(v.position, col)
-			_rise(v.position, col)   # V391 : colonne de traînées lumineuses
 			_glow(v.position + Vector2(0, -40), col, 10.0, 60.0, 0.4)
 			_burst(v.position + Vector2(0, -40), col, 18, 120.0, 0.7, 5.0, 180.0, Vector2.UP, Vector2(0, -60))
 			v.cast_pose(String(d.get("spell", "")))

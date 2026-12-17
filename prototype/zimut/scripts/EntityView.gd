@@ -61,15 +61,13 @@ var _t: float = 0.0
 var _flash: float = 0.0
 var _shake: float = 0.0
 var _hop: float = 0.0
+var cast_lift := 0.0
 var _moving: bool = false
-var screened := false
-var _screen_alpha := 1.0
 var _float_count: int = 0
 var _float_decay: float = 0.0
 var _combo: int = 0
 var _has_tex: bool = false
 var _mat: ShaderMaterial = null
-var _phase: float = 0.0
 # V30 : profondeur (ombre portée, contre-jour, lumière du biome, touffes devant les pieds)
 var _shadow: Sprite2D = null
 var _rim: Sprite2D = null
@@ -96,8 +94,6 @@ var _cur_pose: String = ""
 var _pose_t: float = 0.0
 var _act_tex: Texture2D = null
 var _seq: Array = []
-var _idle_alt: Texture2D = null
-var _idle_wait: float = 5.0
 var _cur_tex: Texture2D = null
 var _ghost: Sprite2D = null
 var _ghost_fade: float = 0.0
@@ -125,7 +121,8 @@ const POSES: Array[String] = ["back", "walk", "attack", "cast"]
 const BACK_POSES: Array[String] = ["idle", "walk", "attack", "cast"]
 const MAX_VARIANTS: int = 9
 ## V35 : réglages de l'animation procédurale (respiration, marche, attaque, sort).
-## Valeurs par défaut = comportement historique ; un fichier <sprite>_anim.txt (JSON,
+## Les quatre réglages de repos restent lisibles par SpriteBuilder. En combat
+## la pose reste fixe. Un fichier <sprite>_anim.txt (JSON,
 ## exporté par SpriteBuilder) à côté du sprite les surcharge pour ce personnage.
 const ANIM_DEFAUT: Dictionary = {
 	"respiration": 0.014,       # amplitude d'échelle verticale au repos
@@ -207,7 +204,6 @@ static func _contact_texture() -> GradientTexture2D:
 
 func setup(e: Dictionary) -> void:
 	entity = e
-	_phase = float(int(e["uid"]) % 7)
 	shown_pv = float(e["current_pv"])
 	ghost_pv = shown_pv
 	_light = light_of(_current_biome())
@@ -297,7 +293,6 @@ func _load_poses() -> void:
 		var blist: Array = _load_variants(base + "_back_" + pz, pz == "idle")
 		if not blist.is_empty():
 			_poses["back_" + pz] = blist
-	_idle_wait = randf_range(3.0, 7.0)
 	_try_clip_model()
 
 
@@ -506,13 +501,9 @@ func _seq_tex_3d() -> Texture2D:
 			return _h3d.texture()
 		_sq_act = ""
 	var an: String = "walk" if (_moving and _sq.has("walk")) else "idle"
-	var info2: Dictionary = _sq[an]
-	var n2: int = (info2[view] as Array).size()
-	var ph2: float
+	var ph2 := 0.0
 	if an == "walk":
 		ph2 = fposmod((_t - _walk_t0) / (_walk_step * 2.0), 1.0)
-	else:
-		ph2 = fposmod(_t / float(info2["dur"]) + _phase * 3.0 / float(n2), 1.0)
 	_h3d.show_pose(an, ph2, back, side)
 	_sq_tip = _h3d.tip_px()
 	return _h3d.texture()
@@ -552,8 +543,6 @@ func _seq_tex() -> Texture2D:
 	if an in ["walk", "run"]:
 		# V156 : un cycle de marche (deux pas) couvre deux cases, quelle que soit la vitesse du déplacement
 		idx2 = int((_t - _walk_t0) / (_walk_step * 2.0) * float(fr2.size())) % fr2.size()
-	else:
-		idx2 = int(_t / (float(info2["dur"]) / float(fr2.size())) + _phase * 3.0) % fr2.size()
 	_sq_tip = _sq_tip_of(info2, view, idx2)
 	return fr2[idx2]
 
@@ -596,7 +585,7 @@ func impact_delay(pz: String) -> float:
 ## Position (coordonnées du plateau) du bout du bâton dans l'image affichée ; [fallback] sans séquences 3D.
 func tip_position(fallback: Vector2) -> Vector2:
 	if not _sq_ok or _sq_tip.x < 0.0 or sprite == null:
-		return fallback
+		return fallback + Vector2.UP * cast_lift
 	var half: float = float(_sq_cell) * 0.5
 	var fx: float = -1.0 if sprite.flip_h else 1.0
 	var local := Vector2((_sq_tip.x - half) * fx, _sq_tip.y - half)
@@ -689,13 +678,7 @@ func _wanted_tex() -> Texture2D:
 		if step % 2 == 1:
 			return rest
 		return walk[(step >> 1) % walk.size()]
-	if back:
-		if _idle_alt != null and _poses.get("back_idle", []).has(_idle_alt):
-			return _idle_alt
-		return rest
-	if _idle_alt != null and _poses.get("idle", []).has(_idle_alt):
-		return _idle_alt
-	return _idle_tex
+	return rest
 
 
 func _apply_tex(t: Texture2D) -> void:
@@ -725,11 +708,11 @@ static func outline_color(ent: Dictionary) -> Color:
 
 ## Les copies de contour suivent le sprite (texture, pose, échelle). Pas de contour pour les entités posées.
 func _sync_outline() -> void:
-	var show: bool = _has_tex and sprite.visible and not _falling and not _is_static() and _screen_alpha > 0.9
+	var show: bool = _has_tex and sprite.visible and not _falling and not _is_static()
 	var active: bool = bool(entity.get("is_active", false))
 	var d: float = OUTLINE_PX_ACTIVE if (active or hovered) else OUTLINE_PX
 	var oc: Color = outline_color(entity)
-	var a_mul: float = _screen_alpha
+	var a_mul: float = 1.0
 	if _is3d():
 		# V386 : trait net façon Dofus — environ 1 pixel écran (1,5 si actif), sombre et presque opaque, quelle que soit l'échelle
 		var inv: float = 1.0 / maxf(_screen_px_scale(), 0.25)
@@ -982,52 +965,36 @@ func _process(delta: float) -> void:
 	_lean = lerpf(_lean, clampf(_move_dx, -1.0, 1.0) * _a("penche_marche") if _moving else 0.0, minf(1.0, delta * 10.0))
 	if _sq_act != "":
 		_sq_act_t += delta
+		if _sq_act == "cast" and has_meta("channeling"):
+			_sq_act_t = minf(_sq_act_t, impact_delay("cast") + 0.001)
 	if _dead_anim:
 		_dead_t += delta
 	if _act_tex != null:
 		_pose_t -= delta
 		if _pose_t <= 0.0:
 			_next_seq()
-	var idle_key: String = "back_idle" if (_facing_back() and _poses.has("back")) else "idle"
-	if _poses.has(idle_key) and not _moving and _act_tex == null:
-		_idle_wait -= delta
-		if _idle_wait <= 0.0:
-			if _idle_alt == null:
-				var iv: Array = _poses[idle_key]
-				_idle_alt = iv[randi() % iv.size()]
-				_idle_wait = randf_range(1.2, 2.2)
-			else:
-				_idle_alt = null
-				_idle_wait = randf_range(4.0, 8.0)
 	if _has_tex and sprite != null and (not _poses.is_empty() or _sq_ok):
 		_apply_tex(_wanted_tex())
 	if _has_tex and sprite != null:
-		var still: bool = _is_static()
-		var vr: float = _a("vitesse_repos")
-		var bob: float = 0.0 if (still or _is3d()) else sin(_t * vr + _phase) * _a("flottement")   # V390 : un modèle 3D porte son propre repos ; plus de flottement
 		var hop_n: float = absf(sin((_t - _walk_t0) * PI / _walk_step)) if _moving else 0.0
-		var hop: float = hop_n * _a("rebond_marche")
+		var hop: float = hop_n * _a("rebond_marche") + cast_lift
 		# profondeur : un peu plus petit et voilé au fond du plateau
 		var df: float = _depth_factor()
 		var dsc: float = lerpf(0.94, 1.04, df)
-		var crowd := screened and not hovered and not bool(entity.get("is_active", false)) and not _moving and _sq_act == "" and _flash <= 0.0
-		_screen_alpha = move_toward(_screen_alpha, 0.48 if crowd else 1.0, delta * 6.0)
-		var shrink := 0.94 if crowd and entity.get("team") == "enemy" and not entity.get("boss", false) else 1.0
-		var sc: float = _base_sc * dsc * shrink
-		var breathe: float = 0.0 if (still or _is3d()) else sin(_t * vr + _phase) * _a("respiration")
+		var sc: float = _base_sc * dsc
 		var squash: float = (1.0 - hop_n) * _a("ecrasement_marche") if _moving else 0.0
 		var etir: float = _stretch * _a("etirement_attaque")
 		var sx: float = sc * (1.0 + etir * 0.10 + squash * 0.6)
-		var sy: float = sc * (1.0 + breathe - etir * 0.07 - squash)
-		var base_pos := Vector2(randf_range(-1.0, 1.0) * _shake * 6.0, -_ph * 0.5 + 6.0 - bob - hop) + _kb
+		var sy: float = sc * (1.0 - etir * 0.07 - squash)
+		var base_pos := Vector2(randf_range(-1.0, 1.0) * _shake * 6.0, -_ph * 0.5 + 6.0 - hop) + _kb
 		sprite.scale = Vector2(sx, sy)
 		sprite.position = _snap_px(base_pos) if _is3d() else base_pos
-		sprite.rotation = _tilt + (0.0 if (still or _is3d()) else sin(_t * 1.3 + _phase) * _a("balancement"))
+		sprite.rotation = _tilt
 		sprite.skew = _lean + (signf(_path_dir.x) * 0.055 if _moving and _run_path else 0.0)
 		var haze: Color = Color(0.86, 0.90, 1.0).lerp(Color(1, 1, 1), df)
 		var tint: Color = _light.get("tint", Color.WHITE)
 		var bright: float = lerpf(0.90, 1.03, df)
-		sprite.self_modulate = Color(tint.r * haze.r * bright, tint.g * haze.g * bright, tint.b * haze.b * bright, _screen_alpha)
+		sprite.self_modulate = Color(tint.r * haze.r * bright, tint.g * haze.g * bright, tint.b * haze.b * bright)
 		# contre-jour : même pose, décalé de 3 px vers la lumière
 		var ld: Vector2 = (_light.get("dir", Vector2(-1, -0.6)) as Vector2).normalized()
 		_rim.scale = sprite.scale
@@ -1035,12 +1002,12 @@ func _process(delta: float) -> void:
 		_rim.skew = sprite.skew
 		_rim.flip_h = sprite.flip_h
 		_rim.position = sprite.position + ld * 4.0
-		_rim.visible = not _falling and _screen_alpha > 0.9
+		_rim.visible = not _falling
 		if _is3d():
 			_rim.self_modulate = Color(_light["rim"].r, _light["rim"].g, _light["rim"].b, _light["rim"].a * 0.35)
 		_sync_outline()
 		# ombre portée au sol (ne suit pas le saut, se resserre quand il est en l'air)
-		var air: float = clampf((bob + hop) / 14.0, 0.0, 1.0)
+		var air: float = clampf(hop / 14.0, 0.0, 1.0)
 		_shadow.flip_h = sprite.flip_h
 		_shadow.position = Vector2(_kb.x * 0.5, 6.0)
 		if _is3d() and _shadow.material == null:
@@ -1061,7 +1028,7 @@ func _process(delta: float) -> void:
 		if _ghost != null:
 			if _ghost_fade > 0.0:
 				_ghost_fade = maxf(0.0, _ghost_fade - delta * 11.0)
-			_ghost.modulate.a = _ghost_fade * _screen_alpha
+			_ghost.modulate.a = _ghost_fade
 			_ghost.visible = _ghost_fade > 0.01
 			_ghost.self_modulate = sprite.self_modulate
 			_ghost.scale = sprite.scale
@@ -1348,7 +1315,7 @@ func _draw() -> void:
 	# Barre de vie
 	var bw: float = 62.0
 	var bh: float = 9.0
-	var by2: float = -height - 18.0
+	var by2: float = -height - 18.0 - cast_lift
 	var maxpv: float = maxf(1.0, float(entity.get("max_pv", 1)))
 	var back := Rect2(-bw * 0.5 - 2.0, by2 - 2.0, bw + 4.0, bh + 4.0)
 	draw_rect(back, Color(0.05, 0.05, 0.08, 0.85))
@@ -1446,8 +1413,8 @@ func _draw() -> void:
 
 
 func _draw_dragonnet() -> void:
-	var by: float = -_hop - sin(_t * 3.0 + _phase) * 3.0
-	var flap: float = sin(_t * 9.0) * 8.0
+	var by: float = -_hop
+	var flap: float = sin(_t * 9.0) * 8.0 if _moving else 0.0
 	var body := Color(0.92, 0.38, 0.2)
 	var dark := Color(0.62, 0.18, 0.14)
 	# ailes
@@ -1471,7 +1438,7 @@ func _draw_dragonnet() -> void:
 
 
 func _draw_troll() -> void:
-	var by: float = -_hop - sin(_t * 1.6 + _phase) * 2.0
+	var by: float = -_hop
 	var skin := Color(0.45, 0.58, 0.36)
 	# massue
 	draw_line(Vector2(34, -20 + by), Vector2(46, -78 + by), Color(0.4, 0.26, 0.14), 8.0)

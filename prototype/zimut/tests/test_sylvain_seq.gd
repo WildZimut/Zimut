@@ -9,14 +9,14 @@ func check(c: bool, m: String) -> void:
 		fails += 1
 func _init() -> void:
 	_boot.call_deferred()
-func _view(classe: String) -> EntityView:
-	var v := EntityView.new()
+func _view(classe: String) -> Node2D:
+	var v: Node2D = load("res://scripts/EntityView.gd").new()
 	root.add_child(v)
 	v.setup({"uid": 5, "classe": classe, "team": "player", "entity_type": "Player", "current_pv": 10, "max_pv": 10, "x": 2, "y": 3})
 	return v
 func _boot() -> void:
 	await process_frame
-	var v: EntityView = _view("Sylvain")
+	var v: Node2D = _view("Sylvain")
 	check(v._sq_ok, "Sylvain : séquences 3D chargées")
 	var counts := {"idle": 6, "walk": 8, "attack": 7, "cast": 8, "hit": 4}
 	var ok_n: bool = true
@@ -39,7 +39,7 @@ func _boot() -> void:
 	check(ok_sz, "chaque image fait la taille de la cellule (rognée + marges)")
 	check(px * 4 < 5_000_000, "planches compactes : %.1f Mo de mémoire graphique (11,8 avant)" % (float(px) * 4.0 / 1e6))
 	check((v._sq["attack"]["front"] as Array)[0] == (v._sq["idle"]["front"] as Array)[0], "images identiques partagées (début de l'attaque = pose de repos)")
-	check(absf(v.height - 104.0 * EntityView.UNIT_SCALE) < 0.5 and v._ph > v.height, "taille d'affichage : personnage 114 px (104 + 10 %%), cellule plus haute (%.0f / %.0f)" % [v.height, v._ph])
+	check(absf(v.height - 104.0 * v.UNIT_SCALE) < 0.5 and v._ph > v.height, "taille d'affichage : personnage 114 px (104 + 10 %%), cellule plus haute (%.0f / %.0f)" % [v.height, v._ph])
 	# bout du bâton : dans la cellule pour chaque image
 	var ok_tip: bool = true
 	var cell: float = float(v._sq_cell)
@@ -60,7 +60,7 @@ func _boot() -> void:
 	for k: int in range(40):
 		v._t = float(k) * 0.07
 		seen[v._seq_tex()] = true
-	check(seen.size() >= 3, "le repos boucle sur plusieurs images distinctes (%d)" % seen.size())
+	check(seen.size() == 1 and seen.has(fr), "la pose de repos reste fixe (%d image)" % seen.size())
 	v._moving = true
 	var seen_w := {}
 	for k2: int in range(40):
@@ -104,7 +104,7 @@ func _boot() -> void:
 	var tw: Tween = v.lunge(Vector2(300, 100), "Coup")
 	check(tw != null and v._sq_act == "attack", "lunge lance l'attaque 3D")
 	# Le Mage possède désormais ses planches V3. Le Chasseur utilise encore les poses PNG.
-	var m: EntityView = _view("Chasseur")
+	var m: Node2D = _view("Chasseur")
 	check(not m._sq_ok and not m._poses.is_empty(), "Chasseur : poses PNG conservées")
 	check(m.impact_delay("attack") == 0.0 and m.tip_position(Vector2(7, 8)) == Vector2(7, 8), "sans séquences : pas de délai, bout de bâton = valeur de repli")
 	m.play_pose("attack", 0.6, "Coup")
