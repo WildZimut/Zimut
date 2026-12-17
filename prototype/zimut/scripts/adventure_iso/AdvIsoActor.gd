@@ -5,12 +5,30 @@ extends Node3D
 ## - héros et PNJ : les modèles riggés de assets/heroes3d/ (Hero3D.MODELS), avec leurs clips Idle / Walk ;
 ## - monstres : les modèles de assets/monstres3d/ (lutin, yeti, harpie), sans squelette : le corps se balance ;
 ## - repli : Zimut (assets/zimut/zimut.glb, animation Walk) si le modèle demandé manque.
-## Rendu « peint » commun aux combats et à la cinématique (shader de Cinematic3D : ombrage calculé, sans
+## Rendu « peint » commun aux combats et à l’exploration (Hero3D : ombrage calculé, sans
 ## lumière de scène), donc les couleurs ne dépendent pas de l'appareil. Hauteur normalisée en mètres.
 
 const ZIMUT_PATH := "res://assets/zimut/zimut.glb"
-## Shader « peint » des combats et de la cinématique (Cinematic3D.gd n'a pas de class_name).
-const CINE := preload("res://scripts/Cinematic3D.gd")
+const ISO_SHADER := """
+shader_type spatial;
+render_mode cull_back, unshaded;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+uniform float gain = 1.0;
+uniform vec3 tint = vec3(1.0);
+uniform float front_bias = 0.0;
+""" + Hero3D.PAINT_LIGHT + """
+void vertex() {
+	// Toujours écrire POSITION, même hors des ponts sur mobile.
+	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vp.z += front_bias;
+	POSITION = PROJECTION_MATRIX * vp;
+}
+void fragment() {
+	vec3 c = texture(albedo_tex, UV, -0.5).rgb * gain * tint;
+	ALBEDO = fighter_light(c, normalize(NORMAL), normalize(VIEW), 0.30);
+}
+"""
+
 ## Monstres sans squelette par biome (le reste : lutin).
 const MOB_MODEL := {"Montagne": "Yeti", "Vents": "Harpie"}
 const MOB_PATHS := {
@@ -47,6 +65,8 @@ var _t: float = 0.0
 var _phase: float = 0.0
 var _moving: float = 0.0
 var _base_y: float = 0.0
+var _rest_z: float = 0.0
+var _gesture: Tween
 var _clips: Dictionary = {}          # rôle (attack, cast, hit, dead) -> nom du clip
 var _ranges: Dictionary = {}         # rôle -> [t0, t1] : portion du clip à jouer (Hero3D.MODELS)
 const BLEND := 0.18                  # fondu entre clips (s)
@@ -200,17 +220,7 @@ func _apply_material(tex: Texture2D, gain: float) -> void:
 			tex = (src as BaseMaterial3D).albedo_texture
 	if _iso_shader == null:
 		_iso_shader = Shader.new()
-		# shader « peint » + décalage de profondeur : sur un pont, le personnage passe devant la carte du pont
-		# (vue orthographique : rapprocher en profondeur ne bouge pas l'image à l'écran)
-		_iso_shader.code = CINE.SHADER.replace("const vec3 LDIR", """uniform float front_bias = 0.0;
-void vertex() {
-	// POSITION est écrit dans tous les cas : écrit seulement dans une branche, il reste indéfini ailleurs
-	// (personnage invisible hors des ponts sur téléphone).
-	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vp.z += front_bias;
-	POSITION = PROJECTION_MATRIX * vp;
-}
-const vec3 LDIR""")
+		_iso_shader.code = ISO_SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = _iso_shader
 	_mat = mat
@@ -255,6 +265,7 @@ func _normalize() -> void:
 	_inst.scale = Vector3.ONE * s
 	_inst.position = Vector3(-(lo.x + hi.x) * 0.5 * s, -lo.y * s, -(lo.z + hi.z) * 0.5 * s)
 	_base_y = _inst.position.y
+	_rest_z = _inst.position.z
 
 
 ## Transformation d'un nœud relativement à _inst, hors arbre de scène.
@@ -268,22 +279,40 @@ func _rel(n: Node3D) -> Transform3D:
 	return xf
 
 
+func _end_gesture() -> void:
+	if _gesture != null:
+		_gesture.kill()
+		_gesture = null
+		_inst.position.z = _rest_z
+
+
+## Sans clip, le geste culmine à 55 % des 300 ms, au départ de l’effet dans IsoGridView.
+## Le décalage de centrage du modèle est conservé même si un coup interrompt la frappe.
+func _pose_gesture(role: String) -> void:
+	if role == "dead":
+		create_tween().tween_property(self, "scale", Vector3(1.0, 0.05, 1.0), 0.45)
+		return
+	if role not in ["attack", "cast", "hit"]:
+		return
+	_gesture = create_tween().set_trans(Tween.TRANS_QUAD)
+	if role == "hit":
+		_gesture.tween_property(_inst, "position:z", _rest_z - 0.22, 0.065).set_ease(Tween.EASE_OUT)
+		_gesture.tween_property(_inst, "position:z", _rest_z, 0.165).set_ease(Tween.EASE_OUT)
+	else:
+		var reach: float = 0.32 if role == "attack" else 0.15
+		_gesture.tween_property(_inst, "position:z", _rest_z - 0.105, 0.085).set_ease(Tween.EASE_OUT)
+		_gesture.tween_property(_inst, "position:z", _rest_z + reach, 0.080).set_ease(Tween.EASE_IN)
+		_gesture.tween_property(_inst, "position:z", _rest_z, 0.135).set_ease(Tween.EASE_OUT)
+
+
 ## Joue un clip ponctuel (attack, cast, hit, dead) ; renvoie sa durée (0 si absent). « dead » reste figé à la fin.
 ## Monstres sans squelette : petit bond (attaque) ou recul (coup reçu) procédural.
 func play_role(role: String) -> float:
 	if _inst == null:
 		return 0.0
+	_end_gesture()
 	if is_static or _ap == null or not _clips.has(role) or not _ap.has_animation(String(_clips[role])):
-		var tw: Tween = create_tween()
-		match role:
-			"attack", "cast":
-				tw.tween_property(_inst, "position:z", 0.45, 0.12)
-				tw.tween_property(_inst, "position:z", 0.0, 0.18)
-			"hit":
-				tw.tween_property(_inst, "position:z", -0.25, 0.08)
-				tw.tween_property(_inst, "position:z", 0.0, 0.15)
-			"dead":
-				tw.tween_property(self, "scale", Vector3(1.0, 0.05, 1.0), 0.45)
+		_pose_gesture(role)
 		return 0.3
 	var clip: String = String(_clips[role])
 	var rg: Array = _ranges.get(role, [0.0, 0.0])
@@ -291,9 +320,7 @@ func play_role(role: String) -> float:
 	var t1: float = float(rg[1])
 	if t1 <= t0 and role != "dead":
 		# rôle décrit comme une simple pose (ex. coup reçu du Tank) : petit recul procédural, sans changer de clip
-		var tw2: Tween = create_tween()
-		tw2.tween_property(_inst, "position:z", -0.25, 0.08)
-		tw2.tween_property(_inst, "position:z", 0.0, 0.15)
+		_pose_gesture(role)
 		return 0.3
 	_hold = true
 	_ap.speed_scale = 1.0

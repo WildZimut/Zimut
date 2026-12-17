@@ -14,16 +14,12 @@ render_mode unshaded, cull_back;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec2 uv_scale = vec2(1.0);
-uniform vec3 light_dir = vec3(0.45, 0.85, 0.55);
 uniform float rim = 0.22;
 uniform float emission = 0.0;
+""" + Hero3D.PAINT_LIGHT + """
 void fragment() {
-	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float d = dot(n, normalize(light_dir));
-	float s = d > 0.45 ? 1.0 : (d > 0.0 ? 0.80 : 0.60);
 	vec3 c = albedo.rgb * texture(tex, UV * uv_scale).rgb;
-	float r = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = mix(c * s + rim * r * vec3(1.0, 0.95, 0.85), c * 1.4, emission);
+	ALBEDO = mix(fighter_light(c, normalize(NORMAL), normalize(VIEW), rim), c * 1.4, emission);
 }
 """
 
