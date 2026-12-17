@@ -2409,10 +2409,22 @@ func _play_damage(d: Dictionary) -> void:
 		_trace_step("missing_target_view")
 		return
 	var crit: bool = bool(d.get("crit", false))
-	var dot: bool = String(d.get("dtype", "")) == "dot"
+	var dtype: String = String(d.get("dtype", "phys"))
+	var dot: bool = dtype == "dot"
+	var at: Dictionary = d.get("attacker", {})
+	var el: String = String(_last_elem.get(int(at["uid"]), "physical")) if at.has("uid") else "physical"
+	if dot:
+		el = "poison"
+	elif dtype == "fall":
+		el = "earth"
+	var amount: int = int(d.get("amount", 0))
+	var weight: float = SpellFx.hit_weight(amount, int(t.get("max_pv", 0)))
+	# Garder un plancher lisible sur mobile et limiter les grands nombres en vue iso.
+	var size: int = clampi(SpellFx.dmg_size(weight, false) + 6, 36, 46) + (10 if crit else 0)
+	var palette: Array = SpellFx.colors(el)
 	var fatal: bool = int(d.get("pv_after", 1)) <= 0 and _is_fighter(t)
 	_trace_step("damage_text")
-	_float(v, ("-%d !" if crit else "-%d") % int(d.get("amount", 0)), Color(1.0, 0.85, 0.3) if crit else Color(1.0, 0.45, 0.35), 50 if crit else 40, not dot)
+	_float(v, ("-%d !" if crit else "-%d") % amount, SpellFx.dmg_color(el, dtype), size, not dot, crit)
 	if bool(d.get("back", false)) and not dot:
 		_float(v, "DE DOS !", Color(1.0, 0.7, 0.95), 28)
 	if bool(d.get("combo", false)):
@@ -2428,10 +2440,8 @@ func _play_damage(d: Dictionary) -> void:
 		cam_punch(0.03 if crit else 0.012)
 		if vfx != null:
 			vfx.hit_stop(0.11 if crit else 0.05)
-			var at: Dictionary = d.get("attacker", {})
-			var el: String = String(_last_elem.get(int(at.get("uid", -1)), "physical")) if not at.is_empty() else "physical"
 			vfx.impact_elem(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), el, crit)
-	_burst(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), Color(1.0, 0.55, 0.3), Color(1.0, 0.95, 0.7), 22 if crit else 12)
+	_burst(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), palette[0], Color(1.0, 0.84, 0.32) if crit else palette[1], 6 if dot else (22 if crit else 12), dot)
 	if crit:
 		_shake(0.22, 0.25)
 	_update_hp(v, t, int(d.get("pv_after", t.get("current_pv", 0))))
@@ -2553,7 +2563,7 @@ func _kind_color(kind: String, dtype: String) -> Color:
 
 # ── petits effets ─────────────────────────────────────────────────────
 
-func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false) -> void:
+func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false, crit: bool = false) -> void:
 	if txt == "":
 		return
 	var l := Label3D.new()
@@ -2565,7 +2575,7 @@ func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false) ->
 	l.font_size = int(size * (1.35 if pop else 1.0))
 	l.outline_size = 16 if pop else 12
 	l.modulate = col
-	l.outline_modulate = Color(0.1, 0.02, 0.0, 0.95)
+	l.outline_modulate = Color(0.45, 0.25, 0.0, 0.98) if crit else Color(0.1, 0.02, 0.0, 0.95)
 	l.render_priority = 10
 	add_child(l)
 	var h: float = float(v.get_meta("height", 2.0))
