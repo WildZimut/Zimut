@@ -103,12 +103,14 @@ var _sq: Dictionary = {}           # animation → {"front": [Texture2D], "back"
 var _sq_cell: int = 0
 var _sq_act: String = ""           # animation d'action en cours ("attack", "cast", "hit") ou ""
 var _sq_act_t: float = 0.0
-var _dead_anim: bool = false      # V391 : animation de mort 3D en cours (puis maintenue couchée)
+var _dead_anim: bool = false      # Animation de mort en cours (puis maintenue couchée)
 var _dead_t: float = 0.0
 var _dead_dur: float = 1.0
 var _sq_act_dur: float = 0.4
 var _sq_tip: Vector2 = Vector2(-1.0, -1.0)   # bout du bâton dans l'image affichée (pixels de la cellule)
 var _ph: float = 96.0              # hauteur de l'image affichée (sert à poser les pieds sur la case)
+var _run_path := false
+var _path_dir := Vector2.ZERO
 var _walk_step: float = 0.16       # V156 : durée d'une case du déplacement en cours (cadence des pas)
 var _walk_t0: float = 0.0          # instant de départ du déplacement (la marche commence sur sa première image)
 const POSES: Array[String] = ["back", "walk", "attack", "cast"]
@@ -513,7 +515,20 @@ func _seq_tex_3d() -> Texture2D:
 func _seq_tex() -> Texture2D:
 	if _h3d != null and _h3d.ready_ok:
 		return _seq_tex_3d()
-	var view: String = "back" if _facing_back() else "front"
+	var back: bool = _facing_back()
+	if uses_mage_sheet():
+		# La planche regarde à gauche de face et à droite de dos.
+		var dir := _grid_dir_to_screen(entity.get("facing", Vector2i.ZERO))
+		if _moving:
+			dir = _path_dir
+			back = dir.y < 0.0
+		elif _move_dx != 0.0:
+			dir.x = _move_dx
+		sprite.flip_h = dir.x < 0.0 if back else dir.x > 0.0
+	var view: String = "back" if back else "front"
+	if _dead_anim:
+		var fall: Array = _sq["dead"][view]
+		return fall[mini(fall.size() - 1, int(_dead_t / _dead_dur * fall.size()))]
 	if _sq_act != "":
 		var info: Dictionary = _sq[_sq_act]
 		var fr: Array = info[view]
@@ -523,10 +538,12 @@ func _seq_tex() -> Texture2D:
 			return fr[idx]
 		_sq_act = ""
 	var an: String = "walk" if (_moving and _sq.has("walk")) else "idle"
+	if an == "walk" and _run_path and _sq.has("run"):
+		an = "run"
 	var info2: Dictionary = _sq[an]
 	var fr2: Array = info2[view]
 	var idx2: int = 0
-	if an == "walk":
+	if an in ["walk", "run"]:
 		# V156 : un cycle de marche (deux pas) couvre deux cases, quelle que soit la vitesse du déplacement
 		idx2 = int((_t - _walk_t0) / (_walk_step * 2.0) * float(fr2.size())) % fr2.size()
 	else:
@@ -1075,10 +1092,13 @@ func _side_3d() -> float:
 	return -1.0 if String(entity.get("team", "")) == "enemy" else 1.0
 
 
-## V391 : lance l'animation de mort du modèle 3D (chute en arrière) ; renvoie sa durée, 0 sans clip « dead » (l'ancienne
-## mort — le faisceau tombe sur un personnage debout — reste alors en vigueur).
+func uses_mage_sheet() -> bool:
+	return _sq_ok and not _is3d() and _sq.has("victory") and entity.get("classe") == "Mage"
+
+
+## Maintient la dernière image au sol jusqu’au faisceau.
 func start_dead_anim() -> float:
-	if not _is3d() or not _sq.has("dead"):
+	if not (_is3d() or uses_mage_sheet()) or not _sq.has("dead"):
 		return 0.0
 	_dead_anim = true
 	_dead_t = 0.0
@@ -1113,16 +1133,22 @@ func next_float_offset() -> float:
 
 # ── Animations ─────────────────────────────────────────────────────────────
 
+func _face_step(segment: Vector2) -> void:
+	_path_dir = segment
+	face_screen_dx(segment.x)
+
+
 func move_along(points: Array[Vector2], step_time: float = 0.16) -> Tween:
 	var tw: Tween = create_tween()
 	_walk_step = step_time
+	_run_path = points.size() > 4
 	tw.tween_callback(func() -> void:
 		_moving = true
 		_walk_t0 = _t)
 	var prev: Vector2 = position
 	for p: Vector2 in points:
-		var dx: float = p.x - prev.x
-		tw.tween_callback(face_screen_dx.bind(dx))
+		var segment: Vector2 = p - prev
+		tw.tween_callback(_face_step.bind(segment))
 		tw.tween_property(self, "position", p, step_time)
 		prev = p
 	tw.tween_callback(func() -> void: _moving = false)
