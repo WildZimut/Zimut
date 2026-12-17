@@ -221,6 +221,25 @@ float flap_offset(vec3 v, float f, vec3 info) {
 }
 """
 const CLIP_FRAMES := 24             # nombre d'images fictives d'une action (EntityView raisonne en images pour les temps d'impact)
+## Même éclairage en espace caméra pour les figurines tactiques, les héros ISO et le bestiaire.
+## Deux transitions douces conservent de grands aplats sans faire scintiller les arêtes en mouvement.
+const PAINT_LIGHT := """
+vec3 fighter_light(vec3 pigment, vec3 n, vec3 eye, float rim_strength) {
+	vec3 key = normalize(vec3(-0.42, 0.65, 0.66));
+	float diffuse = dot(n, key);
+	float mid = smoothstep(-0.32, 0.03, diffuse);
+	float sun = smoothstep(0.36, 0.64, diffuse);
+	vec3 tone = mix(vec3(0.59, 0.66, 0.84), vec3(0.87, 0.90, 0.98), mid);
+	tone = mix(tone, vec3(1.09, 1.045, 0.98), sun);
+	// Reflet du sol dans les pans tournés vers le bas. Filet doré côté soleil, encre côté ombre.
+	float edge = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
+	float side = smoothstep(-0.20, 0.55, dot(n.xy, vec2(-0.72, 0.69)));
+	vec3 base = pigment * (tone + vec3(0.09, 0.065, 0.035) * max(-n.y, 0.0));
+	base *= 1.0 - 0.24 * edge * edge * (1.0 - side);
+	return base + vec3(1.0, 0.89, 0.63) * rim_strength * edge * edge * side;
+}
+"""
+
 ## V373 : ombrage calculé dans le shader (sans lumière de scène) : le rendu ne dépend plus de l'appareil — sur PC les
 ## lumières délavaient les couleurs de la texture, sur téléphone elles sortaient plus sombres puis étaient recalées.
 const SHADER := """
@@ -229,24 +248,15 @@ render_mode cull_back, unshaded;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform float gain = 1.0;
 uniform float gamma = 1.0;     // V357 : correction automatique des couleurs (voir _calibrate_color)
-const vec3 LDIR = vec3(-0.36, 0.62, 0.70);   // lumière fixe, dans le repère de la caméra (haut gauche, vers le spectateur)
+""" + PAINT_LIGHT + """
 varying float wy;
 void vertex() {
 	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 }
 void fragment() {
 	vec3 c = pow(texture(albedo_tex, UV, -0.5).rgb, vec3(gamma)) * gain;
-	vec3 n = normalize(NORMAL);
-	float h = dot(n, normalize(LDIR)) * 0.5 + 0.5;
-	// V385 : dégradé doux (ombre bleutée -> lumière chaude) au lieu de deux marches nettes, volumes plus lisibles
-	float band = smoothstep(0.22, 0.86, h);
-	vec3 shade = mix(vec3(0.66, 0.70, 0.90), vec3(1.07, 1.05, 1.0), band);
-	// occlusion ambiante factice : le bas du corps (pieds, bas des vêtements) s'assombrit légèrement
 	float ao = mix(0.84, 1.0, smoothstep(0.0, 0.55, wy));
-	// liseré de lumière sur les bords, côté lumière : détache la silhouette du fond
-	float fres = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 2.6);
-	float side = clamp(dot(n, normalize(vec3(LDIR.x, LDIR.y, 0.0))) * 0.5 + 0.5, 0.0, 1.0);
-	ALBEDO = c * shade * ao + vec3(1.0, 0.96, 0.88) * fres * side * 0.20;
+	ALBEDO = fighter_light(c, normalize(NORMAL), normalize(VIEW), 0.28) * ao;
 }
 """
 signal framed

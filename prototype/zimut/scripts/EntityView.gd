@@ -703,7 +703,8 @@ static func outline_color(ent: Dictionary) -> Color:
 ## Les copies de contour suivent le sprite (texture, pose, échelle). Pas de contour pour les entités posées.
 func _sync_outline() -> void:
 	var show: bool = _has_tex and sprite.visible and not _falling and not _is_static()
-	var d: float = OUTLINE_PX_ACTIVE if (bool(entity.get("is_active", false)) or hovered) else OUTLINE_PX
+	var active: bool = bool(entity.get("is_active", false))
+	var d: float = OUTLINE_PX_ACTIVE if (active or hovered) else OUTLINE_PX
 	var oc: Color = outline_color(entity)
 	var a_mul: float = 1.0
 	if _is3d():
@@ -711,6 +712,16 @@ func _sync_outline() -> void:
 		var inv: float = 1.0 / maxf(_screen_px_scale(), 0.25)
 		d = (2.1 if d == OUTLINE_PX_ACTIVE else 1.5) * inv
 		a_mul = 0.92
+	elif show:
+		# Sur les sprites aussi, garder un trait lisible au zoom arrière sans épaissir au zoom avant.
+		d *= clampf(1.0 / maxf(_screen_px_scale(), 0.25), 0.65, 1.65)
+	# Android sans shader de contour : liseré supérieur actif, encre du camp sous les pieds.
+	var top: Color = oc
+	if _mat == null:
+		if active:
+			top = Color(1.0, 0.82, 0.32)
+		elif hovered:
+			top = Color.WHITE if entity.get("team") == "player" else Color(1.0, 0.44, 0.31)
 	for i: int in _outl.size():
 		var o: Sprite2D = _outl[i]
 		o.visible = show
@@ -724,7 +735,7 @@ func _sync_outline() -> void:
 		o.rotation = sprite.rotation
 		o.skew = sprite.skew
 		o.position = sprite.position + OUTLINE_DIRS[i] * d
-		o.self_modulate = Color(oc.r, oc.g, oc.b, sprite.self_modulate.a * sprite.modulate.a * a_mul)
+		o.self_modulate = Color(top if OUTLINE_DIRS[i].y < 0.0 else oc, sprite.self_modulate.a * sprite.modulate.a * a_mul)
 
 
 ## V385 : personnage rendu en 3D direct (contours, ombre, anneau et touffes sont adoucis : il se fond dans le plateau).

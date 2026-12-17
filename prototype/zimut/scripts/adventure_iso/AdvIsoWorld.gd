@@ -320,17 +320,11 @@ const OBSTACLE_FAMILY := {
 }
 const GROUND_FAMILY := {"flowers": "flowers", "grass": "grass", "mushrooms": "mushrooms", "reeds": "grass"}
 
-## Décor « peint » : texture découpée (alpha), sans lumière. Ce qui se trouve DEVANT le joueur (plus près de la
-## caméra) et le recouvre à l'écran devient ajouré (trame), comme les arbres transparents de Wakfu.
-const DECOR_SHADER := """
-shader_type spatial;
-render_mode unshaded, cull_disabled, depth_prepass_alpha;
-uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
-uniform vec3 focus[8];                          // positions (monde) des personnages à dégager
-uniform int focus_count = 0;
-uniform float fade_radius = 1.2;                // rayon (m, plan de l'écran) de la zone ajourée
-uniform float outline = 2.2;                    // épaisseur du contour encré (texels de l'image)
-varying vec3 foot;
+## Une seule lumière pour les tuiles, l'île peinte, les calques, l'eau et les plantes.
+## Coordonnées en mètres pour conserver la même échelle pendant les zooms.
+const LANDSCAPE_LIGHT := """
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+uniform float daylight = 0.0;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
 global uniform float iso_da;
@@ -347,9 +341,45 @@ vec3 arena_dim(vec3 col, vec2 p) {
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
 	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
-	dim = mix(dim, dim_da, iso_da);
-	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
+	// 2 désigne une palette froide et non une intensité double.
+	float art = min(iso_da, 1.0);
+	dim = mix(dim, dim_da, art);
+	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - art)), dim, ao);
 }
+vec3 sun_patches(vec3 col, vec2 p, float t) {
+	if (daylight < 0.5) { return col; }
+	// Deux tailles de taches, même bruit partagé. Les trouées dérivent plus lentement que les feuilles.
+	float sky = texture(noise, p * 0.017 + t * vec2(0.005, 0.002)).r;
+	float leaf = texture(noise, p * 0.097 + vec2(0.37, 0.19) + t * vec2(0.007, -0.003)).r;
+	float gap = smoothstep(0.43, 0.63, sky * 0.72 + leaf * 0.28);
+	vec3 sun = iso_da > 1.5 ? vec3(1.05, 1.10, 1.14) : vec3(1.16, 1.095, 1.005);
+	vec3 tint = mix(vec3(0.80, 0.86, 0.96), sun, gap);
+	// La lumière se calme en combat pour laisser la priorité aux cases et aux personnages.
+	return col * mix(vec3(1.0), tint, 1.0 - 0.78 * iso_arena_on);
+}
+"""
+
+
+static func _bind_daylight(mat: ShaderMaterial, needs_noise: bool = false) -> void:
+	var enabled: bool = DA and not GfxQuality.low()
+	if enabled or needs_noise:
+		mat.set_shader_parameter("noise", noise_texture())
+	if enabled:
+		mat.set_shader_parameter("daylight", 1.0)
+
+
+## Décor « peint » : texture découpée (alpha), sans lumière. Ce qui se trouve DEVANT le joueur (plus près de la
+## caméra) et le recouvre à l'écran devient ajouré (trame), comme les arbres transparents de Wakfu.
+const DECOR_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_prepass_alpha;
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
+uniform vec3 focus[8];                          // positions (monde) des personnages à dégager
+uniform int focus_count = 0;
+uniform float fade_radius = 1.2;                // rayon (m, plan de l'écran) de la zone ajourée
+uniform float outline = 2.2;                    // épaisseur du contour encré (texels de l'image)
+varying vec3 foot;
+""" + LANDSCAPE_LIGHT + """
 varying vec3 cpos;
 void vertex() {
 	foot = MODEL_MATRIX[3].xyz;                  // pied de la carte (instance)
@@ -405,7 +435,10 @@ void fragment() {
 		ivec2 q = ivec2(FRAGCOORD.xy) % 4;
 		if (BAYER[q.y * 4 + q.x] / 16.0 < fade * 0.72) { discard; }
 	}
-	ALBEDO = arena_dim(c.rgb, foot.xz);
+	// Le même rayon traverse un arbre découpé et son fond peint, sans couture de lumière.
+	vec3 ray = -INV_VIEW_MATRIX[2].xyz;
+	vec2 ground_p = cpos.xz - ray.xz * (cpos.y / min(ray.y, -0.05));
+	ALBEDO = arena_dim(sun_patches(c.rgb, ground_p, TIME), foot.xz);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.45;
 	ALPHA_ANTIALIASING_EDGE = 0.3;
@@ -495,31 +528,13 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float strength = 0.8;
 varying vec3 wpos;
-global uniform vec4 iso_arena;
-global uniform float iso_arena_on;
-global uniform float iso_da;
-global uniform sampler2D iso_arena_mask;
-// Contraste du combat (façon Wakfu) : 0 dans le plateau (forme libre, masque par case), 1 au-dehors.
-float arena_out(vec2 p) {
-	vec2 uv = (p - iso_arena.xy) / max(iso_arena.zw - iso_arena.xy, vec2(0.001));
-	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return 1.0; }
-	return 1.0 - smoothstep(0.2, 0.75, texture(iso_arena_mask, uv).r);
-}
-vec3 arena_dim(vec3 col, vec2 p) {
-	if (iso_arena_on <= 0.001) { return col; }
-	float ao = arena_out(p) * iso_arena_on;
-	float l = dot(col, vec3(0.299, 0.587, 0.114));
-	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
-	dim = mix(dim, dim_da, iso_da);
-	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
-}
+""" + LANDSCAPE_LIGHT + """
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
 	vec4 c = texture(tex, UV);
-	ALBEDO = arena_dim(c.rgb * 0.95, wpos.xz);
+	ALBEDO = arena_dim(sun_patches(c.rgb * 0.95, wpos.xz, TIME), wpos.xz);
 	ALPHA = c.a * strength;
 }
 """
@@ -551,25 +566,7 @@ uniform float k;
 uniform float sp;
 uniform vec2 o;
 varying vec3 wpos;
-global uniform vec4 iso_arena;
-global uniform float iso_arena_on;
-global uniform float iso_da;
-global uniform sampler2D iso_arena_mask;
-// Contraste du combat (façon Wakfu) : 0 dans le plateau (forme libre, masque par case), 1 au-dehors.
-float arena_out(vec2 p) {
-	vec2 uv = (p - iso_arena.xy) / max(iso_arena.zw - iso_arena.xy, vec2(0.001));
-	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return 1.0; }
-	return 1.0 - smoothstep(0.2, 0.75, texture(iso_arena_mask, uv).r);
-}
-vec3 arena_dim(vec3 col, vec2 p) {
-	if (iso_arena_on <= 0.001) { return col; }
-	float ao = arena_out(p) * iso_arena_on;
-	float l = dot(col, vec3(0.299, 0.587, 0.114));
-	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
-	dim = mix(dim, dim_da, iso_da);
-	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
-}
+""" + LANDSCAPE_LIGHT + """
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -579,7 +576,7 @@ void fragment() {
 	vec2 uv = px / size;
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { discard; }
 	vec4 c = texture(paint, uv);
-	ALBEDO = arena_dim(c.rgb, wpos.xz);
+	ALBEDO = arena_dim(sun_patches(c.rgb, wpos.xz, TIME), wpos.xz);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ALPHA_ANTIALIASING_EDGE = 0.3;
@@ -614,6 +611,7 @@ static func build_painted(zone_id: String) -> Node3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	var tex: Texture2D = load(String(paint.get("ground", ""))) as Texture2D
+	_bind_daylight(mat)
 	mat.set_shader_parameter("paint", tex)
 	mat.set_shader_parameter("crop", Vector2(float(crop[0]), float(crop[1])))
 	mat.set_shader_parameter("size", Vector2(float(sz[0]), float(sz[1])))
@@ -646,6 +644,7 @@ static func build_painted(zone_id: String) -> Node3D:
 		quad.center_offset = Vector3(0.0, 0.5, 0.0)
 		var om := ShaderMaterial.new()
 		om.shader = _decor_shader
+		_bind_daylight(om)
 		om.set_shader_parameter("tex", otex)
 		om.set_shader_parameter("fade_radius", 1.6)
 		om.set_shader_parameter("outline", 0.0)      # calque de la peinture : ni contour ni retouche
@@ -708,38 +707,18 @@ shader_type spatial;
 render_mode unshaded;
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D mask : filter_linear, repeat_disable;
-uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec2 mask_origin;
 uniform vec2 mask_size;
 uniform float step_m = 1.5;
 uniform float cols = 4.0;
 uniform float rows = 3.0;
 uniform float inset = 0.07;
-uniform float cloud_speed = 1.0;
 uniform vec3 path_tint = vec3(1.0);
 uniform float sharpen = 0.55;        // < 1 : mipmap plus fin (finesse du sol)
 uniform float detail = 0.30;         // force du grain fin superposé
 uniform float crisp = 0.0;           // 1 : tuiles « façon Wakfu » nettes (pas de fondu, sentiers tuile par tuile)
 varying vec3 wpos;
-global uniform vec4 iso_arena;
-global uniform float iso_arena_on;
-global uniform float iso_da;
-global uniform sampler2D iso_arena_mask;
-// Contraste du combat (façon Wakfu) : 0 dans le plateau (forme libre, masque par case), 1 au-dehors.
-float arena_out(vec2 p) {
-	vec2 uv = (p - iso_arena.xy) / max(iso_arena.zw - iso_arena.xy, vec2(0.001));
-	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return 1.0; }
-	return 1.0 - smoothstep(0.2, 0.75, texture(iso_arena_mask, uv).r);
-}
-vec3 arena_dim(vec3 col, vec2 p) {
-	if (iso_arena_on <= 0.001) { return col; }
-	float ao = arena_out(p) * iso_arena_on;
-	float l = dot(col, vec3(0.299, 0.587, 0.114));
-	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
-	dim = mix(dim, dim_da, iso_da);
-	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
-}
+""" + LANDSCAPE_LIGHT + """
 
 
 void vertex() {
@@ -788,7 +767,7 @@ float pick_zone(vec2 cell) {
 	return 4.0;                                   // zone d'un sol voisin (mélange entre Nations)
 }
 
-vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, float t) {
+vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy) {
 	vec2 cell = floor(s);
 	vec2 f = s - cell;
 	vec2 tc = (cell + 0.5) * step_m;
@@ -821,9 +800,7 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, float t) {
 		col = mix(vec3(lum0), col, 0.82);
 		col *= 0.94 + 0.12 * b3;
 	}
-	float cl = texture(noise, wpos.xz * 0.008 + t * cloud_speed * vec2(0.0045, 0.0022)).r;
-	col *= 1.0 - smoothstep(0.56, 0.76, cl) * (0.10 + 0.14 * iso_da);
-	return arena_dim(clamp(col * vec3(1.03, 1.01, 0.95), 0.0, 1.0), wpos.xz);
+	return clamp(col * vec3(1.03, 1.01, 0.95), 0.0, 1.0);
 }
 
 void fragment() {
@@ -831,7 +808,7 @@ void fragment() {
 	vec2 dx = dFdx(s) * sharpen;
 	vec2 dy = dFdy(s) * sharpen;
 	if (crisp > 0.5) {
-		ALBEDO = crisp_ground(s, dx, dy, TIME);
+		ALBEDO = arena_dim(sun_patches(crisp_ground(s, dx, dy), wpos.xz, TIME), wpos.xz);
 	} else {
 	// Deux grilles de tuiles décalées d'une demi-tuile, fondues : plus aucun liseré de tuile visible.
 	vec3 ga; vec3 sa; float wa;
@@ -861,12 +838,10 @@ void fragment() {
 	float big = texture(noise, wpos.xz * 0.016 + vec2(0.37, 0.11)).r;
 	col *= mix(vec3(0.84, 0.91, 0.78), vec3(1.10, 1.07, 0.90), smoothstep(0.25, 0.75, big));
 	col *= 1.0 - clamp(m.g, 0.0, 1.0) * 0.34;
-	float cl = texture(noise, wpos.xz * 0.008 + TIME * cloud_speed * vec2(0.0045, 0.0022)).r;
-	col *= 1.0 - smoothstep(0.56, 0.76, cl) * 0.15;
 	// contraste local léger : couleurs plus franches
 	float lum = dot(col, vec3(0.299, 0.587, 0.114));
 	col = clamp(mix(vec3(lum), col, 1.10) * vec3(1.04, 1.01, 0.93), 0.0, 1.0);
-	ALBEDO = arena_dim(col, wpos.xz);
+	ALBEDO = arena_dim(sun_patches(col, wpos.xz, TIME), wpos.xz);
 	}
 }
 """
@@ -900,14 +875,13 @@ static func _build_ground(t: Dictionary, _rng: RandomNumberGenerator) -> MeshIns
 	mat.shader = sh
 	mat.set_shader_parameter("atlas", atlas_info["tex"])
 	mat.set_shader_parameter("mask", ground_mask(t))
-	mat.set_shader_parameter("noise", noise_texture())
+	_bind_daylight(mat, true)
 	mat.set_shader_parameter("mask_origin", origin)
 	mat.set_shader_parameter("mask_size", world_size)
 	mat.set_shader_parameter("step_m", cs / float(SUB))
 	mat.set_shader_parameter("cols", float(atlas_info["cols"]))
 	mat.set_shader_parameter("rows", float(atlas_info["rows"]))
 	mat.set_shader_parameter("inset", TILE_INSET)
-	mat.set_shader_parameter("cloud_speed", 0.0 if GfxQuality.low() else 1.0)
 	# Sentier de terre battue en forêt (tuiles de sable assombries et réchauffées).
 	mat.set_shader_parameter("path_tint", Vector3(0.86, 0.76, 0.60) if biome == "Forêt" and not crisp else Vector3(1.0, 1.0, 1.0))
 	mat.set_shader_parameter("crisp", 1.0 if crisp else 0.0)
@@ -944,7 +918,6 @@ const WATER_SHADER := """
 shader_type spatial;
 render_mode unshaded;
 uniform sampler2D wmask : filter_linear, repeat_disable;
-uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec2 mask_origin;
 uniform vec2 mask_size;
 uniform vec3 shallow;
@@ -954,24 +927,7 @@ uniform vec3 foam;
 uniform float glow = 0.0;
 uniform float speed = 1.0;
 varying vec3 wpos;
-global uniform vec4 iso_arena;
-global uniform float iso_arena_on;
-global uniform float iso_da;
-global uniform sampler2D iso_arena_mask;
-float arena_out(vec2 p) {
-	vec2 uv = (p - iso_arena.xy) / max(iso_arena.zw - iso_arena.xy, vec2(0.001));
-	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return 1.0; }
-	return 1.0 - smoothstep(0.2, 0.75, texture(iso_arena_mask, uv).r);
-}
-vec3 arena_dim(vec3 col, vec2 p) {
-	if (iso_arena_on <= 0.001) { return col; }
-	float ao = arena_out(p) * iso_arena_on;
-	float l = dot(col, vec3(0.299, 0.587, 0.114));
-	vec3 dim = mix(vec3(l), col, 0.38) * vec3(0.46, 0.48, 0.56);
-	vec3 dim_da = mix(vec3(l), col, 0.80) * vec3(0.74, 0.76, 0.80);
-	dim = mix(dim, dim_da, iso_da);
-	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - iso_da)), dim, ao);
-}
+""" + LANDSCAPE_LIGHT + """
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -999,6 +955,7 @@ void fragment() {
 	float lip = smoothstep(0.545, 0.565, m) * (1.0 - smoothstep(0.575, 0.61, m));
 	col = mix(col, foam, lip * 0.75);
 	col = mix(col, bank, edge);
+	if (glow < 0.5) { col = sun_patches(col, wpos.xz, TIME); }
 	ALBEDO = arena_dim(clamp(col, 0.0, 1.0), wpos.xz);
 }
 """
@@ -1028,7 +985,7 @@ static func _build_water(t: Dictionary) -> MeshInstance3D:
 	mat.shader = sh
 	var pal: Array = WATER_COLORS.get(String(t["biome"]), WATER_COLORS["Forêt"])
 	mat.set_shader_parameter("wmask", ImageTexture.create_from_image(img))
-	mat.set_shader_parameter("noise", noise_texture())
+	_bind_daylight(mat, true)
 	mat.set_shader_parameter("mask_origin", origin)
 	mat.set_shader_parameter("mask_size", world_size)
 	for i: int in range(4):
@@ -2371,6 +2328,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			_decor_shader.code = DECOR_SHADER
 		var mat := ShaderMaterial.new()
 		mat.shader = _decor_shader
+		_bind_daylight(mat)
 		mat.set_shader_parameter("tex", decor_texture(key2))
 		# les petites plantes ne masquent personne : pas d'ajourage
 		var leaf: String = key2.get_file()
@@ -2416,6 +2374,7 @@ static func make_card(name: String, width: float) -> MeshInstance3D:
 		_decor_shader.code = DECOR_SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = _decor_shader
+	_bind_daylight(mat)
 	mat.set_shader_parameter("tex", tex)
 	mat.set_shader_parameter("outline", 1.0 if name.contains("_wk/") else 2.2)
 	mat.set_shader_parameter("fade_radius", 1.2)
@@ -2535,6 +2494,7 @@ static func build_decals(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		plane.size = Vector2(1.0, 1.0)
 		var mat := ShaderMaterial.new()
 		mat.shader = _decal_shader
+		_bind_daylight(mat)
 		mat.set_shader_parameter("tex", tex)
 		mat.render_priority = -2
 		plane.material = mat

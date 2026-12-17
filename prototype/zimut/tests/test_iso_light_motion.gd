@@ -1,0 +1,63 @@
+extends SceneTree
+## Validation sans écran des matériaux et du geste de remplacement, sans chargement de sauvegarde.
+var fails := 0
+
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		fails += 1
+		print("ÉCHEC ", label)
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var world: GDScript = load("res://scripts/adventure_iso/AdvIsoWorld.gd")
+	var actor: GDScript = load("res://scripts/adventure_iso/AdvIsoActor.gd")
+	var proc: GDScript = load("res://scripts/adventure_iso/AdvIsoProcActor.gd")
+	var hero: GDScript = load("res://scripts/Hero3D.gd")
+	var sources := {
+		"sol": world.GROUND_SHADER, "île": world.PAINT_SHADER, "eau": world.WATER_SHADER,
+		"décor": world.DECOR_SHADER, "taches": world.DECAL_SHADER,
+		"tactique": hero.SHADER, "iso": actor.ISO_SHADER, "bestiaire": proc.TOON,
+	}
+	for key: String in sources:
+		var sh := Shader.new()
+		sh.code = sources[key]
+		var names: Array[String] = []
+		for param: Dictionary in sh.get_shader_uniform_list():
+			names.append(String(param["name"]))
+		check(not names.is_empty(), "compilation du shader " + key)
+		if key == "iso":
+			check(names.has("front_bias"), "profondeur du personnage sur un pont")
+		elif key not in ["tactique", "bestiaire"]:
+			check(names.has("daylight") and names.has("noise"), "lumière commune " + key)
+
+	# Décalage non nul comme sur un modèle dont le pivot n’est pas centré.
+	var a: Node3D = actor.new()
+	a.set("is_static", true)
+	var body := Node3D.new()
+	a.add_child(body)
+	a.set("_inst", body)
+	a.set("_rest_z", 0.13)
+	body.position.z = 0.13
+	root.add_child(a)
+	a.call("play_role", "attack")
+	var motion: Tween = a.get("_gesture")
+	motion.pause()
+	motion.custom_step(0.085)
+	check(body.position.z < 0.13, "anticipation")
+	motion.custom_step(0.081)
+	check(body.position.z > 0.43, "extension à l'impact")
+	a.call("play_role", "hit")
+	var recoil: Tween = a.get("_gesture")
+	recoil.pause()
+	recoil.custom_step(0.066)
+	check(body.position.z < 0.0 and not motion.is_valid(), "interruption et recul")
+	recoil.custom_step(0.20)
+	check(is_equal_approx(body.position.z, 0.13), "retour au centre après le coup")
+	a.free()
+	print("Lumière et gestes ISO — %d erreur(s)" % fails)
+	quit(1 if fails else 0)
