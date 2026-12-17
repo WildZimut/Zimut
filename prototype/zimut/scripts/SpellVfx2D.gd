@@ -596,6 +596,27 @@ func impact_mark(pos: Vector2, element: String, crit: bool) -> void:
 		_ring(pos, Color.GOLD, 132.0, 0.31)
 
 
+func cast_fx(profile: String, caster: Node2D, height: float, release: float) -> void:
+	var motif: Dictionary = SpellFx.CAST_MOTIFS[profile]
+	if tex(motif.tex) == null:
+		return
+	var sprites: Array[Sprite2D] = []
+	for i in range(2 if GfxQuality.low() else 4):
+		var s := _spr(motif.tex, height, motif.get("add", true))
+		s.z_index = 2
+		s.visible = false
+		sprites.append(s)
+	var base := sprites[0].scale
+	SpellFx.animate_cast(self, profile, release, sprites, func(s: Sprite2D, mote: SpellFx.CastMote) -> void:
+		s.visible = is_instance_valid(caster) and mote.tint.a > 0.01
+		if not s.visible:
+			return
+		s.position = caster.position + Vector2(mote.offset.x, -mote.offset.y) * height
+		s.rotation = mote.spin
+		s.scale = base * mote.size
+		s.modulate = mote.tint)
+
+
 func _fireball(from: Vector2, to: Vector2, col: Color, core: Color) -> void:
 	var hit := to + Vector2.UP * 44.0
 	var dur := clampf(from.distance_to(hit) / 900.0, 0.15, 0.42)
@@ -616,12 +637,19 @@ func _fireball(from: Vector2, to: Vector2, col: Color, core: Color) -> void:
 
 func _fire_burst(hit: Vector2) -> void:
 	var low := GfxQuality.low()
-	_pop("explosion_flash", hit, 70.0, 0.10, Color(1.0, 0.92, 0.6))
+	_pop("explosion_flash", hit, 85.0, 0.12, Color(1.0, 0.92, 0.6))
 	if not low:
-		_ring(hit, Color(1.0, 0.62, 0.22), 110.0, 0.25)
+		_ring(hit, Color(1.0, 0.62, 0.22), 135.0, 0.26)
+		var wave := _spr("onde_sol", 165.0, true, Color(1.0, 0.54, 0.18, 0.85))
+		if wave != null:
+			wave.position = hit + Vector2.DOWN * 44.0
+			var full := wave.scale * Vector2(1.0, 0.5)
+			wave.scale = full * 0.18
+			create_tween().tween_property(wave, "scale", full, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_fade(wave, 0.30, 0.05)
 	var jets: Array[Sprite2D] = []
 	for i in range(2 if low else SpellFx.FIRE_JETS.size()):
-		var jet := _spr("impact_flamme", 48.0, true)
+		var jet := _spr("impact_flamme", 58.0, true)
 		if jet == null:
 			return
 		jet.position = hit
@@ -635,7 +663,7 @@ func _fire_burst(hit: Vector2) -> void:
 			var d := SpellFx.fire_offset(i, u)
 			var jet := jets[i]
 			jet.visible = u > 0.0 and u < 1.0
-			jet.position = hit + Vector2(d.x, -d.y) * 52.0
+			jet.position = hit + Vector2(d.x, -d.y) * 64.0
 			jet.rotation = atan2(d.x, d.y)
 			jet.scale = size * SpellFx.fire_scale(u)
 			jet.modulate = Color(1.0, 1.0 - 0.55 * u, 0.65, 1.0 - u * u),

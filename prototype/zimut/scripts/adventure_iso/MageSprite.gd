@@ -79,6 +79,8 @@ func _process(delta: float) -> void:
 		_draw_frame()
 		return
 	_elapsed += delta
+	if _role == "cast" and has_meta("channeling"):
+		_elapsed = minf(_elapsed, release_delay() + 0.001)
 	if _elapsed >= _period:
 		if _role == "dead":
 			_elapsed = _period

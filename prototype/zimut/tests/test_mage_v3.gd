@@ -40,6 +40,7 @@ func _run() -> void:
 	check(iso._elapsed > 0.0, "réaction animée")
 	iso._process(iso._period)
 	check(iso._role == "idle" and iso.region_rect == idle_frame, "retour à la même pose")
+	await _casts(actor, iso)
 	var covered := {}
 	for role in ["idle", "walk", "run", "attack", "cast", "hit", "victory", "dead"]:
 		var duration: float = iso.play_role(role)
@@ -67,6 +68,7 @@ func _run() -> void:
 				px += iso.region_rect.size * 0.5 + Vector2(0, iso.offset.y)
 				check(px.distance_to(tip) < 0.1, "départ au cristal " + role + " " + side)
 	check(covered.size() == 64, "64 dessins")
+	actor._walk_t0 = actor._t
 	actor._moving = true
 	actor._face_step(Vector2(-1, 1))
 	actor._run_path = true
@@ -83,3 +85,50 @@ func _run() -> void:
 	iso.free()
 	print("Mage V3 — %d dessins, %d erreur(s)" % [covered.size(), failures])
 	quit(1 if failures else 0)
+
+
+## Rejoue l'événement de GameManager, y compris au contact (ranged = false).
+func _casts(actor: Node, iso: Node) -> void:
+	var tactical = load("res://scripts/GridManager.gd").new()
+	root.add_child(tactical)
+	tactical.game_manager = root.get_node("GameManager")
+	tactical._fx_layer = Node2D.new()
+	tactical.add_child(tactical._fx_layer)
+	tactical._make_glow_texture()
+	tactical.vfx = load("res://scripts/SpellVfx2D.gd").new()
+	tactical.add_child(tactical.vfx)
+	tactical.views[7] = actor
+	var grid = load("res://scripts/adventure_iso/IsoGridView.gd").new()
+	root.add_child(grid)
+	grid.set_process(false)
+	grid.vfx = load("res://scripts/adventure_iso/IsoSpellVfx.gd").new()
+	grid.add_child(grid.vfx)
+	var unit := Node3D.new()
+	grid.add_child(unit)
+	grid.views[7] = unit
+	iso.name = "Body"
+	iso.reparent(unit)
+	var caster := {"uid":7, "team":"player", "entity_type":"Player", "classe":"Mage"}
+	tactical.cell_nodes = [[null, null, null, null, null, null]]
+	for spell in ["Éclair", "Étincelle", "Boule de feu"]:
+		var near: bool = spell == "Étincelle"
+		var cell := Vector2i(1 if near else 5, 0)
+		var event := {"caster":caster, "kind":"attack", "dtype":"mag", "from":Vector2i.ZERO,
+			"to":cell, "cells":[cell], "ranged":not near, "spell":spell}
+		tactical._play_cast(event)
+		grid._play_cast(event)
+		await create_timer(0.18).timeout
+		check(tactical.vfx.get_child_count() >= 2 and grid.vfx.get_child_count() >= 2, spell + " préparation")
+		var lift: bool = spell != "Boule de feu"
+		check((actor.cast_lift > 0) == lift and (iso.position.y > 0) == lift, spell + " élévation")
+		check(unit.position == Vector3.ZERO and actor.position == Vector2.ZERO, spell + " ancrage")
+		if lift:
+			await create_timer(0.32).timeout
+			check(actor.cast_lift > 0 and iso.position.y > 0, spell + " maintien pendant le tir")
+		await create_timer(1.55).timeout
+		check(is_zero_approx(actor.cast_lift) and is_zero_approx(iso.position.y), spell + " retour au sol")
+		check(iso._role == "idle" and actor._sq_act == "", spell + " retour au repos")
+		check(grid.vfx.get_child_count() == 0 and tactical.vfx.get_child_count() == 0, spell + " nettoyage")
+	iso.reparent(root)
+	grid.free()
+	tactical.free()

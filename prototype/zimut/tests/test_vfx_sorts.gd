@@ -105,6 +105,7 @@ func _run() -> void:
 	matrix.store_csv_line(["classe", "sort", "kind", "dtype", "distance", "famille", "texture_sonde", "mode", "qualite", "rendu", "suite_possible"])
 	var anomalies: Array[String] = []
 	var classes: Dictionary = {}
+	var motifs := {}
 	var matrix_rows: int = 0
 	var special: Dictionary = {}
 	var unresolved: Array[String] = []
@@ -135,6 +136,12 @@ func _run() -> void:
 		var parsed: Dictionary = combat_script.parse(spell)
 		var kind: String = String(parsed.get("kind", "attack"))
 		var dtype: String = String(parsed.get("dtype", "phys"))
+		var caster := {"classe":classe, "team":"player", "entity_type":"Player"}
+		var profile := SpellFx.cast_profile(caster, name, kind)
+		if profile != "":
+			motifs[profile] = true
+		if profile == "levitate":
+			ck(classe == "Mage" and name in ["Éclair", "Étincelle"], "lévitation réservée au Mage " + name)
 		var max_range: int = int(cols[4])
 		var min_range: int = int(parsed.get("min_range", 1))
 		var contexts: Array[bool] = []
@@ -211,6 +218,31 @@ func _run() -> void:
 	# ── Lecture réelle de chaque famille dans un arbre de scène ───────────────────
 	var vfx: Node3D = V.new()
 	root.add_child(vfx)
+	ck(motifs.size() == classes.size() + 1 and motifs.has("flames") and motifs.has("levitate"),
+		"deux préparations pour le Mage et une pour chaque autre classe")
+	var tactical: Node2D = V2D.new()
+	root.add_child(tactical)
+	var caster2 := Node2D.new()
+	var caster3 := Node3D.new()
+	for q in [1, 2, 3]:
+		settings.set("graphics_quality", q)
+		for profile: String in motifs:
+			vfx.cast_fx(profile, caster3, 2.0, 0.30)
+			tactical.cast_fx(profile, caster2, 100.0, 0.30)
+		var count := motifs.size() * (2 if q == 1 else 4)
+		ck(vfx.get_child_count() == count and tactical.get_child_count() == count,
+			"textures et budget des préparations en 2D et ISO, qualité %d" % q)
+		await create_timer(0.20).timeout
+		var active := 0
+		for child in tactical.get_children():
+			if child.visible and child.position.length() > 0.0:
+				active += 1
+		ck(active == count, "motifs animés hors du centre de la case")
+		await create_timer(0.40).timeout
+		ck(vfx.get_child_count() == 0 and tactical.get_child_count() == 0, "nettoyage des préparations")
+	caster2.free()
+	caster3.free()
+	tactical.free()
 	var all_styles: Array[String] = [
 		"rock", "fireball", "magnet", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal", "ice", "shield",
 		"arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble", "glyph", "hammer",

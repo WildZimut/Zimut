@@ -708,6 +708,9 @@ func _declutter_bars() -> void:
 			continue
 		var base_y: float = float(v.get_meta("over_base", over.position.y))
 		v.set_meta("over_base", base_y)
+		var body := _body(v)
+		if body != null and body.has_meta("cast_motion"):
+			base_y += body.position.y
 		var p0: Vector3 = v.global_position + Vector3(0.0, base_y, 0.0)
 		var sp: Vector2 = cam.unproject_position(p0)
 		var px_per_m: float = absf(cam.unproject_position(p0 + Vector3.UP).y - sp.y)
@@ -2002,7 +2005,7 @@ func _lunge(v: Node3D, to_w: Vector3) -> void:
 ## Lancer de sort : petit saut d'élan sur place.
 func _hop(v: Node3D) -> void:
 	var b: Node3D = _body(v)
-	if b == null:
+	if b == null or b.has_meta("cast_motion"):
 		return
 	var y0: float = b.position.y
 	var tw: Tween = create_tween()
@@ -2351,7 +2354,9 @@ func _play_cast(d: Dictionary) -> void:
 	if SpellFx.ELEMENTS.has(elem):
 		col = SpellFx.ELEMENTS[elem]["col"]
 		col2 = SpellFx.ELEMENTS[elem]["col2"]
-	var ranged: bool = bool(d.get("ranged", false))
+	var profile := SpellFx.cast_profile(caster, String(d.get("spell", "")), String(d.get("kind", "attack")))
+	var ranged := bool(d.get("ranged", false)) or profile in ["flames", "levitate"]
+	var floating: Node3D = null
 	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), String(d.get("kind", "attack")), String(d.get("dtype", "phys")), ranged, String(caster.get("classe", "")))
 	_last_elem[int(caster.get("uid", -1))] = elem
 	if not IsoSpellVfx.can_play_style(style):
@@ -2371,7 +2376,9 @@ func _play_cast(d: Dictionary) -> void:
 		var melee: bool = not ranged and String(d.get("kind", "attack")) == "attack" and to_w.distance_to(v.position) > 0.5
 		if melee:
 			_lunge(v, to_w)
-		else:
+		elif profile == "levitate":
+			floating = _body(v)
+		elif profile != "flames":
 			_hop(v)
 		var dur: float = _role(v, "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack")
 		var mage := _body(v) as MageSprite
@@ -2379,10 +2386,15 @@ func _play_cast(d: Dictionary) -> void:
 		if mage != null:
 			release = mage.release_delay()
 			from_w = v.position + mage.crystal(from_w - v.position)
+		var height := float(v.get_meta("height", UNIT_H)) * AdvIsoActor.ISO_ACTOR_SCALE
+		if floating != null:
+			SpellFx.float_cast(floating, "position:y", height * SpellFx.LIFT_RATIO, release * 0.84)
 		_trace_step("sound_request")
 		Sfx.play("cast" if ranged else "swing", -3.0)
 		if vfx != null:
-			if ranged or String(d.get("kind", "attack")) != "attack":
+			if profile != "":
+				vfx.cast_fx(profile, v, height, release)
+			elif ranged or String(d.get("kind", "attack")) != "attack":
 				vfx.charge_fx(from_w, col, release)
 			var tcells: Array = []
 			for tc: Vector2i in d.get("cells", []):
@@ -2390,8 +2402,10 @@ func _play_cast(d: Dictionary) -> void:
 			if String(d.get("kind", "attack")) == "attack" and (tcells.size() > 1 or (not boss and style in ["rock", "meteor", "hammer", "holy", "lightning"])):
 				vfx.telegraph(tcells if not tcells.is_empty() else [to_w], col)
 		await _wait(release)
-		if mage != null and is_instance_valid(v):
+		if is_instance_valid(mage) and is_instance_valid(v):
 			from_w = v.position + mage.crystal(from_w - v.position)
+		elif is_instance_valid(floating):
+			from_w.y += floating.position.y
 		if ranged and vfx != null:
 			vfx.glow(from_w, col, 1.45, 0.18)
 		if ranged and style == "lightning" and vfx != null:
@@ -2403,6 +2417,7 @@ func _play_cast(d: Dictionary) -> void:
 	for c: Vector2i in cells:
 		_pulse(cell_world(c), col, 0.55)
 		_pulse(cell_world(c), col2, 0.35)
+	var played := false
 	if style != "" and vfx != null:
 		var cw: Array = []
 		for c: Vector2i in cells:
@@ -2413,10 +2428,13 @@ func _play_cast(d: Dictionary) -> void:
 			cw.erase(to_w)
 			cw.push_front(to_w)
 		_trace_step("vfx_attempt", style)
-		if await vfx.play(style, from_w, to_w, cw, col, col2, String(d.get("spell", ""))):
-			if String(d.get("kind", "attack")) == "heal" or String(d.get("kind", "")) == "buff":
-				_pillar(to_w, col2, 0.5)
-			return
+		played = await vfx.play(style, from_w, to_w, cw, col, col2, String(d.get("spell", "")))
+	if is_instance_valid(floating):
+		SpellFx.float_cast(floating, "position:y", 0.0, 0.19)
+	if played:
+		if String(d.get("kind", "")) in ["heal", "buff"]:
+			_pillar(to_w, col2, 0.5)
+		return
 	# éclat à l'impact : gerbe d'étincelles de l'élément, colonne de lumière, petite secousse
 	_burst(to_w + Vector3(0.0, 0.6, 0.0), col, col2, 26 if cells.size() > 1 else 18)
 	if String(d.get("kind", "attack")) == "heal" or String(d.get("kind", "")) == "buff":

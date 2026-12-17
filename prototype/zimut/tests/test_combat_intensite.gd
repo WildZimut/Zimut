@@ -38,6 +38,8 @@ func _kinds() -> Array:
 
 
 func _boot() -> void:
+	# En mode -s, attendre les autoloads requis par les vues du bestiaire.
+	var combat: GDScript = load("res://scripts/Combat.gd")
 	var gm: Node = root.get_node("GameManager")
 	await process_frame
 	gm.fx.connect(func(k: String, d: Dictionary) -> void: events.append([k, d]))
@@ -89,7 +91,7 @@ func _boot() -> void:
 	check(not bool(boss.get("fury", false)), "au-dessus de 50 % : pas de furie")
 	gm._apply_damage(h, boss, 150, "phys", false, false, true)
 	check(bool(boss.get("fury", false)), "sous 50 % : le boss entre en furie")
-	check(int(boss["max_pa"]) == pa0 + 1 and Combat.status_value(boss, "dmg_up") >= 30.0, "furie : +1 PA, +30 % de dégâts")
+	check(int(boss["max_pa"]) == pa0 + 1 and combat.status_value(boss, "dmg_up") >= 30.0, "furie : +1 PA, +30 % de dégâts")
 	check(_kinds().has("boss_phase"), "événement « boss_phase » émis")
 	events.clear()
 	gm._apply_damage(h, boss, 10, "phys", false, false, true)

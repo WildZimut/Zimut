@@ -8,7 +8,7 @@ extends RefCounted
 ## Les deux premiers jets suffisent en économie. Les autres s'éteignent en décalé.
 const FIRE_JETS := [Vector2(-1.0, 0.30), Vector2(0.94, 0.55), Vector2(-0.3, 1.0),
 	Vector2(0.48, -0.5), Vector2(-0.7, -0.34), Vector2(0.38, 0.83)]
-const FIRE_LIFE := 0.42
+const FIRE_LIFE := 0.48
 
 
 static func fire_progress(i: int, t: float) -> float:
@@ -23,6 +23,139 @@ static func fire_offset(i: int, u: float) -> Vector2:
 
 static func fire_scale(u: float) -> float:
 	return 0.04 + sin(PI * pow(u, 0.65)) * (1.0 - 0.35 * u)
+
+
+## La hauteur est relative à la silhouette, jamais à la taille de la case.
+const LIFT_RATIO := 0.28
+
+
+## Le retour commence quand le lecteur termine la frappe, quelle que soit la distance.
+## Un nouvel éclair peut interrompre la descente sans cumuler les hauteurs.
+static func float_cast(actor: Node, property: NodePath, target: float, duration: float) -> void:
+	var previous: Tween = actor.get_meta("cast_motion") if actor.has_meta("cast_motion") else null
+	if previous != null and previous.is_valid():
+		previous.kill()
+	var tw := actor.create_tween()
+	actor.set_meta("cast_motion", tw)
+	tw.tween_property(actor, property, target, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if target > 0.0:
+		actor.set_meta("channeling", true)
+	else:
+		actor.remove_meta("channeling")
+		tw.tween_callback(actor.remove_meta.bind("cast_motion"))
+
+
+static func cast_profile(caster: Dictionary, spell: String, kind: String) -> String:
+	if caster.get("entity_type") != "Player" or caster.get("team") != "player":
+		return ""
+	var hero := String(caster.get("classe", ""))
+	if hero == "Mage" and kind == "attack":
+		match _norm(spell):
+			"boule de feu": return "flames"
+			"eclair", "etincelle": return "levitate"
+	if hero in CAST_MOTIFS and (kind == "attack" or (hero == "Heal" and kind == "heal")
+			or (hero == "Invocateur" and kind == "summon")):
+		return hero
+	return ""
+
+
+## Chaque paire encadre le lanceur. La seconde démarre plus tard et plus près du corps.
+## Les deux lecteurs projettent la même trajectoire, en fractions de hauteur du héros.
+const CAST_MOTIFS := {
+	"flames": {"tex": "impact_flamme", "size": 0.38, "color": Color(1.0, 0.72, 0.34)},
+	"Chasseur": {"tex": "arc_tranchant", "size": 0.14, "color": Color(0.66, 0.97, 1.0)},
+	"Assassin": {"tex": "lame_ombre", "size": 0.40, "color": Color(0.88, 0.74, 1.0), "add": false},
+	"Champion": {"tex": "arc_tranchant", "size": 0.23, "color": Color(1.0, 0.63, 0.20)},
+	"Tank": {"tex": "bouclier_icone", "size": 0.28, "color": Color(0.70, 0.85, 1.0)},
+	"Géomancien": {"tex": "fragment", "size": 0.22, "color": Color(1.0, 0.86, 0.60), "add": false},
+	"Sylvain": {"tex": "feuille_1", "size": 0.22, "color": Color.WHITE, "add": false},
+	"Druide": {"tex": "feuille_3", "size": 0.26, "color": Color(0.80, 1.0, 0.66), "add": false},
+	"Heal": {"tex": "eclat_soin", "size": 0.24, "color": Color(0.82, 1.0, 0.70)},
+	"Invocateur": {"tex": "glyphe_magique", "size": 0.30, "color": Color(0.83, 0.62, 1.0)},
+	"Artificier": {"tex": "etincelle_rage", "size": 0.27, "color": Color(1.0, 0.68, 0.27)},
+	"Magnétiseur": {"tex": "orbe_arcane", "size": 0.25, "color": Color(0.25, 0.88, 1.0)},
+	"levitate": {"tex": "eclair_1", "size": 0.68, "color": Color(0.58, 0.88, 1.0)},
+}
+
+
+class CastMote:
+	var offset: Vector2
+	var spin: float
+	var size: float
+	var tint: Color
+
+	func sample(profile: String, i: int, t: float) -> void:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var inner := i >= 2
+		var delay := (0.25 if inner else 0.0) + 0.04 * (i % 2)
+		var u := clampf((t - delay) / 0.71, 0.0, 1.0)
+		var power := sin(PI * u)
+		var motif: Dictionary = CAST_MOTIFS[profile]
+		tint = motif.color
+		size = motif.size * (0.65 if inner else 1.0) * (0.4 + 0.6 * power)
+		var width := 0.26 if inner else 0.38
+		match profile:
+			"flames":
+				offset = Vector2(side * (width + 0.055 * sin(u * TAU)), 0.05 + u * 0.74)
+				spin = side * (0.36 - 0.65 * u)
+				tint.g = 0.95 - 0.52 * u
+			"levitate":
+				offset = Vector2(side * (width + 0.06 * power), 0.18 + u * 0.5)
+				spin = side * (0.18 + 0.24 * sin(3.0 * TAU * u))
+				power *= 0.78 + 0.22 * cos(4.0 * TAU * u)
+			"Chasseur":
+				offset = Vector2(side * (0.75 - u * 0.61), 0.45 + (0.10 if inner else -0.10))
+				spin = side * PI * 0.5
+			"Assassin":
+				offset = Vector2(side * (0.56 - 0.33 * u), 0.74 - 0.62 * u)
+				spin = side * (0.65 + 1.8 * u)
+			"Champion":
+				var angle := PI * (0.9 - u)
+				offset = Vector2(side * width * sin(angle), 0.44 + width * cos(angle))
+				spin = side * angle
+			"Tank":
+				offset = Vector2(side * (width + 0.15 * power), 0.04 + 0.43 * power)
+				spin = side * 0.28 * u
+			"Géomancien":
+				offset = Vector2(side * (width + 0.16 * u), 0.56 * power)
+				spin = side * u * TAU
+			"Sylvain":
+				offset = Vector2(side * width * cos(TAU * u), 0.08 + 0.75 * u)
+				spin = side * u * PI
+			"Druide":
+				offset = Vector2(side * (0.12 + width * power), 0.82 - 0.65 * u)
+				spin = side * (PI - u * TAU)
+			"Heal":
+				offset = Vector2(side * width * (1.3 - u), 0.12 + 0.73 * u)
+				spin = 0.0
+			"Invocateur":
+				offset = Vector2(side * width, 0.28 + 0.19 * power)
+				spin = side * PI * u
+			"Artificier":
+				offset = Vector2(side * (0.12 + width * u), 0.33 + 0.35 * power - 0.22 * u)
+				spin = side * 4.0 * u
+			"Magnétiseur":
+				if side > 0.0:
+					tint = Color(1.0, 0.26, 0.55)
+				offset = Vector2(0.0, 0.44) + side * width * Vector2.from_angle(PI * u)
+				spin = side * TAU * u
+		tint.a = clampf(power * 1.45, 0.0, 1.0)
+
+
+## Une seule horloge, même en cas de sort de zone. Le dernier éclat suit le départ du tir.
+static func animate_cast(host: Node, profile: String, release: float, sprites: Array, apply: Callable) -> void:
+	var mote := CastMote.new()
+	var tw := host.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		for i in sprites.size():
+			if is_instance_valid(sprites[i]):
+				mote.sample(profile, i, t)
+				apply.call(sprites[i], mote),
+		0.0, 1.0, release + 0.17)
+	tw.tween_callback(func() -> void:
+		for sprite in sprites:
+			if is_instance_valid(sprite):
+				sprite.queue_free())
 
 
 const ELEMENTS := {
@@ -42,7 +175,7 @@ const ELEMENTS := {
 ## Mots-clés (sans accents, minuscules) -> élément. L'ordre compte (premier trouvé).
 const KEYWORDS: Array = [
 	["ice", ["gel", "glace", "givre"]],
-	["lightning", ["eclair", "foudre", "tonnerre", "orage"]],
+	["lightning", ["eclair", "etincelle", "foudre", "tonnerre", "orage"]],
 	["fire", ["feu", "flamm", "enflamme", "meteor", "explosion", "apocalypse", "brul", "desintegration", "incendi"]],
 	["poison", ["poison", "venin", "empoison", "spore"]],
 	["shadow", ["ombre", "assassin", "fatale", "mortel", "mort", "malediction", "invisib", "camouflage",

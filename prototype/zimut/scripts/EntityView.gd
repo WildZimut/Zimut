@@ -61,6 +61,7 @@ var _t: float = 0.0
 var _flash: float = 0.0
 var _shake: float = 0.0
 var _hop: float = 0.0
+var cast_lift := 0.0
 var _moving: bool = false
 var _float_count: int = 0
 var _float_decay: float = 0.0
@@ -584,7 +585,7 @@ func impact_delay(pz: String) -> float:
 ## Position (coordonnées du plateau) du bout du bâton dans l'image affichée ; [fallback] sans séquences 3D.
 func tip_position(fallback: Vector2) -> Vector2:
 	if not _sq_ok or _sq_tip.x < 0.0 or sprite == null:
-		return fallback
+		return fallback + Vector2.UP * cast_lift
 	var half: float = float(_sq_cell) * 0.5
 	var fx: float = -1.0 if sprite.flip_h else 1.0
 	var local := Vector2((_sq_tip.x - half) * fx, _sq_tip.y - half)
@@ -964,6 +965,8 @@ func _process(delta: float) -> void:
 	_lean = lerpf(_lean, clampf(_move_dx, -1.0, 1.0) * _a("penche_marche") if _moving else 0.0, minf(1.0, delta * 10.0))
 	if _sq_act != "":
 		_sq_act_t += delta
+		if _sq_act == "cast" and has_meta("channeling"):
+			_sq_act_t = minf(_sq_act_t, impact_delay("cast") + 0.001)
 	if _dead_anim:
 		_dead_t += delta
 	if _act_tex != null:
@@ -974,7 +977,7 @@ func _process(delta: float) -> void:
 		_apply_tex(_wanted_tex())
 	if _has_tex and sprite != null:
 		var hop_n: float = absf(sin((_t - _walk_t0) * PI / _walk_step)) if _moving else 0.0
-		var hop: float = hop_n * _a("rebond_marche")
+		var hop: float = hop_n * _a("rebond_marche") + cast_lift
 		# profondeur : un peu plus petit et voilé au fond du plateau
 		var df: float = _depth_factor()
 		var dsc: float = lerpf(0.94, 1.04, df)
@@ -1312,7 +1315,7 @@ func _draw() -> void:
 	# Barre de vie
 	var bw: float = 62.0
 	var bh: float = 9.0
-	var by2: float = -height - 18.0
+	var by2: float = -height - 18.0 - cast_lift
 	var maxpv: float = maxf(1.0, float(entity.get("max_pv", 1)))
 	var back := Rect2(-bw * 0.5 - 2.0, by2 - 2.0, bw + 4.0, bh + 4.0)
 	draw_rect(back, Color(0.05, 0.05, 0.08, 0.85))
