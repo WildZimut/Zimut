@@ -13,7 +13,7 @@ const ECONOMY_DISABLED_STYLES := ["meteor", "quake", "hammer", "tornado", "explo
 const BIG_STYLES := ["meteor", "quake", "hammer", "holy", "angel", "plant", "explosion", "lightning", "rock"]
 ## Son de chaque famille (synthétisés dans Sfx), joué au lancement de l'effet (l'impact a son propre son).
 const STYLE_SFX := {
-	"rock": "rumble", "meteor": "whoosh", "explosion": "boom", "quake": "rumble", "lightning": "zap", "plant": "crunch",
+	"fireball": "whoosh", "magnet": "magic", "rock": "rumble", "meteor": "whoosh", "explosion": "boom", "quake": "rumble", "lightning": "zap", "plant": "crunch",
 	"roots": "crunch", "crystal": "ice", "ice": "ice", "shield": "whoosh", "arrow": "whoosh", "slash": "slash",
 	"poison": "splash", "leaves": "whoosh", "shadow": "magic", "holy": "chime", "wave": "splash", "heal": "chime",
 	"bubble": "buff", "glyph": "magic", "hammer": "whoosh", "tornado": "whoosh", "dagger": "whoosh", "orb": "magic",
@@ -30,7 +30,8 @@ const STYLES: Array = [
 		"fureur de la nature", "plante"]],
 	["leaves", ["feuille", "petale", "graine"]],
 	["holy", ["sacre", "rayon", "jugement", "divin", "celeste", "lumiere", "solaire", "aube", "aurore"]],
-	["meteor", ["meteor", "boule de feu", "tempete de feu", "apocalypse", "colere des elements"]],
+	["fireball", ["boule de feu"]],
+	["meteor", ["meteor", "tempete de feu", "apocalypse", "colere des elements"]],
 	["shock", ["onde de choc"]],
 	["trap", ["piege a loup", "machoire"]],
 	["quake", ["seisme", "sismique", "tremblement", "fracture", "grondement", "tellurique", "eruption", "cataclysme"]],
@@ -77,6 +78,8 @@ static func norm(s: String) -> String:
 
 ## Famille d'effet d'un sort. kind : attack / heal / buff / debuff / summon / glyph / trap…
 static func style_for(spell_name: String, kind: String, dtype: String, ranged: bool, classe: String = "") -> String:
+	if classe == "Magnétiseur" and kind in ["attack", "debuff"]:
+		return "magnet"
 	var st: String = _style(spell_name, kind, dtype, ranged)
 	if st == "arrow" and not SHOOTERS.has(classe) and classe != "":
 		var n: String = norm(spell_name)
@@ -307,6 +310,8 @@ func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, c
 	sfx(String(STYLE_SFX.get(style, "")), -2.0)
 	match style:
 		"rock": await _rock(cells)
+		"fireball": await _orb(from, to, cells, col, true)
+		"magnet": await _magnet(from, to)
 		"meteor": await _meteor(to, cells)
 		"explosion": await _explosion_at(cells, from)
 		"quake": await _quake(to, cells)
@@ -342,6 +347,8 @@ func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, c
 static func _probe(style: String) -> String:
 	match style:
 		"rock": return "rocher"
+		"fireball": return "explosion_feu"
+		"magnet": return "impact_anneau"
 		"meteor": return "meteore"
 		"explosion", "quake": return "explosion_feu"
 		"lightning": return "eclair_1"
@@ -671,7 +678,15 @@ func _screen_angle(from: Vector3, to: Vector3) -> float:
 
 
 func _arrows(from: Vector3, to: Vector3, cells: Array) -> void:
-	if cells.size() > 1:     # volée : les flèches retombent du ciel sur la zone
+	if cells.size() > 1:     # volée : armer puis suivre la première flèche avant la pluie
+		var sky := from + (to - from) * 0.30 + Vector3.UP * 3.2
+		var lead := spr("fleche", 0.52)
+		lead.position = from
+		_p(lead, "spin", _screen_angle(from, sky))
+		var launch := lead.create_tween()
+		launch.tween_property(lead, "position", sky, 0.14)
+		await launch.finished
+		lead.queue_free()
 		for i: int in range(cells.size()):
 			var p: Vector3 = cells[i] + Vector3(randf_range(-0.3, 0.3), 0.6, randf_range(-0.3, 0.3))
 			_arrow(p + Vector3(0.8, 6.0, -0.8), p, 0.03 * i, false)
@@ -683,7 +698,7 @@ func _arrows(from: Vector3, to: Vector3, cells: Array) -> void:
 
 
 func _arrow(from: Vector3, hit: Vector3, delay: float, arc: bool) -> void:
-	var a: MeshInstance3D = spr("fleche", 0.32)
+	var a: MeshInstance3D = spr("fleche", 0.42)
 	a.position = from
 	a.visible = delay <= 0.0
 	var dist: float = from.distance_to(hit)
@@ -845,7 +860,9 @@ func _wave(from: Vector3, to: Vector3, cells: Array) -> void:
 
 func _heal(cells: Array) -> void:
 	for c: Vector3 in cells:
-		var h: MeshInstance3D = spr("eclat_soin", 1.6, true)
+		if not GfxQuality.low():
+			glow(c + Vector3.UP * 0.65, Color(0.30, 1.0, 0.58), 2.3, 0.40)
+		var h: MeshInstance3D = spr("eclat_soin", 1.8, true)
 		h.position = c + Vector3(0, 1.0, 0)
 		h.scale = Vector3.ONE * 0.4
 		var tw: Tween = create_tween().set_parallel(true)
@@ -857,13 +874,13 @@ func _heal(cells: Array) -> void:
 
 func _bubble(cells: Array) -> void:
 	for c: Vector3 in cells:
-		var b: MeshInstance3D = spr("bulle_protection", 2.3, true, 1, true, Color(1, 1, 1, 0.55))
+		var b: MeshInstance3D = spr("bulle_protection", 2.7, true, 1, true, Color(1, 1, 1, 0.55))
 		b.position = c
 		b.scale = Vector3(0.2, 0.2, 1.0)
 		var tw: Tween = create_tween()
 		tw.tween_property(b, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_fade_free(b, 0.4, 0.5, Color(1, 1, 1, 0.55))
-		glow(c + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.4), 2.6, 0.4)
+		glow(c + Vector3(0, 1.0, 0), Color(0.43, 0.86, 1.0), 2.6, 0.4)
 	await _wait(0.2)
 
 
@@ -908,7 +925,7 @@ func impact_elem(p: Vector3, elem: String, crit: bool) -> void:
 	if tex(String(e[0])) == null:
 		return
 	var col: Color = e[1]
-	var sz: float = 1.9 if crit else 1.35
+	var sz: float = 2.15 if crit else 1.53
 	var im: MeshInstance3D = spr(String(e[0]), sz, true, 0, false, col)
 	im.position = p
 	_p(im, "spin", randf_range(-0.5, 0.5) if elem in ["holy", "ice"] else randf() * TAU)
@@ -927,7 +944,7 @@ func impact_elem(p: Vector3, elem: String, crit: bool) -> void:
 		t2.tween_property(ring, "scale", Vector3.ONE * 2.6, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_fade_free(ring, 0.22, 0.08, col)
 	# aura résiduelle : anneau lumineux qui s'élargit autour du point d'impact
-	if tex("aura_impact") != null:
+	if not GfxQuality.low() and tex("aura_impact") != null:
 		var au: MeshInstance3D = spr("aura_impact", 0.9, true, 0, false, col)
 		au.position = p
 		var t3: Tween = create_tween()
@@ -1080,20 +1097,37 @@ func _dagger(from: Vector3, to: Vector3) -> void:
 	_impact(hit, 0.9, Color(0.85, 0.7, 1.0))
 
 
-func _orb(from: Vector3, to: Vector3, cells: Array, col: Color) -> void:
-	var o: MeshInstance3D = spr("orbe_arcane", 0.9, true, 0, false, Color(1, 1, 1).lerp(col, 0.35))
+func _magnet(from: Vector3, to: Vector3) -> void:
+	var poles := [Color(0.20, 0.84, 1.0), Color(1.0, 0.26, 0.55)]
+	for i in range(2):
+		var color: Color = poles[i]
+		var ring := spr("impact_anneau", 1.1, true, 2, false, color)
+		ring.position = from
+		var tw := ring.create_tween().set_parallel(true)
+		tw.tween_property(ring, "position", to + Vector3.UP * 0.18, 0.18 + i * 0.06)
+		tw.tween_property(ring, "scale", Vector3.ONE * (2.4 - i), 0.32)
+		_fade_free(ring, 0.16, 0.24, color)
+	await _wait(0.20)
+	sparks(to + Vector3.UP * 0.6, poles[0], poles[1], 10, true)
+
+
+func _orb(from: Vector3, to: Vector3, cells: Array, col: Color, fire: bool = false) -> void:
+	var o := spr("explosion_feu" if fire else "orbe_arcane", 1.15 if fire else 0.9, true, 0, false, Color.WHITE.lerp(col, 0.35))
+	o.position = from
 	var hit: Vector3 = to + Vector3(0, 1.0, 0)
 	var dist: float = from.distance_to(hit)
 	var dur: float = clampf(dist / 14.0, 0.15, 0.45)
 	var wr: WeakRef = weakref(o)
-	var trail: MeshInstance3D = _trail(col)
-	var wt: WeakRef = weakref(trail)
+	var trail: MeshInstance3D = null if GfxQuality.low() else _trail(col)
+	if trail != null:
+		trail.position = from
+	var wt: WeakRef = weakref(trail) if trail != null else null
 	var prev: Array = [from]
 	var tw: Tween = create_tween()
 	tw.tween_method(func(t: float) -> void:
 		var ob: Object = wr.get_ref()
 		if ob != null:
-			var p: Vector3 = from.lerp(hit, t) + Vector3(0, sin(t * PI) * minf(1.4, dist * 0.15), 0)
+			var p: Vector3 = from.lerp(hit, t) + Vector3(0, sin(t * PI) * minf(0.65 if fire else 1.4, dist * 0.15), 0)
 			(ob as Node3D).position = p
 			_p(ob as MeshInstance3D, "spin", t * 9.0)
 			_trail_follow(wt, prev[0], p)
@@ -1102,6 +1136,12 @@ func _orb(from: Vector3, to: Vector3, cells: Array, col: Color) -> void:
 	o.queue_free()
 	if trail != null:
 		_fade_free(trail, 0.12, 0.0, Color(1, 1, 1).lerp(col, 0.4))
+	if fire:
+		if GfxQuality.low():
+			sparks(hit, col, Color.YELLOW, 7, true)
+		else:
+			_boom(to, 1.05)
+		return
 	for c: Vector3 in cells:
 		var r: MeshInstance3D = spr("impact_runes", 1.6, true, 0, false, col.lightened(0.3))
 		r.position = c + Vector3(0, 1.0, 0)

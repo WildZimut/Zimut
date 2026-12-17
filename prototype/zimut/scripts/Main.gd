@@ -26,7 +26,7 @@ func _ready() -> void:
 		add_child(perf_layer)
 		var perf := PerfCounter.new()
 		perf.name = "PerfCounter"
-		perf.position = Vector2(16, 150)
+		perf.position = Vector2(16, 272)
 		perf_layer.add_child(perf)
 
 	# IMPORTANT : initialiser tous les managers AVANT reset_game().

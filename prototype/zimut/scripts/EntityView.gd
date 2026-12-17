@@ -6,6 +6,10 @@ extends Node2D
 const FLASH_SHADER := """
 shader_type canvas_item;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
+varying vec4 sprite_tint;
+void vertex() {
+	sprite_tint = COLOR;
+}
 uniform vec4 outline_color : source_color = vec4(1.0, 0.9, 0.3, 1.0);
 uniform float outline : hint_range(0.0, 6.0) = 0.0;
 void fragment() {
@@ -18,8 +22,8 @@ void fragment() {
 		a = max(a, texture(TEXTURE, UV + vec2(0.0, px.y)).a);
 		a = max(a, texture(TEXTURE, UV - vec2(0.0, px.y)).a);
 	}
-	vec4 base = vec4(mix(c.rgb, vec3(1.0), flash), c.a);
-	COLOR = c.a > 0.1 ? base : vec4(outline_color.rgb, a * outline_color.a);
+	vec4 base = vec4(mix(c.rgb * sprite_tint.rgb, vec3(1.0), flash), c.a * sprite_tint.a);
+	COLOR = c.a > 0.1 ? base : vec4(outline_color.rgb, a * outline_color.a * sprite_tint.a);
 }
 """
 
@@ -58,6 +62,8 @@ var _flash: float = 0.0
 var _shake: float = 0.0
 var _hop: float = 0.0
 var _moving: bool = false
+var screened := false
+var _screen_alpha := 1.0
 var _float_count: int = 0
 var _float_decay: float = 0.0
 var _combo: int = 0
@@ -69,7 +75,7 @@ var _shadow: Sprite2D = null
 var _rim: Sprite2D = null
 ## V361 : contour sombre par 4 copies de la silhouette décalées en diagonale, derrière le sprite. Le contour du shader
 ## (FLASH_SHADER) est coupé sur mobile : sans ces copies, les unités n'avaient aucun contour sur téléphone.
-const OUTLINE_PX := 2.6          # décalage des copies (≈ 1,8 px de contour sur les bords droits)
+const OUTLINE_PX := 2.85          # décalage des copies (≈ 1,8 px de contour sur les bords droits)
 const OUTLINE_PX_ACTIVE := 3.4   # unité active ou survolée
 const OUTLINE_DIRS: Array[Vector2] = [Vector2(-0.7071, -0.7071), Vector2(0.7071, -0.7071), Vector2(-0.7071, 0.7071), Vector2(0.7071, 0.7071)]
 var _outl: Array[Sprite2D] = []
@@ -212,7 +218,7 @@ func setup(e: Dictionary) -> void:
 	contact.position = Vector2(0, -4)
 	var k: float = _size_mult()
 	contact.scale = Vector2(1.5 * k, 0.62 * k)
-	contact.self_modulate = Color(0, 0, 0, 0.55)
+	contact.self_modulate = Color(0, 0, 0, 0.70)
 	contact.z_index = -1
 	add_child(contact)
 	_shadow = Sprite2D.new()
@@ -593,8 +599,8 @@ func tip_position(fallback: Vector2) -> Vector2:
 		return fallback
 	var half: float = float(_sq_cell) * 0.5
 	var fx: float = -1.0 if sprite.flip_h else 1.0
-	var local := Vector2((_sq_tip.x - half) * fx * sprite.scale.x, (_sq_tip.y - half) * sprite.scale.y)
-	return position + sprite.position + local
+	var local := Vector2((_sq_tip.x - half) * fx, _sq_tip.y - half)
+	return position + sprite.transform * local
 
 
 func has_pose(pz: String) -> bool:
@@ -719,16 +725,16 @@ static func outline_color(ent: Dictionary) -> Color:
 
 ## Les copies de contour suivent le sprite (texture, pose, échelle). Pas de contour pour les entités posées.
 func _sync_outline() -> void:
-	var show: bool = _has_tex and sprite.visible and not _falling and not _is_static()
+	var show: bool = _has_tex and sprite.visible and not _falling and not _is_static() and _screen_alpha > 0.9
 	var active: bool = bool(entity.get("is_active", false))
 	var d: float = OUTLINE_PX_ACTIVE if (active or hovered) else OUTLINE_PX
 	var oc: Color = outline_color(entity)
-	var a_mul: float = 1.0
+	var a_mul: float = _screen_alpha
 	if _is3d():
 		# V386 : trait net façon Dofus — environ 1 pixel écran (1,5 si actif), sombre et presque opaque, quelle que soit l'échelle
 		var inv: float = 1.0 / maxf(_screen_px_scale(), 0.25)
 		d = (2.1 if d == OUTLINE_PX_ACTIVE else 1.5) * inv
-		a_mul = 0.92
+		a_mul *= 0.92
 	elif show:
 		# Sur les sprites aussi, garder un trait lisible au zoom arrière sans épaissir au zoom avant.
 		d *= clampf(1.0 / maxf(_screen_px_scale(), 0.25), 0.65, 1.65)
@@ -999,12 +1005,15 @@ func _process(delta: float) -> void:
 		var still: bool = _is_static()
 		var vr: float = _a("vitesse_repos")
 		var bob: float = 0.0 if (still or _is3d()) else sin(_t * vr + _phase) * _a("flottement")   # V390 : un modèle 3D porte son propre repos ; plus de flottement
-		var hop_n: float = absf(sin(_t * 13.0)) if _moving else 0.0
+		var hop_n: float = absf(sin((_t - _walk_t0) * PI / _walk_step)) if _moving else 0.0
 		var hop: float = hop_n * _a("rebond_marche")
 		# profondeur : un peu plus petit et voilé au fond du plateau
 		var df: float = _depth_factor()
 		var dsc: float = lerpf(0.94, 1.04, df)
-		var sc: float = _base_sc * dsc
+		var crowd := screened and not hovered and not bool(entity.get("is_active", false)) and not _moving and _sq_act == "" and _flash <= 0.0
+		_screen_alpha = move_toward(_screen_alpha, 0.48 if crowd else 1.0, delta * 6.0)
+		var shrink := 0.94 if crowd and entity.get("team") == "enemy" and not entity.get("boss", false) else 1.0
+		var sc: float = _base_sc * dsc * shrink
 		var breathe: float = 0.0 if (still or _is3d()) else sin(_t * vr + _phase) * _a("respiration")
 		var squash: float = (1.0 - hop_n) * _a("ecrasement_marche") if _moving else 0.0
 		var etir: float = _stretch * _a("etirement_attaque")
@@ -1014,11 +1023,11 @@ func _process(delta: float) -> void:
 		sprite.scale = Vector2(sx, sy)
 		sprite.position = _snap_px(base_pos) if _is3d() else base_pos
 		sprite.rotation = _tilt + (0.0 if (still or _is3d()) else sin(_t * 1.3 + _phase) * _a("balancement"))
-		sprite.skew = _lean
+		sprite.skew = _lean + (signf(_path_dir.x) * 0.055 if _moving and _run_path else 0.0)
 		var haze: Color = Color(0.86, 0.90, 1.0).lerp(Color(1, 1, 1), df)
 		var tint: Color = _light.get("tint", Color.WHITE)
 		var bright: float = lerpf(0.90, 1.03, df)
-		sprite.self_modulate = Color(tint.r * haze.r * bright, tint.g * haze.g * bright, tint.b * haze.b * bright, 1.0)
+		sprite.self_modulate = Color(tint.r * haze.r * bright, tint.g * haze.g * bright, tint.b * haze.b * bright, _screen_alpha)
 		# contre-jour : même pose, décalé de 3 px vers la lumière
 		var ld: Vector2 = (_light.get("dir", Vector2(-1, -0.6)) as Vector2).normalized()
 		_rim.scale = sprite.scale
@@ -1026,7 +1035,7 @@ func _process(delta: float) -> void:
 		_rim.skew = sprite.skew
 		_rim.flip_h = sprite.flip_h
 		_rim.position = sprite.position + ld * 4.0
-		_rim.visible = not _falling
+		_rim.visible = not _falling and _screen_alpha > 0.9
 		if _is3d():
 			_rim.self_modulate = Color(_light["rim"].r, _light["rim"].g, _light["rim"].b, _light["rim"].a * 0.35)
 		_sync_outline()
@@ -1052,7 +1061,7 @@ func _process(delta: float) -> void:
 		if _ghost != null:
 			if _ghost_fade > 0.0:
 				_ghost_fade = maxf(0.0, _ghost_fade - delta * 11.0)
-			_ghost.modulate.a = _ghost_fade
+			_ghost.modulate.a = _ghost_fade * _screen_alpha
 			_ghost.visible = _ghost_fade > 0.01
 			_ghost.self_modulate = sprite.self_modulate
 			_ghost.scale = sprite.scale
@@ -1141,7 +1150,7 @@ func _face_step(segment: Vector2) -> void:
 func move_along(points: Array[Vector2], step_time: float = 0.16) -> Tween:
 	var tw: Tween = create_tween()
 	_walk_step = step_time
-	_run_path = points.size() > 4
+	_run_path = points.size() >= 3
 	tw.tween_callback(func() -> void:
 		_moving = true
 		_walk_t0 = _t)
@@ -1196,7 +1205,7 @@ func hit_react(strength: float = 1.0, from: Vector2 = Vector2.INF) -> void:
 	var dir := Vector2(-_side_3d() if _is3d() else (1.0 if (sprite != null and sprite.flip_h) else -1.0), 0.0)
 	if from != Vector2.INF and (position - from).length() > 1.0:
 		dir = (position - from).normalized()
-	_kb = Vector2(dir.x * 10.0, dir.y * 4.0) * strength
+	_kb = Vector2(dir.x * 13.0, dir.y * 6.0) * strength
 	_tilt = clampf(dir.x, -1.0, 1.0) * 0.16 * strength
 
 

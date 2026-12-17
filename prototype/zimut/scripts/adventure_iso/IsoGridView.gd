@@ -19,8 +19,8 @@ signal hover_changed(pos: Vector2i)
 const MageSprite := preload("res://scripts/adventure_iso/MageSprite.gd")
 const STEP := 1.5                    # côté d'une case de combat (m) = une tuile de sol
 const UNIT_H := 1.85                 # hauteur des héros (m) : proportions plus justes face aux bâtiments
-const HERO_SCALE := 1.3              # combat : héros agrandis (retour de Charlie, déc. 2026)
-const MOVE_STEP := 0.26              # durée d'un pas d'une case (s)
+const HERO_SCALE := 1.43              # combat : héros agrandis (retour de Charlie, déc. 2026)
+const MOVE_STEP := 0.21              # durée d'un pas d'une case (s)
 const GRID_2D := preload("res://scripts/GridManager.gd")   # texte d'aperçu des dégâts (fonction statique)
 
 var game_manager: Node = null
@@ -516,7 +516,7 @@ static func _grid_texture_da() -> Texture2D:
 	for y: int in range(n):
 		for x: int in range(n):
 			var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
-			img.set_pixel(x, y, Color(1, 1, 1, 1.0 if d < 1 else (0.5 if d < 2 else 0.0)))
+			img.set_pixel(x, y, Color(1, 1, 1, 1.0 if d < 2 else (0.45 if d < 3 else 0.0)))
 	img.generate_mipmaps()
 	_grid_tex_da = ImageTexture.create_from_image(img)
 	return _grid_tex_da
@@ -712,6 +712,29 @@ func _declutter_bars() -> void:
 		var sp: Vector2 = cam.unproject_position(p0)
 		var px_per_m: float = absf(cam.unproject_position(p0 + Vector3.UP).y - sp.y)
 		items.append({"v": v, "over": over, "base": base_y, "sp": sp, "ppm": maxf(px_per_m, 1.0)})
+	# Mesure sur les pieds projetés, indépendamment du décalage des barres.
+	for item: Dictionary in items:
+		var unit: Node3D = item["v"]
+		item["feet"] = cam.unproject_position(unit.global_position)
+	for item: Dictionary in items:
+		var unit: Node3D = item["v"]
+		var covered := false
+		var span := float(item["ppm"]) * float(unit.get_meta("height", UNIT_H))
+		for other: Dictionary in items:
+			var diff: Vector2 = item["feet"] - other["feet"]
+			if diff.y > 0.1 and diff.y < span * 0.78 and absf(diff.x) < span * 0.36:
+				covered = true
+				break
+		var chevron: Node3D = unit.get_node_or_null("ActiveChevron")
+		var fade := covered and (chevron == null or not chevron.visible) and not _pumping
+		if fade == bool(unit.get_meta("screened", false)):
+			continue
+		unit.set_meta("screened", fade)
+		for figure: Sprite3D in unit.get_meta("body_sprites", []):
+			if not is_instance_valid(figure):
+				continue
+			figure.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED if fade else SpriteBase3D.ALPHA_CUT_DISCARD
+			figure.modulate.a = 0.55 if fade else 1.0
 	# du bas de l'écran (le plus proche) vers le haut : les plus proches gardent leur place
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["sp"] as Vector2).y > (b["sp"] as Vector2).y)
 	var placed: Array = []
@@ -825,17 +848,17 @@ func _paint(c: Vector2i, st: String) -> void:
 		# Déc. 2026 : sur l'herbe claire de l'Aventure, le vert #7db81b à 57 % d'opacité disparaissait et le
 		# bleu #080f70 virait au gris-bleu pâle. Cases de déplacement en vert foncé, cases de sort dans le
 		# bleu foncé imposé, quasi opaques (_strong_fill_texture) : on les repère au premier coup d'œil.
-		"move": col = BoardColors.with_alpha(BoardColors.MOVE, 1.0)   # déplacement : vert foncé plein
+		"move": col = BoardColors.with_alpha(BoardColors.MOVE, BoardColors.overlay_alpha())   # déplacement
 		"path": col = BoardColors.with_alpha(BoardColors.PATH, 1.0)
 		# Toute la portée en bleu foncé plein ; la case où le sort peut effectivement partir allume son
 		# contour en bleu clair (cible alliée : contour cyan) — V494, le remplissage reste le bleu imposé.
-		"range": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
-		"target": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
+		"range": col = BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha())
+		"target": col = BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha())
 		"nolos": col = BoardColors.with_alpha(BoardColors.NOLOS, 0.45)     # dans la portée mais sans ligne de vue : gris-bleu
-		"ally": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)
+		"ally": col = BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha())
 		"aoe": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
 		"aoe_echo": col = BoardColors.with_alpha(BoardColors.AOE, 0.95)
-		"aoe_range": col = BoardColors.with_alpha(BoardColors.RANGE, 1.0)  # zone sur la portée : bleu + contour et trame orange    # zone répliquée par une balise : même orange que la zone visée
+		"aoe_range": col = BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha())  # zone sur la portée : bleu + contour et trame orange    # zone répliquée par une balise : même orange que la zone visée
 		"push": col = Color(0.85, 0.45, 1.0, 0.9)           # trajet de la cible poussée / attirée
 		"push_hit": col = Color(1.0, 0.25, 0.75, 1.0)       # arrivée avec choc
 		"threat": col = Color(1.0, 0.30, 0.25, 0.50)
@@ -847,7 +870,7 @@ func _paint(c: Vector2i, st: String) -> void:
 		_:
 			col = Color(0.10, 0.16, 0.05, 0.62) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.50)
 			if AdvIsoWorld.DA:
-				col = Color(0.05, 0.07, 0.03, 0.34) if biome == "Forêt" else Color(1.0, 0.98, 0.90, 0.30)
+				col = Color(0.05, 0.07, 0.03, 0.52) if biome == "Forêt" else Color(1.0, 0.98, 0.90, 0.46)
 	# V477 : terrain jouable visible même sans surbrillance (mare bleue, hautes herbes vertes).
 	if st == "" and game_manager != null:
 		var tkind: String = String(game_manager.terrain.get(c, ""))
@@ -1055,6 +1078,10 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	elif String(e.get("team", "")) == "player" and not small:
 		h = UNIT_H * HERO_SCALE        # héros un peu plus grands que sur la carte : lisibles au zoom de combat
 	var body: Node3D = _make_body(e, h)
+	var sprites := body.find_children("*", "Sprite3D", true, false)
+	if body is Sprite3D:
+		sprites.append(body)
+	v.set_meta("body_sprites", sprites)
 	body.name = "Body"
 	v.add_child(body)
 	# Cercle d'équipe au sol
@@ -1801,7 +1828,8 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 	lost.set_meta("ratio", lr)
 	_bar_set(lost, lr)
 	if lr > r:
-		var tw: Tween = create_tween()
+		# La barre peut disparaître avec la cible avant la fin de la retombée.
+		var tw: Tween = lost.create_tween()
 		tw.tween_interval(0.35)
 		tw.tween_method(func(x: float) -> void:
 			if is_instance_valid(lost):
@@ -1928,12 +1956,18 @@ const CAM_ACTION_T := 0.4
 
 
 ## Déplace la caméra pour que `center` (au sol) passe au centre de l'écran, avec un cadrage `k` × plan large.
-const CAM_ACTION_ON := false        # retour de Charlie : travelling coûteux sur tablette et peu utile ; coupé
+var _punch: Tween
+
+
+func _stop_punch() -> void:
+	if _punch != null and _punch.is_valid():
+		_punch.kill()
 
 
 func cam_action(center: Vector3, k: float) -> void:
-	if not CAM_ACTION_ON or _cam == null or _cam_home_size <= 0.0 or not is_inside_tree():
+	if _cam == null or _cam_home_size <= 0.0 or not is_inside_tree() or GfxQuality.low():
 		return
+	_stop_punch()
 	var vp: Vector2 = get_viewport().get_visible_rect().size * 0.5
 	var ro: Vector3 = _cam.project_ray_origin(vp)
 	var rn: Vector3 = _cam.project_ray_normal(vp)
@@ -1943,7 +1977,7 @@ func cam_action(center: Vector3, k: float) -> void:
 	var target: Vector3 = _cam.position + (Vector3(center.x, 0.0, center.z) - Vector3(ground.x, 0.0, ground.z))
 	# ne pas trop s'éloigner du plan large (le plateau reste en vue)
 	var off: Vector3 = target - _cam_home_pos
-	var lim: float = _cam_home_size * 0.08
+	var lim: float = _cam_home_size * 0.045
 	if off.length() > lim:
 		target = _cam_home_pos + off.normalized() * lim
 	if _cam_tw != null and _cam_tw.is_valid():
@@ -1956,10 +1990,13 @@ func cam_action(center: Vector3, k: float) -> void:
 
 ## Coup de zoom bref à l'impact (la caméra « encaisse »).
 func cam_punch(strength: float = 0.05) -> void:
-	if not CAM_ACTION_ON or _cam == null or _cam_home_size <= 0.0:
+	if _cam == null or _cam_home_size <= 0.0 or GfxQuality.low():
+		return
+	if (_cam_tw != null and _cam_tw.is_running()) or (_punch != null and _punch.is_running()):
 		return
 	var cur: float = _cam.size
-	var tw: Tween = create_tween()
+	_punch = create_tween()
+	var tw := _punch
 	tw.tween_property(_cam, "size", cur * (1.0 - strength), 0.05).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_cam, "size", cur, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -1968,6 +2005,7 @@ func cam_home() -> void:
 	if _cam == null or not _cam_away or not is_inside_tree():
 		return
 	_cam_away = false
+	_stop_punch()
 	if _cam_tw != null and _cam_tw.is_valid():
 		_cam_tw.kill()
 	_cam_tw = create_tween().set_parallel(true)
@@ -2284,17 +2322,33 @@ func _play_move(d: Dictionary) -> void:
 	if v == null:
 		return
 	var path: Array = d.get("path", [])
+	if path.is_empty():
+		return
 	_set_moving(v, 1.0, path.size())
+	# Une séquence continue conserve le temps résiduel aux changements de case.
+	var tw := v.create_tween()
 	for c: Vector2i in path:
-		var to: Vector3 = cell_world(c)
-		_face_point(v, to)
-		var tw: Tween = create_tween()
+		var to := cell_world(c)
+		tw.tween_callback(_face_point.bind(v, to))
 		tw.tween_property(v, "position", to, MOVE_STEP)
-		await tw.finished
-		if not is_inside_tree():
-			return
-	_set_moving(v, 0.0)
-	Sfx.step(-6.0)
+		tw.tween_callback(_footfall.bind(to))
+	await tw.finished
+	if is_instance_valid(v):
+		_set_moving(v, 0.0)
+
+
+func _footfall(at: Vector3) -> void:
+	Sfx.step(-8.0)
+	if GfxQuality.low() or vfx == null:
+		return
+	var dust := vfx.spr("poussiere_impact", 0.60, false, 0, true,
+		Color(0.89, 0.75, 0.50, 0.50) if biome == "Désert" else Color(0.67, 0.73, 0.48, 0.42))
+	if dust != null:
+		dust.position = at
+		var fade := dust.create_tween().set_parallel(true)
+		fade.tween_property(dust, "position:y", at.y + 0.25, 0.21)
+		fade.tween_property(dust, "scale", Vector3.ONE * 0.05, 0.21)
+		fade.chain().tween_callback(dust.queue_free)
 
 
 func _play_slide(d: Dictionary) -> void:
@@ -2339,24 +2393,41 @@ func _play_cast(d: Dictionary) -> void:
 		from_w = v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.6, 0.0)
 		_aura(v.position, col, 0.55)          # cercle lumineux sous le lanceur
 		_face_point(v, to_w)
-		cam_action((v.position + to_w) * 0.5, 0.93 if to_w.distance_to(v.position) < 9.0 else 0.97)
+		var boss := bool(caster.get("boss", false)) and String(d.get("kind", "attack")) == "attack"
+		if boss or style in IsoSpellVfx.BIG_STYLES or d.get("cells", []).size() >= 5:
+			cam_action((v.position + to_w) * 0.5, 0.93 if boss else 0.95)
+		if boss and vfx != null:
+			vfx.telegraph([to_w], Color(1.0, 0.35, 0.08))
+			vfx.glow(v.position + Vector3.UP, col, 3.8, 0.45)
+			_pulse(v.position, Color.GOLD, 0.48)
 		var melee: bool = not ranged and String(d.get("kind", "attack")) == "attack" and to_w.distance_to(v.position) > 0.5
 		if melee:
 			_lunge(v, to_w)
 		else:
 			_hop(v)
 		var dur: float = _role(v, "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack")
+		var mage := _body(v) as MageSprite
+		var release := minf(0.38, dur * 0.55) if dur > 0.0 else 0.20
+		if mage != null:
+			release = mage.release_delay()
+			from_w = v.position + mage.crystal(from_w - v.position)
 		_trace_step("sound_request")
 		Sfx.play("cast" if ranged else "swing", -3.0)
 		if vfx != null:
 			if ranged or String(d.get("kind", "attack")) != "attack":
-				vfx.charge_fx(from_w, col, minf(0.45, dur * 0.55) if dur > 0.0 else 0.2)
+				vfx.charge_fx(from_w, col, release)
 			var tcells: Array = []
 			for tc: Vector2i in d.get("cells", []):
 				tcells.append(cell_world(tc))
-			if String(d.get("kind", "attack")) == "attack" and (tcells.size() > 1 or style in ["rock", "meteor", "hammer", "holy", "lightning"]):
+			if String(d.get("kind", "attack")) == "attack" and (tcells.size() > 1 or (not boss and style in ["rock", "meteor", "hammer", "holy", "lightning"])):
 				vfx.telegraph(tcells if not tcells.is_empty() else [to_w], col)
-		await _wait(minf(0.45, dur * 0.55) if dur > 0.0 else 0.2)
+		await _wait(release)
+		if mage != null and is_instance_valid(v):
+			from_w = v.position + mage.crystal(from_w - v.position)
+		if ranged and vfx != null:
+			vfx.glow(from_w, col, 1.45, 0.18)
+		if ranged and style == "lightning" and vfx != null:
+			await _projectile(from_w, to_w + Vector3.UP, col)
 		if ranged and style == "":
 			_trace_step("projectile")
 			await _projectile(from_w, to_w + Vector3(0.0, 1.0, 0.0), col)
@@ -2459,11 +2530,16 @@ func _play_damage(d: Dictionary) -> void:
 	_role(v, "hit")
 	_flash(v)
 	if not dot:
-		_knockback(v, d.get("attacker", {}), 0.45 if crit else 0.28)
-		cam_punch(0.03 if crit else 0.012)
+		_knockback(v, d.get("attacker", {}), 0.49 if crit else 0.24 + weight * 0.18)
+		if crit or weight >= SpellFx.HEAVY_HIT:
+			cam_punch(0.02 if crit else 0.012)
 		if vfx != null:
-			vfx.hit_stop(0.11 if crit else 0.05)
+			if crit or weight >= SpellFx.HEAVY_HIT:
+				vfx.hit_stop(0.07 if crit else 0.05)
 			vfx.impact_elem(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), el, crit)
+			if bool(at.get("boss", false)):
+				_pulse(v.position, Color.ORANGE, 0.45)
+				_shake(0.15, 0.20)
 	_burst(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), palette[0], Color(1.0, 0.84, 0.32) if crit else palette[1], 6 if dot else (22 if crit else 12), dot)
 	if crit:
 		_shake(0.22, 0.25)
@@ -2595,20 +2671,22 @@ func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false, cr
 	l.no_depth_test = true
 	l.fixed_size = true
 	l.pixel_size = 0.0016
-	l.font_size = int(size * (1.35 if pop else 1.0))
-	l.outline_size = 16 if pop else 12
+	l.font_size = roundi(size * (1.72 if pop else 1.0))
+	l.outline_size = 21 if pop else 12
 	l.modulate = col
 	l.outline_modulate = Color(0.45, 0.25, 0.0, 0.98) if crit else Color(0.1, 0.02, 0.0, 0.95)
 	l.render_priority = 10
 	add_child(l)
 	var h: float = float(v.get_meta("height", 2.0))
 	# plusieurs nombres sur la même unité : ils s'empilent au lieu de se chevaucher
-	var stack: int = int(v.get_meta("float_n", 0))
-	v.set_meta("float_n", stack + 1)
-	l.position = v.position + Vector3(randf_range(-0.15, 0.15), h * 0.85 + 0.75 + stack * 0.45, 0.0)
+	var lane := SpellFx.float_lane(SpellFx.float_slot(v, l))
+	var right := _cam.basis.x if _cam != null else Vector3.RIGHT.rotated(Vector3.UP, AdvIsoWorld.CAM_YAW)
+	var up := _cam.basis.y if _cam != null else Vector3.UP
+	var unit := _cam.size / 20.0 if _cam != null else 1.0
+	l.position = v.position + Vector3.UP * h + (right * lane.x * 1.45 + up * (1.10 - lane.y * 1.65)) * unit
 	var life: float = 1.0
 	if pop:     # façon Dofus : le nombre jaillit en blanc, grossit, puis prend sa couleur et reste lisible
-		l.pixel_size = 0.0036
+		l.pixel_size = 0.0030
 		l.modulate = Color(1, 1, 1)
 		var tp: Tween = create_tween()
 		tp.tween_property(l, "pixel_size", 0.0019, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -2617,15 +2695,7 @@ func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false, cr
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(l, "position:y", l.position.y + 0.55, life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(l, "modulate:a", 0.0, 0.35).set_delay(life - 0.35)
-	var wl: WeakRef = weakref(l)
-	var wv: WeakRef = weakref(v)
-	tw.chain().tween_callback(func() -> void:
-		var ln: Node = wl.get_ref()
-		if ln != null:
-			ln.queue_free()
-		var vn: Node = wv.get_ref()
-		if vn != null:
-			vn.set_meta("float_n", maxi(0, int(vn.get_meta("float_n", 1)) - 1)))
+	tw.chain().tween_callback(l.queue_free)
 
 
 ## Recul de la cible à l'impact, à l'opposé de l'attaquant, puis retour.
@@ -2711,6 +2781,8 @@ func _flash(v: Node3D) -> void:
 	var b: Node3D = _body(v)
 	if b == null:
 		return
+	if vfx != null and not GfxQuality.low():
+		vfx.glow(v.position + Vector3.UP * float(v.get_meta("height", 2.0)) * 0.54, Color.WHITE, 1.85, 0.095)
 	var tw: Tween = create_tween()
 	tw.tween_property(b, "scale", Vector3(1.08, 0.92, 1.08), 0.06)
 	tw.tween_property(b, "scale", Vector3.ONE, 0.12)
@@ -2768,7 +2840,7 @@ func _burst(p: Vector3, col: Color, col2: Color, n: int, up: bool = false) -> vo
 	tf.tween_property(flash, "scale", Vector3.ONE * 1.6, 0.25)
 	tf.tween_property(flash.material_override, "albedo_color:a", 0.0, 0.25)
 	tf.chain().tween_callback(flash.queue_free)
-	for i: int in range(n):
+	for i: int in range(clampi(roundi(n * GfxQuality.density()), 1, 36)):
 		var sp: MeshInstance3D = _glow_quad(col if i % 3 else col2, randf_range(0.22, 0.42))
 		sp.position = p
 		add_child(sp)

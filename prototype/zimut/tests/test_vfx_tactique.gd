@@ -48,7 +48,9 @@ func _boot() -> void:
 
 	# ── 2. Chaque famille choisie pour un sort est prise en charge en 2D ────────────
 	var cases: Array = [
-		["Boule de feu", "attack", "mag", true, "Mage", "meteor"],
+		["Boule de feu", "attack", "mag", true, "Mage", "fireball"],
+		["Météore", "attack", "mag", true, "Mage", "meteor"],
+		["Décharge magnétique", "attack", "phys", true, "Magnétiseur", "magnet"],
 		["Éclair", "attack", "mag", true, "Mage", "lightning"],
 		["Tir précis", "attack", "phys", true, "Chasseur", "arrow"],
 		["Frappe", "attack", "phys", false, "Tank", "slash"],
@@ -75,14 +77,14 @@ func _boot() -> void:
 	# ── 3. Les familles se jouent sans erreur sur un nœud nu ────────────────────────
 	var node: Node2D = (Vfx as GDScript).new()
 	root.add_child(node)
-	var all_styles: Array = ["rock", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal",
+	var all_styles: Array = ["rock", "fireball", "magnet", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal",
 		"ice", "shield", "arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble",
 		"glyph", "hammer", "tornado", "dagger", "orb", "angel", "bullet", "shock", "trap", "banner"]
 	var unsupported: Array = all_styles.filter(func(st: String) -> bool: return not Vfx.supports(st))
 	check(unsupported.is_empty(), "les %d familles d'effet ont leurs images %s" % [all_styles.size(), str(unsupported)])
 	# Une famille de chaque genre est jouée en entier (le reste est couvert par « supports » : jouer
 	# les vingt-neuf animations complètes coûtait un quart du temps de la CI).
-	var played_styles: Array = ["rock", "meteor", "lightning", "plant", "ice", "holy", "arrow", "slash",
+	var played_styles: Array = ["rock", "fireball", "magnet", "meteor", "lightning", "plant", "ice", "holy", "arrow", "slash",
 		"heal", "shield", "tornado", "banner"]
 	var broken: Array = []
 	for st2: String in played_styles:

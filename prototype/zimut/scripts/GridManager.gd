@@ -47,6 +47,33 @@ var _obstacle_sig: int = -1
 var _terrain_sig: int = -1
 var _void_layer: Node2D
 var _queue: Array = []
+var _cinema: Tween
+var _wide_position: Vector2
+var _wide_zoom: Vector2
+
+
+func _frame_spell(center: Vector2, boss: bool) -> void:
+	var cam := get_viewport().get_camera_2d()
+	if cam == null or GfxQuality.low():
+		return
+	if _cinema != null and _cinema.is_valid():
+		_cinema.kill()
+	else:
+		_wide_position = cam.position
+		_wide_zoom = cam.zoom
+	var target := _wide_position + (center - _wide_position).limit_length(42.0 if boss else 26.0)
+	_cinema = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cinema.tween_property(cam, "zoom", _wide_zoom * (1.07 if boss else 1.05), 0.30)
+	_cinema.parallel().tween_property(cam, "position", target, 0.30)
+	if _cells_layer != null:
+		_cinema.parallel().tween_property(_cells_layer, "modulate", Color(0.87, 0.87, 0.93), 0.24)
+	_cinema.tween_interval(0.32)
+	_cinema.tween_property(cam, "zoom", _wide_zoom, 0.38)
+	_cinema.parallel().tween_property(cam, "position", _wide_position, 0.38)
+	if _cells_layer != null:
+		_cinema.parallel().tween_property(_cells_layer, "modulate", Color.WHITE, 0.38)
+
+
 var _pumping: bool = false
 var _dirty: bool = false
 var _glow_tex: GradientTexture2D
@@ -377,9 +404,26 @@ func _sync_now() -> void:
 		if not alive_uids.has(uid) and not views[uid].dying:
 			views[uid].queue_free()
 			views.erase(uid)
+	_update_occlusion()
 	_sync_traps()
 	_sync_glyphs()
 	refresh_highlights()
+
+
+## Ne pas déplacer les cases ni atténuer les PV, les socles et l'ordre du tour.
+func _update_occlusion() -> void:
+	var units := views.values()
+	for front: EntityView in units:
+		front.screened = false
+		if front.dying or not String(front.entity.get("mech", "")).is_empty():
+			continue
+		for back: EntityView in units:
+			var delta := front.position - back.position
+			if delta.y <= 0.0 or delta.y >= front.height * 0.82 or back.dying:
+				continue
+			if absf(delta.x) < minf(front.height, back.height) * 0.38:
+				front.screened = true
+				break
 
 
 func _ensure_view(e: Dictionary) -> EntityView:
@@ -1138,8 +1182,8 @@ func _update_outlines() -> void:
 
 ## V156 : durée d'une case de déplacement (s). Ralentie (0,15 → 0,24 ; 0,11 → 0,19 pour les longs trajets) pour
 ## laisser voir les animations de marche ; un cycle de marche couvre deux cases (EntityView).
-const MOVE_STEP := 0.24
-const MOVE_STEP_LONG := 0.19
+const MOVE_STEP := 0.22
+const MOVE_STEP_LONG := 0.18
 
 
 func _play_move(d: Dictionary) -> void:
@@ -1298,6 +1342,13 @@ func _play_cast(d: Dictionary) -> void:
 			cn.flash = 1.0
 			cn.refresh()
 	var multi: bool = (d["cells"] as Array).size() > 1
+	var boss := bool(caster.get("boss", false))
+	if v != null and kind == "attack":
+		if boss or style in IsoSpellVfx.BIG_STYLES or d["cells"].size() >= 5:
+			_frame_spell(v.position.lerp(to_pos, 0.55), boss)
+		if boss:
+			_ring(to_pos + Vector2.DOWN * 26.0, Color.ORANGE_RED, 64.0, 24.0, 0.38, 6.0)
+			_glow(v.position + Vector2.UP * v.height * 0.55, col, 26.0, 105.0, 0.42)
 	if kind == "attack":
 		var phys: bool = String(d["dtype"]) == "phys"
 		if d["ranged"] and v != null:
@@ -1320,6 +1371,8 @@ func _play_cast(d: Dictionary) -> void:
 			if not phys:
 				_burst(start, col, 8, 90.0, 0.3, 3.0)
 			var played: bool = false
+			if style == "lightning" and vfx.can_play_style(style):
+				await _projectile_el(start, to_pos, "lightning", false)
 			if style != "":
 				_trace_step("vfx_attempt", style)
 				played = await vfx.play(style, start, to_pos + Vector2(0, 26), _fx_cells(d["cells"]), col, cols[1],
@@ -1634,6 +1687,8 @@ func _impact(pos: Vector2, elem: String, crit: bool) -> void:
 	var col: Color = cols[0]
 	var col2: Color = cols[1]
 	var n: float = 1.6 if crit else 1.0
+	if vfx != null and (crit or not GfxQuality.low()):
+		vfx.impact_mark(pos, elem, crit)
 	# V391 : flash lumineux + étoile de rayons communs à tous les éléments (plus marqués sur un critique)
 	_glow(pos, col2, 8.0, 74.0 if crit else 52.0, 0.3)
 	_starburst(pos, col, 96.0 if crit else 66.0, 12 if crit else 8)
@@ -1692,7 +1747,7 @@ func _play_damage(d: Dictionary) -> void:
 	var att_v: EntityView = _view(d.get("attacker", {})) if not (d.get("attacker", {}) as Dictionary).is_empty() else null
 	if att_v != null and att_v != v:
 		src = att_v.position
-	v.hit_react(1.6 if crit else 1.0, src)
+	v.hit_react(0.35 if dtype == "dot" else (1.6 if crit else 1.0), src)
 	var elem: String = "poison" if dtype == "dot" else ("earth" if dtype == "fall" else _cur_element)
 	# V374 : le nombre prend la couleur de l'élément et grossit avec le poids du coup (part des PV max retirée)
 	var w: float = SpellFx.hit_weight(amount, int(t.get("max_pv", 0)))
@@ -1704,7 +1759,7 @@ func _play_damage(d: Dictionary) -> void:
 	if combo > 1:
 		txt += "  ×%d" % combo
 	_trace_step("damage_text")
-	_float_text(v, txt, SpellFx.dmg_color(elem, dtype), SpellFx.dmg_size(w, crit), Color(0.45, 0.25, 0.0, 0.98) if crit else Color(0, 0, 0, 0.95))
+	_float_text(v, txt, SpellFx.dmg_color(elem, dtype), roundi(SpellFx.dmg_size(w, crit) * (1.0 if dtype == "dot" else 1.30)), Color(0.45, 0.25, 0.0, 0.98) if crit else Color(0, 0, 0, 0.95))
 	if bool(d.get("back", false)):
 		_float_text(v, "Dans le dos !", Color(1.0, 0.7, 0.3), 20)
 	if dtype == "dot":
@@ -1717,16 +1772,20 @@ func _play_damage(d: Dictionary) -> void:
 	_decal(game_manager.pos_of(t), elem)
 	_react_step(game_manager.pos_of(t), Vector2.INF)
 	_ring(v.position, Color(1.0, 0.84, 0.32) if crit else SpellFx.colors(elem)[0], 6.0, 46.0 if crit else 34.0, 0.4, 4.0)   # onde au sol sous la cible
-	if crit:
+	if dtype != "dot" and src != Vector2.INF and not src.is_equal_approx(v.position):
+		_burst(v.position + Vector2.UP * 44.0, SpellFx.colors(elem)[1], 9 if crit else 5,
+			225.0, 0.28, 4.0, 27.0, (v.position - src).normalized())
+	if crit and dtype != "dot":
 		_hit_stop(0.07)
-	elif kill or w >= SpellFx.HEAVY_HIT:
+	elif dtype != "dot" and (kill or w >= SpellFx.HEAVY_HIT):
 		_hit_stop(0.05)          # V374 : coup lourd ou coup fatal — bref arrêt sur image
 	v.tint_flash(SpellFx.colors(elem)[0], 0.28, 0.75 if crit else 0.55)   # V47 : le sprite touché prend la teinte de l'élément
 	_trace_step("sound_request")
 	Sfx.play("crit" if crit else "hit")
 	if crit:
 		Sfx.buzz(25)
-	_shake(maxf(7.0 if crit else 3.0, minf(9.0, 3.0 + w * 14.0)))
+	if dtype != "dot":
+		_shake(maxf(7.0 if crit else 2.0, minf(9.0, 2.0 + w * 14.0)))
 	# V491 : les cibles d'un même sort de zone s'enchaînent en 60 ms, chacune avec son micro-tremblement ;
 	# la salve se lit comme un seul impact qui balaie la zone, sans perdre le détail de chaque cible.
 	if _salvo_next(t, d.get("attacker", {})):
@@ -1824,18 +1883,19 @@ func _play_summon(d: Dictionary) -> void:
 # ═══════════════════════════════════════════════════════════════════════════
 
 func _float_text(v: EntityView, text: String, col: Color, size: int, outline: Color = Color(0, 0, 0, 0.95), dx: float = 0.0) -> void:
-	var off: float = v.next_float_offset()
+	v.next_float_offset()
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", col)
 	label.add_theme_color_override("font_outline_color", outline)
-	label.add_theme_constant_override("outline_size", 8)
+	label.add_theme_constant_override("outline_size", 10 if size >= 36 else 7)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.custom_minimum_size = Vector2(240, 0)
 	label.size = Vector2(240, 0)
 	label.pivot_offset = Vector2(120, 20)
-	label.position = v.position + Vector2(-120 + dx, -v.height - 36.0 - off)
+	var lane := SpellFx.float_lane(SpellFx.float_slot(v, label))
+	label.position = v.position + Vector2(-120 + dx, -v.height - 80.0) + lane * Vector2(85.0, 94.0)
 	label.scale = Vector2(0.4, 0.4)
 	_fx_layer.add_child(label)
 	var tw: Tween = create_tween()
@@ -1849,7 +1909,7 @@ func _float_text(v: EntityView, text: String, col: Color, size: int, outline: Co
 func _make_particles(col: Color, amount: int, life: float, speed: float, size: float) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.texture = _glow_tex
-	p.amount = amount
+	p.amount = clampi(roundi(amount * GfxQuality.density()), 1, 64)
 	p.lifetime = life
 	p.initial_velocity_min = speed * 0.4
 	p.initial_velocity_max = speed
@@ -1867,6 +1927,8 @@ func _make_particles(col: Color, amount: int, life: float, speed: float, size: f
 
 func _burst(pos: Vector2, col: Color, amount: int = 14, speed: float = 140.0, life: float = 0.5,
 		size: float = 4.0, spread: float = 180.0, dir: Vector2 = Vector2.UP, gravity: Vector2 = Vector2(0, 260)) -> void:
+	if not _fx_ok(90):
+		return
 	var p: CPUParticles2D = _make_particles(col, amount, life, speed, size)
 	p.position = pos
 	p.one_shot = true

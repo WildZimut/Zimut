@@ -54,6 +54,8 @@ func play(style: String, from: Vector2, to: Vector2, cells: Array, col: Color, c
 	_sfx(String(IsoSpellVfx.STYLE_SFX.get(style, "")))
 	match style:
 		"rock": await _rock(cells)
+		"fireball": await _fireball(from, to, col, col2)
+		"magnet": await _magnet(from, to)
 		"meteor": await _meteor(to, cells)
 		"explosion": await _explosion(cells)
 		"quake": await _quake(cells)
@@ -380,6 +382,8 @@ func _arrows(from: Vector2, to: Vector2, cells: Array) -> void:
 		await _wait(0.16)
 		_impact(to, Color(1.0, 0.92, 0.70), 54.0)
 		return
+	_travel("fleche", from, from + (to - from) * 0.30 + Vector2.UP * 180.0, 60.0, 0.14)
+	await _wait(0.14)
 	var i: int = 0
 	for c: Vector2 in cells:
 		if i >= 6:
@@ -494,6 +498,8 @@ func _wave(from: Vector2, to: Vector2) -> void:
 
 func _heal(cells: Array) -> void:
 	for c: Vector2 in cells:
+		if not GfxQuality.low():
+			_ring(c, Color(0.35, 1.0, 0.62), 98.0, 0.38)
 		var s := _spr("eclat_soin", 70.0, true, Color(0.70, 1.0, 0.75))
 		if s == null:
 			continue
@@ -508,9 +514,10 @@ func _heal(cells: Array) -> void:
 
 
 func _bubble(to: Vector2) -> void:
-	var s := _spr("bulle_protection", 130.0, true, Color(0.80, 0.92, 1.0, 0.9))
+	_ring(to, Color(0.47, 0.86, 1.0), 122.0, 0.32)
+	var s := _spr("bulle_protection", 158.0, true, Color(0.80, 0.92, 1.0, 0.9))
 	if s != null:
-		s.position = to
+		s.position = to + Vector2.UP * 48.0
 		var full: Vector2 = s.scale
 		s.scale = full * 0.4
 		var tw := create_tween()
@@ -577,6 +584,44 @@ func _dagger(from: Vector2, to: Vector2) -> void:
 	await _wait(0.14)
 	_pop("impact_griffe", to, 80.0, 0.22, Color(1, 1, 1, 0.95))
 	_impact(to, Color(0.90, 0.85, 0.80), 60.0)
+
+
+func impact_mark(pos: Vector2, element: String, crit: bool) -> void:
+	var mark: Array = IsoSpellVfx.ELEM_IMPACT.get(element, IsoSpellVfx.ELEM_IMPACT["physical"])
+	_pop(mark[0], pos, 100.0 if crit else 74.0, 0.21, mark[1])
+	if crit:
+		_ring(pos, Color.GOLD, 132.0, 0.31)
+
+
+func _fireball(from: Vector2, to: Vector2, col: Color, core: Color) -> void:
+	var hit := to + Vector2.UP * 44.0
+	var dur := clampf(from.distance_to(hit) / 900.0, 0.15, 0.42)
+	var shot := SpellFx.Missile.new()
+	shot.kind = "flame"
+	shot.col = col
+	shot.col2 = core
+	shot.rotation = (hit - from).angle()
+	shot.position = from
+	shot.scale = Vector2.ONE * 1.35
+	add_child(shot)
+	var tw := create_tween()
+	tw.tween_property(shot, "position", hit, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	shot.queue_free()
+	if GfxQuality.low():
+		_pop("explosion_feu", hit, 76.0, 0.22, Color.WHITE)
+	else:
+		_boom(hit, 102.0, 0.0)
+
+
+func _magnet(from: Vector2, to: Vector2) -> void:
+	var north := Color(0.20, 0.84, 1.0)
+	var south := Color(1.0, 0.26, 0.55)
+	_travel("impact_anneau", from, to, 65.0, 0.18, north, PI, true)
+	_travel("impact_anneau", from, to, 40.0, 0.24, south, -PI, true)
+	await _wait(0.20)
+	_ring(to, north, 124.0, 0.36)
+	_ring(to, south, 82.0, 0.26)
 
 
 func _orb(from: Vector2, to: Vector2, cells: Array, col: Color) -> void:

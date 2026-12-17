@@ -25,6 +25,7 @@ func _init() -> void:
 func _run() -> void:
 	await process_frame
 	var V: GDScript = load("res://scripts/adventure_iso/IsoSpellVfx.gd")
+	var combat_script: GDScript = load("res://scripts/Combat.gd")
 	var V2D: GDScript = load("res://scripts/SpellVfx2D.gd")
 	if V == null or V2D == null:
 		ck(false, "les lecteurs VFX se chargent")
@@ -36,7 +37,9 @@ func _run() -> void:
 
 	var cases: Array = [
 		["Avalanche", "attack", "phys", false, "Géomancien", "rock"],
+		["Boule de feu", "attack", "mag", true, "Mage", "fireball"],
 		["Météore", "attack", "mag", true, "Mage", "meteor"],
+		["Décharge magnétique", "attack", "phys", true, "Magnétiseur", "magnet"],
 		["Tir explosif", "attack", "phys", true, "Chasseur", "explosion"],
 		["Séisme ambré", "attack", "phys", false, "Géomancien", "quake"],
 		["Éclair en chaîne", "attack", "mag", true, "Mage", "lightning"],
@@ -129,7 +132,7 @@ func _run() -> void:
 			"Debuff_physique": int(cols[13]), "Debuff_magique": int(cols[14]),
 			"Buff_physique": int(cols[15]), "Buff_magique": int(cols[16]),
 		}
-		var parsed: Dictionary = Combat.parse(spell)
+		var parsed: Dictionary = combat_script.parse(spell)
 		var kind: String = String(parsed.get("kind", "attack"))
 		var dtype: String = String(parsed.get("dtype", "phys"))
 		var max_range: int = int(cols[4])
@@ -209,7 +212,7 @@ func _run() -> void:
 	var vfx: Node3D = V.new()
 	root.add_child(vfx)
 	var all_styles: Array[String] = [
-		"rock", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal", "ice", "shield",
+		"rock", "fireball", "magnet", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal", "ice", "shield",
 		"arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble", "glyph", "hammer",
 		"tornado", "dagger", "orb", "angel", "bullet", "shock", "trap", "banner",
 	]

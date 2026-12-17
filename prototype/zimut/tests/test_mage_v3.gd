@@ -28,6 +28,10 @@ func _run() -> void:
 		print("ÉCHEC chargement des planches du Mage")
 		quit(1)
 		return
+	iso.move_path(3)
+	check(iso._role == "run", "course dès trois cases")
+	iso.move_path(0)
+	check(iso._role == "idle", "retour au repos")
 	var covered := {}
 	for role in ["idle", "walk", "run", "attack", "cast", "hit", "victory", "dead"]:
 		var duration: float = iso.play_role(role)
@@ -46,6 +50,14 @@ func _run() -> void:
 				var key: int = actor._sq[role]["key"]
 				var tip: Vector2 = actor._sq_tip_of(actor._sq[role], side, key)
 				check(key < frames.size() and Rect2(Vector2.ZERO, frames[key].get_size()).has_point(tip), "cristal " + role)
+				check(is_equal_approx(iso.release_delay(), key * duration / frames.size()), "départ synchronisé " + role)
+				iso._elapsed = iso.release_delay() + 0.001
+				iso._draw_frame()
+				var origin: Vector3 = iso.crystal(Vector3.INF)
+				var right := Vector3.RIGHT.rotated(Vector3.UP, PI / 4.0)
+				var px: Vector2 = Vector2(origin.dot(right) * (-1 if iso.flip_h else 1), -origin.y) / iso.pixel_size
+				px += iso.region_rect.size * 0.5 + Vector2(0, iso.offset.y)
+				check(px.distance_to(tip) < 0.1, "départ au cristal " + role + " " + side)
 	check(covered.size() == 64, "64 dessins")
 	actor._moving = true
 	actor._face_step(Vector2(-1, 1))

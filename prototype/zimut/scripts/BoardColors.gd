@@ -34,6 +34,11 @@ const _READ := {
 	"aoe": Color(1.0, 0.48, 0.05),
 }
 
+## Garder le terrain visible sous les deux portées. Le mode lisible renforce le contraste.
+static func overlay_alpha() -> float:
+	return 0.81 if readable() else 0.60
+
+
 static var MOVE: Color = _STD["move"]
 static var PATH: Color = _STD["path"]
 static var RANGE: Color = _STD["range"]
