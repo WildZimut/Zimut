@@ -525,8 +525,6 @@ static func slime(c1: Color, c2: Color, glow: Color, elem: String) -> AdvIsoProc
 		for k2: int in range(3):
 			AdvIsoDecor._mushroom(torso, Vector3(-0.2 + 0.2 * float(k2), 0.4, -0.15), 0.25, RandomNumberGenerator.new())
 	a._parts["glow"] = _glow_quad(body, Vector3(0, 0.05, 0.3), 1.6, Color(glow.r, glow.g, glow.b, 0.35))
-	a._parts["arm1"] = Node3D.new()
-	a._parts["arm-1"] = Node3D.new()
 	return a
 
 
@@ -639,8 +637,6 @@ static func sentinel(c1: Color, c2: Color, glow: Color, elem: String) -> AdvIsoP
 				var rune := AdvIsoRoom._face(torso, Vector3(0, 0.75, 0.37), 0.55, 0.55, "+z", AdvIsoDecor._tex_mat(AdvIsoDecor.rune_tex(), glow, true))
 				rune.name = "Rune"
 	a._parts["glow"] = _glow_quad(head, Vector3(0, 0.2, 0.45), 1.0, Color(glow.r, glow.g, glow.b, 0.5))
-	a._parts["arm1"] = Node3D.new()
-	a._parts["arm-1"] = Node3D.new()
 	return a
 
 
@@ -671,8 +667,9 @@ func play_role(role: String) -> float:
 	match role:
 		"attack", "cast":
 			var tw := create_tween()
-			tw.tween_property(self, "attack_pose", 1.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_property(self, "attack_pose", 0.0, 0.32).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(self, "attack_pose", -0.26, 0.12).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(self, "attack_pose", 1.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_property(self, "attack_pose", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
 			return 0.5
 		"hit":
 			_hit = 1.0
@@ -705,8 +702,8 @@ func _pose(t: float) -> void:
 			body.position.y = 0.01 * absf(breath)
 			return
 		"golem":
-			body.position.y = 0.02 * breath
-			torso.rotation = Vector3(0.03 * breath - attack_pose * 0.25, 0.05 * sin(t * 0.6), shake)
+			body.position.y = 0.02 * breath + 0.075 * _moving * absf(sin(t * 5.0))
+			torso.rotation = Vector3(0.03 * breath - attack_pose * 0.25, 0.05 * sin(t * 0.6) + attack_pose * 0.38, shake)
 		"elementaire", "spectre":
 			body.position.y = (0.35 if _kind == "elementaire" else 0.3) + 0.12 * sin(t * 1.6)
 			torso.rotation = Vector3(-attack_pose * 0.3, 0.0, 0.05 * sin(t * 1.1) + shake)
@@ -731,12 +728,12 @@ func _pose(t: float) -> void:
 		"limon":
 			var w: float = sin(t * 3.0)
 			torso.scale = Vector3(1.0 + 0.06 * w + 0.25 * attack_pose, 1.0 - 0.07 * w - 0.2 * attack_pose, 1.0 + 0.06 * w)
-			torso.rotation.z = shake
-			body.position.y = 0.1 * absf(sin(t * 5.0)) * _moving
+			torso.rotation = Vector3(attack_pose * 0.38, 0.0, shake)
+			body.position.y = 0.22 * absf(sin(t * 5.0)) * _moving + 0.28 * maxf(0.0, attack_pose)
 		"sentinelle":
 			var head: Node3D = _parts.get("head")
 			if head != null:
-				head.rotation.y = 0.25 * sin(t * 0.8) + attack_pose * 0.0
+				head.rotation.y = 0.25 * sin(t * 0.8) - attack_pose * 0.38
 			torso.rotation.z = shake
 			var gear2: Node3D = _parts.get("gear")
 			if gear2 != null:
@@ -744,7 +741,10 @@ func _pose(t: float) -> void:
 	for s2: String in ["arm-1", "arm1"]:
 		var arm: Node3D = _parts.get(s2)
 		if arm != null and arm.is_inside_tree():
-			arm.rotation = Vector3(0.08 * sin(t * 1.4 + (0.0 if s2 == "arm1" else 1.3)) - attack_pose * (1.8 if s2 == "arm-1" else 0.3), 0, 0)
+			var side := 1.0 if s2 == "arm1" else -1.0
+			var stride := side * _moving * 0.48 * sin(t * 6.0)
+			var strike := 1.95 if side < 0.0 else (1.25 if _kind == "golem" else -0.48)
+			arm.rotation = Vector3(0.08 * sin(t * 1.4) + stride - attack_pose * strike, 0, side * attack_pose * 0.32)
 	var core: Node3D = _parts.get("core")
 	if core != null:
 		core.rotation.y = t * 0.8

@@ -1318,6 +1318,7 @@ func _play_cast(d: Dictionary) -> void:
 	# V506 : famille d'effet du sort (la même que le combat d'Aventure) ; vide = effets génériques.
 	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), kind, String(d["dtype"]),
 		ranged, String(caster.get("classe", "")))
+	ranged = ranged or style == "volley"
 	if not SpellVfx2D.supports(style) or vfx == null:
 		style = ""
 	if v != null:
@@ -1340,6 +1341,8 @@ func _play_cast(d: Dictionary) -> void:
 		var phys: bool = String(d["dtype"]) == "phys"
 		if ranged and v != null:
 			var gesture := "cast" if not phys and v.uses_combat_sheet() else "attack"
+			if (style == "volley" or (style == "arrow" and multi)) and v.has_volley():
+				gesture = "volley"
 			var t_hit: float = v.impact_delay(gesture)
 			var release := 0.12 + t_hit
 			if profile == "levitate":

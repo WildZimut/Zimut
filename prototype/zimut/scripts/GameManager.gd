@@ -677,7 +677,11 @@ func init_entities() -> void:
 			enemy_types = enemy_types.slice(0, cnt)
 	# V556 : combats de la vue Iso (carte et salles de donjon) : une partie des ennemis sont des monstres
 	# procéduraux de la Nation (golems, élémentaires, automates, limons, spectres, sentinelles).
+	var roaming_id := -1
 	if proc_monsters:
+		if campaign_mode == "adventure" and not boss_fight and fight_dungeon_room <= 0:
+			var pending := String(active_save.get("adventure", {}).get("pending_challenge", ""))
+			roaming_id = int(AdventureMobs.parse_challenge(pending).get("id", -1))
 		enemy_types = Bestiaire.mix(enemy_types, fight_biome, fight_dungeon_room, _rng)
 		proc_monsters = false
 	var enemies_data: Array = get_enemies_data()
@@ -717,7 +721,12 @@ func init_entities() -> void:
 		enemy["spells"] = Combat.enemy_spells(etype, atk)
 		if fight_dungeon_room > 0 and Dungeons.ROOM_POWER[fight_dungeon_room - 1] > 0.0:
 			Combat.add_status(enemy, "dmg_up", 999, Dungeons.ROOM_POWER[fight_dungeon_room - 1])
-		var nation_label: String = Nations.enemy_label(etype, fight_biome)
+		var appearance := etype
+		if not proc and roaming_id >= 0:
+			appearance = Nations.roaming_skin(fight_biome, etype, roaming_id, i)
+			if appearance != etype:
+				enemy["roaming_skin"] = appearance
+		var nation_label: String = Nations.enemy_label(appearance, fight_biome)
 		if nation_label != "":
 			enemy["name"] = "%s Lv%d" % [nation_label, minion_lvl]
 		if proc:

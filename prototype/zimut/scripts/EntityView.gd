@@ -102,6 +102,8 @@ var _ghost_fade: float = 0.0
 ## remplacent les poses PNG : repos, marche, attaque, sort et coup reçu sont de vraies animations image par image.
 var _sq_ok: bool = false
 var _sq: Dictionary = {}           # animation → {"front": [Texture2D], "back": [...], "dur", "loop", "key", "tips"}
+const HERO_HEIGHT_RATIO := 1.10
+var _sheet_height := 1.0
 var _sq_cell: int = 0
 var _sq_act: String = ""           # animation d'action en cours ("attack", "cast", "hit") ou ""
 var _sq_act_t: float = 0.0
@@ -268,13 +270,22 @@ func _a(k: String) -> float:
 	return float(_anim.get(k, ANIM_DEFAUT[k]))
 
 
+static func sheet_height_ratio(e: Dictionary) -> float:
+	return HERO_HEIGHT_RATIO if e.get("team") == "player" and e.get("entity_type") == "Player" else 1.0
+
+
 ## Les planches dessinées ont priorité en mode sprites. Les anciennes séquences
 ## compactes et les PNG individuels restent disponibles si une planche manque.
 static func combat_sheet_base(e: Dictionary, biome: String) -> String:
-	if e.get("entity_type") == "Summon" or e.get("boss", false) or e.get("proc", "") != "":
+	if e.get("entity_type") == "Summon" or e.get("proc", "") != "":
 		return ""
 	var key := ""
-	if e.get("team") == "player" and e.get("entity_type") == "Player":
+	if e.get("boss", false):
+		var nation := String(e.get("nation_boss", ""))
+		if e.get("team") != "enemy" or not Nations.DATA.has(nation):
+			return ""
+		key = "boss_" + String(Nations.DATA[nation]["folder"])
+	elif e.get("team") == "player" and e.get("entity_type") == "Player":
 		key = sprite_key(String(e.get("classe", "")))
 		if key == "mage":
 			return "res://assets/sprites/players/mage"
@@ -400,10 +411,11 @@ func _load_seq(base: String) -> bool:
 	var target_h: float = _target_height()
 	var sc: float = target_h / (float(cell) * float(meta["char_frac"]))
 	_base_sc = sc
-	sprite.scale = Vector2(sc, sc)
-	height = target_h
+	_sheet_height = sheet_height_ratio(entity) if uses_combat_sheet() else 1.0
+	sprite.scale = Vector2(sc, sc * _sheet_height)
+	height = target_h * _sheet_height
 	_ph = float(cell) * sc
-	sprite.position = Vector2(0, -_ph * 0.5 + 6.0)
+	sprite.position = Vector2(0, -_ph * 0.5 + 6.0 - _foot_shift(sc))
 	var first: Texture2D = (_sq["idle"]["front"] as Array)[0]
 	sprite.texture = first
 	return true
@@ -463,6 +475,7 @@ func _try_clip_model() -> void:
 		_sq[an] = {"dur": float(m["dur"]), "loop": bool(m["loop"]), "key": roundi(float(m["key"]) * float(n)),
 			"tips": {}, "front": fr, "back": fr}
 	_sq_ok = true
+	_sheet_height = 1.0
 	_sq_cell = h.vp.size.x     # V386 : résolution réglée sur la taille d'affichage (1 texel ≈ 1 pixel écran)
 	var target_h: float = _target_height()
 	var sc: float = target_h / (float(Hero3D.CELL) * Hero3D.CHAR_FRAC)
@@ -1014,7 +1027,8 @@ func _process(delta: float) -> void:
 		var sx: float = sc * (1.0 + etir * 0.10 + squash * 0.6)
 		var sy: float = sc * (1.0 - etir * 0.07 - squash)
 		var base_pos := Vector2(randf_range(-1.0, 1.0) * _shake * 6.0, -_ph * 0.5 + 6.0 - hop) + _kb
-		sprite.scale = Vector2(sx, sy)
+		base_pos.y -= _foot_shift(sy)
+		sprite.scale = Vector2(sx, sy * _sheet_height)
 		sprite.position = _snap_px(base_pos) if _is3d() else base_pos
 		sprite.rotation = _tilt
 		sprite.skew = _lean + (signf(_path_dir.x) * 0.055 if _moving and _run_path else 0.0)
@@ -1093,6 +1107,15 @@ func _side_3d() -> float:
 	if _move_dx != 0.0:
 		return signf(_move_dx)
 	return -1.0 if String(entity.get("team", "")) == "enemy" else 1.0
+
+
+func _foot_shift(sy: float) -> float:
+	# La ligne d’appui est à huit pixels du bas de chaque cellule.
+	return (_sheet_height - 1.0) * sy * (float(_sq_cell) * 0.5 - 8.0)
+
+
+func has_volley() -> bool:
+	return uses_combat_sheet() and _sq.has("volley")
 
 
 func uses_combat_sheet() -> bool:

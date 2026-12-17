@@ -34,6 +34,9 @@ func _run() -> void:
 			check(names.has("front_bias"), "profondeur du personnage sur un pont")
 		elif key not in ["tactique", "bestiaire"]:
 			check(names.has("daylight") and names.has("noise"), "lumière commune " + key)
+			check(names.has("canopy") and names.has("furnace"), "ambiances Sylve et Brasier " + key)
+			if key == "décor":
+				check(names.has("sway"), "vent dans le feuillage")
 
 	# Décalage non nul comme sur un modèle dont le pivot n’est pas centré.
 	var a: Node3D = actor.new()

@@ -8,7 +8,7 @@ extends "res://scripts/adventure3d/AdventureOpen3D.gd"
 ##   - la caméra et le joueur : AdvIsoExplorer (orthographique fixe, modèle 3D du héros de tête) ;
 ##   - les commandes : toucher le sol pour s'y rendre (le stick reste disponible en bas à gauche),
 ##     pincer / molette pour zoomer, plus de rotation de caméra ;
-##   - les monstres et le PNJ : vrais modèles 3D (AdvIsoActor) ;
+##   - les monstres et les Gardiens utilisent les apparences de leur nation ;
 ##   - le combat : façon Wakfu, joué SUR la carte à l'endroit de la rencontre (IsoCombat), après que la
 ##     grille de combat s'est allumée au sol.
 ## La vue est mémorisée dans la sauvegarde (adventure_view = "iso") : on revient ici après chaque combat.
@@ -16,6 +16,7 @@ extends "res://scripts/adventure3d/AdventureOpen3D.gd"
 ## Lancement : « Mes Parties » → bouton de mode « Iso (bêta) ».
 
 const VIEW := "iso"
+const CombatSprite := preload("res://scripts/adventure_iso/CombatSprite.gd")
 const NPC_TALK_DIST := 2.6
 const ARENA_RADIUS := 4               # demi-côté (en cases) de la grille allumée à l'entrée en combat
 const ARENA_TIME := 0.75
@@ -512,6 +513,36 @@ func _sync_mobs(snap: bool) -> void:
 			_mob_nodes.erase(id2)
 
 
+func _tween_mob_step(tw: Tween, node: Node3D, to: Vector3) -> void:
+	super._tween_mob_step(tw, node, to)
+	var direction := to - node.position
+	for actor in node.get_children():
+		if actor is CombatSprite:
+			actor.rotation.y = atan2(direction.x, direction.z)
+			actor.world_walk(true)
+			tw.finished.connect(actor.world_walk.bind(false), CONNECT_ONE_SHOT)
+		elif actor is AdvIsoActor:
+			actor.set_moving(1.0)
+			tw.finished.connect(actor.set_moving.bind(0.0), CONNECT_ONE_SHOT)
+
+
+func _mob_actor(biome: String, kind: String, boss: bool, height: float) -> Node3D:
+	var entity := {"team": "enemy", "classe": kind, "boss": boss, "nation_boss": biome if boss else ""}
+	var base := EntityView.combat_sheet_base(entity, biome)
+	if base != "":
+		var sheet := CombatSprite.new()
+		if sheet.setup(height * AdvIsoActor.ISO_ACTOR_SCALE, AdvIsoWorld.CAM_YAW, MOB_STEP_TIME * 0.5, base):
+			sheet.rotation.y = AdvIsoWorld.CAM_YAW
+			sheet.world_walk(false)
+			return sheet
+		sheet.free()
+	var tex := Nations.enemy_texture(entity, biome)
+	var actor := AdvIsoActor.from_sprite(tex, height) if tex != null else AdvIsoActor.monster(biome, height)
+	actor.freeze_combat_idle()
+	actor.rotation.y = AdvIsoWorld.CAM_YAW
+	return actor
+
+
 ## Groupe de monstres : 1 à 3 modèles (selon l'effectif) + étiquette « nom · niv. · effectif ».
 func _make_mob_group(g: Dictionary) -> Node3D:
 	var n := Node3D.new()
@@ -524,19 +555,15 @@ func _make_mob_group(g: Dictionary) -> Node3D:
 	var biome: String = manager.zone_biome()
 	var types: Array = ProgressionManager.biome_enemy_types(biome)
 	for i: int in range(shown):
-		# le vrai monstre de la Nation (sprite de combat) : le premier nommé sur l'étiquette, puis ses compagnons
-		var h: float = 1.85 if elite else 1.45
-		var a: AdvIsoActor = null
-		if not types.is_empty():
-			var tex: Texture2D = Nations.enemy_texture({"team": "enemy", "classe": String(types[i % types.size()])}, biome)
-			if tex != null:
-				a = AdvIsoActor.from_sprite(tex, h)
-		if a == null:
-			a = AdvIsoActor.monster(biome, h)
+		var guardian := boss and i == 0
+		var h := 2.45 if guardian else (1.85 if elite else 1.45)
+		var kind := "" if types.is_empty() else String(types[i % types.size()])
+		if not boss:
+			kind = Nations.roaming_skin(biome, kind, int(g.get("id", -1)), i)
+		var a := _mob_actor(biome, kind, guardian, h)
 		a.position = offsets[i]
-		a.rotation.y = AdvIsoWorld.CAM_YAW + randf_range(-0.5, 0.5)
 		n.add_child(a)
-		shadows.append(Vector3(a.position.x, a.position.z, 0.5))
+		shadows.append(Vector3(a.position.x, a.position.z, 0.82 if guardian else 0.5))
 	n.add_child(AdvIsoWorld.make_shadows(shadows))
 	var lbl := Label3D.new()
 	var lab: String = AdventureMobs.label(g, manager.zone_biome())
@@ -550,7 +577,7 @@ func _make_mob_group(g: Dictionary) -> Node3D:
 	lbl.outline_size = 12
 	lbl.modulate = Color(1.0, 0.62, 0.30) if boss else (Color(1.0, 0.82, 0.74) if not elite else Color(1.0, 0.55, 0.45))
 	lbl.outline_modulate = Color(0.18, 0.04, 0.03, 0.95)
-	lbl.position = Vector3(0.0, 2.5 if elite else 2.1, 0.0)
+	lbl.position = Vector3(0.0, 2.95 if boss else (2.5 if elite else 2.1), 0.0)
 	n.add_child(lbl)
 	return n
 

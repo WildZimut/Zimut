@@ -325,6 +325,8 @@ const GROUND_FAMILY := {"flowers": "flowers", "grass": "grass", "mushrooms": "mu
 const LANDSCAPE_LIGHT := """
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float daylight = 0.0;
+uniform float canopy = 0.0;
+uniform float furnace = 0.0;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
 global uniform float iso_da;
@@ -355,18 +357,32 @@ vec3 sun_patches(vec3 col, vec2 p, float t) {
 	float gap = smoothstep(0.43, 0.63, sky * 0.72 + leaf * 0.28);
 	vec3 sun = iso_da > 1.5 ? vec3(1.05, 1.10, 1.14) : vec3(1.16, 1.095, 1.005);
 	vec3 tint = mix(vec3(0.80, 0.86, 0.96), sun, gap);
+	// Les plages vertes reçoivent un contre-jour jaune-vert, les ombres restent bleutées.
+	if (canopy > 0.5) {
+		float green = smoothstep(0.0, 0.17, col.g - max(col.r, col.b));
+		tint *= mix(vec3(1.0), mix(vec3(0.89, 1.01, 1.06), vec3(1.07, 1.12, 0.98), gap), green);
+	}
+	// Sur l’île peinte, seuls les rouges et orangés lumineux de la lave et des foyers pulsent.
+	if (furnace > 0.5) {
+		float heat = smoothstep(0.24, 0.78, col.r - col.b) * smoothstep(0.45, 0.88, col.r);
+		float pulse = 0.5 + 0.5 * sin(t * 1.55 + 12.0 * leaf + dot(p, vec2(0.45, 0.31)));
+		tint = mix(vec3(0.88, 0.85, 0.98), vec3(1.12, 1.02, 0.94), gap);
+		tint += heat * vec3(0.26, 0.48, 0.06) * (0.35 + pulse);
+	}
 	// La lumière se calme en combat pour laisser la priorité aux cases et aux personnages.
 	return col * mix(vec3(1.0), tint, 1.0 - 0.78 * iso_arena_on);
 }
 """
 
 
-static func _bind_daylight(mat: ShaderMaterial, needs_noise: bool = false) -> void:
+static func _bind_daylight(mat: ShaderMaterial, needs_noise: bool = false, biome: String = "") -> void:
 	var enabled: bool = DA and not GfxQuality.low()
 	if enabled or needs_noise:
 		mat.set_shader_parameter("noise", noise_texture())
 	if enabled:
 		mat.set_shader_parameter("daylight", 1.0)
+		mat.set_shader_parameter("canopy", 1.0 if biome == "Forêt" else 0.0)
+		mat.set_shader_parameter("furnace", 1.0 if biome == "Brasier" else 0.0)
 
 
 ## Décor « peint » : texture découpée (alpha), sans lumière. Ce qui se trouve DEVANT le joueur (plus près de la
@@ -377,6 +393,7 @@ render_mode unshaded, cull_disabled, depth_prepass_alpha;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 focus[8];                          // positions (monde) des personnages à dégager
 uniform int focus_count = 0;
+uniform float sway = 0.0;
 uniform float fade_radius = 1.2;                // rayon (m, plan de l'écran) de la zone ajourée
 uniform float outline = 2.2;                    // épaisseur du contour encré (texels de l'image)
 varying vec3 foot;
@@ -384,6 +401,11 @@ varying vec3 foot;
 varying vec3 cpos;
 void vertex() {
 	foot = MODEL_MATRIX[3].xyz;                  // pied de la carte (instance)
+	if (sway > 0.0 && iso_arena_on < 1.0) {
+		float phase = dot(foot.xz, vec2(0.41, 0.22)) + TIME * 1.36;
+		float wind = sin(phase) + 0.32 * sin(phase * 2.4);
+		VERTEX.x += sway * wind * (1.0 - UV.y) * (1.0 - UV.y) * (1.0 - iso_arena_on);
+	}
 	cpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -576,7 +598,7 @@ void fragment() {
 	vec2 px = vec2(o.x + k * (wpos.x - wpos.z) * r, o.y + k * sp * (wpos.x + wpos.z) * r) - crop;
 	vec2 uv = px / size;
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { discard; }
-	vec4 c = texture(paint, uv);
+	vec4 c = texture(paint, uv, -0.35);
 	ALBEDO = arena_dim(sun_patches(c.rgb, wpos.xz, TIME), wpos.xz);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
@@ -612,7 +634,7 @@ static func build_painted(zone_id: String) -> Node3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	var tex: Texture2D = load(String(paint.get("ground", ""))) as Texture2D
-	_bind_daylight(mat)
+	_bind_daylight(mat, false, "Brasier" if zone_id == "brasier_cendres" else "")
 	mat.set_shader_parameter("paint", tex)
 	mat.set_shader_parameter("crop", Vector2(float(crop[0]), float(crop[1])))
 	mat.set_shader_parameter("size", Vector2(float(sz[0]), float(sz[1])))
@@ -645,7 +667,7 @@ static func build_painted(zone_id: String) -> Node3D:
 		quad.center_offset = Vector3(0.0, 0.5, 0.0)
 		var om := ShaderMaterial.new()
 		om.shader = _decor_shader
-		_bind_daylight(om)
+		_bind_daylight(om, false, "Brasier" if zone_id == "brasier_cendres" else "")
 		om.set_shader_parameter("tex", otex)
 		om.set_shader_parameter("fade_radius", 1.6)
 		om.set_shader_parameter("outline", 0.0)      # calque de la peinture : ni contour ni retouche
@@ -876,7 +898,7 @@ static func _build_ground(t: Dictionary, _rng: RandomNumberGenerator) -> MeshIns
 	mat.shader = sh
 	mat.set_shader_parameter("atlas", atlas_info["tex"])
 	mat.set_shader_parameter("mask", ground_mask(t))
-	_bind_daylight(mat, true)
+	_bind_daylight(mat, true, String(t["biome"]))
 	mat.set_shader_parameter("mask_origin", origin)
 	mat.set_shader_parameter("mask_size", world_size)
 	mat.set_shader_parameter("step_m", cs / float(SUB))
@@ -945,6 +967,10 @@ void fragment() {
 	float r2 = texture(noise, wpos.xz * 0.27 - vec2(t * 0.015, -t * 0.018)).r;
 	float rip = smoothstep(0.60, 0.66, (r1 + r2) * 0.5);
 	col = mix(col, foam, rip * (0.22 + 0.25 * glow));
+	if (canopy > 0.5) {
+		float glint = 1.0 - smoothstep(0.002, 0.021, abs(r1 - r2));
+		col = mix(col, foam, glint * depth * 0.20 * (1.0 - iso_arena_on));
+	}
 	if (glow > 0.5) {
 		// lave : croûte sombre mouvante et coeur qui pulse
 		float crust = smoothstep(0.52, 0.62, texture(noise, wpos.xz * 0.16 + vec2(t * 0.006)).r);
@@ -986,7 +1012,7 @@ static func _build_water(t: Dictionary) -> MeshInstance3D:
 	mat.shader = sh
 	var pal: Array = WATER_COLORS.get(String(t["biome"]), WATER_COLORS["Forêt"])
 	mat.set_shader_parameter("wmask", ImageTexture.create_from_image(img))
-	_bind_daylight(mat, true)
+	_bind_daylight(mat, true, String(t["biome"]))
 	mat.set_shader_parameter("mask_origin", origin)
 	mat.set_shader_parameter("mask_size", world_size)
 	for i: int in range(4):
@@ -2329,13 +2355,18 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			_decor_shader.code = DECOR_SHADER
 		var mat := ShaderMaterial.new()
 		mat.shader = _decor_shader
-		_bind_daylight(mat)
+		_bind_daylight(mat, false, String(t["biome"]))
 		mat.set_shader_parameter("tex", decor_texture(key2))
 		# les petites plantes ne masquent personne : pas d'ajourage
 		var leaf: String = key2.get_file()
 		if key2.contains("_wk/"):
 			mat.set_shader_parameter("outline", 1.0)   # éléments dessinés façon Wakfu : déjà encrés
 		var small: bool = leaf.begins_with("grass") or leaf.begins_with("flower") or leaf.begins_with("herbe") or leaf.begins_with("fleur") or leaf == "fougeres"
+		if t["biome"] == "Forêt" and DA and not GfxQuality.low():
+			if small or leaf.begins_with("buisson"):
+				mat.set_shader_parameter("sway", 0.045)
+			elif leaf.begins_with("arbre") or leaf.begins_with("sapin") or leaf.begins_with("oak") or leaf.begins_with("pine"):
+				mat.set_shader_parameter("sway", 0.012)
 		# les ponts non plus : le héros marche dessus (il passe devant leur image, AdvIsoActor.set_on_bridge)
 		var deck: bool = leaf.begins_with("eau_pont") or leaf.begins_with("eau_passerelle")
 		mat.set_shader_parameter("fade_radius", 0.0 if small or deck else 1.2)
@@ -2495,7 +2526,7 @@ static func build_decals(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		plane.size = Vector2(1.0, 1.0)
 		var mat := ShaderMaterial.new()
 		mat.shader = _decal_shader
-		_bind_daylight(mat)
+		_bind_daylight(mat, false, String(t["biome"]))
 		mat.set_shader_parameter("tex", tex)
 		mat.render_priority = -2
 		plane.material = mat
