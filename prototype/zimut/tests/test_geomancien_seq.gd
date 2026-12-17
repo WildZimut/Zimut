@@ -1,6 +1,6 @@
 extends SceneTree
 ## V160 : animations 3D du Géomancien cuites en séquences de sprites (repos, marche, attaque, sort, coup reçu), face et dos,
-## lues par EntityView ; les autres classes gardent leurs poses PNG.
+## lues par EntityView ; les classes sans séquences gardent leurs poses PNG.
 ## Lancement : godot --headless --path . -s tests/test_geomancien_seq.gd
 var fails: int = 0
 func check(c: bool, m: String) -> void:
@@ -102,11 +102,11 @@ func _boot() -> void:
 	v.position = Vector2(100, 100)
 	var tw: Tween = v.lunge(Vector2(300, 100), "Coup")
 	check(tw != null and v._sq_act == "attack", "lunge lance l'attaque 3D")
-	# sans séquences : autre classe inchangée
-	var m: EntityView = _view("Mage")
-	check(not m._sq_ok and not m._poses.is_empty(), "Mage : poses PNG conservées")
+	# Le Mage possède désormais ses planches V3. Le Chasseur utilise encore les poses PNG.
+	var m: EntityView = _view("Chasseur")
+	check(not m._sq_ok and not m._poses.is_empty(), "Chasseur : poses PNG conservées")
 	check(m.impact_delay("attack") == 0.0 and m.tip_position(Vector2(7, 8)) == Vector2(7, 8), "sans séquences : pas de délai, bout de bâton = valeur de repli")
 	m.play_pose("attack", 0.6, "Coup")
-	check(m._sq_act == "", "sans séquences : play_pose utilise les poses PNG")
+	check(m._sq_act == "" and m._act_tex != null, "sans séquences : play_pose utilise les poses PNG")
 	print("ÉCHECS : ", fails)
 	quit(1 if fails > 0 else 0)
