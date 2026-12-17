@@ -1696,10 +1696,16 @@ func _play_damage(d: Dictionary) -> void:
 	_float_text(v, txt, SpellFx.dmg_color(elem, dtype), SpellFx.dmg_size(w, crit), Color(0.45, 0.25, 0.0, 0.98) if crit else Color(0, 0, 0, 0.95))
 	if bool(d.get("back", false)):
 		_float_text(v, "Dans le dos !", Color(1.0, 0.7, 0.3), 20)
-	_impact(v.position + Vector2(0, -44), elem, crit)
+	if dtype == "dot":
+		# Pulsation courte au lieu de rejouer l’explosion du sort à chaque tour.
+		var tick_pos := v.position + Vector2(0, -44)
+		_glow(tick_pos, SpellFx.dmg_color(elem, dtype), 5.0, 30.0, 0.24)
+		_burst(tick_pos, SpellFx.colors(elem)[0], 6, 78.0, 0.38, 4.0, 65.0, Vector2.UP, Vector2(0, -75))
+	else:
+		_impact(v.position + Vector2(0, -44), elem, crit)
 	_decal(game_manager.pos_of(t), elem)
 	_react_step(game_manager.pos_of(t), Vector2.INF)
-	_ring(v.position, SpellFx.colors(elem)[0], 6.0, 46.0 if crit else 34.0, 0.4, 4.0)   # onde au sol sous la cible
+	_ring(v.position, Color(1.0, 0.84, 0.32) if crit else SpellFx.colors(elem)[0], 6.0, 46.0 if crit else 34.0, 0.4, 4.0)   # onde au sol sous la cible
 	if crit:
 		_hit_stop(0.07)
 	elif kill or w >= SpellFx.HEAVY_HIT:
