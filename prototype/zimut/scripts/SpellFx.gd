@@ -106,6 +106,26 @@ static func dmg_color(elem: String, dtype: String) -> Color:
 	return c.lerp(Color.WHITE, 0.30)
 
 
+## Réserver chaque emplacement jusqu'à la fin réelle de son animation.
+## Un premier chiffre disparu ne doit pas faire réutiliser la place du deuxième.
+static func float_slot(target: Node, label: Node) -> int:
+	var slots: Array = target.get_meta("combat_text", [])
+	for i: int in slots.size():
+		if slots[i].get_ref() == null:
+			slots[i] = weakref(label)
+			return i
+	slots.append(weakref(label))
+	target.set_meta("combat_text", slots)
+	return slots.size() - 1
+
+
+static func float_lane(slot: int) -> Vector2:
+	# La première ligne reste centrée. Ensuite, alterner droite et gauche par paire.
+	if slot == 0:
+		return Vector2.ZERO
+	return Vector2(1 if slot % 2 else -1, -ceilf(slot * 0.5))
+
+
 ## Taille du nombre : de 28 (égratignure) à 44 (coup lourd), +10 en critique.
 static func dmg_size(weight: float, crit: bool) -> int:
 	return int(round(lerpf(28.0, 44.0, clampf(weight / 0.4, 0.0, 1.0)))) + (10 if crit else 0)

@@ -344,7 +344,8 @@ vec3 arena_dim(vec3 col, vec2 p) {
 	// 2 désigne une palette froide et non une intensité double.
 	float art = min(iso_da, 1.0);
 	dim = mix(dim, dim_da, art);
-	return mix(col * (1.0 + 0.05 * iso_arena_on * (1.0 - art)), dim, ao);
+	vec3 floor_color = mix(col, vec3(l), 0.12 * iso_arena_on);
+	return mix(floor_color * (1.0 + 0.05 * iso_arena_on * (1.0 - art)), dim, ao);
 }
 vec3 sun_patches(vec3 col, vec2 p, float t) {
 	if (daylight < 0.5) { return col; }

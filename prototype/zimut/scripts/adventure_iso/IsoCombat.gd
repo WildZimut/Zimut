@@ -123,9 +123,14 @@ func _ready() -> void:
 	add_child(camera)
 	var look: Vector3 = arena_centroid() + Vector3(0.0, 0.6, 0.0)
 	var pitch: float = AdvIsoWorld.pitch_for(zone_id) if _room.is_empty() else PITCH_ROOM
+	# Ne pas déformer les sols peints, calibrés pour leur projection d'origine.
+	if _room.is_empty() and not BoardArt.is_painted(zone_id):
+		pitch -= deg_to_rad(5.0)
 	var offset: Vector3 = Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Basis(Vector3.RIGHT, pitch) * Vector3(0.0, 0.0, AdvIsoExplorer.CAM_BACK)
 	camera.global_position = look + offset
 	camera.look_at(look, Vector3.UP)
+	if _room.is_empty():
+		camera.size = _combat_frame(camera.size, look)
 	camera.current = true
 	grid_view.set_camera(camera)
 
@@ -140,7 +145,7 @@ func _ready() -> void:
 		add_child(perf_layer)
 		var perf := PerfCounter.new()
 		perf.name = "PerfCounter"
-		perf.position = Vector2(16, 150)
+		perf.position = Vector2(16, 272)
 		perf_layer.add_child(perf)
 	turns = Node.new()
 	turns.set_script(load("res://scripts/TurnManager.gd"))
@@ -698,6 +703,23 @@ func exit_to_map() -> void:
 
 
 ## Centre (monde) des cases jouables : la caméra vise la tache, pas le cadre.
+func _combat_frame(original: float, look: Vector3) -> float:
+	# Projection orthographique. Réserver les côtés pour les sorts et la timeline.
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect := viewport_size.x / maxf(1.0, viewport_size.y)
+	var required := original / 1.15
+	var blocked: Dictionary = _layout.get("obs", {})
+	var n := int(_layout.get("n", ISO_N))
+	for y in range(n):
+		for x in range(n):
+			if blocked.has(Vector2i(x, y)):
+				continue
+			var p := camera.basis.inverse() * (grid_view.cell_world(Vector2i(x, y)) - look)
+			required = maxf(required, (absf(p.x) + 1.0) * 2.0 / (0.74 * aspect))
+			required = maxf(required, maxf(p.y + 2.55, -p.y + 1.0) * 2.0 / 0.90)
+	return required
+
+
 func arena_centroid() -> Vector3:
 	var sum := Vector3.ZERO
 	var k: int = 0

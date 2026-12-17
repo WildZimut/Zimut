@@ -660,9 +660,9 @@ func _process(delta: float) -> void:
 
 ## Même interface que AdvIsoActor : clip ponctuel (attack, cast, hit, dead) ; renvoie sa durée.
 func play_role(role: String) -> float:
-	var tw: Tween = create_tween()
 	match role:
 		"attack", "cast":
+			var tw := create_tween()
 			tw.tween_property(self, "attack_pose", 1.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(self, "attack_pose", 0.0, 0.32).set_trans(Tween.TRANS_SINE)
 			return 0.5
@@ -671,7 +671,7 @@ func play_role(role: String) -> float:
 			return 0.3
 		"dead":
 			_dead = true
-			tw.tween_property(self, "scale", scale * Vector3(1.1, 0.05, 1.1), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			create_tween().tween_property(self, "scale", scale * Vector3(1.1, 0.05, 1.1), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 			return 0.5
 	return 0.0
 

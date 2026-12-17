@@ -16,7 +16,7 @@ func _boot() -> void:
 	var st_long: float = float(consts["MOVE_STEP_LONG"])
 	check(st >= 0.22 and st <= 0.30, "une case dure %.2f s (0,15 avant)" % st)
 	check(st_long >= 0.17 and st_long < st, "longs trajets : %.2f s par case (0,11 avant), toujours plus vifs" % st_long)
-	var v := EntityView.new()
+	var v = load("res://scripts/EntityView.gd").new()
 	root.add_child(v)
 	v.setup({"uid": 5, "classe": "Sylvain", "team": "player", "entity_type": "Player", "current_pv": 10, "max_pv": 10, "x": 2, "y": 3})
 	v.position = Vector2(0, 0)

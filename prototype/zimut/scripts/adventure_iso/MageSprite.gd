@@ -39,7 +39,7 @@ func setup(h: float, yaw: float, step: float) -> bool:
 
 
 func move_path(steps: int) -> void:
-	_locomotion = ("run" if steps > 4 else "walk") if steps > 0 else "idle"
+	_locomotion = ("run" if steps >= 3 else "walk") if steps > 0 else "idle"
 	play_role(_locomotion)
 
 
@@ -51,6 +51,26 @@ func play_role(role: String) -> float:
 	_period = 2.0 * _step if role in ["run", "walk"] else float(_clips[role]["dur"])
 	_draw_frame()
 	return _period
+
+
+## Les repères du cristal sont en pixels depuis le coin haut gauche de la cellule.
+func release_delay() -> float:
+	var clip: Dictionary = _clips[_role]
+	return _period * float(clip["key"]) / float(clip["frames"]["front"].size())
+
+
+func crystal(fallback: Vector3) -> Vector3:
+	var side := "back" if cos(rotation.y - _yaw) < -0.001 else "front"
+	var clip: Dictionary = _clips[_role]
+	var tips: Array = clip.get("tips", {}).get(side, [])
+	if tips.is_empty():
+		return fallback
+	var key: int = clampi(int(_elapsed / _period * tips.size()), 0, tips.size() - 1)
+	var tip: Array = tips[key]
+	var x: float = (float(tip[0]) - region_rect.size.x * 0.5) * (-1.0 if flip_h else 1.0)
+	var y: float = offset.y + region_rect.size.y * 0.5 - float(tip[1])
+	var right := Vector3.RIGHT.rotated(Vector3.UP, _yaw)
+	return position + (right * x * scale.x + Vector3.UP * y * scale.y) * pixel_size
 
 
 func _process(delta: float) -> void:

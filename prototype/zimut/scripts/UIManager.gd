@@ -1250,14 +1250,15 @@ func _on_hud_resized() -> void:
 		_stats.queue_redraw()
 
 
-func _skin_later(n: Node) -> void:
+func _skin_later(ref: WeakRef) -> void:
+	var n := ref.get_ref() as Node
 	if is_instance_valid(_root) and is_instance_valid(n) and _root.is_ancestor_of(n):
 		UiSkin.reskin(n)
 
 
 func _on_node_added_skin(n: Node) -> void:
 	if UiSkin.on and n is Control and is_instance_valid(_root) and _root.is_ancestor_of(n):
-		_skin_later.call_deferred(n)
+		_skin_later.call_deferred(weakref(n))
 
 
 func _build_ui() -> void:

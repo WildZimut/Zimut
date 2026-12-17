@@ -31,6 +31,8 @@ func _spell_named(list: Array, wanted: String) -> Dictionary:
 
 
 func _boot() -> void:
+	# Sous -s, attendre les autoloads (dont Sfx) avant de compiler les dépendances du combat.
+	var combat_script: GDScript = load("res://scripts/Combat.gd")
 	var gm: Node = root.get_node("GameManager")
 	await process_frame
 	var guard: int = 0
@@ -44,18 +46,18 @@ func _boot() -> void:
 	var volee: Dictionary = _spell_named(chasseur, "Volée de flèches")
 	check(not volee.is_empty(), "Volée de flèches connue du Chasseur")
 	if not volee.is_empty():
-		var pv: Dictionary = Combat.parse(volee)
+		var pv: Dictionary = combat_script.parse(volee)
 		check(String(pv["aoe"]) == "zone", "Volée de flèches : sort de zone")
 		check(String(pv["zone_shape"]) == "square_side" and int(pv["zone_r"]) == 3,
 			"Volée de flèches : carré 3x3 (forme %s, rayon %d)" % [String(pv["zone_shape"]), int(pv["zone_r"])])
-		var cells: Array[Vector2i] = Combat.zone_cells(Vector2i(5, 5), 3, "square_side", 12)
+		var cells: Array[Vector2i] = combat_script.zone_cells(Vector2i(5, 5), 3, "square_side", 12)
 		check(cells.size() == 9, "la zone couvre 9 cases (%d)" % cells.size())
 		check(cells.has(Vector2i(4, 4)) and cells.has(Vector2i(6, 6)),
 			"les angles du carré sont touchés (ce que la croix ratait)")
 		check(String(pv.get("cast_shape", "")) == "line", "Volée de flèches : lançable uniquement en ligne")
-		check(Combat.align_ok(Vector2i(5, 5), Vector2i(5, 9), "line"), "ligne : une cible alignée reste visable")
-		check(not Combat.align_ok(Vector2i(5, 5), Vector2i(8, 8), "line"), "ligne : une diagonale n'est plus visable")
-		check(Combat.align_ok(Vector2i(5, 5), Vector2i(8, 8), ""), "sans contrainte, la diagonale reste ouverte")
+		check(combat_script.align_ok(Vector2i(5, 5), Vector2i(5, 9), "line"), "ligne : une cible alignée reste visable")
+		check(not combat_script.align_ok(Vector2i(5, 5), Vector2i(8, 8), "line"), "ligne : une diagonale n'est plus visable")
+		check(combat_script.align_ok(Vector2i(5, 5), Vector2i(8, 8), ""), "sans contrainte, la diagonale reste ouverte")
 
 	# 2. Flèche enflammée : la croix que la Volée n'a plus.
 	var flam: Dictionary = _spell_named(chasseur, "Flèche enflammée")
@@ -64,10 +66,10 @@ func _boot() -> void:
 		check(int(flam.get("level_required", 0)) == 34, "Flèche enflammée : ouverte au niveau 34")
 		check(int(flam.get("cost_pa", 0)) == 3, "Flèche enflammée : 3 PA")
 		check(int(flam.get("range", 0)) <= 9, "Flèche enflammée : portée dans la limite du Chasseur")
-		var pf: Dictionary = Combat.parse(flam)
+		var pf: Dictionary = combat_script.parse(flam)
 		check(String(pf["zone_shape"]) == "cross" and int(pf["zone_r"]) == 2,
 			"Flèche enflammée : zone en croix 2 (forme %s, rayon %d)" % [String(pf["zone_shape"]), int(pf["zone_r"])])
-		check(Combat.zone_cells(Vector2i(5, 5), 2, "cross", 12).size() == 9, "croix 2 = 9 cases")
+		check(combat_script.zone_cells(Vector2i(5, 5), 2, "cross", 12).size() == 9, "croix 2 = 9 cases")
 		var dots: Array = pf.get("dots", [])
 		check(dots.size() == 1 and String(dots[0]["id"]) == "burn", "Flèche enflammée : pose une brûlure")
 		check(SpellIcons.icon_id("Flèche enflammée") != "", "Flèche enflammée : icône déclarée")
@@ -86,25 +88,39 @@ func _boot() -> void:
 		check(prog.contains("Chasseur,34,"), "elle s'ouvre au niveau 34 dans la progression")
 
 	# 3. Codes couleur imposés, dans les deux palettes et dans les deux modes de combat.
-	check(BoardColors.MOVE.to_html(false) == MOVE_HEX, "déplacement : #%s (%s)" % [MOVE_HEX, BoardColors.MOVE.to_html(false)])
-	check(BoardColors.RANGE.to_html(false) == RANGE_HEX, "portée : #%s (%s)" % [RANGE_HEX, BoardColors.RANGE.to_html(false)])
-	BoardColors.apply_mode(true)
-	check(BoardColors.MOVE.to_html(false) == MOVE_HEX and BoardColors.RANGE.to_html(false) == RANGE_HEX,
-		"affichage lisible : les deux codes restent identiques")
-	BoardColors.apply_mode(false)
-	check(BoardColors.MOVE.to_html(false) == MOVE_HEX and BoardColors.RANGE.to_html(false) == RANGE_HEX,
-		"affichage standard : les deux codes restent identiques")
+	var original_mode := BoardColors.readable()
+	var iso = load("res://scripts/adventure_iso/IsoGridView.gd").new()
+	iso.game_manager = gm
+	var cell := Vector2i.ZERO
+	var tile := MeshInstance3D.new()
+	var material := StandardMaterial3D.new()
+	iso.add_child(tile)
+	iso._cells[cell] = tile
+	iso._mats[cell] = material
+	for readable: bool in [false, true]:
+		BoardColors.apply_mode(readable)
+		var mode := "lisible" if readable else "standard"
+		var expected_alpha := 0.81 if readable else 0.60
+		check(is_equal_approx(BoardColors.overlay_alpha(), expected_alpha), "opacité commune en mode " + mode)
+		for state: String in ["move", "range"]:
+			var expected_hex := MOVE_HEX if state == "move" else RANGE_HEX
+			var base := BoardColors.MOVE if state == "move" else BoardColors.RANGE
+			check(base.to_html(false) == expected_hex, "%s %s — couleur #%s" % [mode, state, expected_hex])
+			iso._paint(cell, state)
+			var fill := material.albedo_color
+			check(fill.to_html(false) == expected_hex and is_equal_approx(fill.a, expected_alpha),
+				"Aventure %s %s — couleur et opacité du matériau" % [mode, state])
+	iso.free()
+	BoardColors.apply_mode(original_mode)
 	var cell_src: String = FileAccess.get_file_as_string("res://scripts/Cell.gd")
-	check(cell_src.contains("with_alpha(BoardColors.MOVE,"), "Tactique : le déplacement prend la couleur commune")
-	check(cell_src.contains("with_alpha(BoardColors.RANGE, 0.94)"), "Tactique : la portée prend le bleu imposé")
+	for key: String in ["MOVE", "RANGE"]:
+		check(cell_src.contains("BoardColors.with_alpha(BoardColors.%s, BoardColors.overlay_alpha())" % key),
+			"Tactique — couleur et opacité communes pour " + key)
 	check(not cell_src.contains("with_alpha(BoardColors.TARGET, 0.32"),
 		"Tactique : la cible valable ne repeint plus la case en bleu clair")
 	check(cell_src.contains("rim = BoardColors.with_alpha(BoardColors.edge(BoardColors.TARGET)"),
 		"Tactique : la cible valable se signale par le contour")
 	var iso_src: String = FileAccess.get_file_as_string("res://scripts/adventure_iso/IsoGridView.gd")
-	# Déc. 2026 : vert foncé plein (le #7db81b se perdait dans l'herbe) et bleu imposé opaque, dans les deux modes.
-	check(iso_src.contains("with_alpha(BoardColors.MOVE, 1.0)"), "Aventure : le déplacement en vert foncé plein")
-	check(iso_src.contains("with_alpha(BoardColors.RANGE, 1.0)"), "Aventure : la portée prend le bleu imposé, opaque")
 	check(not iso_src.contains("with_alpha(BoardColors.TARGET, 0.95)"),
 		"Aventure : plus de bleu clair imposé pour la cible valable")
 

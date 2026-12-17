@@ -383,8 +383,8 @@ func _draw() -> void:
 	# vert = déplacement, bleu = portée du sort, bleu clair = cible valable, turquoise = allié, orange = zone.
 	if in_move_range:
 		# Vert foncé imposé #126b14, plein (même rendu qu'en Aventure) ; joint sombre pour distinguer les cases.
-		draw_colored_polygon(_diamond(0.96), BoardColors.with_alpha(BoardColors.MOVE, 0.94))
-		_outline(_diamond(0.96), Color(0.0, 0.0, 0.0, 0.55), BoardColors.edge_width(1.5))
+		draw_colored_polygon(_diamond(0.96), BoardColors.with_alpha(BoardColors.MOVE, BoardColors.overlay_alpha()))
+		_outline(_diamond(0.96), Color(0.94, 1.0, 0.88, 0.58), BoardColors.edge_width(1.8))
 	if no_los and not in_spell_range:
 		draw_colored_polygon(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.30))
 		_outline(_diamond(0.94), BoardColors.with_alpha(BoardColors.NOLOS, 0.6), BoardColors.edge_width(1.5))
@@ -392,8 +392,8 @@ func _draw() -> void:
 		# V494 : bleu imposé #080f70 pour TOUS les sorts. La cible valable et la cible alliée ne
 		# repeignent plus la case (elles l'auraient éclaircie) : elles allument le contour.
 		# Déc. 2026 : bleu plein, comme en Aventure (à 70 % il virait au gris-bleu sur le décor).
-		draw_colored_polygon(_diamond(0.96), BoardColors.with_alpha(BoardColors.RANGE, 0.94))
-		_outline(_diamond(0.96), Color(0.0, 0.0, 0.0, 0.55), BoardColors.edge_width(1.5))
+		draw_colored_polygon(_diamond(0.96), BoardColors.with_alpha(BoardColors.RANGE, BoardColors.overlay_alpha()))
+		_outline(_diamond(0.96), Color(0.94, 1.0, 0.88, 0.58), BoardColors.edge_width(1.8))
 		# V491 : en affichage lisible, la portée gagne une trame qui défile.
 		if BoardColors.readable():
 			_hatch(BoardColors.with_alpha(BoardColors.TARGET, 0.45 + 0.25 * pulse), t_ms)
