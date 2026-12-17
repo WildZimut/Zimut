@@ -703,7 +703,7 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 		ui.open(_current, slot))
 	grid.add_child(chars_btn)
 
-	var forge_btn := _action_button("forge", "Forge : fabriquer ou briser de l'équipement", COL_TXT)
+	var forge_btn := _action_button("forge", "Forge : fabriquer, améliorer, fortifier ou broyer de l'équipement", COL_TXT)
 	forge_btn.pressed.connect(func() -> void: _open_forge(slot))
 	grid.add_child(forge_btn)
 	var gov_btn := _action_button("governors", "Gouverneurs en place dans vos villes", COL_TXT)
@@ -1218,7 +1218,8 @@ func _open_forge(slot: int, mode: String = "") -> void:
 		ui.call("show_mode", mode)
 
 
-## Inventaire complet (objets libres et portés) avec tri, filtres et envoi groupé au Briseur / à la Fusion.
+## Inventaire complet (objets libres et portés) avec tri, filtres et broyage groupé,
+## éventuellement suivi de la vue Fusion de l'onglet Améliorer.
 func _open_inventory(slot: int) -> void:
 	if _current.is_empty() or slot < 0:
 		return

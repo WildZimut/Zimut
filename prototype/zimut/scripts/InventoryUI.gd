@@ -3,8 +3,9 @@ extends CanvasLayer
 ##
 ## Montre TOUS les objets : ceux de l'inventaire (libres) et ceux déjà portés par un héros
 ## (équipe, gouverneurs, héros au repos). Tri, filtres par type / rareté / statut, sélection
-## multiple pour envoyer d'un coup au Briseur, ou au Briseur puis directement à la Fusion.
-## API : open(save, slot). Signaux : closed, fusion_requested (ouvrir la Forge en Fusion).
+## multiple pour les broyer d'un coup, ou les broyer puis ouvrir la vue Fusion de la Forge.
+## API : open(save, slot). Signaux : closed, fusion_requested (ouvrir la Forge sur la vue Fusion
+## de l'onglet Améliorer).
 
 signal closed
 signal fusion_requested
@@ -416,12 +417,12 @@ func _refresh_actions() -> void:
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_act_row.add_child(info)
 	_act_row.add_child(U.spacer())
-	var salv := U.btn("⚒  ENVOYER AU BRISEUR (%d)" % n, Color(0.95, 0.55, 0.30), 20, Vector2(0, 56))
+	var salv := U.btn("⚒  BROYER (%d)" % n, Color(0.95, 0.55, 0.30), 20, Vector2(0, 56))
 	salv.name = "SalvageButton"
 	salv.disabled = n == 0
 	salv.pressed.connect(func() -> void: _ask_confirm(false))
 	_act_row.add_child(salv)
-	var fuse := U.btn("✦  BRISER PUIS FUSION (%d)" % n, C_FUSE, 20, Vector2(0, 56))
+	var fuse := U.btn("✦  BROYER PUIS FUSION (%d)" % n, C_FUSE, 20, Vector2(0, 56))
 	fuse.name = "FusionButton"
 	fuse.disabled = n == 0
 	fuse.pressed.connect(func() -> void: _ask_confirm(true))
@@ -429,7 +430,7 @@ func _refresh_actions() -> void:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-#  Confirmation et envoi au Briseur
+#  Confirmation et broyage
 # ═══════════════════════════════════════════════════════════════════════════
 
 func _ask_confirm(then_fusion: bool) -> void:
@@ -463,10 +464,10 @@ func _ask_confirm(then_fusion: bool) -> void:
 	v.add_theme_constant_override("separation", 12)
 	v.custom_minimum_size = Vector2(620, 0)
 	panel.add_child(v)
-	v.add_child(U.lbl("Briser %d objet(s) ?" % picked.size(), 28, C_GOLD, true))
+	v.add_child(U.lbl("Broyer %d objet(s) ?" % picked.size(), 28, C_GOLD, true))
 	var txt: String = "Rend environ %d matériaux (selon rareté, niveau et rang)." % est
 	if then_fusion:
-		txt += "\nLa Forge s'ouvrira ensuite sur l'onglet Fusion pour fondre les ressources obtenues."
+		txt += "\nLa Forge s'ouvrira ensuite dans l'onglet Améliorer, vue Fusion, pour fondre les ressources obtenues."
 	var t := U.lbl(txt, 19, C_TXT)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
@@ -475,7 +476,7 @@ func _ask_confirm(then_fusion: bool) -> void:
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(w)
 	if not worn.is_empty():
-		var w2 := U.lbl("⚠ Objets actuellement portés (ils seront retirés puis brisés) : %s" % ", ".join(PackedStringArray(worn.slice(0, 5))) + (" …" if worn.size() > 5 else ""), 18, C_BAD)
+		var w2 := U.lbl("⚠ Objets actuellement portés (ils seront retirés puis broyés) : %s" % ", ".join(PackedStringArray(worn.slice(0, 5))) + (" …" if worn.size() > 5 else ""), 18, C_BAD)
 		w2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(w2)
 	var row := HBoxContainer.new()
@@ -486,7 +487,7 @@ func _ask_confirm(then_fusion: bool) -> void:
 	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	no.pressed.connect(func() -> void: dim.queue_free())
 	row.add_child(no)
-	var yes := U.btn("BRISER", Color(0.95, 0.55, 0.30), 22, Vector2(0, 56))
+	var yes := U.btn("BROYER", Color(0.95, 0.55, 0.30), 22, Vector2(0, 56))
 	yes.name = "ConfirmYes"
 	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	yes.pressed.connect(func() -> void:
@@ -506,7 +507,7 @@ func _do_salvage(then_fusion: bool) -> void:
 	var gains: Dictionary = res.get("gains", {})
 	for r: String in gains.keys():
 		parts.append("%s +%d" % [r.replace("@", " R"), int(gains[r])])
-	var msg: String = "⚒ %d objet(s) brisé(s)" % int(res.get("count", 0))
+	var msg: String = "⚒ %d objet(s) broyé(s)" % int(res.get("count", 0))
 	if not parts.is_empty():
 		msg += " : " + " · ".join(parts)
 	if then_fusion and int(res.get("count", 0)) > 0:
