@@ -375,6 +375,7 @@ const DECOR_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_prepass_alpha;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
+uniform float ember = 0.0;                     // chaud (+1) ou cristal violet (-1)
 uniform vec3 focus[8];                          // positions (monde) des personnages à dégager
 uniform int focus_count = 0;
 uniform float fade_radius = 1.2;                // rayon (m, plan de l'écran) de la zone ajourée
@@ -406,6 +407,15 @@ void fragment() {
 	} else if (outline > 0.0) {
 		// volume : haut éclairé et doré, pied plus sombre ; lumière chaude (pas sur l'île peinte : outline = 0)
 		c.rgb *= mix(0.86, 1.07, 1.0 - UV.y) * vec3(1.04, 1.0, 0.93);
+	}
+	// Sur les calques peints et les évents, isoler la zone déjà lumineuse.
+	if (ember != 0.0 && iso_arena_on < 1.0) {
+		bool hot = ember > 0.0;
+		float chroma = hot ? c.r - c.b : c.b - c.g;
+		float lit = smoothstep(0.17, 0.56, chroma) * smoothstep(0.32, 0.88, hot ? c.r : c.b);
+		float phase = dot(foot.xz, vec2(0.71, 0.31)) + TIME * (hot ? 3.2 : 1.5);
+		float flare = 0.54 + 0.28 * sin(phase + 7.0 * UV.y) + 0.18 * sin(2.4 * phase + 12.0 * UV.x);
+		c.rgb += (hot ? vec3(0.24, 0.10, 0.01) : vec3(0.10, 0.07, 0.22)) * lit * flare * (1.0 - iso_arena_on);
 	}
 	float fade = 0.0;
 	for (int i = 0; i < 8; i++) {
@@ -649,6 +659,10 @@ static func build_painted(zone_id: String) -> Node3D:
 		om.set_shader_parameter("tex", otex)
 		om.set_shader_parameter("fade_radius", 1.6)
 		om.set_shader_parameter("outline", 0.0)      # calque de la peinture : ni contour ni retouche
+		if zone_id == "brasier_cendres" and not GfxQuality.low():
+			match String(o.get("name", "")):
+				"forge", "grotte_lave", "dome": om.set_shader_parameter("ember", 1.0)
+				"fontaine", "portail_violet", "arche_cristal": om.set_shader_parameter("ember", -1.0)
 		decor_materials.append(om)
 		quad.material = om
 		var mi := MeshInstance3D.new()
@@ -715,6 +729,7 @@ uniform float cols = 4.0;
 uniform float rows = 3.0;
 uniform float inset = 0.07;
 uniform vec3 path_tint = vec3(1.0);
+uniform float region = 0.0;          // 1 : Sylve, 2 : Terres de Cendre
 uniform float sharpen = 0.55;        // < 1 : mipmap plus fin (finesse du sol)
 uniform float detail = 0.30;         // force du grain fin superposé
 uniform float crisp = 0.0;           // 1 : tuiles « façon Wakfu » nettes (pas de fondu, sentiers tuile par tuile)
@@ -801,6 +816,27 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy) {
 		col = mix(vec3(lum0), col, 0.82);
 		col *= 0.94 + 0.12 * b3;
 	}
+	// Le canal bleu suit les rives, y compris au pied des ponts. Les deux matières
+	// se rejoignent sur une frange irrégulière sans effacer le cœur du chemin.
+	if (region > 0.5) {
+		float grain = texture(noise, wpos.xz * 0.23).r;
+		float bank = smoothstep(0.01, 0.44, mc.b + 0.12 * (grain - 0.5));
+		float verge = (1.0 - smoothstep(0.05, 0.33, abs(mc.r - 0.5))) * smoothstep(0.28, 0.65, grain);
+		// De petites langues de mousse ou de scories recouvrent le bord des pavés.
+		vec3 natural = col;
+		if (path && verge > 0.02) {
+			natural = mix(col, tile(pick_zone(cell), f, dx, dy), 0.46 * verge);
+		}
+		if (region < 1.5) {
+			natural *= mix(vec3(1.0), vec3(0.70, 0.93, 1.08), bank);
+			natural = mix(natural, natural * vec3(0.74, 1.07, 0.62) + vec3(0.025, 0.046, 0.0), verge);
+		} else {
+			natural *= mix(vec3(1.0), vec3(0.75, 0.69, 0.84), verge);
+			float heat = bank * (0.50 + grain);
+			natural = natural * (1.0 - 0.32 * bank) + vec3(0.26, 0.058, 0.007) * heat;
+		}
+		col = mix(natural, col, 0.84 * iso_arena_on);
+	}
 	return clamp(col * vec3(1.03, 1.01, 0.95), 0.0, 1.0);
 }
 
@@ -886,6 +922,8 @@ static func _build_ground(t: Dictionary, _rng: RandomNumberGenerator) -> MeshIns
 	# Sentier de terre battue en forêt (tuiles de sable assombries et réchauffées).
 	mat.set_shader_parameter("path_tint", Vector3(0.86, 0.76, 0.60) if biome == "Forêt" and not crisp else Vector3(1.0, 1.0, 1.0))
 	mat.set_shader_parameter("crisp", 1.0 if crisp else 0.0)
+	if not GfxQuality.low():
+		mat.set_shader_parameter("region", float({"Forêt": 1, "Brasier": 2}.get(biome, 0)))
 	if crisp:
 		mat.set_shader_parameter("inset", 0.02)
 	var pm := PlaneMesh.new()
@@ -1012,6 +1050,7 @@ static func ground_mask(t: Dictionary) -> ImageTexture:
 	var img := Image.create(ext.x, ext.y, false, Image.FORMAT_RGBA8)
 	var paths: Dictionary = t["paths"]
 	var obstacles: Dictionary = t["obstacles"]
+	var water: Dictionary = t.get("water", {})
 	for y: int in range(ext.y):
 		for x: int in range(ext.x):
 			var c := Vector2i(x - RING, y - RING)
@@ -1021,7 +1060,7 @@ static func ground_mask(t: Dictionary) -> ImageTexture:
 				g = 1.0
 			elif obstacles.has(c):
 				g = 0.75
-			img.set_pixel(x, y, Color(r, g, 0.0, 1.0))
+			img.set_pixel(x, y, Color(r, g, 1.0 if water.has(c) else 0.0, 1.0))
 	# flou : agrandissement bicubique (bords doux et arrondis), puis léger lissage
 	img.resize(ext.x * MASK_RES, ext.y * MASK_RES, Image.INTERPOLATE_CUBIC)
 	img.resize(ext.x * 2, ext.y * 2, Image.INTERPOLATE_BILINEAR)
@@ -2202,6 +2241,47 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 			small += 1
 
 
+## Échanges visuels à emprise constante. Le tirage du décor d’origine est conservé
+## pour ne décaler ni la suite du semis, ni les collisions. Aucun ajout sur la voirie.
+const LANDMARKS := {
+	"Forêt": ["vestige", "bouleau", "marches", "amanites", "quartz"],
+	"Brasier": ["event", "epine", "chaudiere", "aloes", "ambre"],
+}
+
+
+static func _landmark(t: Dictionary, fam: String, e: Array, original: Array) -> Array:
+	var names: Array = LANDMARKS.get(t["biome"], [])
+	if names.is_empty() or e.size() > 4 or fam not in ["rock", "pine", "tree", "ruin", "log", "stump", "lowobs", "bush", "mushrooms", "flowers"]:
+		return original
+	var point := Vector3(float(e[1]), 0.0, float(e[2]))
+	var c: Vector2i = Adv3DWorld.world_to_cell(point)
+	if not in_zone(t, c) or t["paths"].has(c) or t.get("water", {}).has(c) or c == t["start"] or c in t["pois"] or c in t["gates"]:
+		return original
+	var h: int = absi(hash([c, fam]))
+	var low: bool = fam in ["bush", "mushrooms", "flowers", "lowobs"]
+	if h % (8 if low else 5) != 0:
+		return original
+	if (not low or fam == "bush") and not t["obstacles"].has(c):
+		return original
+	# Regrouper les espèces par petits massifs. Cristaux près des cours d'eau
+	# ou de lave, vestiges et fours le long des routes, bois mort dans les fourrés.
+	var riverside := false
+	var roadside := false
+	for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		riverside = riverside or t.get("water", {}).has(c + d)
+		roadside = roadside or t["paths"].has(c + d)
+	var patch: int = absi(hash(c / 4))
+	var k: int
+	var width: float
+	if low:
+		k = 4 if riverside or patch % 4 == 0 else 3
+		width = 1.35 if fam == "lowobs" or fam == "bush" else 0.96
+	else:
+		k = 2 if roadside else (0 if riverside or patch % 3 == 0 else 1)
+		width = 2.45 if k == 1 else 2.75
+	return ["paysages/" + String(names[k]), width]
+
+
 static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Decor"
@@ -2247,6 +2327,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			continue
 		var choices: Array = decor_choices(String(t["biome"]), fam)
 		var pick: Array = choices[rank % choices.size() if rank >= 0 else rng.randi_range(0, choices.size() - 1)]
+		pick = _landmark(t, fam, e, pick)
 		var tex: Texture2D = decor_texture(String(pick[0]))
 		if tex == null:
 			continue
@@ -2296,6 +2377,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if FOOT_FAMS.has(fam):
 			var k: float = w_foot * 0.354 * FOOT_K
 			foot += Vector3(k, 0.0, k)
+		elif key.begins_with("paysages/"):
+			foot += Vector3(w * 0.16, 0.0, w * 0.16)
 		elif deck_foot != null:
 			foot = deck_foot
 		elif bridge_dir != "":
@@ -2305,7 +2388,9 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		(groups[key] as Array).append(Transform3D(basis, foot))
 		if e.size() > 4:
 			continue                # sur un plateau : pas d'ombre au sol ni d'obstacle de plus
-		if FOOT_FAMS.has(fam):
+		if key.begins_with("paysages/"):
+			shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
+		elif FOOT_FAMS.has(fam):
 			shadows.append(Vector3(float(e[1]), float(e[2]), w_foot * 0.55))     # ombre sous l'emprise : ancrée au sol
 		elif fam in ["fete_main", "site", "grand"]:
 			# grands éléments sur 2 × 2 cases : ombre sous tout le bloc (centre une case derrière le pied), ancrée au sol
@@ -2339,7 +2424,9 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		# les ponts non plus : le héros marche dessus (il passe devant leur image, AdvIsoActor.set_on_bridge)
 		var deck: bool = leaf.begins_with("eau_pont") or leaf.begins_with("eau_passerelle")
 		mat.set_shader_parameter("fade_radius", 0.0 if small or deck else 1.2)
-		if GfxQuality.low():
+		if key2 in ["paysages/event", "paysages/chaudiere", "paysages/ambre"] and not GfxQuality.low():
+			mat.set_shader_parameter("ember", 1.0)
+		if GfxQuality.low() or key2.begins_with("paysages/"):
 			mat.set_shader_parameter("outline", 0.0)   # Économie : pas de contour (8 lectures de texture de moins par pixel)
 		decor_materials.append(mat)
 		quad.material = mat

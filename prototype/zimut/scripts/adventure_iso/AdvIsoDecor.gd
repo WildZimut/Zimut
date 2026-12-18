@@ -676,7 +676,7 @@ static func dress(root: Node3D, pal: Dictionary, theme: String, lo: float, span:
 		rng: RandomNumberGenerator) -> void:
 	var sp: Dictionary = spec(theme)
 	var hw: float = wall_h(theme)
-	var light: Color = (pal["accent"] as Color).lerp(Color(1.0, 0.9, 0.7), 0.6)
+	var light: Color = pal.get("window", (pal["accent"] as Color).lerp(Color(1.0, 0.9, 0.7), 0.6))
 	var n := Node3D.new()
 	n.name = "Habillage"
 	n.set_meta("piece", "Habillage")

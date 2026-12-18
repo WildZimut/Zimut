@@ -57,7 +57,9 @@ func _run() -> void:
 	# Décor des nations : chaque biome pioche dans le dossier de sa nation (mêmes noms de rôle partout).
 	var roles: Array[String] = ["arbre", "rocher", "buisson", "herbe", "fleur", "champignons", "maison", "tronc"]
 	for biome: String in IW.NATION_DIR.keys():
-		var nat: String = String(IW.NATION_DIR[biome])
+		# Tester le dossier réellement utilisé en ISO, notamment pour les Nations
+		# qui n'ont jamais eu de planches dans l'ancien format.
+		var nat: String = IW.nation_dir(biome)
 		var missing: Array[String] = []
 		for r: String in roles:
 			if IW.decor_texture(nat + "/" + r) == null and not (r == "champignons" and IW.decor_texture(nat + "/souche_champignons") != null):
