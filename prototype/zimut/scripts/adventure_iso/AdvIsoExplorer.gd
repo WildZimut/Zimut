@@ -51,7 +51,16 @@ func _ready() -> void:
 	actor = AdvIsoActor.hero(hero_class, HERO_HEIGHT)
 	actor.rotation.y = MODEL_YAW
 	_pivot.add_child(actor)
-	_pivot.add_child(AdvIsoWorld.make_shadows([Vector3(0.0, 0.0, 0.55)]))
+	_shadow = AdvIsoWorld.make_shadows([Vector3(0.0, 0.0, 0.55)])
+	_pivot.add_child(_shadow)
+	if not GfxQuality.low() and zone_id in ["foret_sylve", "brasier_cendres"]:
+		_dust = Adv3DActors.make_dust()
+		_dust.local_coords = false
+		_dust.amount = 7
+		_dust.lifetime = 0.34
+		_dust.color = Color("c49977") if zone_id == "foret_sylve" else Color("8b6a65")
+		_pivot.add_child(_dust)
+		_build_weather()
 	_model = _pivot
 	_facing = PI * 0.25               # de face, vers la caméra
 	_model.rotation.y = _facing
@@ -202,6 +211,10 @@ static func tile_center(p: Vector3) -> Vector3:
 
 func stop() -> void:
 	_path.clear()
+	_drive = Vector2.ZERO
+	_auto_stick = Vector2.ZERO
+	stick_input = Vector2.ZERO
+	_lead = Vector3.ZERO
 
 
 func has_path() -> bool:
@@ -213,6 +226,99 @@ func path_points() -> Array[Vector3]:
 
 
 var _step_dist: float = 0.0
+var _drive := Vector2.ZERO
+var _lead := Vector3.ZERO
+var _shadow: Node3D
+var _dust: CPUParticles3D
+var _trail: Array[Vector3] = []
+var _weather: ShaderMaterial
+var _eruption := 10.0
+var _last_flushed := Vector2i(-1, -1)
+
+
+func _build_weather() -> void:
+	var layer := MultiMeshInstance3D.new()
+	layer.name = "Meteo"
+	var quad := QuadMesh.new()
+	_weather = ShaderMaterial.new()
+	_weather.shader = preload("res://scripts/adventure_iso/IsoWeather.gdshader")
+	_weather.set_shader_parameter("volcanic", zone_id == "brasier_cendres")
+	quad.material = _weather
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = quad
+	batch.instance_count = 128
+	for i in batch.instance_count:
+		batch.set_instance_transform(i, Transform3D.IDENTITY)
+	layer.multimesh = batch
+	layer.custom_aabb = AABB(Vector3(-19, -1, -19), Vector3(38, 13, 38))
+	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(layer)
+	cell_changed.connect(_startle)
+
+
+func _startle(cell: Vector2i) -> void:
+	if _eruption < 5.5 or _weather == null:
+		return
+	var fire := zone_id == "brasier_cendres"
+	var sites: Dictionary = terrain.get("water" if fire else "obstacles", {})
+	for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+		var neighbor := cell + step
+		if not sites.has(neighbor) or neighbor == _last_flushed or terrain.get("bridge_clear", {}).has(neighbor):
+			continue
+		if not fire and (terrain.get("water", {}).has(neighbor) or absi(hash(neighbor)) % 3 != 0):
+			continue
+		_last_flushed = neighbor
+		_eruption = 0.0
+		_weather.set_shader_parameter("origin", Adv3DWorld.cell_center(neighbor))
+		break
+
+
+func _motion_input(input: Vector2, delta: float) -> Vector2:
+	if frozen:
+		_drive = Vector2.ZERO
+	elif has_path():
+		# Sur les virages, lisser la vitesse et garder le cap du segment calculé.
+		var speed := move_toward(_drive.length(), input.length(), 8.0 * delta)
+		_drive = input.normalized() * maxf(0.14, speed)
+	elif input.length() > 0.12:
+		_drive = _drive.move_toward(input, delta * 10.0)
+	else:
+		_drive = _drive.move_toward(Vector2.ZERO, delta * 15.0)
+	return _drive
+
+
+## Gligli reprend la trace réellement parcourue, notamment aux virages et sur le tablier.
+func companion_point() -> Vector3:
+	var d := 0.0
+	var last := position
+	for i in range(_trail.size() - 1, -1, -1):
+		var sample := _trail[i]
+		var step := sample.distance_to(last)
+		if d + step >= 1.55:
+			return last.lerp(sample, (1.55 - d) / step)
+		d += step
+		last = sample
+	return last
+
+
+func _remember_step() -> void:
+	if not _trail.is_empty() and _trail.back().distance_to(position) > 3.0:
+		_trail.clear()
+	if _trail.is_empty() or _trail.back().distance_to(position) >= 0.19:
+		_trail.append(position)
+		if _trail.size() > 16:
+			_trail.pop_front()
+
+
+func _place_feet(distance: float) -> void:
+	var lift := AdvIsoWorld.bridge_lift(terrain, position)
+	actor.set_on_bridge(lift)
+	_shadow.position.y = maxf(lift, 0.0)
+	if _dust != null:
+		var cell := Adv3DWorld.world_to_cell(position)
+		_dust.emitting = distance > 0.006 and lift < 0.0 and terrain.get("paths", {}).has(cell)
+
 
 
 func _physics_process(delta: float) -> void:
@@ -233,9 +339,8 @@ func _physics_process(delta: float) -> void:
 			else:
 				_stuck_t += delta
 				if _stuck_t > STUCK_TIME:
-					_path.clear()
 					_stuck_t = 0.0
-					stick_input = Vector2.ZERO
+					stop()
 					arrived.emit()
 					return
 			if d.length() < (FINAL_DIST if last else ARRIVE_DIST):
@@ -245,7 +350,7 @@ func _physics_process(delta: float) -> void:
 					if Adv3DWorld.point_walkable(terrain, tgt):
 						position.x = tgt.x
 						position.z = tgt.z
-					stick_input = Vector2.ZERO
+					stop()
 					arrived.emit()
 			if not _path.is_empty():
 				var tgt2: Vector3 = _path[0]
@@ -255,11 +360,19 @@ func _physics_process(delta: float) -> void:
 				var amt: float = 1.0 if _path.size() > 1 else clampf(d2.length() / 0.8, 0.55, 1.0)
 				stick_input = Vector2(local.x, local.z) * amt
 				_auto_stick = stick_input
+	if _weather != null:
+		if _eruption < 2.6:
+			_weather.set_shader_parameter("age", minf(_eruption + delta, 2.6))
+		_eruption += delta
+	_remember_step()
 	var before: Vector3 = position
 	super._physics_process(delta)
 	if actor != null and delta > 0.0:
 		var moved: Vector3 = position - before
 		moved.y = 0.0
+		_place_feet(moved.length())
+		var desired_lead := (moved / delta * 0.24).limit_length(1.35)
+		_lead = _lead.lerp(desired_lead, 1.0 - exp(-delta * 5.2))
 		actor.set_moving(clampf(moved.length() / delta / _speed(), 0.0, 1.0))
 		# V573 : un bruit de pas tous les 0,9 m, selon le sol de la Nation
 		_step_dist += moved.length()
@@ -275,7 +388,8 @@ func _place_camera(delta: float) -> void:
 		cam_offset = cam_offset.lerp(Vector3.ZERO, clampf(delta * 3.0, 0.0, 1.0))
 		if cam_offset.length() < 0.05:
 			cam_offset = Vector3.ZERO
-	_focus = _focus.lerp(position + cam_offset, clampf(delta * 6.0, 0.0, 1.0))
+	var lead := _lead if not frozen and cam_offset.length() < 0.05 else Vector3.ZERO
+	_focus = _focus.lerp(position + cam_offset + lead, 1.0 if delta >= 1.0 else 1.0 - exp(-delta * 6.0))
 	camera.size = lerpf(camera.size, zoom, clampf(delta * 8.0, 0.0, 1.0))
 	AdvIsoWorld.show_small_decor(camera.size < SMALL_DECOR_ZOOM)
 	var offset: Vector3 = Basis(Vector3.UP, AdvIsoWorld.CAM_YAW) * Basis(Vector3.RIGHT, pitch_rad) * Vector3(0.0, 0.0, CAM_BACK)

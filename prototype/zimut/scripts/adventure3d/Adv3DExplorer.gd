@@ -109,6 +109,10 @@ func zoom_camera(factor: float) -> void:
 	distance = clampf(distance * factor, DIST_MIN, DIST_MAX)
 
 
+func _motion_input(input: Vector2, _delta: float) -> Vector2:
+	return input
+
+
 func _physics_process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_Q):
 		rotate_camera(1.8 * delta)
@@ -119,6 +123,7 @@ func _physics_process(delta: float) -> void:
 	var input: Vector2 = stick_input + _keyboard_vector()
 	if input.length() > 1.0:
 		input = input.normalized()
+	input = _motion_input(input, delta)
 	if frozen or input.length() < 0.12:
 		_idle_pose(delta)
 		if _sprite != null:

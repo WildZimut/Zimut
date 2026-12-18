@@ -111,6 +111,15 @@ func emote(kind: String, seconds: float = 2.2) -> void:
 
 
 func _follow_point() -> Vector3:
+	if target is AdvIsoExplorer and target._trail.size() > 1:
+		var point: Vector3 = target.companion_point()
+		# Sortir de l'axe seulement quand la rive est dégagée.
+		if _idle_time > 0.3 and AdvIsoWorld.bridge_lift(terrain, point) < 0.0:
+			var side := Vector3.RIGHT.rotated(Vector3.UP, target.yaw)
+			var rest := point + side * FOLLOW_SIDE * smoothstep(0.3, 1.2, _idle_time)
+			if _free(rest) and _free(point.lerp(rest, 0.5)):
+				return rest
+		return point
 	var f: float = target.facing()
 	var fwd := Vector3(sin(f), 0.0, cos(f))
 	var right := Vector3(fwd.z, 0.0, -fwd.x)
@@ -163,7 +172,7 @@ func _process(delta: float) -> void:
 			position += Vector3(0, 0, step.z)
 		else:
 			moved = false
-		if moved:
+		if moved and not position.is_equal_approx(before):
 			_stuck = 0.0
 			moving = true
 			_facing = lerp_angle(_facing, atan2(step.x, step.z), clampf(delta * 10.0, 0.0, 1.0))
@@ -174,6 +183,8 @@ func _process(delta: float) -> void:
 				place_near_target()
 		running = _cur_speed > 3.0
 	position.y = Adv3DWorld.height_at(position.x, position.z)
+	if target is AdvIsoExplorer:
+		position.y += maxf(0.0, AdvIsoWorld.bridge_lift(terrain, position))
 	if not moving:
 		# à l'arrêt : il regarde le joueur
 		var to_t: Vector3 = target.position - position

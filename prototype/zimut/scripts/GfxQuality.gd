@@ -18,6 +18,13 @@ static func _setting() -> int:
 	return int(gs.get("graphics_quality"))
 
 
+## Les vues du plateau sont aussi chargées sans autoload (tests de Combat).
+static func spell_camera() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var settings := tree.root.get_node_or_null("GameSettings") if tree != null else null
+	return settings == null or bool(settings.get("spell_camera"))
+
+
 ## Vrai si on doit alléger le rendu.
 static func low() -> bool:
 	match _setting():

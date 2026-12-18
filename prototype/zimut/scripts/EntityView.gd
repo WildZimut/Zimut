@@ -348,7 +348,7 @@ func _load_variants(stem: String, skip_first: bool) -> Array:
 
 ## Le personnage regarde vers le haut de l'écran (on le voit de dos).
 func _facing_back() -> bool:
-	var f: Vector2i = entity.get("facing", Vector2i.ZERO)
+	var f: Vector2i = entity.get("aim_dir", entity.get("facing", Vector2i.ZERO))
 	return f != Vector2i.ZERO and _grid_dir_to_screen(f).y < -0.1
 
 
@@ -357,6 +357,38 @@ func _pool(pz: String, back: bool) -> Array:
 	if back and _poses.has("back_" + pz):
 		return _poses["back_" + pz]
 	return _poses.get(pz, [])
+
+
+## Le pas d’appui et le retour en garde utilisent deux dessins supplémentaires
+## de la même planche. La cadence est doublée, la durée et la frappe ne bougent pas.
+const FOOTWORK := {
+	"mage": [1, 3], "sylvain": [1, 0], "druide": [0, 3], "heal": [0, 2],
+	"chasseur": [1, 3], "tank": [2, 0], "assassin": [3, 0], "champion": [1, 0],
+	"artificier": [0, 2], "invocateur": [1, 2], "magnetiseur": [2, 0], "geomancien": [1, 3],
+}
+
+
+static func prepare_actions(base: String, anims: Dictionary) -> void:
+	var steps: Array = FOOTWORK.get(base.get_file(), [])
+	if steps.is_empty() or not (base.ends_with("/players/mage") or base.contains("/sprites/combat/")):
+		return
+	var walk: Dictionary = anims.walk
+	for role: String in ["attack", "cast", "volley"]:
+		if not anims.has(role):
+			continue
+		var clip: Dictionary = anims[role]
+		for side: String in ["front", "back"]:
+			# Les repères suivent les mêmes dessins que les pieds, y compris de dos.
+			for track: String in ["frames", "tips"]:
+				var src: Array = clip[track][side]
+				var poses: Array = []
+				for pose in src:
+					poses.append(pose)
+					poses.append(pose)
+				poses[0] = walk[track][side][steps[0]]
+				poses[-1] = walk[track][side][steps[1]]
+				clip[track][side] = poses
+		clip.key = int(clip.key) * 2
 
 
 ## V154 : charge les séquences 3D de <base>_seq.txt (voir plus haut). Renvoie true si le sprite en a.
@@ -371,6 +403,7 @@ func _load_seq(base: String) -> bool:
 	if not (meta is Dictionary):
 		push_warning("Séquences illisibles : " + jp)
 		return false
+	prepare_actions(base, meta.anims)
 	var sheets := {}
 	for view: String in ["front", "back"]:
 		var path: String = "%s_seq_%s.png" % [base, view]
@@ -555,11 +588,11 @@ func _seq_tex() -> Texture2D:
 	var back: bool = _facing_back()
 	if uses_combat_sheet():
 		# La planche regarde à gauche de face et à droite de dos.
-		var dir := _grid_dir_to_screen(entity.get("facing", Vector2i.ZERO))
+		var dir := _grid_dir_to_screen(entity.get("aim_dir", entity.get("facing", Vector2i.ZERO)))
 		if _moving:
 			dir = _path_dir
 			back = dir.y < 0.0
-		elif _move_dx != 0.0:
+		elif dir == Vector2.ZERO:
 			dir.x = _move_dx
 		sprite.flip_h = dir.x < 0.0 if back else dir.x > 0.0
 	var view: String = "back" if back else "front"
@@ -1104,6 +1137,10 @@ func _process(delta: float) -> void:
 
 ## V391 : côté vers lequel le modèle 3D est tourné (+1 droite de l'écran, −1 gauche) ; les ennemis regardent à gauche au départ.
 func _side_3d() -> float:
+	if not _moving:
+		var dir := _grid_dir_to_screen(entity.get("aim_dir", entity.get("facing", Vector2i.ZERO)))
+		if not is_zero_approx(dir.x):
+			return signf(dir.x)
 	if _move_dx != 0.0:
 		return signf(_move_dx)
 	return -1.0 if String(entity.get("team", "")) == "enemy" else 1.0

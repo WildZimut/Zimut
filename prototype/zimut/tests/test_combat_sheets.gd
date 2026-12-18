@@ -101,6 +101,8 @@ func _verify(view: GDScript, grid: Node, classe: String, key: String, hero: bool
 				covered[[side, tex.region.position]] = true
 			check(unique.size() >= 4, "au moins quatre poses " + classe + " " + role)
 			if role in ["attack", "cast", "volley"]:
+				if hero:
+					check(unique.size() >= 6, "appui et retour en garde " + classe + " " + role)
 				var frame: int = actor._sq[role].key
 				var tip: Vector2 = actor._sq_tip_of(actor._sq[role], side, frame)
 				check(Rect2(Vector2.ZERO, frames[frame].get_size()).has_point(tip), "repère " + classe)

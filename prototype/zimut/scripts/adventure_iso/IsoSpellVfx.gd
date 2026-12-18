@@ -268,6 +268,35 @@ func shake(amount: float, dur: float) -> void:
 		view._shake(amount, dur)
 
 
+## Un seul ruban réutilisé pendant le geste. Il suit les repères de l’arme
+## dans chaque pose et accompagne aussi la fente ou la lévitation du lanceur.
+func weapon_ribbon(sheet: Sprite3D, unit: Node3D, col: Color, release: float, melee: bool) -> void:
+	var trail := _trail(col)
+	if trail == null:
+		return
+	trail.name = "SillageArme"
+	trail.visible = false
+	var fallback := Vector3.UP * float(unit.get_meta("height", 2.0)) * 0.58
+	var start: Vector3 = unit.position + sheet.weapon_tip(fallback)
+	var prev := [start]
+	var span := release + (0.11 if melee else 0.025)
+	var tw := trail.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		if not is_instance_valid(unit) or not is_instance_valid(sheet):
+			trail.visible = false
+			return
+		var tip: Vector3 = unit.position + sheet.weapon_tip(fallback, true)
+		var gap := tip.distance_to(prev[0])
+		trail.visible = gap > 0.025
+		if trail.visible:
+			_trail_follow(weakref(trail), prev[0], tip)
+			var k := clampf(gap * 1.2, 0.14, 0.75) * sin(t * PI)
+			trail.scale = Vector3.ONE * k
+			trail.position = tip.lerp(prev[0], 0.43)
+		prev[0] = (prev[0] as Vector3).lerp(tip, 0.52), 0.0, 1.0, span)
+	tw.tween_callback(trail.queue_free)
+
+
 func glow(p: Vector3, col: Color, size: float, life: float) -> void:
 	if view == null:
 		return
@@ -721,13 +750,22 @@ func _arrow(from: Vector3, hit: Vector3, delay: float, arc: bool) -> void:
 	tw.tween_interval(delay)
 	tw.tween_callback(func() -> void: a.visible = true)
 	var prev: Array = [from]
+	var tail := _trail(Color(1.0, 0.79, 0.36)) if arc and not GfxQuality.low() else null
+	if tail != null:
+		tail.position = from
+		tail.visible = false
 	tw.tween_method(func(t: float) -> void:
 		if is_instance_valid(a):
 			var p: Vector3 = from.lerp(hit, t) + Vector3(0, sin(t * PI) * lift, 0)
 			_p(a, "spin", _screen_angle(prev[0], p) if t > 0.0 else _screen_angle(from, hit))
+			if tail != null:
+				tail.visible = t > 0.03
+				_trail_follow(weakref(tail), prev[0], p)
 			prev[0] = p
 			a.position = p, 0.0, 1.0, dur)
 	await tw.finished
+	if tail != null:
+		_fade_free(tail, 0.10)
 	_impact(hit, 1.0, Color(1.0, 0.95, 0.7))
 	_fade_free(a, 0.1)
 

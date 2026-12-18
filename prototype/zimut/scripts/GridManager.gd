@@ -54,7 +54,7 @@ var _wide_zoom: Vector2
 
 func _frame_spell(center: Vector2, boss: bool) -> void:
 	var cam := get_viewport().get_camera_2d()
-	if cam == null or GfxQuality.low():
+	if cam == null or GfxQuality.low() or not GfxQuality.spell_camera():
 		return
 	if _cinema != null and _cinema.is_valid():
 		_cinema.kill()
@@ -109,6 +109,18 @@ func init(manager) -> void:
 
 
 func _on_settings_changed() -> void:
+	if not GfxQuality.spell_camera():
+		var cam := get_viewport().get_camera_2d()
+		if _shake_amp > 0.0 and cam != null:
+			cam.offset = Vector2.ZERO
+		_shake_amp = 0.0
+		if _cinema != null and _cinema.is_valid():
+			_cinema.kill()
+			if cam != null:
+				cam.position = _wide_position
+				cam.zoom = _wide_zoom
+			if _cells_layer != null:
+				_cells_layer.modulate = Color.WHITE
 	if is_inside_tree() and not cell_nodes.is_empty():
 		_request_board_bake()
 		for row: Array in cell_nodes:
@@ -1946,7 +1958,8 @@ func _burst(pos: Vector2, col: Color, amount: int = 14, speed: float = 140.0, li
 
 
 func _shake(amp: float) -> void:
-	_shake_amp = maxf(_shake_amp, amp)
+	if GfxQuality.spell_camera():
+		_shake_amp = maxf(_shake_amp, amp)
 
 
 func _process(delta: float) -> void:

@@ -195,10 +195,10 @@ func _run() -> void:
 	var any_mob: bool = false
 	for id: int in sc._mob_nodes.keys():
 		var nd: Node3D = sc._mob_nodes[id]
-		if nd.get_child_count() > 0 and nd.get_child(0).get("is_static") == true:
+		if nd.get_child_count() > 0 and nd.get_child(0) is Sprite3D and nd.get_child(0).has_method("world_walk"):
 			any_mob = true
 			break
-	ck(any_mob, "groupes de monstres en modèles 3D (%d groupes)" % sc._mob_nodes.size())
+	ck(any_mob, "groupes de monstres sur planches animées (%d groupes)" % sc._mob_nodes.size())
 
 	# Déplacement au toucher : point du sol sous l'écran, puis chemin de cases.
 	var vp_size: Vector2 = root.get_visible_rect().size

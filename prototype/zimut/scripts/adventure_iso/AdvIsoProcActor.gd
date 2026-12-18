@@ -729,7 +729,11 @@ func _pose(t: float) -> void:
 			var w: float = sin(t * 3.0)
 			torso.scale = Vector3(1.0 + 0.06 * w + 0.25 * attack_pose, 1.0 - 0.07 * w - 0.2 * attack_pose, 1.0 + 0.06 * w)
 			torso.rotation = Vector3(attack_pose * 0.38, 0.0, shake)
-			body.position.y = 0.22 * absf(sin(t * 5.0)) * _moving + 0.28 * maxf(0.0, attack_pose)
+			var u := fposmod(t * 1.90, 1.0)
+			var jump := 4.0 * u * (1.0 - u) * _moving
+			var landing := (1.0 - smoothstep(0.0, 0.4, jump)) * _moving
+			torso.scale += Vector3(0.09, -0.16, 0.09) * landing
+			body.position.y = 0.32 * jump + 0.28 * maxf(0.0, attack_pose)
 		"sentinelle":
 			var head: Node3D = _parts.get("head")
 			if head != null:

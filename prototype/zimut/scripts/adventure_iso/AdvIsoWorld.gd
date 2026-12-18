@@ -368,6 +368,8 @@ vec3 sun_patches(vec3 col, vec2 p, float t) {
 	vec3 tint = mix(vec3(0.80, 0.86, 0.96), sun, gap);
 	// Les plages vertes reçoivent un contre-jour jaune-vert, les ombres restent bleutées.
 	if (canopy > 0.5) {
+		float rain = smoothstep(0.61, 0.95, sin(t * 0.172 - 1.0));
+		tint *= mix(vec3(1.0), vec3(0.75, 0.86, 1.02), rain * (1.0 - iso_arena_on));
 		float green = smoothstep(0.0, 0.17, col.g - max(col.r, col.b));
 		tint *= mix(vec3(1.0), mix(vec3(0.89, 1.01, 1.06), vec3(1.07, 1.12, 0.98), gap), green);
 	}
@@ -415,6 +417,12 @@ void vertex() {
 	if (sway > 0.0 && iso_arena_on < 1.0) {
 		float phase = dot(foot.xz, vec2(0.41, 0.22)) + TIME * 1.36;
 		float wind = sin(phase) + 0.32 * sin(phase * 2.4);
+		wind *= 1.0 + 0.66 * smoothstep(0.61, 0.95, sin(TIME * 0.172 - 1.0));
+		if (focus_count > 0 && sway > 0.04) {
+			vec2 d = foot.xz - focus[0].xz;
+			float bend = (1.0 - smoothstep(0.05, 0.90, length(d))) * clamp(6.0 * (d.x - d.y), -1.0, 1.0);
+			wind += 4.5 * bend;
+		}
 		VERTEX.x += sway * wind * (1.0 - UV.y) * (1.0 - UV.y) * (1.0 - iso_arena_on);
 	}
 	cpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -422,7 +430,11 @@ void vertex() {
 const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 void fragment() {
 	// léger biais de mipmap : sprites plus nets une fois réduits par la caméra
-	vec4 c = texture(tex, UV, -0.7);
+	vec2 coords = UV;
+	if (furnace > 0.5 && ember > 0.0) {
+		coords.x += sin(TIME * 4.0 + 33.0 * UV.y) * 0.005 * sin(PI * UV.y) * (1.0 - iso_arena_on);
+	}
+	vec4 c = texture(tex, coords, -0.7);
 	// Les filets d'eau ou de roche en fusion défilent à l'intérieur du dessin.
 	// La rive, la silhouette et les pierres gardent leurs coordonnées.
 	if (torrent > 0.0) {
@@ -880,6 +892,9 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy) {
 			natural *= mix(vec3(1.0), vec3(0.65, 0.61, 0.74), shade);
 			float heat = bank * (0.50 + grain);
 			if (furnace > 0.5) {
+				// Réverbération de la coulée et fissures dans la croûte au bord de la lave.
+				float line = 1.0 - smoothstep(0.003, 0.014, abs(grain - 0.49));
+				heat += line * 1.65 * bank * (1.0 - iso_arena_on);
 				heat *= 1.22 + 0.28 * sin(TIME * 1.4 + grain * 6.0 + wpos.x * 0.58);
 			}
 			natural = natural * (1.0 - 0.32 * bank) + vec3(0.26, 0.058, 0.007) * heat;
@@ -2642,7 +2657,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if t["biome"] == "Forêt" and DA and not GfxQuality.low():
 			if small or leaf.begins_with("buisson"):
 				mat.set_shader_parameter("sway", 0.045)
-			elif leaf.begins_with("arbre") or leaf.begins_with("sapin") or leaf.begins_with("oak") or leaf.begins_with("pine"):
+			elif leaf.begins_with("arbre") or leaf.begins_with("sapin") or leaf.begins_with("oak") or leaf.begins_with("pine") or leaf in ["saule", "bouleau"]:
 				mat.set_shader_parameter("sway", 0.012)
 		# les ponts non plus : le héros marche dessus (il passe devant leur image, AdvIsoActor.set_on_bridge)
 		var deck: bool = leaf.begins_with("eau_pont") or leaf.begins_with("eau_passerelle")

@@ -1648,6 +1648,7 @@ func pivot_unit(e: Dictionary) -> bool:
 		if String(e.get("team", "")) == "player":
 			message_requested.emit("%s n'a plus de PM pour pivoter." % String(e.get("name", "L'unité")))
 		return false
+	e.erase("aim_dir")
 	e["facing"] = cw[(idx + 1) % cw.size()]
 	if cost > 0:
 		e["current_pm"] = int(e["current_pm"]) - cost
@@ -1847,6 +1848,7 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 	e["x"] = cell.x
 	e["y"] = cell.y
 	var prev_cell: Vector2i = path[path.size() - 2] if path.size() > 1 else start
+	e.erase("aim_dir")
 	e["facing"] = cell - prev_cell
 	fx.emit("move", {"entity": e, "path": path, "from": start})
 	entity_moved.emit(e, start, cell)
@@ -1983,7 +1985,7 @@ func _resolve_guet(watcher: Dictionary, mover: Dictionary) -> void:
 		dtype = String(parsed["dtype"])
 	if base <= 0.0:
 		base = maxf(float(watcher.get("force", 0)), float(watcher.get("intelligence", 0))) * 1.2
-	watcher["facing"] = Combat.dir_to(pos_of(watcher), pos_of(mover))
+	_aim_at(watcher, pos_of(mover))
 	fx.emit("cast", {"caster": watcher, "spell": "Riposte", "kind": "attack", "dtype": dtype,
 		"from": pos_of(watcher), "to": pos_of(mover), "ranged": false,
 		"cells": [pos_of(mover)] as Array[Vector2i]})
@@ -2224,6 +2226,15 @@ func estimate_damage_range(caster: Dictionary, spell: Dictionary, target: Dictio
 #  Sorts : résolution
 # ═══════════════════════════════════════════════════════════════════════════
 
+## Conserver le vecteur du tir pour les deux rendus. Les règles de dos et de
+## pivot, elles, utilisent toujours les quatre directions cardinales.
+func _aim_at(unit: Dictionary, cell: Vector2i) -> void:
+	var start := pos_of(unit)
+	if cell != start:
+		unit["facing"] = Combat.dir_to(start, cell)
+		unit["aim_dir"] = cell - start
+
+
 func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 	if game_over or not is_alive(caster):
 		return false
@@ -2242,8 +2253,7 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 	if int(caster["chain"]) >= 2:
 		var ch_bonus: int = mini(25, (int(caster["chain"]) - 1) * 5)
 		fx.emit("status", {"target": caster, "text": "Enchaînement x%d (+%d%%)" % [int(caster["chain"]), ch_bonus], "color": Color(1.0, 0.85, 0.30), "good": true})
-	if cell != cpos:
-		caster["facing"] = Combat.dir_to(cpos, cell)
+	_aim_at(caster, cell)
 
 	fx.emit("cast", {
 		"caster": caster, "spell": spell["name"], "kind": p["kind"], "dtype": p["dtype"],
@@ -2309,6 +2319,10 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 			remove_entity_from_grid(target)
 			fx.emit("beacon", {"from": cell, "cells": [cell] as Array[Vector2i]})
 			summary = "%s rappelle une balise." % caster["name"]
+
+	# Un échange de place, une charge ou une poussée peut inverser la visée.
+	if p["kind"] == "attack" and not target.is_empty() and target != caster and target.get("team") != caster.get("team"):
+		_aim_at(caster, pos_of(target))
 
 	# [terrain …] : le sort transforme les cases qu'il couvre (eau → glace, hautes herbes → cendres).
 	if String(p.get("terrain", "")) != "":
@@ -3401,6 +3415,7 @@ func _dash_toward(caster: Dictionary, cell: Vector2i) -> int:
 	grid[cur.y][cur.x] = caster
 	caster["x"] = cur.x
 	caster["y"] = cur.y
+	caster.erase("aim_dir")
 	caster["facing"] = dir
 	caster["elan"] = int(caster.get("elan", 0)) + path.size() - 1
 	fx.emit("move", {"entity": caster, "path": path, "from": start})
@@ -3632,6 +3647,7 @@ func _resolve_teleport(caster: Dictionary, _spell: Dictionary, p: Dictionary, ce
 					moved += 1
 					break
 		return "%s téléporte l'équipe (%d allié(s)) !" % [caster["name"], moved]
+	caster.erase("aim_dir")
 	caster["facing"] = Combat.dir_to(landing, cell)
 	_teleport_entity(caster, landing)
 	return "%s se téléporte !" % caster["name"]

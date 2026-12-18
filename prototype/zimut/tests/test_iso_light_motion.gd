@@ -38,6 +38,8 @@ func _run() -> void:
 			if key == "décor":
 				check(names.has("sway"), "vent dans le feuillage")
 
+	var atmosphere: Shader = load("res://scripts/adventure_iso/IsoWeather.gdshader")
+	check(atmosphere.get_shader_uniform_list().size() == 3, "pluie, cendres et envolées")
 	# Décalage non nul comme sur un modèle dont le pivot n’est pas centré.
 	var a: Node3D = actor.new()
 	a.set("is_static", true)

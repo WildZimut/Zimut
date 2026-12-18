@@ -76,7 +76,27 @@ func _celebrate_heroes(won: bool) -> void:
 			_role(v, "victory")
 
 
+func _on_camera_setting() -> void:
+	if GfxQuality.spell_camera() or not is_instance_valid(_cam):
+		return
+	var moving := _cam_away or (_cam_tw != null and _cam_tw.is_valid())
+	if _cam_tw != null and _cam_tw.is_valid():
+		_cam_tw.kill()
+	if moving or (_punch != null and _punch.is_valid()):
+		_stop_punch()
+		_cam.position = _cam_home_pos
+		_cam.size = _cam_home_size
+		_cam_away = false
+	if _shake_tw != null and _shake_tw.is_valid():
+		_shake_tw.kill()
+		_cam.h_offset = 0.0
+		_cam.v_offset = 0.0
+
+
 func set_camera(cam: Camera3D) -> void:
+	var settings := get_node_or_null("/root/GameSettings")
+	if settings != null and not settings.is_connected("settings_changed", _on_camera_setting):
+		settings.connect("settings_changed", _on_camera_setting)
 	_cam = cam
 	_cam_home_pos = cam.position
 	_cam_home_size = cam.size
@@ -1113,7 +1133,7 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	v.add_child(pv)
 	v.set_meta("height", h)
 	v.position = cell_world(game_manager.pos_of(e))
-	_face_cell(v, e, Vector2i(int(e["x"]), int(e["y"])) + (e.get("facing", Vector2i(1, 0)) as Vector2i))
+	_face_cell(v, e, Vector2i(int(e["x"]), int(e["y"])) + Vector2i(e.get("aim_dir", e.get("facing", Vector2i.RIGHT))))
 	add_child(v)
 	views[int(e["uid"])] = v
 	return v
@@ -1441,6 +1461,10 @@ func _sync_facing() -> void:
 		if e.is_empty() or not _is_fighter(e) or v.has_meta("dying"):
 			continue
 		var f: Vector2i = e.get("facing", Vector2i.ZERO)
+		# La pose au repos suit la visée, même après une resynchronisation du plateau.
+		# Ne pas anticiper une action suivante pendant la lecture de la file.
+		if not _pumping and f != Vector2i.ZERO:
+			_face_cell(v, e, game_manager.pos_of(e) + Vector2i(e.get("aim_dir", f)))
 		var arrow: MeshInstance3D = v.get_node_or_null("Facing")
 		if f == Vector2i.ZERO:
 			if arrow != null:
@@ -1944,7 +1968,7 @@ func _stop_punch() -> void:
 
 
 func cam_action(center: Vector3, k: float) -> void:
-	if _cam == null or _cam_home_size <= 0.0 or not is_inside_tree() or GfxQuality.low():
+	if not GfxQuality.spell_camera() or _cam == null or _cam_home_size <= 0.0 or not is_inside_tree() or GfxQuality.low():
 		return
 	_stop_punch()
 	var vp: Vector2 = get_viewport().get_visible_rect().size * 0.5
@@ -1969,7 +1993,7 @@ func cam_action(center: Vector3, k: float) -> void:
 
 ## Coup de zoom bref à l'impact (la caméra « encaisse »).
 func cam_punch(strength: float = 0.05) -> void:
-	if _cam == null or _cam_home_size <= 0.0 or GfxQuality.low():
+	if not GfxQuality.spell_camera() or _cam == null or _cam_home_size <= 0.0 or GfxQuality.low():
 		return
 	if (_cam_tw != null and _cam_tw.is_running()) or (_punch != null and _punch.is_running()):
 		return
@@ -2086,7 +2110,16 @@ func _face_cell(v: Node3D, e: Dictionary, target: Vector2i) -> void:
 		return
 	var b: Node3D = _body(v)
 	if b != null:
-		b.rotation.y = atan2(d.x, d.z)
+		_orient(b, d)
+
+
+func _orient(body: Node3D, d: Vector3) -> void:
+	body.rotation.y = atan2(d.x, d.z)
+	if body is CombatSprite:
+		body._draw_frame()
+	elif body is AdvIsoActor and body.model_key == "sprite":
+		var card := body._inst.get_child(0) as Sprite3D
+		card.flip_h = d.x > d.z
 
 
 func _face_point(v: Node3D, p: Vector3) -> void:
@@ -2095,7 +2128,7 @@ func _face_point(v: Node3D, p: Vector3) -> void:
 		return
 	var b: Node3D = _body(v)
 	if b != null:
-		b.rotation.y = atan2(d.x, d.z)
+		_orient(b, d)
 
 
 func _role(v: Node3D, role: String) -> float:
@@ -2398,6 +2431,8 @@ func _play_cast(d: Dictionary) -> void:
 		if sheet != null:
 			release = sheet.release_delay()
 			from_w = v.position + sheet.weapon_tip(from_w - v.position)
+			if not GfxQuality.low() and vfx != null:
+				vfx.weapon_ribbon(sheet, v, col.lerp(col2, 0.3), release, melee)
 		var height := float(v.get_meta("height", UNIT_H)) * AdvIsoActor.ISO_ACTOR_SCALE
 		if floating != null:
 			SpellFx.float_cast(floating, "position:y", height * SpellFx.LIFT_RATIO, release * 0.84)
@@ -2514,6 +2549,8 @@ func _play_damage(d: Dictionary) -> void:
 	# Garder un plancher lisible sur mobile et limiter les grands nombres en vue iso.
 	var size: int = clampi(SpellFx.dmg_size(weight, false) + 6, 36, 46) + (10 if crit else 0)
 	var palette: Array = SpellFx.colors(el)
+	if not dot and not GfxQuality.low() and (crit or weight >= SpellFx.HEAVY_HIT or el in ["fire", "lightning", "ice"]):
+		_impact_light(v.position, palette[0], crit)
 	var fatal: bool = int(d.get("pv_after", 1)) <= 0 and _is_fighter(t)
 	_trace_step("damage_text")
 	_float(v, ("-%d !" if crit else "-%d") % amount, SpellFx.dmg_color(el, dtype), size, not dot, crit)
@@ -2708,13 +2745,40 @@ func _knockback(v: Node3D, attacker: Dictionary, dist: float) -> void:
 	dir.y = 0.0
 	if dir.length() < 0.01:
 		return
-	dir = dir.normalized() * dist
+	var entity: Dictionary = v.get_meta("entity", {})
+	var heavy: bool = bool(entity.get("boss", false)) or entity.get("classe") in ["Tank", "Troll", "Golem"]
+	var light: bool = entity.get("classe") in ["Chasseur", "Assassin", "Loup"]
+	dir = dir.normalized() * dist * (0.56 if heavy else (1.14 if light else 1.0))
 	if not b.has_meta("kb_base"):
 		b.set_meta("kb_base", b.position)
 	var base: Vector3 = b.get_meta("kb_base")
-	var tw: Tween = create_tween()
-	tw.tween_property(b, "position", base + dir, 0.06).set_ease(Tween.EASE_OUT)
-	tw.tween_property(b, "position", base, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	var prior := b.get_meta("recoil", null) as Tween if b.has_meta("recoil") else null
+	if prior != null and prior.is_valid():
+		prior.kill()
+	var tw := b.create_tween()
+	b.set_meta("recoil", tw)
+	tw.tween_property(b, "position", base + dir + Vector3.UP * (0.12 if light else 0.0), 0.09 if heavy else 0.06).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "position", base, 0.25 if heavy else 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void: b.remove_meta("recoil"))
+
+
+## Les sols peints ne reçoivent pas les lumières 3D. Un disque additif limité
+## au sol éclaire l’impact sans recouvrir les silhouettes ni la barre de vie.
+func _impact_light(p: Vector3, col: Color, crit: bool) -> void:
+	var pool := _glow_quad(Color(col, 0.62), 4.7 if crit else 3.2)
+	var mat := pool.material_override as StandardMaterial3D
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	mat.no_depth_test = false
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.render_priority = 1
+	pool.rotation.x = -PI * 0.5
+	pool.position = p + Vector3.UP * 0.074
+	pool.scale = Vector3.ONE * 0.3
+	add_child(pool)
+	var tw := pool.create_tween().set_parallel(true)
+	tw.tween_property(pool, "scale", Vector3.ONE, 0.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.32)
+	tw.chain().tween_callback(pool.queue_free)
 
 
 func _pulse(p: Vector3, col: Color, life: float) -> void:
@@ -2783,9 +2847,18 @@ func _flash(v: Node3D) -> void:
 		return
 	if vfx != null and not GfxQuality.low():
 		vfx.glow(v.position + Vector3.UP * float(v.get_meta("height", 2.0)) * 0.54, Color.WHITE, 1.85, 0.095)
-	var tw: Tween = create_tween()
-	tw.tween_property(b, "scale", Vector3(1.08, 0.92, 1.08), 0.06)
-	tw.tween_property(b, "scale", Vector3.ONE, 0.12)
+	if b.has_meta("flash"):
+		var prior: Tween = b.get_meta("flash")
+		if prior.is_valid():
+			prior.kill()
+	else:
+		b.set_meta("rest_scale", b.scale)
+	var rest: Vector3 = b.get_meta("rest_scale")
+	var tw := b.create_tween()
+	b.set_meta("flash", tw)
+	tw.tween_property(b, "scale", rest * Vector3(1.05, 0.95, 1.05), 0.06)
+	tw.tween_property(b, "scale", rest, 0.12)
+	tw.tween_callback(func() -> void: b.remove_meta("flash"))
 
 
 # ── effets « flashy » : halos, gerbes, colonnes de lumière, secousse, barrières ──
@@ -2889,7 +2962,7 @@ var _shake_amt: float = 0.0
 
 ## Petite secousse de la caméra (coups critiques, sorts de zone).
 func _shake(amount: float, dur: float) -> void:
-	if _cam == null:
+	if not GfxQuality.spell_camera() or _cam == null:
 		return
 	# une secousse en cours est remplacée : on repart toujours de la position de repos (pas de dérive)
 	# secousse sur le décalage d'objectif (h/v_offset) : n'interfère pas avec les travellings de la caméra

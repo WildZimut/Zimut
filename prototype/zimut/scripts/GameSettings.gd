@@ -56,6 +56,7 @@ var combat_speed: int = 0
 ## Combat ISO uniquement. Un cran de recul élargit le cadre orthographique de 5 %.
 const ISO_LOWER: Array[String] = ["0°", "1°", "2°", "3°", "4°", "5°"]
 const ISO_BACK: Array[String] = ["0 %", "5 %", "10 %", "15 %", "20 %"]
+var spell_camera := true
 var iso_lower_deg := 0
 var iso_back_step := 1
 var anim_speed: int = 1
@@ -159,6 +160,7 @@ func load_settings() -> void:
 	var seen_v: Variant = parsed.get("tuto_seen", {})
 	if typeof(seen_v) == TYPE_DICTIONARY:
 		tuto_seen = seen_v
+	spell_camera = bool(parsed.get("spell_camera", true))
 	iso_lower_deg = clampi(int(parsed.get("iso_lower_deg", 0)), 0, ISO_LOWER.size() - 1)
 	iso_back_step = clampi(int(parsed.get("iso_back_step", 1)), 0, ISO_BACK.size() - 1)
 	combat_speed = clampi(int(parsed.get("combat_speed", combat_speed)), 0, COMBAT_SPEEDS.size() - 1)
@@ -191,7 +193,7 @@ func save_settings() -> void:
 	if f == null:
 		push_error("Impossible d'écrire les réglages")
 		return
-	f.store_string(JSON.stringify({"difficulty": difficulty, "hero_size": hero_size, "enemy_size": enemy_size, "show_grid": show_grid, "notifications_on": notifications_on, "xp_speed": xp_speed, "text_size": text_size, "tutorial_done": tutorial_done, "tutorial_enabled": tutorial_enabled, "tuto_seen": tuto_seen, "combat_speed": combat_speed, "iso_lower_deg": iso_lower_deg, "iso_back_step": iso_back_step, "anim_speed": anim_speed, "sfx_on": sfx_on, "haptics_on": haptics_on, "adventure_3d": adventure_3d, "adventure_models_3d": adventure_models_3d, "adventure_walk_sprites": adventure_walk_sprites, "sylvestre_board": sylvestre_board, "graphics_quality": graphics_quality, "language": language, "turn_timer_mode": turn_timer_mode, "cloud_auto": cloud_auto, "show_perf": show_perf, "readable_display": readable_display, "hero_3d_direct": hero_3d_direct, "cinematic_3d": cinematic_3d, "cards_iso": cards_iso, "changelog_seen": changelog_seen, "auto_update": auto_update}, "\t"))
+	f.store_string(JSON.stringify({"difficulty": difficulty, "hero_size": hero_size, "enemy_size": enemy_size, "show_grid": show_grid, "notifications_on": notifications_on, "xp_speed": xp_speed, "text_size": text_size, "tutorial_done": tutorial_done, "tutorial_enabled": tutorial_enabled, "tuto_seen": tuto_seen, "combat_speed": combat_speed, "spell_camera": spell_camera, "iso_lower_deg": iso_lower_deg, "iso_back_step": iso_back_step, "anim_speed": anim_speed, "sfx_on": sfx_on, "haptics_on": haptics_on, "adventure_3d": adventure_3d, "adventure_models_3d": adventure_models_3d, "adventure_walk_sprites": adventure_walk_sprites, "sylvestre_board": sylvestre_board, "graphics_quality": graphics_quality, "language": language, "turn_timer_mode": turn_timer_mode, "cloud_auto": cloud_auto, "show_perf": show_perf, "readable_display": readable_display, "hero_3d_direct": hero_3d_direct, "cinematic_3d": cinematic_3d, "cards_iso": cards_iso, "changelog_seen": changelog_seen, "auto_update": auto_update}, "\t"))
 	f.close()
 
 func set_difficulty(idx: int) -> void:
@@ -340,6 +342,11 @@ func _apply_sfx() -> void:
 	var sfx: Node = get_node_or_null("/root/Sfx")
 	if sfx != null:
 		sfx.set("enabled", sfx_on)
+
+func set_spell_camera(enabled: bool) -> void:
+	spell_camera = enabled
+	save_settings()
+	settings_changed.emit()
 
 func set_iso_camera(lower_deg: int, back_step: int) -> void:
 	iso_lower_deg = clampi(lower_deg, 0, ISO_LOWER.size() - 1)

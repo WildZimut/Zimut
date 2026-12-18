@@ -1,0 +1,102 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
+
+// Une nappe centrée sur l'explorateur. Les particules restent dans le
+// repère du monde et ne bouclent qu'en dehors du champ rapproché.
+uniform bool volcanic;
+uniform vec3 origin;
+uniform float age = 10.0;
+varying vec4 tint;
+varying flat int kind;
+varying float wing;
+
+void vertex() {
+	float id = float(INSTANCE_ID);
+	float seed = fract(id * 0.618034 + 0.14);
+	vec2 rnd = fract(vec2(id * 0.323, id * 0.711) + vec2(seed, seed * seed));
+	float gust = smoothstep(0.61, 0.95, sin(TIME * 0.172 - 1.0));
+	vec2 center = MODEL_MATRIX[3].xz;
+	vec2 xz = rnd * 32.0;
+	float y = 0.0;
+	vec2 scale = vec2(1.0);
+	float lean = 0.0;
+	wing = sin(TIME * (15.0 + 5.0 * seed) + id);
+	kind = 0;
+	if (id < 8.0) {
+		// Petite envolée déclenchée par le passage à proximité d'un arbre
+		// ou projections balistiques au bord d'une coulée.
+		float t = max(0.0, age - 0.34 * seed);
+		vec3 pos = origin;
+		if (volcanic) {
+			pos.xz += (rnd - 0.5) * 2.4 * t;
+			pos.y += t * (4.8 + 4.0 * seed - 6.4 * t);
+			scale = vec2(0.075, 0.14) * (1.0 + seed);
+			tint = vec4(1.0, 0.38 + seed * 0.55, 0.035, smoothstep(0.1, 0.5, pos.y));
+		} else {
+			kind = 1;
+			pos.xz += vec2(1.0, -0.75) * t * (2.1 + seed) + (rnd - 0.5) * (0.65 + t);
+			pos.y += 1.3 + t * (1.55 + seed) + 0.11 * wing;
+			scale = vec2(0.65, 0.39);
+			tint = vec4(0.105, 0.13, 0.18, smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(1.2, 2.5, t)));
+		}
+		xz = pos.xz;
+		y = pos.y;
+	} else {
+		float cycle = fract(TIME * (volcanic ? 0.33 : 1.78) + seed);
+		if (id < 27.0) {
+			// Papillons ou lucioles. Au Brasier, braises emportées par les rafales.
+			xz += vec2(sin(id + TIME * 0.85), cos(2.0 * id + TIME * 0.55)) * 1.4;
+			y = 1.02 + 0.47 * sin(TIME * 1.8 + id);
+			scale = vec2(0.25, 0.21);
+			kind = volcanic || seed > 0.5 ? 2 : 3;
+			tint = volcanic ? vec4(1.0, 0.41, 0.05, 0.88) : vec4(1.0, 0.96, 0.36, 0.94);
+			if (kind == 2) {
+				tint.a *= 0.68 + 0.32 * sin(TIME * 3.2 + id);
+				if (volcanic) { y += cycle * 2.0; tint.a *= sin(cycle * PI); }
+			} else {
+				tint.rgb = mix(vec3(0.23, 0.89, 1.0), vec3(1.0, 0.6, 0.14), seed * 2.0);
+			}
+		} else if (id < 32.0 && !volcanic) {
+			kind = 4;
+			xz.x += 2.0 * sin(TIME * 0.19 + id);
+			y = 3.7;
+			scale = vec2(2.25, 9.0);
+			lean = -0.39;
+			tint = vec4(1.0, 0.96, 0.65, 0.115 * (1.0 - gust));
+		} else {
+			// Pluie passagère ou pluie de cendres.
+			xz.x += TIME * (volcanic ? 2.7 : 1.4);
+			y = (1.0 - cycle) * 7.0;
+			scale = volcanic ? vec2(0.07, 0.09) : vec2(0.038, 0.62);
+			lean = volcanic ? -1.2 : -0.2;
+			tint = volcanic ? vec4(0.91, 0.78, 0.61, 0.56) : vec4(0.74, 0.93, 1.0, 0.48);
+			tint.a *= gust * sin(PI * cycle);
+		}
+		vec2 local = mod(xz - center + 16.0, vec2(32.0)) - 16.0;
+		tint.a *= 1.0 - smoothstep(12.0, 16.0, max(abs(local.x), abs(local.y)));
+		xz = center + local;
+	}
+	vec2 p = VERTEX.xy * scale;
+	p.x += p.y * lean;
+	if (tint.a < 0.003) { p = vec2(0.0); }
+	vec3 world = vec3(xz.x, y, xz.y) + INV_VIEW_MATRIX[0].xyz * p.x + INV_VIEW_MATRIX[1].xyz * p.y;
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world, 1.0);
+}
+
+void fragment() {
+	vec2 p = abs(UV - 0.5) * 2.0;
+	float alpha = 1.0 - smoothstep(0.25, 1.0, length(p));
+	if (kind == 1) {
+		float arc = (UV.y - 0.56) * 2.0 + p.x * 0.75 * wing + sin(PI * p.x) * 0.26;
+		alpha = 1.0 - smoothstep(0.02, 0.22 - 0.17 * p.x, abs(arc));
+	} else if (kind == 2) {
+		alpha *= alpha;
+	} else if (kind == 3) {
+		float spread = 0.34 + 0.19 * wing;
+		alpha = 1.0 - smoothstep(0.56, 1.0, length(vec2((p.x - spread) / spread, p.y * 1.3)));
+	} else if (kind == 4) {
+		alpha = (1.0 - smoothstep(0.04, 0.96, p.x)) * (1.0 - p.y * p.y);
+	}
+	ALBEDO = tint.rgb;
+	ALPHA = alpha * tint.a;
+}
