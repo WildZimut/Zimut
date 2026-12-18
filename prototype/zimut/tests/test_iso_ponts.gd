@@ -62,6 +62,16 @@ func _go() -> void:
 		for c: Vector2i in clear:
 			unobstructed = unobstructed and not t.obstacles.has(c)
 		ck(unobstructed, z + " : aucun bâtiment sur les accès et leurs côtés")
+		# Une sauvegarde antérieure au déplacement des ponts garde ses groupes.
+		var groups: Array = AdventureMobs.groups(sc.manager.state, z)
+		if not groups.is_empty() and not brs.is_empty():
+			var first: Vector2i = brs[0].cells[0]
+			var group: Dictionary = groups[0]
+			group.x = first.x
+			group.y = first.y
+			sc._fit_mobs_to_board()
+			ck(sc._mob_spot_clear(AdventureMobs.pos_of(group)), z + " : ancien groupe replacé")
+			ck(not sc._villager_free(AW.cell_center(first)), z + " : pas de figurant sur le pont")
 		var ex: Node3D = sc.explorer
 		ex.pan_camera(Vector3(9.0, 3.0, -6.0))
 		ck((ex.cam_offset as Vector3).distance_to(Vector3(9.0, 0.0, -6.0)) < 0.01, "%s : la vue se déplace sans le héros" % z)
@@ -95,6 +105,9 @@ func _go() -> void:
 			if banks_ok:
 				ex.stop()
 				ex.position = AW.cell_center(a)
+				ck(ex.go_to(p0 + off * 0.55) and ex.destination().is_equal_approx(p0), z + " : toucher près de la rambarde")
+				ex.stop()
+				ex.position += off * 0.55
 				var ok: bool = ex.go_to(AW.cell_center(bb))
 				var t0: int = Time.get_ticks_msec()
 				while ok and ex.has_path() and Time.get_ticks_msec() - t0 < 30000:

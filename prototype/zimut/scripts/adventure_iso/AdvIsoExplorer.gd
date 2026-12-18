@@ -95,6 +95,14 @@ func go_to(p: Vector3) -> bool:
 	var from: Vector2i = Adv3DWorld.world_to_cell(position)
 	var to: Vector2i = Adv3DWorld.world_to_cell(p)
 	_path.clear()
+	# Les centres des sous-tuiles sont à 0,75 m de l’axe, au-delà de la marge
+	# praticable une fois le rayon du héros pris en compte.
+	var lanes: Dictionary = terrain.get("bridge_lanes", {})
+	if lanes.has(to):
+		p = Adv3DWorld.cell_center(to)
+	if from == to and lanes.has(to):
+		_path.append(p)
+		return true
 	if from == to:
 		var t0: Vector3 = tile_center(p)
 		if Adv3DWorld.point_walkable(terrain, t0):
@@ -123,15 +131,23 @@ func go_to(p: Vector3) -> bool:
 	if cells.is_empty():
 		return false
 	var straight: Array[Vector2i] = AdventureTerrain.straighten_path(zone_id, from, cells)
-	var clean: bool = true
+	# Garder les points de passage sur les deux berges. Un raccourci diagonal
+	# peut traverser les cases du pont tout en coupant son garde-corps.
+	var clean: bool = not lanes.has(from)
+	for c: Vector2i in cells:
+		if lanes.has(c):
+			clean = false
+			break
 	for c0: Vector2i in straight:
-		clean = clean and (not blocked.has(c0) or c0 == to)
+		clean = clean and not lanes.has(c0) and (not blocked.has(c0) or c0 == to)
 	if clean:
 		cells = straight
 	for c: Vector2i in cells:
 		_path.append(Adv3DWorld.cell_center(c))
 	# Dernier point : le centre de la tuile de sol touchée (1,5 m, celle que le joueur voit), sinon l'endroit touché.
 	var tile: Vector3 = tile_center(p)
+	if lanes.has(to):
+		return true
 	if Adv3DWorld.point_walkable(terrain, tile):
 		_path[_path.size() - 1] = tile
 	elif Adv3DWorld.point_walkable(terrain, p):
@@ -142,6 +158,19 @@ func go_to(p: Vector3) -> bool:
 ## Glissement : si le pas est bloqué (rocher, tonneau, bâtiment d'un lieu), on essaie de le contourner en
 ## tournant le pas de 30° en 30° (à droite puis à gauche) ; les obstacles ronds ne coincent plus le héros.
 func _try_move(step: Vector3) -> void:
+	# Au stick, accompagner un pas dans le sens du pont sans bloquer la sortie.
+	var lanes: Dictionary = terrain.get("bridge_lanes", {})
+	var lane: Variant = lanes.get(Adv3DWorld.world_to_cell(position + step))
+	if lane != null:
+		var along_x: bool = lane.x > 0.5
+		var forward := step.x if along_x else step.z
+		if absf(forward) > 0.001:
+			var current := position.z if along_x else position.x
+			var adjust := move_toward(current, float(lane.y), absf(forward) * 0.65) - current
+			if along_x:
+				step.z = adjust
+			else:
+				step.x = adjust
 	if _free(position + step):
 		position += step
 	else:

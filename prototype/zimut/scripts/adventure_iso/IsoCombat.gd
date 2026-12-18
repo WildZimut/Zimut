@@ -34,7 +34,7 @@ const EXTRA_UNTIL := 4               # un monstre de plus si le groupe en compte
 const ALT_STARTS := 2                # placement : cases de départ en plus par héros
 const CAM_SIZE := 20.0               # hauteur visible (m) : toute la tache jouable tient à l'écran
 const ROOM_CAM_SIZE := 21.0          # salle : tout le plateau (10 cases) tient à l'écran
-const PITCH_ROOM := -PI / 6.0        # salle : même plongée 2:1 que la carte (30°)
+const PITCH_ROOM := -PI / 6.0
 const PORTAL_DELAY := 1.1            # délai (s) avant que le portail s'allume, la fenêtre de résultat ouverte
 
 var gm: Node = null
@@ -699,8 +699,9 @@ func _frame_combat_camera(lower_deg: int, back_step: int) -> void:
 	camera.size = ROOM_CAM_SIZE if not _room.is_empty() else maxf(CAM_SIZE, AdvIsoWorld.zoom_for(zone_id, CAM_SIZE))
 	var look: Vector3 = arena_centroid() + Vector3(0.0, 0.6, 0.0)
 	var pitch: float = AdvIsoWorld.pitch_for(zone_id) if _room.is_empty() else PITCH_ROOM
-	# Le réglage à 0° conserve la référence propre à chaque décor.
-	if _room.is_empty() and not BoardArt.is_painted(zone_id):
+	# Même référence de combat en salle et en extérieur (35° à 30°).
+	# Seuls les fonds peints imposent leur propre projection.
+	if not _room.is_empty() or not BoardArt.is_painted(zone_id):
 		pitch -= deg_to_rad(5.0)
 	# La plongée est négative. Ajouter des degrés rapproche de l'horizontale.
 	pitch += deg_to_rad(float(lower_deg))
@@ -1017,4 +1018,4 @@ func _follow(delta: float) -> void:
 	var ground: Vector3 = ro + rn * (-ro.y / rn.y)
 	var off := Vector3(v.position.x - ground.x, 0.0, v.position.z - ground.z)
 	camera.position += off * clampf(delta * 3.0, 0.0, 1.0)
-	camera.size = lerpf(camera.size, ROOM_CAM_SIZE * 0.82, clampf(delta * 2.0, 0.0, 1.0))
+	camera.size = lerpf(camera.size, ROOM_CAM_SIZE * (1.0 + 0.05 * GameSettings.iso_back_step) * 0.82, clampf(delta * 2.0, 0.0, 1.0))

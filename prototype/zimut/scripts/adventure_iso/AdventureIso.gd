@@ -88,9 +88,8 @@ func _ready() -> void:
 	_build_hud()
 	_spawn_static_markers()
 	_spawn_npc()
-	if BoardArt.is_painted(zone_id):
-		_fit_mobs_to_board()
 	manager.ensure_mobs()
+	_fit_mobs_to_board()
 	_sync_mobs(true)
 	var p0 := Vector2(explorer.position.x, explorer.position.z)
 	for id: int in _mob_nodes.keys():
@@ -456,38 +455,50 @@ func _make_poi_node(key: String, poi: Dictionary) -> void:
 	_poi_nodes[key] = node
 
 
-## Les groupes déjà placés par une autre vue (carte générée) peuvent tomber hors de l'île peinte :
-## on les repose sur une case jouable, loin du départ.
+## Les sauvegardes peuvent provenir d'une autre vue ou d'un ancien tracé de rivière.
+func _mob_spot_clear(c: Vector2i) -> bool:
+	return AdventureTerrain.walkable(zone_id, c) and _villager_free(Adv3DWorld.cell_center(c))
+
+
 func _fit_mobs_to_board() -> void:
 	var adv: Dictionary = manager.state
-	var free: Array[Vector2i] = []
-	var sz: Vector2i = terrain["size"]
-	var st: Vector2i = terrain["start"]
-	for y: int in range(sz.y):
-		for x: int in range(sz.x):
-			var c := Vector2i(x, y)
-			if AdventureTerrain.walkable(zone_id, c) and Vector2(c - st).length() > 3.0:
-				free.append(c)
-	if free.is_empty():
-		return
-	var changed: bool = false
 	var used: Dictionary = {}
+	var displaced: Array[Dictionary] = []
 	for g: Dictionary in AdventureMobs.groups(adv, zone_id):
-		var p: Vector2i = AdventureMobs.pos_of(g)
-		if AdventureTerrain.walkable(zone_id, p) and not used.has(p):
-			used[p] = true
-			continue
-		var pick: Vector2i = free[_rng.randi_range(0, free.size() - 1)]
-		for i: int in range(20):
-			if not used.has(pick):
-				break
-			pick = free[_rng.randi_range(0, free.size() - 1)]
-		g["x"] = pick.x
-		g["y"] = pick.y
-		used[pick] = true
-		changed = true
+		var c: Vector2i = AdventureMobs.pos_of(g)
+		if _mob_spot_clear(c) and not used.has(c):
+			used[c] = true
+		else:
+			displaced.append(g)
+	if displaced.is_empty():
+		return
+	var changed := false
+	for g: Dictionary in displaced:
+		var old: Vector2i = AdventureMobs.pos_of(g)
+		var pick := _nearest_mob_spot(old, used)
+		if pick != old:
+			g["x"] = pick.x
+			g["y"] = pick.y
+			used[pick] = true
+			changed = true
 	if changed:
 		manager.persist()
+
+
+func _nearest_mob_spot(old: Vector2i, used: Dictionary) -> Vector2i:
+	var sz: Vector2i = terrain["size"]
+	var origin := old.clamp(Vector2i.ZERO, sz - Vector2i.ONE)
+	for radius: int in range(maxi(sz.x, sz.y)):
+		for dy: int in range(-radius, radius + 1):
+			for dx: int in range(-radius, radius + 1):
+				if maxi(absi(dx), absi(dy)) != radius:
+					continue
+				var c := origin + Vector2i(dx, dy)
+				if used.has(c) or c.distance_to(explorer.current_cell) < 3.0 or not _mob_spot_clear(c):
+					continue
+				if AdventureMobs._free(manager.state, zone_id, c, explorer.current_cell):
+					return c
+	return old
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -550,7 +561,14 @@ func _make_mob_group(g: Dictionary) -> Node3D:
 	var boss: bool = bool(g.get("boss", false))
 	var elite: bool = bool(g.get("elite", false)) or boss
 	var shown: int = 1 if count <= 1 else (2 if count <= 3 else 3)
-	var offsets: Array = [Vector3.ZERO, Vector3(-0.85, 0.0, 0.55), Vector3(0.6, 0.0, 0.85)]
+	# Rangées décalées dans le repère de la caméra, à l'intérieur de la case.
+	var right := Vector3.RIGHT.rotated(Vector3.UP, AdvIsoWorld.CAM_YAW)
+	var front := Vector3.BACK.rotated(Vector3.UP, AdvIsoWorld.CAM_YAW)
+	var offsets := [Vector3.ZERO]
+	if shown == 2:
+		offsets = [-right * 0.92, right * 0.92]
+	elif shown == 3:
+		offsets = [front * 0.95, -right * 0.99 - front * 0.72, right * 0.99 - front * 0.72]
 	var shadows: Array = []
 	var biome: String = manager.zone_biome()
 	var types: Array = ProgressionManager.biome_enemy_types(biome)
@@ -560,6 +578,8 @@ func _make_mob_group(g: Dictionary) -> Node3D:
 		var kind := "" if types.is_empty() else String(types[i % types.size()])
 		if not boss:
 			kind = Nations.roaming_skin(biome, kind, int(g.get("id", -1)), i)
+		if shown > 1 and not guardian:
+			h = minf(h, 1.24 if shown == 2 else 1.10)
 		var a := _mob_actor(biome, kind, guardian, h)
 		a.position = offsets[i]
 		n.add_child(a)
@@ -678,6 +698,11 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 				"sheep": sheep, "cool": 0.0, "line": (h + k * 5) % VILLAGER_LINES.size(), "village": vi})
 
 
+func _villager_free(p: Vector3) -> bool:
+	var c := Adv3DWorld.world_to_cell(p)
+	return not terrain.get("bridge_clear", {}).has(c) and not terrain.get("dock_cells", {}).has(c) and Adv3DWorld.point_walkable(terrain, p)
+
+
 func _update_villagers(delta: float) -> void:
 	for v: Dictionary in _villagers:
 		var node: AdvIsoActor = v["node"]
@@ -686,7 +711,7 @@ func _update_villagers(delta: float) -> void:
 		to.y = 0.0
 		if to.length() > 0.08:
 			var step: Vector3 = to.normalized() * minf(to.length(), VILLAGER_SPEED * delta)
-			if Adv3DWorld.point_walkable(terrain, node.position + step):
+			if _villager_free(node.position + step):
 				node.position += step
 				if not v.has("spr"):
 					var found: Array = node.find_children("*", "Sprite3D", true, false)
@@ -705,7 +730,7 @@ func _update_villagers(delta: float) -> void:
 				v["wait"] = randf_range(2.0, 6.0)
 				var a: float = randf() * TAU
 				var p: Vector3 = (v["home"] as Vector3) + Vector3(cos(a), 0.0, sin(a)) * randf_range(0.8, VILLAGER_ROAM)
-				if Adv3DWorld.point_walkable(terrain, p):
+				if _villager_free(p):
 					v["target"] = p
 		# une phrase quand le héros passe tout près
 		if explorer != null and float(v["cool"]) <= 0.0:
@@ -779,7 +804,7 @@ func _npc_spot_pass(ctr: Vector2i, rings: Array, taken: Array[Vector2i], strict:
 			var c: Vector2i = ctr + dd
 			if not AdventureTerrain.walkable(zone_id, c) or (terrain["paths"] as Dictionary).has(c):
 				continue
-			if terrain.get("bridge_clear", {}).has(c) or (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):
+			if terrain.get("dock_cells", {}).has(c) or terrain.get("bridge_clear", {}).has(c) or (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):
 				continue
 			var near: bool = false
 			for o: Vector2i in taken:

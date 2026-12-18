@@ -1519,12 +1519,24 @@ static func sprite_contacts(name: String) -> Dictionary:
 	return info
 
 
+## Milieux des deux rangées de pilotis au niveau de l'eau, en UV.
+const DOCK_ANCHORS := {
+	"sylve_wk/eau_ponton": [Vector2(0.33, 0.86), Vector2(0.68, 0.56)],
+	"brasier_wk/eau_ponton": [Vector2(0.27, 0.83), Vector2(0.74, 0.54)],
+	"sylve_wk/eau_quai": [Vector2(0.18, 0.94), Vector2(0.88, 0.57)],
+	"brasier_wk/eau_quai": [Vector2(0.16, 0.89), Vector2(0.84, 0.53)],
+}
+
+
 ## Projette les appuis sur les centres des deux berges. Le miroir change aussi
 ## le signe du décalage en profondeur. Les montants restent verticaux.
-static func _deck_transform(key: String, dir: String, center: Vector3, aspect: float) -> Transform3D:
+static func _deck_transform(key: String, dir: String, center: Vector3, aspect: float, length_cells: float = BRIDGE_LEN) -> Transform3D:
 	var left: Vector2
 	var right: Vector2
-	if DECK_ANCHORS.has(key):
+	if DOCK_ANCHORS.has(key):
+		left = DOCK_ANCHORS[key][0]
+		right = DOCK_ANCHORS[key][1]
+	elif DECK_ANCHORS.has(key):
 		left = DECK_ANCHORS[key][0]
 		right = DECK_ANCHORS[key][1]
 	else:
@@ -1537,7 +1549,7 @@ static func _deck_transform(key: String, dir: String, center: Vector3, aspect: f
 	var delta := right - left
 	var flip := 1.0 if (delta.y >= 0.0) == (dir == "x") else -1.0
 	var span := maxf(delta.x, 0.01)
-	var width := BRIDGE_LEN * Adv3DWorld.CELL * cos(CAM_YAW) / span
+	var width := length_cells * Adv3DWorld.CELL * cos(CAM_YAW) / span
 	var height := width * aspect
 	# À 30° de plongée, 1 m de profondeur se projette sur 0,5 m à l’écran.
 	var depth := (1.0 if dir == "x" else -1.0) * width * flip - sqrt(3.0) * height * delta.y / span
@@ -1632,7 +1644,9 @@ static func bridge_lift(t: Dictionary, p: Vector3) -> float:
 		var along: float = d.dot(axis)
 		var perp: float = absf(d.dot(Vector2(-axis.y, axis.x)))
 		var half: float = cs * BRIDGE_LEN * 0.5
-		if absf(along) <= half and perp <= cs * 0.5:
+		# Les poteaux dépassent les appuis. Avancer le héros dans le tampon de
+		# profondeur avant qu’il ne disparaisse derrière la première rambarde.
+		if absf(along) <= half + 0.65 and perp <= cs * 0.5:
 			return BRIDGE_DECK_H * cos(clampf(along / half, -1.0, 1.0) * PI * 0.5)
 	return -1.0
 
@@ -1824,6 +1838,8 @@ static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 			deep[c] = true
 	# rives jouables qui donnent sur l'eau profonde (à 2 cases) : ponton, quai
 	var banks: Array = []
+	var docks: Dictionary = {}
+	t["dock_cells"] = docks
 	for y: int in range(size.y):
 		for x: int in range(size.x):
 			var c2 := Vector2i(x, y)
@@ -1848,7 +1864,10 @@ static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 				best = bk
 		var bc0: Vector2i = best[0]
 		var dd: Vector2i = best[1]
-		var pp := (Vector2(bc0) + Vector2(0.5, 0.5) + Vector2(dd) * 1.0) * cs
+		docks[bc0] = true
+		keep_clear[bc0] = true
+		# Une paire de pieds sur la berge, l’autre dans la première case d’eau.
+		var pp := (Vector2(bc0) + Vector2(0.5, 0.5) + Vector2(dd) * 0.65) * cs
 		out.append(["ponton:" + ("x" if dd.x != 0 else "y"), pp.x, pp.y, 1.0])
 		var bt := (Vector2(bc0) + Vector2(0.5, 0.5) + Vector2(dd) * 1.9 + Vector2(dd.y, dd.x) * 0.9) * cs
 		out.append(["boat", bt.x, bt.y, 1.0])
@@ -1863,6 +1882,8 @@ static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 				near = near or Vector2(p).distance_to(Vector2(c3)) < 9.0
 			if near:
 				var d3: Vector2i = bk2[1]
+				docks[c3] = true
+				keep_clear[c3] = true
 				var qp := (Vector2(c3) + Vector2(0.5, 0.5) + Vector2(d3) * 0.55) * cs
 				out.append(["quai:" + ("x" if d3.x != 0 else "y"), qp.x, qp.y, 1.0])
 				var np := (Vector2(c3) + Vector2(0.5, 0.5) + Vector2(d3) * 2.6) * cs
@@ -2095,7 +2116,7 @@ static func _marche_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array,
 				if n >= MARCHE_MAX:
 					break
 				var c := vc + Vector2i(dx, dy)
-				if c == vc or t.get("bridge_clear", {}).has(c) or paths.has(c) or obstacles.has(c) or (t["pois"] as Array).has(c) or (t["gates"] as Array).has(c):
+				if c == vc or t.get("dock_cells", {}).has(c) or t.get("bridge_clear", {}).has(c) or paths.has(c) or obstacles.has(c) or (t["pois"] as Array).has(c) or (t["gates"] as Array).has(c):
 					continue
 				if hamlet.get(c, "") == "skip":
 					continue
@@ -2124,7 +2145,7 @@ static func _plaza_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 		for o: Vector2i in [Vector2i(-2, -1), Vector2i(1, -2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(2, -1),
 				Vector2i(-2, -2), Vector2i(-1, -2), Vector2i(-2, 0), Vector2i(0, -2)]:
 			var c: Vector2i = p + o
-			if n >= (PLAZA_MAX + 3 if big else PLAZA_MAX) or t.get("bridge_clear", {}).has(c) or not in_zone(t, c) or paths.has(c) or obstacles.has(c) or (t["pois"] as Array).has(c):
+			if n >= (PLAZA_MAX + 3 if big else PLAZA_MAX) or t.get("dock_cells", {}).has(c) or t.get("bridge_clear", {}).has(c) or not in_zone(t, c) or paths.has(c) or obstacles.has(c) or (t["pois"] as Array).has(c):
 				continue
 			out.append(["plaza", (float(c.x) + 0.5) * cs + rng.randf_range(-0.5, 0.5), (float(c.y) + 0.5) * cs + rng.randf_range(-0.5, 0.5), rng.randf_range(0.9, 1.05)])
 			n += 1
@@ -2413,9 +2434,10 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte", "bloc", "chateau", "muraille", "levi"] and bridge_dir == "" else 1.0
 		var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(w * flip, h, 1.0))
 		var deck_foot: Variant = null
-		if fam == "bridge":
+		if fam == "bridge" or DOCK_ANCHORS.has(String(pick[0])):
 			var center := Vector3(float(e[1]), 0.0, float(e[2]))
-			var deck := _deck_transform(String(pick[0]), bridge_dir, center, h / w)
+			var span := BRIDGE_LEN if fam == "bridge" else (0.85 if fam == "ponton" else 1.25)
+			var deck := _deck_transform(String(pick[0]), bridge_dir, center, h / w, span)
 			basis = deck.basis
 			deck_foot = deck.origin
 		elif bridge_dir != "":

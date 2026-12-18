@@ -217,6 +217,12 @@ func _run() -> void:
 	ck(int(gm.grid_size) == int(AR.N), "plateau de combat = salle (%d cases)" % int(gm.grid_size))
 	ck(bool(cs.call("_room_mode")), "combat en mode salle")
 	ck(cs.get_node_or_null("Salle") != null, "salle construite dans la scène de combat")
+	var room_cam: Camera3D = cs.camera
+	for lower: int in [0, 3, 5]:
+		cs._frame_combat_camera(lower, 0)
+		ck(absf(rad_to_deg(room_cam.rotation.x) - (-35.0 + lower)) < 0.01, "inclinaison en salle %d°" % lower)
+	var settings := root.get_node("GameSettings")
+	cs._frame_combat_camera(settings.iso_lower_deg, settings.iso_back_step)
 	var port2: Node3D = (cs.get("_room") as Dictionary).get("portal_node") as Node3D
 	ck(port2 != null and not port2.visible, "portail encore éteint pendant le combat")
 

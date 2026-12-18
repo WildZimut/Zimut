@@ -32,6 +32,13 @@ func _run() -> void:
 		for e: Array in world.decor_list(t, rng):
 			var fam: String = String(e[0]).get_slice("#", 0).get_slice(":", 0)
 			var c: Vector2i = grid.world_to_cell(Vector3(e[1], 0.0, e[2]))
+			if fam == "ponton" or fam == "quai":
+				var axis := Vector2i.RIGHT if e[0].ends_with(":x") else Vector2i.DOWN
+				var delta: Vector3 = Vector3(axis.x, 0, axis.y) * grid.CELL * (0.425 if fam == "ponton" else 0.625)
+				var mid := Vector3(e[1], 0, e[2])
+				var a: Vector2i = grid.world_to_cell(mid - delta)
+				var b: Vector2i = grid.world_to_cell(mid + delta)
+				_check((t.dock_cells.has(a) and t.water.has(b)) or (t.dock_cells.has(b) and t.water.has(a)), zone + " / " + fam)
 			if fam != "bridge" and clear.has(c):
 				_check(false, "%s sur un accès au pont %s" % [fam, str(c)])
 			var art: Array = world._landmark(t, fam, e, [])
