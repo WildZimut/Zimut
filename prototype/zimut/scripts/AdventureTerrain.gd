@@ -214,8 +214,6 @@ static func voids_of(zone_id: String) -> Dictionary:
 					wet[Vector2i(rx + dx2, ry + dy2)] = true
 		for pc: Vector2i in pond:
 			wet[pc] = true
-		bridges.append({"cells": [Vector2i(rx, ry), Vector2i(rx + 1, ry)], "dir": "x"})
-		bridges.append({"cells": [Vector2i(rx, ry + 1), Vector2i(rx + 1, ry + 1)], "dir": "x"})
 		# plusieurs tracés essayés : on garde celui qui frôle le moins de lieux (sinon rivière trouée)
 		var river: Dictionary = {}
 		var best_hits: int = 1 << 20
@@ -259,19 +257,62 @@ static func voids_of(zone_id: String) -> Dictionary:
 		if out.has(kp2):
 			_water_cache[zone_id] = []
 			return {}
-	# ponts : seulement ceux dont les cases sont restées jouables, avec de l'eau des deux côtés
+	# Les protections des lieux peuvent avoir rogné la rivière après _river.
+	# Vérifier le tracé définitif, sans jamais inonder un ancien passage.
 	var kept: Array = []
+	# La faille a deux voies contiguës, à valider ensemble sur leurs bords extérieurs.
+	if not NO_RIVER.has(biome) and _span_clear(out, reach, keep, Vector2i(rx, ry), Vector2i.RIGHT, 2):
+		for y: int in [ry, ry + 1]:
+			kept.append({"cells": [Vector2i(rx, y), Vector2i(rx + 1, y)], "dir": "x"})
+	# Partir du lac, où les tronçons rectilignes sont les plus rares.
+	bridges.reverse()
 	for b: Dictionary in bridges:
-		var ok: bool = true
-		for bc: Vector2i in b["cells"]:
-			ok = ok and not out.has(bc) and reach.has(bc)
-		var side := Vector2i(0, 1) if String(b["dir"]) == "x" else Vector2i(1, 0)
-		var c0: Vector2i = b["cells"][0]
-		ok = ok and (str(out.get(c0 + side, "")) == "eau" or str(out.get(c0 - side, "")) == "eau")
-		if ok:
+		var axis := Vector2i.RIGHT if b["dir"] == "x" else Vector2i.DOWN
+		var first: Vector2i = b["cells"][0]
+		var side := Vector2i(axis.y, axis.x)
+		if _span_clear(out, reach, keep, first, axis, 1):
 			kept.append(b)
+			continue
+		# Chercher le tronçon droit le plus proche dans le même méandre.
+		var best := Vector2i(-1, -1)
+		var distance := 1 << 20
+		for along: int in range(-6, 7):
+			for across: int in range(-3, 4):
+				var c := first + side * along + axis * across
+				var d := c.distance_squared_to(first)
+				if d >= distance:
+					continue
+				if not _span_clear(out, reach, keep, c, axis, 1, true):
+					continue
+				best = c
+				distance = d
+		if best.x >= 0:
+			out.erase(best)
+			out.erase(best + axis)
+			kept.append({"cells": [best, best + axis], "dir": b["dir"]})
 	_water_cache[zone_id] = kept
 	return out
+
+
+## Deux berges accessibles et toute la largeur du lit en eau en amont et en aval.
+static func _span_clear(voids: Dictionary, reach: Dictionary, keep: Array[Vector2i],
+		first: Vector2i, axis: Vector2i, rows: int, relocating: bool = false) -> bool:
+	var side := Vector2i(axis.y, axis.x)
+	for c: Vector2i in [first, first + axis]:
+		if str(voids.get(c - side, "")) != "eau" or str(voids.get(c + side * rows, "")) != "eau":
+			return false
+	for row: int in range(rows):
+		var a := first + side * row
+		for k: int in range(-1, 3):
+			var c := a + axis * k
+			if c in keep:
+				return false
+			if relocating and k in [0, 1]:
+				if str(voids.get(c, "")) != "eau":
+					return false
+			elif not reach.has(c):
+				return false
+	return true
 
 
 ## Centres des villages : des lieux bien répartis (le plus central d'abord, puis le plus éloigné des déjà pris),
@@ -485,8 +526,11 @@ static func zone_terrain(zone_id: String) -> Dictionary:
 	for br: Dictionary in bridges:
 		var along := Vector2i(1, 0) if String(br["dir"]) == "x" else Vector2i(0, 1)
 		for bc: Vector2i in br["cells"]:
+			# Les toits débordent sur les cases voisines en projection isométrique.
+			var side := Vector2i(along.y, along.x)
 			for k: int in range(-2, 3):
-				bridge_clear[bc + along * k] = true
+				for offset: int in range(-1, 2):
+					bridge_clear[bc + along * k + side * offset] = true
 
 	# 1) Sentiers : réseau en arbre qui serpente de lieu en lieu (V142, voir _trail_network).
 	var paths: Dictionary = _trail_network(size, voids, start, pois, gates, absi(zone_id.hash()) + 14200)
@@ -593,7 +637,7 @@ static func zone_terrain(zone_id: String) -> Dictionary:
 				decor[c2] = String(gkinds[rng.randi_range(0, gkinds.size() - 1)])
 	var out: Dictionary = {"size": size, "start": start, "biome": biome, "obstacles": obstacles,
 		"paths": paths, "decor": decor, "pois": pois, "gates": gates, "cell_biome": cell_biome, "voids": voids,
-		"water": water, "bridges": bridges, "villages": villages}
+		"water": water, "bridges": bridges, "bridge_clear": bridge_clear, "villages": villages}
 	_cache[zone_id] = out
 	return out
 

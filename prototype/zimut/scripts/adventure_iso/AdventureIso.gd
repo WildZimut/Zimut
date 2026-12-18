@@ -752,7 +752,7 @@ func _npc_spot_pass(ctr: Vector2i, rings: Array, taken: Array[Vector2i], strict:
 			var c: Vector2i = ctr + dd
 			if not AdventureTerrain.walkable(zone_id, c) or (terrain["paths"] as Dictionary).has(c):
 				continue
-			if (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):
+			if terrain.get("bridge_clear", {}).has(c) or (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):
 				continue
 			var near: bool = false
 			for o: Vector2i in taken:

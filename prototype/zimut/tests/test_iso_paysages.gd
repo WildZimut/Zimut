@@ -22,17 +22,22 @@ func _run() -> void:
 		var t: Dictionary = terrain.zone_terrain(zone)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = absi(zone.hash()) + 77031
+		var clear: Dictionary = t["bridge_clear"]
+		for option: Array in world.decor_choices(t.biome, "bridge"):
+			_check(world.DECK_ANCHORS.has(option[0]), "appuis du pont " + option[0])
 		var names: Array = world.LANDMARKS[t["biome"]]
 		var found: Dictionary = {}
 		for key: String in names:
 			_check(world.decor_texture("paysages/" + key) != null, "illustration manquante " + key)
 		for e: Array in world.decor_list(t, rng):
 			var fam: String = String(e[0]).get_slice("#", 0).get_slice(":", 0)
+			var c: Vector2i = grid.world_to_cell(Vector3(e[1], 0.0, e[2]))
+			if fam != "bridge" and clear.has(c):
+				_check(false, "%s sur un accès au pont %s" % [fam, str(c)])
 			var art: Array = world._landmark(t, fam, e, [])
 			if art.is_empty():
 				continue
 			var key: String = String(art[0]).get_file()
-			var c: Vector2i = grid.world_to_cell(Vector3(e[1], 0.0, e[2]))
 			_check(key in names and world.in_zone(t, c), zone + " / " + key)
 			_check(not t.paths.has(c) and not t.water.has(c) and c not in t.pois and c not in t.gates and c != t.start, "passage libre " + str(c))
 			_check(float(art[1]) < 1.5 or t.obstacles.has(c), "grand décor hors obstacle " + str(c))
