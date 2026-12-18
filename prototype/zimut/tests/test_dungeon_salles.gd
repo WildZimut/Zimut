@@ -107,6 +107,7 @@ func _run() -> void:
 	# V553 : quatre salles propres à chaque Nation ; la salle du Gardien a toujours son décor de Nation
 	var D: GDScript = load("res://scripts/adventure_iso/AdvIsoDecor.gd")
 	var nations: Array = ["Forêt", "Brasier", "Brumes", "Montagne", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages"]
+	var crests := {}
 	var emblems: Dictionary = {}
 	var bosses: Dictionary = {}
 	var shapes: Dictionary = {}
@@ -129,6 +130,10 @@ func _run() -> void:
 			var emblem: Node = lr.find_child("Embleme", true, false)
 			var bays := lr.get_node_or_null("Arcades") as MeshInstance3D
 			if b0 in ["Forêt", "Brasier"]:
+				var crest := lr.get_node_or_null("Fronton") as Sprite3D
+				ck(crest != null and crest.position.z < 0 and crest.position.y > 3.0, "fronton au-dessus de la porte")
+				if crest != null:
+					crests[crest.region_rect.position] = true
 				ck(bays != null and bays.mesh.get_surface_count() == 1, b0 + " / " + expect + " : architecture groupée")
 				if bays != null:
 					var pts: PackedVector3Array = bays.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -149,6 +154,7 @@ func _run() -> void:
 			if rm == 4:
 				bosses[expect] = true
 			lr.free()
+	ck(crests.size() == 8, "huit frontons distincts")
 	ck(emblems.size() == 8, "huit emblèmes distincts en Sylve et au Brasier")
 	ck(all_rooms, "les 40 salles (10 Nations × 4) se construisent avec leur thème")
 	ck(all_connected, "chaque plateau : d'un seul tenant, sans goulet d'une case, 56 à 94 cases jouables")

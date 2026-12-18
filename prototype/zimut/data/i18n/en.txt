@@ -1707,6 +1707,7 @@ Roue engrenée	Geared Wheel
 Automate de combat	Combat Automaton
 Vitesse des animations	Animation speed
 ISO (Bêta) · Abaisser la caméra	ISO (Beta) · Lower camera
+Mouvements de caméra des sorts	Spell camera motion
 ISO (Bêta) · Recul de la caméra	ISO (Beta) · Zoom out
 Lente	Slow
 Rappel	Recall

@@ -525,12 +525,22 @@ func _sync_mobs(snap: bool) -> void:
 
 
 func _tween_mob_step(tw: Tween, node: Node3D, to: Vector3) -> void:
-	super._tween_mob_step(tw, node, to)
+	var leader := node.get_child(0) as CombatSprite if node.get_child_count() > 0 else null
+	var species := leader.species if leader != null else ""
+	match species:
+		"araknea":
+			tw.tween_property(node, "position", to, MOB_STEP_TIME * 0.51).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		"golem_de_lave", "treant":
+			tw.tween_property(node, "position", to, MOB_STEP_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_:
+			super._tween_mob_step(tw, node, to)
 	var direction := to - node.position
 	for actor in node.get_children():
 		if actor is CombatSprite:
 			actor.rotation.y = atan2(direction.x, direction.z)
 			actor.world_walk(true)
+			if actor.species == "araknea":
+				actor.move_path(3)
 			tw.finished.connect(actor.world_walk.bind(false), CONNECT_ONE_SHOT)
 		elif actor is AdvIsoActor:
 			actor.set_moving(1.0)
@@ -703,6 +713,36 @@ func _villager_free(p: Vector3) -> bool:
 	return not terrain.get("bridge_clear", {}).has(c) and not terrain.get("dock_cells", {}).has(c) and Adv3DWorld.point_walkable(terrain, p)
 
 
+var _chat_until := 0.0
+
+
+## Une seule conversation proche, tenue à l’écart du passage et des quêtes.
+func _village_exchange(v: Dictionary) -> bool:
+	var a: AdvIsoActor = v.node
+	if _anim_t < _chat_until or v.sheep or v.cool > 0.0 or explorer == null or explorer.position.distance_to(a.position) > 10.0:
+		return false
+	for other: Dictionary in _villagers:
+		if other.node == a or other.village != v.village or other.sheep or other.cool > 0.0:
+			continue
+		var b: AdvIsoActor = other.node
+		if b.position.distance_to(a.position) > 4.5 or b.position.distance_to(other.target) > 0.1:
+			continue
+		_chat_until = _anim_t + 12.0
+		for speaker: Dictionary in [v, other]:
+			speaker.wait = 6.8
+			speaker.cool = 26.0
+		var fire := zone_id == "brasier_cendres"
+		var right := a.position.x - a.position.z < b.position.x - b.position.z
+		(a._inst.get_child(0) as Sprite3D).flip_h = not right
+		(b._inst.get_child(0) as Sprite3D).flip_h = right
+		_bubble(a, "La forge est prête ?" if fire else "Tu as vu les lucioles ?")
+		get_tree().create_timer(3.55).timeout.connect(func() -> void:
+			if is_instance_valid(b) and not _left and _modal_root == null:
+				_bubble(b, "Le feu vient de prendre !" if fire else "Près de la rivière !"))
+		return true
+	return false
+
+
 func _update_villagers(delta: float) -> void:
 	for v: Dictionary in _villagers:
 		var node: AdvIsoActor = v["node"]
@@ -727,13 +767,15 @@ func _update_villagers(delta: float) -> void:
 			node.set_moving(0.0)
 			v["wait"] = float(v["wait"]) - delta
 			if float(v["wait"]) <= 0.0:
+				if zone_id in ["foret_sylve", "brasier_cendres"] and _village_exchange(v):
+					continue
 				v["wait"] = randf_range(2.0, 6.0)
 				var a: float = randf() * TAU
 				var p: Vector3 = (v["home"] as Vector3) + Vector3(cos(a), 0.0, sin(a)) * randf_range(0.8, VILLAGER_ROAM)
 				if _villager_free(p):
 					v["target"] = p
 		# une phrase quand le héros passe tout près
-		if explorer != null and float(v["cool"]) <= 0.0:
+		if explorer != null and _anim_t >= _chat_until and float(v["cool"]) <= 0.0:
 			var d: float = Vector2(node.position.x - explorer.position.x, node.position.z - explorer.position.z).length()
 			if d < VILLAGER_TALK_DIST:
 				v["cool"] = 14.0
@@ -909,13 +951,30 @@ func _show_pending_rewards() -> void:
 	_refresh_npc_marks()
 
 
+var _observe_in := 0.0
+
+
+func _watch_groups() -> void:
+	# La carte entière ne doit pas jouer une animation en permanence.
+	for id: int in _mob_nodes:
+		var group: Node3D = _mob_nodes[id]
+		var toward := explorer.position - group.position
+		if toward.length_squared() > 18.0 * 18.0:
+			continue
+		for child in group.get_children():
+			if child is CombatSprite:
+				child.watch(_anim_t + float(id % 19), toward - child.position, child.get_index())
+
+
 func _process(delta: float) -> void:
 	super._process(delta)
+	if not _left and explorer != null and zone_id in ["foret_sylve", "brasier_cendres"]:
+		_observe_in -= delta
+		if _observe_in <= 0.0:
+			_observe_in = 0.24 if GfxQuality.low() else 0.10
+			_watch_groups()
 	if explorer != null:
 		AdvIsoWorld.set_focus(explorer.position)
-		var act: AdvIsoActor = (explorer as AdvIsoExplorer).actor
-		if act != null:
-			act.set_on_bridge(AdvIsoWorld.bridge_lift(terrain, explorer.position))
 	if not _villagers.is_empty() and not _left:
 		_update_villagers(delta)
 	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:
@@ -923,6 +982,12 @@ func _process(delta: float) -> void:
 	var ex := explorer as AdvIsoExplorer
 	for e: Dictionary in _npcs:
 		var node: Node3D = e["node"]
+		var to_hero := explorer.position - node.position
+		if to_hero.length_squared() < 24.0 and node is AdvIsoActor:
+			if node.model_key == "sprite":
+				(node._inst.get_child(0) as Sprite3D).flip_h = to_hero.x < to_hero.z
+			else:
+				node.rotation.y = lerp_angle(node.rotation.y, atan2(to_hero.x, to_hero.z), 1.0 - exp(-5.0 * delta))
 		var mark: Node3D = node.get_node_or_null("Mark")
 		if mark != null:
 			mark.position.y = float(e.get("mark_y", 2.9)) + sin(_anim_t * 3.0 + float(e["index"])) * 0.08

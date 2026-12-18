@@ -36,6 +36,29 @@ const ROOM_ART := {
 	},
 }
 
+## Atlas 4 × 2, de gauche à droite. Même motif sur la porte et à l’ouverture.
+const EMBLEMS := ["lotus", "grimoire", "cerf", "ancien", "enclume", "cage", "belier", "oeuf"]
+
+
+static func _pediment(root: Node3D, art: Array, x: float, z: float) -> void:
+	var atlas := preload("res://assets/sprites/decor/paysages/frontons.webp")
+	var index := EMBLEMS.find(art[0])
+	var size := atlas.get_size() / Vector2(4, 2)
+	var crest := Sprite3D.new()
+	crest.name = "Fronton"
+	crest.texture = atlas
+	crest.region_enabled = true
+	crest.region_rect = Rect2(size * Vector2(index % 4, floori(index / 4.0)), size)
+	crest.pixel_size = (AdvIsoRoom.DOOR_W + 0.62) / size.x
+	crest.position = Vector3(x, AdvIsoRoom.DOOR_H + 1.68, z + 0.37)
+	crest.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	crest.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	crest.modulate = Color("cfc6bc")
+	crest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(crest)
+	crest.set_meta("light", art[1])
+
+
 ## Thème forcé (captures d'exemples) ; vide = choisi par le type de salle.
 static var force_theme: String = ""
 ## Nation forcée (captures d'exemples) ; vide = celle du donjon.
@@ -101,6 +124,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 		_: AdvIsoDecor.dress(root, pal, theme, lo, span, e, door_x, rng)
 	var obs: Dictionary = _place_obstacles(root, pal, theme, shape, rects, rng, art)
 	if not art.is_empty():
+		_pediment(root, art, door_x, lo)
 		preload("res://scripts/adventure_iso/IsoArcades.gd").new().build(root, theme, biome == "Brasier", lo, door_x)
 	_shadows(root, lo, e, AdvIsoDecor.fog(theme), hw)
 	_frame(root, pal, theme, lo, span, e, rng, wtex, bool(sp.get("sky", false)))

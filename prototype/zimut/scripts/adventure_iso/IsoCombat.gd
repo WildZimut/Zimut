@@ -147,6 +147,33 @@ func _ready() -> void:
 	turns.init(gm)
 	_start_on_map()
 	_connect_signals()
+	if not _room.is_empty():
+		_reveal_room()
+
+
+## La lumière repart de la porte. L'entrée reste jouable pendant la transition.
+func _reveal_room() -> void:
+	var crest := world_root.get_node_or_null("Fronton") as Sprite3D
+	if crest == null or GfxQuality.low():
+		return
+	var tint: Color = crest.get_meta("light")
+	var shade := ColorRect.new()
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.color = Color(tint.darkened(0.86), 0.77)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+	var boss_room := room_no == Dungeons.ROOMS
+	var intro := create_tween().set_parallel(true)
+	intro.tween_property(shade, "color:a", 0.0, 0.65 if boss_room else 0.36).set_trans(Tween.TRANS_SINE)
+	intro.tween_property(crest, "modulate", crest.modulate, 0.85).from(Color.WHITE.lerp(tint, 0.35) * 1.6)
+	intro.chain().tween_callback(shade.queue_free)
+	if boss_room:
+		for enemy: Dictionary in gm.enemies:
+			if enemy.get("boss", false):
+				var center := grid_view.cell_world(gm.pos_of(enemy))
+				grid_view._pulse(center, tint, 0.95)
+				grid_view.vfx.glow(center + Vector3.UP, tint, 4.4, 0.8)
+				break
 
 
 ## Centre du plateau : autour du point de rencontre, l'endroit qui laisse le plus de cases jouables

@@ -270,7 +270,10 @@ static func _render_portrait(etype: String) -> void:
 	vp.transparent_bg = true
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var a: AdvIsoProcActor = AdvIsoProcActor.monster(etype, 1.6)
+	# Charger le rendu uniquement après le démarrage des autoloads. Les règles
+	# de combat utilisent aussi le bestiaire sans scène ni service audio.
+	var renderer: GDScript = load("res://scripts/adventure_iso/AdvIsoProcActor.gd")
+	var a: Node3D = renderer.monster(etype, 1.6)
 	vp.add_child(a)
 	a.rotation.y = 0.45
 	var cam := Camera3D.new()
