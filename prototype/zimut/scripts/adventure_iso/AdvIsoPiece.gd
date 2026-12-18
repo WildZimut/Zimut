@@ -19,6 +19,23 @@ const FREE_MIN := 66              # cases jouables : ni trop peu (combats étouf
 const FREE_MAX := 94              # … ni trop (combats étirés)
 const THEMES := ["trone", "cachot", "bibliotheque"]
 
+## Une pièce maîtresse par salle, ses émaux et le nombre de motifs de sa rosace.
+const INLAY := preload("res://scripts/adventure_iso/IsoInlay.gdshader")
+const ROOM_ART := {
+	"Forêt": {
+		"serre": ["lotus", Color("9ee273"), 6],
+		"bibliotheque": ["grimoire", Color("efbd6c"), 8],
+		"trone": ["cerf", Color("53cf98"), 10],
+		"arbre_ancien": ["ancien", Color("38e7e4"), 5],
+	},
+	"Brasier": {
+		"forge": ["enclume", Color("ff9f3c"), 12],
+		"cachot": ["cage", Color("9e87bf"), 8],
+		"trone": ["belier", Color("ff682e"), 10],
+		"volcan": ["oeuf", Color("ff430d"), 6],
+	},
+}
+
 ## Thème forcé (captures d'exemples) ; vide = choisi par le type de salle.
 static var force_theme: String = ""
 ## Nation forcée (captures d'exemples) ; vide = celle du donjon.
@@ -37,6 +54,10 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 		biome = force_biome
 	var pal: Dictionary = AdvIsoRoom.palette(biome, kind)
 	var theme: String = theme_for(biome, room)
+	var art: Array = ROOM_ART.get(biome, {}).get(theme, [])
+	if not art.is_empty():
+		pal["window"] = (art[1] as Color).lerp(Color.WHITE, 0.38)
+		pal["stone"] = (pal["stone"] as Color).lerp(Color("386358") if biome == "Forêt" else Color("503442"), 0.22)
 	var hand: bool = theme in AdvIsoDecor.HAND_MADE
 	var sp: Dictionary = AdvIsoDecor.spec(theme)
 	if theme == "cachot":
@@ -67,7 +88,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	var fshade: float = 0.62 if floor_style == "parquet" else 0.74
 	_room_floor(root, ftex, fshade, rep, lo, e + 1.0, span)
 	var void_style: String = String(VOID_BY_THEME.get(theme, "sol"))
-	_board(root, ftex, rep, fshade, shape, void_style)
+	_board(root, ftex, rep, fshade, shape, void_style, art, biome == "Brasier")
 	_void_fill(root, pal, theme, sp, void_style, shape, rng)
 	AdvIsoRoom._contact_shadow(root, lo, e)
 	var wtex: Texture2D = AdvIsoRoom._stone_tex(pal) if hand else AdvIsoDecor.wall_tex(String(sp.get("wall", "pierre")), pal)
@@ -78,10 +99,10 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 		"cachot": _cachot(root, pal, lo, span, e, door_x, rng)
 		"bibliotheque": _bibliotheque(root, pal, lo, span, e, door_x, rng)
 		_: AdvIsoDecor.dress(root, pal, theme, lo, span, e, door_x, rng)
-	var obs: Dictionary = _place_obstacles(root, pal, theme, shape, rects, rng)
+	var obs: Dictionary = _place_obstacles(root, pal, theme, shape, rects, rng, art)
 	_shadows(root, lo, e, AdvIsoDecor.fog(theme), hw)
 	_frame(root, pal, theme, lo, span, e, rng, wtex, bool(sp.get("sky", false)))
-	if sp.has("tint"):
+	if sp.has("tint") and art.is_empty():
 		_tint(root, sp["tint"], span)
 	var portal: Node3D = AdvIsoRoom._portal(root, AdvIsoWorld.nation_dir(biome), biome, Vector3(door_x - 0.3, 0.0, lo + 1.35))
 	return {
@@ -353,7 +374,7 @@ static func _trone(root: Node3D, pal: Dictionary, kind: String, lo: float, span:
 	AdvIsoRoom._carpet(root, pal, throne_x, lo + 2.9, e + 1.0)
 	AdvIsoRoom._dais(root, pal, "chateau", throne_x, lo, rng)
 	var pil: Texture2D = AdvIsoRoom._stone_tex({"stone": (pal["stone"] as Color).lightened(0.1), "kind": "chateau", "moss": pal["moss"]})
-	var light: Color = Color(1.0, 0.93, 0.7)
+	var light: Color = pal.get("window", Color(1.0, 0.93, 0.7))
 	# piliers engagés pleine hauteur, fenêtres hautes entre eux, tapisseries longues dessous
 	var spots: Array = [lo + 1.0, span * 0.22, span * 0.78, span + 1.9]
 	for t: float in [lo + 0.4, span * 0.08, span * 0.38, span * 0.62, span * 0.92, e]:
@@ -901,7 +922,7 @@ static func _obstacle_rects(play: Dictionary, rng: RandomNumberGenerator) -> Arr
 	return rects
 
 
-static func _place_obstacles(root: Node3D, pal: Dictionary, theme: String, play: Dictionary, rects: Array[Rect2i], rng: RandomNumberGenerator) -> Dictionary:
+static func _place_obstacles(root: Node3D, pal: Dictionary, theme: String, play: Dictionary, rects: Array[Rect2i], rng: RandomNumberGenerator, art: Array) -> Dictionary:
 	var obs: Dictionary = {}
 	for y: int in range(N):
 		for x: int in range(N):
@@ -911,11 +932,17 @@ static func _place_obstacles(root: Node3D, pal: Dictionary, theme: String, play:
 	holder.name = "Obstacles"
 	holder.set_meta("piece", "Obstacles")
 	root.add_child(holder)
+	# Préférer un meuble vers le fond. Le tirage des autres meubles est inchangé.
+	var anchor := Rect2i()
+	for candidate: Rect2i in rects:
+		if candidate.size == Vector2i.ONE and (not anchor.has_area() or candidate.position.x + candidate.position.y < anchor.position.x + anchor.position.y):
+			anchor = candidate
 	for r: Rect2i in rects:
 		for z: int in range(r.position.y, r.end.y):
 			for x2: int in range(r.position.x, r.end.x):
 				obs[Vector2i(x2, z)] = OBSTACLE
-		_obstacle(holder, pal, theme, r, rng)
+		var prop: String = String(art[0]) if r == anchor and not art.is_empty() else ""
+		_obstacle(holder, pal, theme, r, rng, prop)
 	return obs
 
 
@@ -962,7 +989,7 @@ static func _room_floor(root: Node3D, tex: Texture2D, shade: float, rep: float, 
 
 ## Plateau : cases jouables (et sous les meubles) plus claires, liseré doré tout autour de la forme ; cases hors
 ## plateau du cadre : sol de la pièce (style « sol ») ou rien (lave, eau, gouffre : dessinés par _void_fill).
-static func _board(root: Node3D, tex: Texture2D, rep: float, shade: float, play: Dictionary, void_style: String) -> void:
+static func _board(root: Node3D, tex: Texture2D, rep: float, shade: float, play: Dictionary, void_style: String, art: Array, fire: bool) -> void:
 	var s: float = IsoGridView.STEP
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -990,8 +1017,22 @@ static func _board(root: Node3D, tex: Texture2D, rep: float, shade: float, play:
 			elif void_style == "sol":
 				_quad(rest, x0, z0, x0 + s, z0 + s, -0.001, rep)
 				has_rest = true
-	_mesh_node(root, st, _floor_mat(tex, 1.0), "SolPlateau")
-	_mesh_node(root, gold, _solid(Color(0.86, 0.68, 0.30)), "Liseré")
+	var board_mat: Material = _floor_mat(tex, 1.0)
+	var trim := Color(0.86, 0.68, 0.30)
+	if not art.is_empty():
+		trim = Color("f49b4c") if fire else Color("cace77")
+		var m := ShaderMaterial.new()
+		m.shader = INLAY
+		m.set_shader_parameter("paving", tex)
+		m.set_shader_parameter("metal", trim)
+		m.set_shader_parameter("enamel", art[1])
+		m.set_shader_parameter("petals", float(art[2]))
+		m.set_shader_parameter("fire", fire)
+		m.set_shader_parameter("center", Vector2.ONE * float(N) * s * 0.5)
+		m.set_shader_parameter("motion", 0.0 if GfxQuality.low() else (1.3 if fire else 0.57))
+		board_mat = m
+	_mesh_node(root, st, board_mat, "SolPlateau")
+	_mesh_node(root, gold, _solid(trim), "Liseré")
 	if has_rest:
 		_mesh_node(root, rest, _floor_mat(tex, shade), "SolHorsPlateau")
 
@@ -1094,7 +1135,7 @@ static func _vquad(st: SurfaceTool, a: Vector3, b: Vector3, depth: float) -> voi
 
 
 ## Un meuble qui occupe le rectangle de cases `r`, choisi selon le thème et la taille.
-static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i, rng: RandomNumberGenerator) -> void:
+static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i, rng: RandomNumberGenerator, prop: String) -> void:
 	var st: float = IsoGridView.STEP
 	var c := Vector3((float(r.position.x) + float(r.size.x) * 0.5) * st, 0.0, (float(r.position.y) + float(r.size.y) * 0.5) * st)
 	var size := Vector2(float(r.size.x) * st, float(r.size.y) * st)
@@ -1123,6 +1164,17 @@ static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i,
 			if kinds.is_empty():
 				kinds = ["pupitre"]
 	var kind: String = String(kinds[rng.randi_range(0, kinds.size() - 1)])
+	if prop != "":
+		var card: MeshInstance3D = AdvIsoWorld.make_card("paysages/" + prop, st * 1.03)
+		if card != null:
+			n.set_meta("kind", prop)
+			card.name = "Embleme"
+			card.position = c + Vector3(0.32, 0.01, 0.32)
+			var mat := (card.mesh as QuadMesh).material as ShaderMaterial
+			mat.set_shader_parameter("outline", 0.0)
+			mat.set_shader_parameter("daylight", 0.0)
+			n.add_child(card)
+			return
 	n.set_meta("kind", kind)
 	var wood: Texture2D = AdvIsoRoom._wood_tex(pal)
 	var iron: Texture2D = AdvIsoRoom._solid_tex(Color(0.22, 0.21, 0.22))

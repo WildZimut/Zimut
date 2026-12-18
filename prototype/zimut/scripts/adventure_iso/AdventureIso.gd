@@ -779,7 +779,7 @@ func _npc_spot_pass(ctr: Vector2i, rings: Array, taken: Array[Vector2i], strict:
 			var c: Vector2i = ctr + dd
 			if not AdventureTerrain.walkable(zone_id, c) or (terrain["paths"] as Dictionary).has(c):
 				continue
-			if (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):
+			if terrain.get("bridge_clear", {}).has(c) or (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):
 				continue
 			var near: bool = false
 			for o: Vector2i in taken:
@@ -1221,3 +1221,22 @@ func _dress_dungeon(key: String, poi: Dictionary) -> void:
 	card.position = Vector3(-0.35, 0.0, -0.35)
 	card.name = "Entree"
 	node.add_child(card)
+	var biome: String = manager.zone_biome()
+	if not AdvIsoWorld.LANDMARKS.has(biome):
+		return
+	# La silhouette de l’entrée reste lisible entre les deux bouquets. Laisser
+	# le seuil libre pour le héros et conserver exactement le point d’interaction.
+	var width: float = (card.mesh as QuadMesh).size.x
+	var shadows: Array = [Vector3(-0.35, -0.35, width * 0.46)]
+	var names: Array = AdvIsoWorld.LANDMARKS[biome]
+	for side: int in [-1, 1]:
+		var crystal: bool = side == (1 if absi(hash(key)) % 2 == 0 else -1)
+		var sprig: MeshInstance3D = AdvIsoWorld.make_card("paysages/" + String(names[4 if crystal else 3]), width * (0.25 if crystal else 0.18))
+		if sprig != null:
+			var mat := (sprig.mesh as QuadMesh).material as ShaderMaterial
+			mat.set_shader_parameter("outline", 0.0)
+			var dx: float = float(side) * width * 0.28
+			sprig.position = Vector3(dx + 0.12, 0.0, -dx + 0.12)
+			shadows.append(Vector3(sprig.position.x, sprig.position.z, width * 0.10))
+			node.add_child(sprig)
+	node.add_child(AdvIsoWorld.make_shadows(shadows))

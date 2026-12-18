@@ -107,6 +107,7 @@ func _run() -> void:
 	# V553 : quatre salles propres à chaque Nation ; la salle du Gardien a toujours son décor de Nation
 	var D: GDScript = load("res://scripts/adventure_iso/AdvIsoDecor.gd")
 	var nations: Array = ["Forêt", "Brasier", "Brumes", "Montagne", "Vents", "Ombres", "Désert", "Marées", "Cristaux", "Rouages"]
+	var emblems: Dictionary = {}
 	var bosses: Dictionary = {}
 	var shapes: Dictionary = {}
 	var all_rooms: bool = true
@@ -125,9 +126,19 @@ func _run() -> void:
 			var keys: Array = (r0["layout"]["obs"] as Dictionary).keys()
 			keys.sort()
 			shapes[str(keys)] = true
+			var emblem: Node = lr.find_child("Embleme", true, false)
+			if b0 in ["Forêt", "Brasier"]:
+				var floor_mat: Material = (lr.get_node("SolPlateau") as MeshInstance3D).material_override
+				ck(floor_mat is ShaderMaterial and not (floor_mat as ShaderMaterial).shader.get_shader_uniform_list().is_empty(), b0 + " / " + expect + " : sol incrusté")
+				ck(lr.get_node_or_null("Voile") == null, "pas de voile sur les unités")
+				if emblem != null:
+					emblems[emblem.get_parent().get_meta("kind")] = true
+			else:
+				ck(emblem == null, "décor d'origine de " + b0 + " / " + expect)
 			if rm == 4:
 				bosses[expect] = true
 			lr.free()
+	ck(emblems.size() == 8, "huit emblèmes distincts en Sylve et au Brasier")
 	ck(all_rooms, "les 40 salles (10 Nations × 4) se construisent avec leur thème")
 	ck(all_connected, "chaque plateau : d'un seul tenant, sans goulet d'une case, 56 à 94 cases jouables")
 	ck(bosses.size() == 10, "dix salles du Gardien différentes, une par Nation (%d)" % bosses.size())

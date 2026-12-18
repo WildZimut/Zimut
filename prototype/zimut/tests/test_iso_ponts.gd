@@ -23,6 +23,21 @@ func _go() -> void:
 	var pm: Node = root.get_node("ProgressionManager")
 	var AW: GDScript = load("res://scripts/adventure3d/Adv3DWorld.gd")
 	var IW: GDScript = load("res://scripts/adventure_iso/AdvIsoWorld.gd")
+	# Les deux appuis doivent coïncider avec les centres des berges, y compris en miroir.
+	for key: String in IW.DECK_ANCHORS:
+		var texture: Texture2D = IW.decor_texture(key)
+		ck(texture != null, "dessin du pont " + key)
+		if texture == null:
+			continue
+		for dir: String in ["x", "y"]:
+			var center := Vector3(15, 0, 27)
+			var tr: Transform3D = IW._deck_transform(key, dir, center, float(texture.get_height()) / texture.get_width())
+			var axis := Vector3.RIGHT if dir == "x" else Vector3.BACK
+			for i: int in range(2):
+				var uv: Vector2 = IW.DECK_ANCHORS[key][i]
+				var projected: Vector3 = IW.ground_shift(tr * Vector3(uv.x - 0.5, 1.0 - uv.y, 0))
+				var bank: Vector3 = center + axis * (float(i) - 0.5) * 3.0 * AW.CELL
+				ck(projected.distance_to(bank) < 0.01, "%s %s appui %d" % [key, dir, i])
 	for z: String in ["foret_sylve", "brasier_cendres"]:
 		var d: Dictionary = pm.new_game(4, "PontsT")
 		d["campaign_mode"] = "adventure"
@@ -41,6 +56,12 @@ func _go() -> void:
 		var brs: Array = t.get("bridges", [])
 		ck(not brs.is_empty(), "%s : %d ponts" % [z, brs.size()])
 		ck((t.get("bridge_lanes", {}) as Dictionary).size() == brs.size() * 2, "%s : passage praticable sur chaque case de pont" % z)
+		var wet: Dictionary = IW._surface_water(t)
+		var clear: Dictionary = t["bridge_clear"]
+		var unobstructed := true
+		for c: Vector2i in clear:
+			unobstructed = unobstructed and not t.obstacles.has(c)
+		ck(unobstructed, z + " : aucun bâtiment sur les accès et leurs côtés")
 		var ex: Node3D = sc.explorer
 		ex.pan_camera(Vector3(9.0, 3.0, -6.0))
 		ck((ex.cam_offset as Vector3).distance_to(Vector3(9.0, 0.0, -6.0)) < 0.01, "%s : la vue se déplace sans le héros" % z)
@@ -62,7 +83,16 @@ func _go() -> void:
 			# traversée d'une berge à l'autre
 			var a: Vector2i = c0 - axis
 			var bb: Vector2i = (cells[cells.size() - 1] as Vector2i) + axis
-			if AW.point_walkable(t, AW.cell_center(a)) and AW.point_walkable(t, AW.cell_center(bb)):
+			var water_ok := true
+			for c: Vector2i in cells:
+				water_ok = water_ok and wet.has(c) and wet.has(c + side) and wet.has(c - side) and not t.water.has(c)
+			ck(water_ok, "%s pont %s : eau sous le tablier et des deux côtés" % [z, str(c0)])
+			for c: Vector2i in [a, c0, cells[-1], bb]:
+				ck(clear.has(c) and c not in t.pois and c not in t.gates and c != t.start,
+					"%s pont %s : case réservée %s" % [z, str(c0), str(c)])
+			var banks_ok: bool = AW.point_walkable(t, AW.cell_center(a)) and AW.point_walkable(t, AW.cell_center(bb))
+			ck(banks_ok and not wet.has(a) and not wet.has(bb), "%s pont %s : accès praticables à sec" % [z, str(c0)])
+			if banks_ok:
 				ex.stop()
 				ex.position = AW.cell_center(a)
 				var ok: bool = ex.go_to(AW.cell_center(bb))
