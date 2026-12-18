@@ -404,6 +404,7 @@ uniform float ember = 0.0;                     // chaud (+1) ou cristal violet (
 uniform vec3 focus[8];                          // positions (monde) des personnages à dégager
 uniform int focus_count = 0;
 uniform float sway = 0.0;
+uniform float torrent = 0.0;
 uniform float fade_radius = 1.2;                // rayon (m, plan de l'écran) de la zone ajourée
 uniform float outline = 2.2;                    // épaisseur du contour encré (texels de l'image)
 varying vec3 foot;
@@ -422,6 +423,15 @@ const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 
 void fragment() {
 	// léger biais de mipmap : sprites plus nets une fois réduits par la caméra
 	vec4 c = texture(tex, UV, -0.7);
+	// Les filets d'eau ou de roche en fusion défilent à l'intérieur du dessin.
+	// La rive, la silhouette et les pierres gardent leurs coordonnées.
+	if (torrent > 0.0) {
+		float mineral = furnace > 0.5 ? c.r - c.b : c.b - c.r;
+		float ribbon = smoothstep(0.12, 0.52, mineral) * smoothstep(0.45, 0.92, furnace > 0.5 ? c.r : c.b);
+		float fall = texture(noise, vec2(3.2 * UV.x, UV.y - TIME * torrent)).r;
+		float streak = smoothstep(0.39, 0.72, fall);
+		c.rgb += mix(vec3(0.33, 0.34, 0.27), vec3(0.29, 0.50, 0.09), furnace) * ribbon * (streak - 0.20) * (1.0 - iso_arena_on);
+	}
 	// Contour encré façon Wakfu : un liseré sombre et chaud autour de la silhouette (8 voisins).
 	if (outline > 0.0 && c.a < 0.5) {
 		vec2 d = outline / vec2(textureSize(tex, 0));
@@ -854,16 +864,24 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy) {
 		float bank = smoothstep(0.01, 0.44, mc.b + 0.12 * (grain - 0.5));
 		float verge = (1.0 - smoothstep(0.05, 0.33, abs(mc.r - 0.5))) * smoothstep(0.28, 0.65, grain);
 		// De petites langues de mousse ou de scories recouvrent le bord des pavés.
+		// Ombre de la ramure ou dépôt de cendres autour des massifs, calculé
+		// dans le masque du terrain et indépendant du zoom.
+		float shade = smoothstep(0.03, 0.96, mc.a + (grain - 0.5) * 0.28);
 		vec3 natural = col;
 		if (path && verge > 0.02) {
 			natural = mix(col, tile(pick_zone(cell), f, dx, dy), 0.46 * verge);
 		}
 		if (region < 1.5) {
+			natural *= mix(vec3(1.0), vec3(0.56, 0.81, 0.89), shade);
 			natural *= mix(vec3(1.0), vec3(0.70, 0.93, 1.08), bank);
 			natural = mix(natural, natural * vec3(0.74, 1.07, 0.62) + vec3(0.025, 0.046, 0.0), verge);
 		} else {
 			natural *= mix(vec3(1.0), vec3(0.75, 0.69, 0.84), verge);
+			natural *= mix(vec3(1.0), vec3(0.65, 0.61, 0.74), shade);
 			float heat = bank * (0.50 + grain);
+			if (furnace > 0.5) {
+				heat *= 1.22 + 0.28 * sin(TIME * 1.4 + grain * 6.0 + wpos.x * 0.58);
+			}
 			natural = natural * (1.0 - 0.32 * bank) + vec3(0.26, 0.058, 0.007) * heat;
 		}
 		col = mix(natural, col, 0.84 * iso_arena_on);
@@ -1022,6 +1040,13 @@ void fragment() {
 		// lave : croûte sombre mouvante et coeur qui pulse
 		float crust = smoothstep(0.52, 0.62, texture(noise, wpos.xz * 0.16 + vec2(t * 0.006)).r);
 		col = mix(col, bank * 1.6, crust * 0.55 * depth);
+		if (furnace > 0.5) {
+			// Plaques de basalte séparées par une veine mobile, sans lecture de texture de plus.
+			float seam = abs(r1 * 0.7 + r2 * 0.3 - 0.5);
+			float vein = 1.0 - smoothstep(0.005, 0.040, seam);
+			col = mix(col, mix(vec3(0.20, 0.075, 0.095), col, 0.48), depth * smoothstep(0.028, 0.105, seam));
+			col = mix(col, vec3(1.0, 0.83, 0.22), vein * depth * 0.83);
+		}
 		col *= 1.0 + 0.10 * sin(t * 1.7 + wpos.x * 0.3);
 	}
 	// berge : bande sombre au bord, puis liseré d'écume
@@ -1083,7 +1108,7 @@ static func _build_water(t: Dictionary) -> MeshInstance3D:
 	return mi
 
 
-## Masque du sol (MASK_RES px par case, flouté) : R = sentier, G = ombre de contact (obstacles, hors zone, vides).
+## Masque du sol flouté. R = sentier, G = contact, B = lit, A = ombre portée.
 static func ground_mask(t: Dictionary) -> ImageTexture:
 	var size: Vector2i = t["size"]
 	var ext := Vector2i(size.x + RING * 2, size.y + RING * 2)
@@ -1091,6 +1116,15 @@ static func ground_mask(t: Dictionary) -> ImageTexture:
 	var paths: Dictionary = t["paths"]
 	var obstacles: Dictionary = t["obstacles"]
 	var water: Dictionary = _surface_water(t)
+	var cover: Dictionary = {}
+	if t.get("biome", "") in LANDMARKS and not GfxQuality.low():
+		for o: Vector2i in obstacles:
+			# Lumière depuis la gauche, ombre déportée vers la droite.
+			for dx: int in range(-1, 3):
+				for dy: int in range(-2, 2):
+					var weight := maxf(0.0, 1.0 - Vector2(dx - 0.52, dy + 0.52).length() / 2.15)
+					var to := o + Vector2i(dx, dy)
+					cover[to] = maxf(float(cover.get(to, 0.0)), weight)
 	# Prolonger le pavage jusqu’au pied du tablier sur les deux berges.
 	var landings: Dictionary = {}
 	for b: Dictionary in t.get("bridges", []):
@@ -1106,7 +1140,7 @@ static func ground_mask(t: Dictionary) -> ImageTexture:
 				g = 1.0
 			elif obstacles.has(c):
 				g = 0.75
-			img.set_pixel(x, y, Color(r, g, 1.0 if water.has(c) else 0.0, 1.0))
+			img.set_pixel(x, y, Color(r, g, 1.0 if water.has(c) else 0.0, float(cover.get(c, 0.0))))
 	# flou : agrandissement bicubique (bords doux et arrondis), puis léger lissage
 	img.resize(ext.x * MASK_RES, ext.y * MASK_RES, Image.INTERPOLATE_CUBIC)
 	img.resize(ext.x * 2, ext.y * 2, Image.INTERPOLATE_BILINEAR)
@@ -1818,12 +1852,19 @@ static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 		out.append(["bridge:" + String(b["dir"]), ctr.x + BRIDGE_FOOT, ctr.y + BRIDGE_FOOT, 1.0])
 	t["bridge_lanes"] = lanes
 	# Chute d'eau (ou de lave) là où la rivière sort du bord de la carte : elle descend d'un plateau hors carte.
-	for wc: Vector2i in water.keys():
-		if wc.x <= 1 or wc.y <= 1:
-			var inner: Vector2i = wc + (Vector2i(1, 0) if wc.x <= 1 else Vector2i(0, 1))
-			if water.has(inner) and in_zone(t, wc):
-				out.append(["chute", (float(wc.x) + 0.5) * cs, (float(wc.y) + 0.5) * cs, 1.0])
-				break
+	if String(t["biome"]) in LANDMARKS:
+		# Une case d’eau est un vide de navigation. On vérifie le lit réel,
+		# sur les deux colonnes depuis le bord nord ou ouest.
+		for wc: Vector2i in water:
+			if wc.x != 0 and wc.y != 0:
+				continue
+			var flow := Vector2i.RIGHT if wc.x == 0 else Vector2i.DOWN
+			var across := Vector2i(flow.y, flow.x)
+			if not water.has(wc + across) or not water.has(wc + flow) or not water.has(wc + flow + across):
+				continue
+			var mouth := (Vector2(wc) + Vector2(0.5, 0.5) + Vector2(across) * 0.5) * cs
+			out.append(["chute", mouth.x, mouth.y, 1.37])
+			break
 	t["bridge_lane_half"] = BRIDGE_LANE_HALF
 	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 	var size: Vector2i = t["size"]
@@ -2375,6 +2416,62 @@ static func _landmark(t: Dictionary, fam: String, e: Array, original: Array) -> 
 	return ["paysages/" + String(names[k]), width]
 
 
+## Les massifs utilisent les mêmes lots de sprites et les mêmes cases solides.
+## Aucun tirage dans le générateur du monde, même en changeant de qualité.
+static func _grove(t: Dictionary, fam: String, e: Array, pick: Array, protected: Dictionary) -> Array:
+	if e.size() > 4 or fam not in ["tree", "pine", "stump", "rock"] or String(pick[0]).begins_with("paysages/"):
+		return []
+	var c := Adv3DWorld.world_to_cell(Vector3(e[1], 0, e[2]))
+	if protected.has(c) or not t.obstacles.has(c):
+		return []
+	var seed_v := absi(hash(c))
+	var patch := absi(hash(c / 4)) % 5
+	var forest: bool = t.biome == "Forêt"
+	var nat := "sylve_wk/" if forest else "brasier_wk/"
+	var main: String
+	var under: String
+	var size: float
+	if forest:
+		# Clairières de ruines, bosquets feuillus et conifères par îlots.
+		if fam == "rock" or (fam == "stump" and seed_v % 3 == 0):
+			main = "paysages/vestige" if seed_v % 4 == 0 else nat + "rocher_mousse"
+			under = nat + "fougeres"
+			size = 2.85
+		else:
+			var trees := ["sapin", "arbre_2", "arbre_ancien", "arbre_3", "saule"]
+			main = nat + String(trees[patch]) if seed_v % 4 != 0 else String(pick[0])
+			under = nat + ("sapin_2" if patch == 0 else "buisson_2")
+			size = 3.9 if patch != 0 else 2.9
+	else:
+		var peak := patch < 3 or fam == "rock"
+		main = nat + ("rel_aiguille" if seed_v % 3 != 0 else "rocher_2") if peak else nat + ("arbre_ancien" if patch == 3 else "arbre_2")
+		under = nat + "rocher_2" if peak else "paysages/epine"
+		size = 2.7 if peak else 3.65
+	return [main, size * (0.92 + float(seed_v % 7) * 0.035), under, 1.0 if seed_v % 2 == 0 else -1.0]
+
+
+static func _plumes(points: Array[Vector3], hot: bool) -> MultiMeshInstance3D:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/adventure_iso/IsoPlumes.gdshader")
+	mat.set_shader_parameter("clouds", noise_texture())
+	mat.set_shader_parameter("volcanic", hot)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.35, 3.3) if hot else Vector2(3.0, 1.8)
+	quad.center_offset.y = quad.size.y * 0.5
+	quad.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = quad
+	mm.instance_count = points.size()
+	for i: int in points.size():
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, CAM_YAW), points[i]))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "Fumerolles" if hot else "Embruns"
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	batch.multimesh = mm
+	return batch
+
+
 static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Decor"
@@ -2390,7 +2487,15 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		for dy: int in range(-1, 2):
 			for dx: int in range(-1, 2):
 				no_block[kc + Vector2i(dx, dy)] = true
-	for e: Array in decor_list(t, rng):
+	var regional := LANDMARKS.has(t.biome)
+	var rich := regional and not GfxQuality.low()
+	var plumes: Array[Vector3] = []
+	var vents: Dictionary = {}
+	var entries := decor_list(t, rng)
+	var protected := no_block.duplicate()
+	protected.merge(t.get("bridge_clear", {}))
+	protected.merge(t.get("dock_cells", {}))
+	for e: Array in entries:
 		var fam: String = String(e[0])
 		var base_f: String = fam.get_slice("#", 0).get_slice(":", 0)
 		if SOLID_DECOR.has(base_f):
@@ -2421,6 +2526,9 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		var choices: Array = decor_choices(String(t["biome"]), fam)
 		var pick: Array = choices[rank % choices.size() if rank >= 0 else rng.randi_range(0, choices.size() - 1)]
 		pick = _landmark(t, fam, e, pick)
+		var grove: Array = _grove(t, fam, e, pick, protected) if regional else []
+		if not grove.is_empty():
+			pick = [grove[0], grove[1]]
 		var tex: Texture2D = decor_texture(String(pick[0]))
 		if tex == null:
 			continue
@@ -2468,6 +2576,30 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			var kb: float = w * 0.25
 			foot += Vector3(kb, 0.0, kb)
 		(groups[key] as Array).append(Transform3D(basis, foot))
+		if rich:
+			var base := Vector3(e[1], 0.0, e[2])
+			if fam == "chute":
+				plumes.append(base + Vector3(1.15, 0.05, 1.15))
+			elif key in ["paysages/event", "paysages/chaudiere", "brasier_wk/arbre_ancien"]:
+				# Une colonne de fumée au plus par secteur de quatre cases.
+				var cell := Adv3DWorld.world_to_cell(base)
+				var sector := cell / 4
+				if in_zone(t, cell) and not vents.has(sector) and not protected.has(cell):
+					vents[sector] = true
+					plumes.append(base + Vector3(0.55, h * 0.35, 0.55))
+			if not grove.is_empty():
+				var under: String = grove[2]
+				var detail := decor_texture(under)
+				if detail != null:
+					var sign_x: float = grove[3]
+					var dw := 1.65 if under.ends_with("sapin_2") else 1.45
+					var dh := dw * detail.get_height() / detail.get_width()
+					var offset := Vector3(0.43 + sign_x * 0.66, 0.0, 0.43 - sign_x * 0.66)
+					var sub_basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(dw * sign_x, dh, 1.0))
+					if not groups.has(under):
+						groups[under] = []
+					(groups[under] as Array).append(Transform3D(sub_basis, base + offset))
+					shadows.append(Vector3(base.x + offset.x, base.z + offset.z, 0.74))
 		if e.size() > 4:
 			continue                # sur un plateau : pas d'ombre au sol ni d'obstacle de plus
 		if key.begins_with("paysages/"):
@@ -2486,6 +2618,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 					shadows.append(Vector3(g.x, g.z, w * 0.2))
 			else:
 				shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
+	if not plumes.is_empty():
+		root.add_child(_plumes(plumes, t.biome == "Brasier"))
 	for key2: String in groups.keys():
 		var list: Array = groups[key2]
 		var quad := QuadMesh.new()
@@ -2500,6 +2634,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		mat.set_shader_parameter("tex", decor_texture(key2))
 		# les petites plantes ne masquent personne : pas d'ajourage
 		var leaf: String = key2.get_file()
+		if rich and DA and leaf == "rel_chute":
+			mat.set_shader_parameter("torrent", 0.32 if t.biome == "Brasier" else 0.84)
 		if key2.contains("_wk/"):
 			mat.set_shader_parameter("outline", 1.0)   # éléments dessinés façon Wakfu : déjà encrés
 		var small: bool = leaf.begins_with("grass") or leaf.begins_with("flower") or leaf.begins_with("herbe") or leaf.begins_with("fleur") or leaf == "fougeres"

@@ -100,6 +100,8 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 		"bibliotheque": _bibliotheque(root, pal, lo, span, e, door_x, rng)
 		_: AdvIsoDecor.dress(root, pal, theme, lo, span, e, door_x, rng)
 	var obs: Dictionary = _place_obstacles(root, pal, theme, shape, rects, rng, art)
+	if not art.is_empty():
+		preload("res://scripts/adventure_iso/IsoArcades.gd").new().build(root, theme, biome == "Brasier", lo, door_x)
 	_shadows(root, lo, e, AdvIsoDecor.fog(theme), hw)
 	_frame(root, pal, theme, lo, span, e, rng, wtex, bool(sp.get("sky", false)))
 	if sp.has("tint") and art.is_empty():

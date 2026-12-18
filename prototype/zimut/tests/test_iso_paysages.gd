@@ -27,11 +27,20 @@ func _run() -> void:
 			_check(world.DECK_ANCHORS.has(option[0]), "appuis du pont " + option[0])
 		var names: Array = world.LANDMARKS[t["biome"]]
 		var found: Dictionary = {}
+		var falls := 0
+		var groves := 0
 		for key: String in names:
 			_check(world.decor_texture("paysages/" + key) != null, "illustration manquante " + key)
 		for e: Array in world.decor_list(t, rng):
 			var fam: String = String(e[0]).get_slice("#", 0).get_slice(":", 0)
 			var c: Vector2i = grid.world_to_cell(Vector3(e[1], 0.0, e[2]))
+			if fam == "chute":
+				falls += 1
+				_check(c in t.water and (c.x == 0 or c.y == 0), zone + " / cascade à la source")
+			var cluster: Array = world._grove(t, fam, e, ["arbre", 2.0], clear)
+			if not cluster.is_empty():
+				groves += 1
+				_check(t.obstacles.has(c) and not clear.has(c) and not t.paths.has(c), "massif sur obstacle " + str(c))
 			if fam == "ponton" or fam == "quai":
 				var axis := Vector2i.RIGHT if e[0].ends_with(":x") else Vector2i.DOWN
 				var delta: Vector3 = Vector3(axis.x, 0, axis.y) * grid.CELL * (0.425 if fam == "ponton" else 0.625)
@@ -49,7 +58,31 @@ func _run() -> void:
 			_check(not t.paths.has(c) and not t.water.has(c) and c not in t.pois and c not in t.gates and c != t.start, "passage libre " + str(c))
 			_check(float(art[1]) < 1.5 or t.obstacles.has(c), "grand décor hors obstacle " + str(c))
 			found[key] = int(found.get(key, 0)) + 1
+		_check(falls == 1 and groves > 0, zone + " / source et massifs")
 		print(zone, " ", found)
+		_check_quality(world, t, zone)
 		_check(found.size() == names.size(), "variété du paysage " + zone)
 	print("Paysages ISO — %d erreur(s)" % errors)
 	quit(1 if errors else 0)
+
+
+func _check_quality(world: GDScript, t: Dictionary, zone: String) -> void:
+	var settings := root.get_node("GameSettings")
+	var saved: int = settings.graphics_quality
+	var walls: Dictionary = t.obstacles.duplicate()
+	var expected: Array = []
+	for quality: int in [2, 1]:
+		settings.graphics_quality = quality
+		var rng := RandomNumberGenerator.new()
+		rng.seed = absi(zone.hash()) + 77031
+		var scene: Node3D = world._build_decor(t, rng)
+		var effect := scene.get_node_or_null("Embruns" if zone == "foret_sylve" else "Fumerolles") as MultiMeshInstance3D
+		_check((effect != null) == (quality == 2), zone + " / particules en qualité haute uniquement")
+		if effect != null:
+			var mat := effect.multimesh.mesh.material as ShaderMaterial
+			_check(not mat.shader.get_shader_uniform_list().is_empty(), "matière des particules")
+		if quality == 2:
+			expected = t.decor_solids.duplicate()
+		_check(walls == t.obstacles and expected == t.decor_solids, zone + " / collisions inchangées")
+		scene.free()
+	settings.graphics_quality = saved
