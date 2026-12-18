@@ -127,14 +127,25 @@ func _run() -> void:
 			keys.sort()
 			shapes[str(keys)] = true
 			var emblem: Node = lr.find_child("Embleme", true, false)
+			var bays := lr.get_node_or_null("Arcades") as MeshInstance3D
 			if b0 in ["Forêt", "Brasier"]:
+				ck(bays != null and bays.mesh.get_surface_count() == 1, b0 + " / " + expect + " : architecture groupée")
+				if bays != null:
+					var pts: PackedVector3Array = bays.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+					var outside := true
+					for pt: Vector3 in pts:
+						outside = outside and (pt.x < 0.0 or pt.z < 0.0)
+					ck(outside and pts.size() > 0 and pts.size() <= 6000, "reliefs hors du plateau et sous 2000 triangles")
+					var material := bays.material_override as ShaderMaterial
+					ck(not material.shader.get_shader_uniform_list().is_empty(), "matériau des arcades")
+				ck(lr.has_node("RefletsDesBaies") == (not GfxQuality.low()), "reflets selon la qualité graphique")
 				var floor_mat: Material = (lr.get_node("SolPlateau") as MeshInstance3D).material_override
 				ck(floor_mat is ShaderMaterial and not (floor_mat as ShaderMaterial).shader.get_shader_uniform_list().is_empty(), b0 + " / " + expect + " : sol incrusté")
 				ck(lr.get_node_or_null("Voile") == null, "pas de voile sur les unités")
 				if emblem != null:
 					emblems[emblem.get_parent().get_meta("kind")] = true
 			else:
-				ck(emblem == null, "décor d'origine de " + b0 + " / " + expect)
+				ck(emblem == null and bays == null, "décor d'origine de " + b0 + " / " + expect)
 			if rm == 4:
 				bosses[expect] = true
 			lr.free()
