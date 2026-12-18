@@ -50,6 +50,9 @@ func _run() -> void:
 		["Lance de glace", "attack", "mag", true, "Mage", "ice"],
 		["Lancer de bouclier", "attack", "phys", true, "Tank", "shield"],
 		["Tir précis", "attack", "phys", true, "Chasseur", "arrow"],
+		["Volée de flèches", "attack", "phys", false, "Chasseur", "volley"],
+		["Pluie de flèches", "attack", "phys", true, "Chasseur", "volley"],
+		["Averse ardente", "attack", "magic", true, "Chasseur", "volley"],
 		["Frappe puissante", "attack", "phys", false, "Tank", "slash"],
 		["Poison", "debuff", "mag", true, "Assassin", "poison"],
 		["Tempête de feuilles", "attack", "mag", true, "Sylvain", "leaves"],
@@ -245,13 +248,19 @@ func _run() -> void:
 	tactical.free()
 	var all_styles: Array[String] = [
 		"rock", "fireball", "magnet", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal", "ice", "shield",
-		"arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble", "glyph", "hammer",
+		"arrow", "volley", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble", "glyph", "hammer",
 		"tornado", "dagger", "orb", "angel", "bullet", "shock", "trap", "banner",
 	]
 	settings.set("graphics_quality", 1)
 	for st: String in all_styles:
 		ck(V.can_play_style(st) == (st not in V2D.HEAVY), "sélection iso Économie " + st)
 	settings.set("graphics_quality", 2)
+	for biome in ["Forêt", "Brasier"]:
+		var before: int = vfx.get_child_count()
+		vfx.ground_kick(Vector3.ZERO, biome)
+		ck(vfx.get_child_count() > before, "appui " + biome)
+		await create_timer(0.85).timeout
+		ck(vfx.get_child_count() <= before, "fin des particules " + biome)
 	for st: String in all_styles:
 		var ok: bool = await vfx.play(st, Vector3(0, 1, 0), Vector3(4.5, 0, 4.5),
 			[Vector3(4.5, 0, 4.5), Vector3(6, 0, 4.5)], Color.ORANGE, Color.WHITE)

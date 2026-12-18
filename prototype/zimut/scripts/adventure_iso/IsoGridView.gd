@@ -1055,6 +1055,8 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	elif String(e.get("team", "")) == "player" and not small:
 		h = UNIT_H * HERO_SCALE        # héros un peu plus grands que sur la carte : lisibles au zoom de combat
 	var body: Node3D = _make_body(e, h)
+	if body is CombatSprite:
+		h *= body.scale.y
 	if body is AdvIsoActor or body is AdvIsoProcActor:
 		body.freeze_combat_idle()
 	body.name = "Body"
@@ -1130,6 +1132,7 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 		if base != "":
 			var sheet := CombatSprite.new()
 			if sheet.setup(h * AdvIsoActor.ISO_ACTOR_SCALE, AdvIsoWorld.CAM_YAW, MOVE_STEP, base):
+				sheet.scale.y = EntityView.sheet_height_ratio(e)
 				return sheet
 			sheet.free()
 	# Ennemis ordinaires : leur vrai visuel de combat (le monstre de la Nation), pas un modèle de remplacement.
@@ -2359,6 +2362,7 @@ func _play_cast(d: Dictionary) -> void:
 	var ranged := bool(d.get("ranged", false)) or profile in ["flames", "levitate"]
 	var floating: Node3D = null
 	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), String(d.get("kind", "attack")), String(d.get("dtype", "phys")), ranged, String(caster.get("classe", "")))
+	ranged = ranged or style == "volley"
 	_last_elem[int(caster.get("uid", -1))] = elem
 	if not IsoSpellVfx.can_play_style(style):
 		style = ""
@@ -2376,15 +2380,19 @@ func _play_cast(d: Dictionary) -> void:
 			_pulse(v.position, Color.GOLD, 0.48)
 		var melee: bool = not ranged and String(d.get("kind", "attack")) == "attack" and to_w.distance_to(v.position) > 0.5
 		if melee:
+			if vfx != null:
+				vfx.ground_kick(v.position, biome)
 			_lunge(v, to_w)
 		elif profile == "levitate":
 			floating = _body(v)
-		elif profile != "flames":
+		elif profile != "flames" and style != "volley":
 			_hop(v)
 		var sheet := _body(v) as CombatSprite
 		var gesture := "cast" if ranged or String(d.get("kind", "")) != "attack" else "attack"
 		if sheet != null and d.get("kind") == "attack" and d.get("dtype") == "phys":
 			gesture = "attack"
+		if sheet != null and sheet.has_volley() and (style == "volley" or (style == "arrow" and d.get("cells", []).size() > 1)):
+			gesture = "volley"
 		var dur: float = _role(v, gesture)
 		var release := minf(0.38, dur * 0.55) if dur > 0.0 else 0.20
 		if sheet != null:
@@ -2525,6 +2533,7 @@ func _play_damage(d: Dictionary) -> void:
 			cam_punch(0.02 if crit else 0.012)
 		if vfx != null:
 			if crit or weight >= SpellFx.HEAVY_HIT:
+				vfx.ground_kick(v.position, biome)
 				vfx.hit_stop(0.07 if crit else 0.05)
 			vfx.impact_elem(v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.55, 0.0), el, crit)
 			if bool(at.get("boss", false)):
@@ -2563,13 +2572,14 @@ func _fatal_blow(v: Node3D, e: Dictionary) -> void:
 	ko.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	ko.no_depth_test = true
 	ko.fixed_size = true
-	ko.pixel_size = 0.006
-	ko.font_size = 64
-	ko.outline_size = 22
+	ko.pixel_size = 0.00225
+	ko.font_size = 52
+	ko.outline_size = 15
 	ko.modulate = Color(1.0, 0.95, 0.85)
 	ko.outline_modulate = Color(0.55, 0.0, 0.0, 1.0)
 	ko.render_priority = 11
-	ko.position = v.position + Vector3(0.0, h + 0.9, 0.0)
+	# Les dégâts partent au-dessus de la barre de vie. Le K.O. reste sur la ligne de la chute.
+	ko.position = v.position + Vector3.UP * h * 0.66
 	add_child(ko)
 	# Déc. 2026 : SlowMo (plusieurs K.O. à la fois ne laissent plus le combat au ralenti)
 	SlowMo.pulse(0.06, 0.14)                            # arrêt sur image
@@ -2579,7 +2589,7 @@ func _fatal_blow(v: Node3D, e: Dictionary) -> void:
 		return
 	var tw: Tween = ko.create_tween()
 	tw.set_ignore_time_scale(true)
-	tw.tween_property(ko, "pixel_size", 0.0026, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ko, "pixel_size", 0.00185, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(ko, "modulate", Color(1.0, 0.3, 0.22), 0.25)
 	tw.tween_interval(0.55)
 	tw.tween_property(ko, "modulate:a", 0.0, 0.3)
@@ -2661,7 +2671,7 @@ func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false, cr
 	l.no_depth_test = true
 	l.fixed_size = true
 	l.pixel_size = 0.0016
-	l.font_size = roundi(size * (1.72 if pop else 1.0))
+	l.font_size = roundi(size * (1.44 if pop else 1.0))
 	l.outline_size = 21 if pop else 12
 	l.modulate = col
 	l.outline_modulate = Color(0.45, 0.25, 0.0, 0.98) if crit else Color(0.1, 0.02, 0.0, 0.95)
@@ -2676,7 +2686,7 @@ func _float(v: Node3D, txt: String, col: Color, size: int, pop: bool = false, cr
 	l.position = v.position + Vector3.UP * h + (right * lane.x * 1.45 + up * (1.10 - lane.y * 1.65)) * unit
 	var life: float = 1.0
 	if pop:     # façon Dofus : le nombre jaillit en blanc, grossit, puis prend sa couleur et reste lisible
-		l.pixel_size = 0.0030
+		l.pixel_size = 0.00235
 		l.modulate = Color(1, 1, 1)
 		var tp: Tween = create_tween()
 		tp.tween_property(l, "pixel_size", 0.0019, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

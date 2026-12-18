@@ -300,6 +300,22 @@ static func boss_base(boss_name: String) -> String:
 const _TYPE_SLOT := {"Gobelin": 0, "Loup": 1, "Squelette": 2, "Troll": 3, "Dragonnet": 4}
 
 
+## Variante visuelle des compagnons d’un groupe ISO. Le chef garde le nom annoncé.
+## On ne modifie ni la classe utilisée par le combat, ni le tirage des caractéristiques.
+static func roaming_skin(biome: String, kind: String, group_id: int, slot: int) -> String:
+	if slot <= 0 or group_id < 0:
+		return kind
+	if slot == 1 and group_id % 3 == 0:
+		return kind
+	var branch := (group_id + slot) % 2
+	match biome:
+		"Forêt":
+			return "Squelette" if branch == 0 else "Troll"
+		"Brasier", "Montagne":
+			return "Gobelin" if branch == 0 else "Loup"
+	return kind
+
+
 ## Texture du sprite de nation pour un ennemi ({} d'entité) selon le biome du combat, ou null
 ## (Donjon et entités sans correspondance gardent leurs anciens skins).
 static func enemy_texture(ent: Dictionary, biome: String) -> Texture2D:
@@ -320,7 +336,7 @@ static func enemy_texture(ent: Dictionary, biome: String) -> Texture2D:
 		if bb != "":
 			file = String(DATA[bb].get("boss_skin", ""))
 	else:
-		var slot: int = int(_TYPE_SLOT.get(String(ent.get("classe", "")), -1))
+		var slot: int = int(_TYPE_SLOT.get(String(ent.get("roaming_skin", ent.get("classe", ""))), -1))
 		var skins: Array = d.get("skins", [])
 		if slot >= 0 and slot < skins.size():
 			file = String(skins[slot])

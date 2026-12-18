@@ -423,6 +423,10 @@ func _sync_mobs(snap: bool) -> void:
 			_mob_nodes.erase(id2)
 
 
+func _tween_mob_step(tw: Tween, node: Node3D, to: Vector3) -> void:
+	tw.tween_property(node, "position", to, MOB_STEP_TIME)
+
+
 ## Nouvelle case atteinte en marchant : pas, brouillard, trouvaille, événement, errance des monstres.
 func _on_cell_changed(cell: Vector2i) -> void:
 	if not AdventureTerrain.walkable(zone_id, cell) and not (manager.gates() as Dictionary).has(cell):
@@ -448,7 +452,7 @@ func _on_cell_changed(cell: Vector2i) -> void:
 		if old is Tween and (old as Tween).is_valid():
 			(old as Tween).kill()
 		var tw: Tween = create_tween()
-		tw.tween_property(node, "position", to, MOB_STEP_TIME)
+		_tween_mob_step(tw, node, to)
 		_mob_tweens[int(m["id"])] = tw
 	if not manager.ensure_mobs().is_empty():
 		_sync_mobs(false)

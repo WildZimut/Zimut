@@ -45,6 +45,16 @@ func move_path(steps: int) -> void:
 	play_role(_locomotion)
 
 
+## En découverte, les groupes au repos n’ont ni orientation à recalculer ni animation.
+func world_walk(moving: bool) -> void:
+	move_path(1 if moving else 0)
+	set_process(moving)
+
+
+func has_volley() -> bool:
+	return _clips.has("volley")
+
+
 func play_role(role: String) -> float:
 	if _role == "dead" or not _clips.has(role):
 		return 0.0

@@ -65,7 +65,7 @@ func play(style: String, from: Vector2, to: Vector2, cells: Array, col: Color, c
 		"crystal": await _rise(cells, "pique_cristal", 76.0, Color(1.0, 0.86, 0.45), true)
 		"ice": await _rise(cells, "pique_glace", 80.0, Color(0.70, 0.92, 1.0), true)
 		"shield": await _shield(from, to)
-		"arrow": await _arrows(from, to, cells)
+		"arrow", "volley": await _arrows(from, to, cells, style == "volley")
 		"slash": await _slash(to, col)
 		"poison": await _cloud(cells, "nuage_poison", Color(0.55, 0.95, 0.45))
 		"leaves": await _leaves(cells)
@@ -379,13 +379,13 @@ func _shield(from: Vector2, to: Vector2) -> void:
 	await _wait(0.14)
 
 
-func _arrows(from: Vector2, to: Vector2, cells: Array) -> void:
-	if cells.size() <= 1:
+func _arrows(from: Vector2, to: Vector2, cells: Array, volley: bool) -> void:
+	if not volley and cells.size() <= 1:
 		_travel("fleche", from, to, 46.0, 0.16)
 		await _wait(0.16)
 		_impact(to, Color(1.0, 0.92, 0.70), 54.0)
 		return
-	_travel("fleche", from, from + (to - from) * 0.30 + Vector2.UP * 180.0, 60.0, 0.14)
+	_travel("fleche", from, from + Vector2(clampf((to.x - from.x) * 0.30, -120.0, 120.0), -180.0), 60.0, 0.14)
 	await _wait(0.14)
 	var i: int = 0
 	for c: Vector2 in cells:

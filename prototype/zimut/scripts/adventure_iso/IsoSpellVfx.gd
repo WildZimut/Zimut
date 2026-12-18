@@ -14,7 +14,7 @@ const BIG_STYLES := ["meteor", "quake", "hammer", "holy", "angel", "plant", "exp
 ## Son de chaque famille (synthétisés dans Sfx), joué au lancement de l'effet (l'impact a son propre son).
 const STYLE_SFX := {
 	"fireball": "whoosh", "magnet": "magic", "rock": "rumble", "meteor": "whoosh", "explosion": "boom", "quake": "rumble", "lightning": "zap", "plant": "crunch",
-	"roots": "crunch", "crystal": "ice", "ice": "ice", "shield": "whoosh", "arrow": "whoosh", "slash": "slash",
+	"roots": "crunch", "crystal": "ice", "ice": "ice", "shield": "whoosh", "arrow": "whoosh", "volley": "whoosh", "slash": "slash",
 	"poison": "splash", "leaves": "whoosh", "shadow": "magic", "holy": "chime", "wave": "splash", "heal": "chime",
 	"bubble": "buff", "glyph": "magic", "hammer": "whoosh", "tornado": "whoosh", "dagger": "whoosh", "orb": "magic",
 	"angel": "chime", "bullet": "slash", "shock": "boom", "trap": "crunch", "banner": "buff",
@@ -78,6 +78,10 @@ static func norm(s: String) -> String:
 
 ## Famille d'effet d'un sort. kind : attack / heal / buff / debuff / summon / glyph / trap…
 static func style_for(spell_name: String, kind: String, dtype: String, ranged: bool, classe: String = "") -> String:
+	if classe == "Chasseur" and kind == "attack" and norm(spell_name) in [
+			"volee de fleches", "pluie de fleches", "averse ardente",
+			"deluge de plomb", "fleches incendiaires", "deluge"]:
+		return "volley"
 	if classe == "Magnétiseur" and kind in ["attack", "debuff"]:
 		return "magnet"
 	var st: String = _style(spell_name, kind, dtype, ranged)
@@ -321,7 +325,7 @@ func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, c
 		"crystal": await _rise(cells, "pique_cristal", 2.0, Color(1.0, 0.8, 0.35), true)
 		"ice": await _rise(cells, "pique_glace", 2.1, Color(0.6, 0.9, 1.0), true)
 		"shield": await _shield(from, to)
-		"arrow": await _arrows(from, to, cells)
+		"arrow", "volley": await _arrows(from, to, cells, style == "volley")
 		"slash": await _slash(to)
 		"poison": await _cloud(cells)
 		"leaves": await _leaves(cells)
@@ -357,7 +361,7 @@ static func _probe(style: String) -> String:
 		"crystal": return "pique_cristal"
 		"ice": return "pique_glace"
 		"shield": return "bouclier_lance"
-		"arrow": return "fleche"
+		"arrow", "volley": return "fleche"
 		"slash": return "arc_tranchant"
 		"poison": return "nuage_poison"
 		"leaves": return "feuille_1"
@@ -677,14 +681,23 @@ func _screen_angle(from: Vector3, to: Vector3) -> float:
 	return atan2(-d.y, d.x)
 
 
-func _arrows(from: Vector3, to: Vector3, cells: Array) -> void:
-	if cells.size() > 1:     # volée : armer puis suivre la première flèche avant la pluie
-		var sky := from + (to - from) * 0.30 + Vector3.UP * 3.2
+func _arrows(from: Vector3, to: Vector3, cells: Array, volley: bool) -> void:
+	if volley or cells.size() > 1:     # volée : armer puis suivre la première flèche avant la pluie
+		var horizontal := Vector3(to.x - from.x, 0.0, to.z - from.z)
+		var sky := from + (horizontal * 0.30).limit_length(2.2) + Vector3.UP * 3.2
 		var lead := spr("fleche", 0.52)
 		lead.position = from
 		_p(lead, "spin", _screen_angle(from, sky))
 		var launch := lead.create_tween()
 		launch.tween_property(lead, "position", sky, 0.14)
+		if not GfxQuality.low():
+			var tail := _trail(Color(1.0, 0.74, 0.29))
+			if tail != null:
+				_trail_follow(weakref(tail), from, sky)
+				var offset := tail.position - sky
+				tail.position = from + offset
+				launch.parallel().tween_property(tail, "position", sky + offset, 0.14)
+				_fade_free(tail, 0.09, 0.10, Color(1.0, 0.90, 0.72))
 		await launch.finished
 		lead.queue_free()
 		for i: int in range(cells.size()):
@@ -762,6 +775,23 @@ func _cloud(cells: Array) -> void:
 		_fade_free(c, 0.45, 0.45, Color(1, 1, 1, 0.6))
 		sparks(p, Color(0.55, 0.95, 0.25), Color(0.8, 1.0, 0.4), 6, true)
 	await _wait(0.25)
+
+
+## Réaction du sol sous les appuis. Aucun éclair supplémentaire sur la cible.
+func ground_kick(p: Vector3, biome: String) -> void:
+	if GfxQuality.low():
+		return
+	if biome == "Forêt" and tex("feuille_1") != null:
+		_leaf_burst(p + Vector3.UP * 0.35, 3)
+	elif biome == "Brasier" and tex("impact_flamme") != null:
+		for i in 4:
+			var ember := spr("impact_flamme", 0.27, true)
+			var a := i * PI * 0.5 + 0.45
+			var start := p + Vector3(cos(a) * 0.38, 0.12, sin(a) * 0.38)
+			ember.position = start
+			var end := start + Vector3(cos(a) * 0.48, 0.62 + 0.32 * (i % 2), sin(a) * 0.48)
+			ember.create_tween().tween_property(ember, "position", end, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_fade_free(ember, 0.23, 0.15)
 
 
 func _leaf_burst(p: Vector3, n: int) -> void:
