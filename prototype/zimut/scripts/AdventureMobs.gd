@@ -79,6 +79,8 @@ static func _free(adv: Dictionary, zone: String, p: Vector2i, hero: Vector2i) ->
 	if p == hero or not AdventureTerrain.walkable(zone, p):
 		return false
 	var t: Dictionary = AdventureTerrain.zone_terrain(zone)
+	if t.get("bridge_clear", {}).has(p) or t.get("dock_cells", {}).has(p):
+		return false
 	if (t["pois"] as Array).has(p) or (t["gates"] as Array).has(p) or p == t["start"]:
 		return false
 	if AdventureTerrain.finds_of(zone).has(p):
