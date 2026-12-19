@@ -1488,3 +1488,263 @@ func _talk_npc(index: int = 0) -> void:
 	for b: Array in buttons:
 		var btn: Button = _btn(String(b[0]), b[1], 22, Vector2(240, 76))
 		btn.pressed.connect(b[2] as Callable)
+		row.add_child(btn)
+
+
+func _greeting(d: Dictionary) -> String:
+	if String(d["id"]) == Quests.ALDRIC_ID:
+		return "Bienvenue, voyageur. Chaque victoire profite à toute votre équipe, dans tous les modes."
+	return "Bienvenue à %s, voyageur ! Vous tombez bien." % String(d.get("village_name", "notre village"))
+
+
+func _idle_line(d: Dictionary) -> String:
+	var lines: Array = ["Belle journée pour courir l'aventure.", "Les routes sont plus sûres grâce à vous.",
+		"On parle de vous jusqu'au prochain village !"]
+	return String(lines[absi(hash(String(d["id"]) + zone_id)) % lines.size()])
+
+
+func _accept_quest(q: Dictionary) -> void:
+	var s: Dictionary = manager.accept_quest(q)
+	_close_modal()
+	if String(s.get("st", "")) == "ready":
+		_show_info("📜  " + String(q["title"]), "Déjà accomplie ! Parlez de nouveau au PNJ.", U.C_GOLD, 4.0)
+	else:
+		_show_info("📜  Quête acceptée", String(q["title"]), U.C_GOLD, 3.5)
+	_refresh_npc_marks()
+
+
+func _turn_in(q: Dictionary) -> void:
+	var r: Dictionary = manager.turn_in_quest(q)
+	_close_modal()
+	_refresh_info()
+	_show_info("📜  " + String(q["title"]) + " — terminée", "+%d or · +%d XP" % [int(r["gold"]), int(r["xp"])], U.C_GOLD, 4.5)
+	_refresh_npc_marks()
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Entrée en combat : la grille s'allume sur la carte, puis combat Tactique
+# ═══════════════════════════════════════════════════════════════════════
+
+func _start_mob_combat(g: Dictionary) -> void:
+	if _entering_combat:
+		return
+	_entering_combat = true
+	(explorer as AdvIsoExplorer).stop()
+	explorer.frozen = true
+	var mob_pos: Vector3 = Adv3DWorld.cell_center(AdventureMobs.pos_of(g))
+	_arena_center = IsoCombat.best_center(terrain, (explorer.position + mob_pos) * 0.5)
+	_light_arena(_arena_center)
+	get_tree().create_timer(ARENA_TIME).timeout.connect(_go_combat.bind(g))
+
+
+func _go_combat(g: Dictionary) -> void:
+	var team_data: Array = combat_team()
+	if team_data.is_empty():
+		super._start_mob_combat(g)     # pas d'équipe utilisable : écran d'équipe habituel
+		return
+	_emote("surpris")
+	_save_position()
+	manager.start_mob_combat(g)
+	GameManager.fight_biome = manager.zone_biome()
+	GameManager.set_custom_team(team_data)
+	var mob_pos: Vector3 = Adv3DWorld.cell_center(AdventureMobs.pos_of(g))
+	IsoCombat.pending = {"zone_id": zone_id, "center": _arena_center if _arena_center != Vector3.INF else IsoCombat.best_center(terrain, (explorer.position + mob_pos) * 0.5),
+		"player": explorer.position, "mob": mob_pos}
+	_leave_to("res://scenes/IsoCombat.tscn")
+
+
+## Équipe de la partie, comme l'écran d'équipe la préparerait (sans le passer : on combat sur place).
+## Les héros retenus en Conquête (gouverneurs, lieutenants) restent à l'écart. Vide si personne n'est disponible.
+static func combat_team() -> Array:
+	var save: Dictionary = GameManager.active_save
+	if save.is_empty():
+		return []
+	var ts: Object = (load("res://scripts/TeamSelectionUI.gd") as GDScript).new()
+	var classes: Array[String] = []
+	for m: Dictionary in save.get("team", []):
+		var c: String = String(m.get("classe", ""))
+		if c != "" and not classes.has(c) and not ts.call("_is_stationed", c):
+			classes.append(c)
+	var out: Array = []
+	if not classes.is_empty():
+		var picked: Array[String] = []
+		picked.assign(classes.slice(0, 3))
+		ts.set("team", picked)
+		out = ts.call("_build_custom_team")
+	(ts as Node).free()
+	return out
+
+
+## Entrée dans un donjon de Nation : la salle intérieure sert d'arène (AdvIsoRoom), sans écran d'équipe —
+## le combat se joue dans la salle comme les rencontres se jouent sur la carte.
+func _enter_dungeon(key: String, poi: Dictionary) -> void:
+	var biome: String = String(poi.get("guardian", ""))
+	var cell: Vector2i = AdventureTerrain.parse(key)
+	manager.state["hero_pos"] = [cell.x, cell.y]
+	manager.interact()
+	Dungeons.begin(manager.state, biome)
+	_emote("colere")
+	_save_position()
+	GameManager.fight_biome = manager.zone_biome()
+	var room: int = Dungeons.current_room(manager.state, biome)
+	_show_toast("🏰 %s — salle %d/%d · %s" % [String(poi.get("name", "Donjon")), room, Dungeons.ROOMS,
+		Dungeons.room_name(room)])
+	var team: Array = combat_team()
+	if team.is_empty():
+		_leave_to("res://scenes/TeamSelection.tscn")
+		return
+	GameManager.set_custom_team(team)
+	# center ne sert qu'au repli (Nation sans ouvrage de fortification) : combat sur la carte, au lieu du donjon.
+	IsoCombat.pending = {"zone_id": zone_id, "center": explorer.position, "player": explorer.position,
+		"mob": explorer.position, "room": room, "dungeon": biome}
+	_leave_to("res://scenes/IsoCombat.tscn")
+
+
+## Cases du plateau de combat (le même découpage qu'IsoCombat), allumées en vague depuis le centre.
+func _light_arena(center: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "Arena"
+	add_child(root)
+	var half: float = IsoGridView.STEP
+	var lay: Dictionary = IsoCombat.layout(terrain, center)
+	IsoCombat.show_arena(lay)
+	create_tween().tween_method(AdvIsoWorld.set_arena_strength, 0.0, 1.0, 0.45)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(half * 0.92, half * 0.92)
+	var n: int = int(lay["n"])
+	var o: Vector3 = lay["origin"]
+	var lobs: Dictionary = lay["obs"]
+	for gz: int in range(n):
+		for gx: int in range(n):
+			if lobs.has(Vector2i(gx, gz)):
+				continue
+			var p := o + Vector3((float(gx) + 0.5) * half, 0.05, (float(gz) + 0.5) * half)
+			var dist: float = Vector2(float(gx) - float(n) * 0.5, float(gz) - float(n) * 0.5).length()
+			var mi := MeshInstance3D.new()
+			mi.mesh = pm
+			var mat := StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.albedo_texture = IsoGridView._frame_texture()
+			mat.albedo_color = Color(1.0, 0.95, 0.75, 0.0)
+			mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			mi.material_override = mat
+			mi.position = p
+			root.add_child(mi)
+			var tw: Tween = create_tween()
+			tw.tween_interval(dist * 0.05)
+			tw.tween_property(mat, "albedo_color:a", 0.55, 0.18)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Île peinte : ses sentiers vers une autre Nation font voyager (pas de portes de bord sur une planche)
+# ═══════════════════════════════════════════════════════════════════════
+
+## Sentier vers une autre Nation sur l'île peinte : clé du lieu si le héros est dessus, sinon "".
+func _painted_exit(key: String) -> Dictionary:
+	if key == "" or not BoardArt.is_painted(zone_id):
+		return {}
+	var poi: Dictionary = ProgressionManager.pois_of(zone_id).get(key, {})
+	if String(poi.get("kind", "")) != "exit" or String(poi.get("to", "")) == "":
+		return {}
+	return poi
+
+
+func _update_action_button(pos2: Vector2) -> void:
+	super._update_action_button(pos2)
+	var poi: Dictionary = _painted_exit(_act_poi_key)
+	if poi.is_empty():
+		return
+	var to: String = String(poi["to"])
+	_act_btn.disabled = false
+	_act_btn.text = "➜  Vers %s" % String((ProgressionManager.ADVENTURE_ZONES.get(to, {}) as Dictionary).get("name", to))
+
+
+func _on_action_pressed() -> void:
+	var poi: Dictionary = _painted_exit(_act_poi_key)
+	if poi.is_empty() or _modal_root != null:
+		super._on_action_pressed()
+		return
+	travel_exit(_act_poi_key)
+
+
+## Franchit le sentier : on arrive dans la Nation voisine devant sa porte qui ramène ici. Vrai si le voyage a lieu.
+func travel_exit(key: String) -> bool:
+	var poi: Dictionary = _painted_exit(key)
+	if poi.is_empty():
+		return false
+	var to: String = String(poi["to"])
+	var to_name: String = String((ProgressionManager.ADVENTURE_ZONES.get(to, {}) as Dictionary).get("name", to))
+	var unlocked: Array = manager.state.get("zones_unlocked", [])
+	if not bool(poi.get("back", false)) and not unlocked.has(to):
+		var lock: Dictionary = manager.portal_lock(poi)
+		var why: String = ("Terminez d'abord : %s." % String(lock["name"])) if lock.has("name") else "Terminez d'abord cette Nation."
+		_show_info("🔒 %s" % to_name, why, Color(0.92, 0.42, 0.34), 4.5)
+		return false
+	if not ProgressionManager.adventure_poi_completed(manager.state, key):
+		manager.take_exit(key)
+	if not unlocked.has(to):
+		unlocked.append(to)
+		manager.state["zones_unlocked"] = unlocked
+	var from: String = zone_id
+	if not manager.enter_zone(to):
+		_show_toast("Le passage est impossible pour le moment.")
+		return false
+	# devant la porte qui revient vers la Nation quittée, une case vers l'intérieur
+	var gates: Dictionary = AdventureTerrain.gates_of(to)
+	for gc: Vector2i in gates.keys():
+		if String((gates[gc] as Dictionary).get("to", "")) == from:
+			var inward: Vector2i = gc - (AdventureTerrain.DIRS.get(String(gates[gc]["dir"]), Vector2i.ZERO) as Vector2i) * 2
+			if AdventureTerrain.walkable(to, inward):
+				manager.state["hero_pos"] = [inward.x, inward.y]
+			break
+	manager.state.erase("pos3d")
+	manager.state.erase("pos3d_zone")
+	_show_toast("➜ %s" % to_name)
+	explorer = null                 # plus de sauvegarde de la position sur l'île quittée
+	manager.persist()
+	get_tree().reload_current_scene()
+	return true
+
+
+## Donjon sur carte générée : l'entrée dessinée de la Nation remplace le marqueur 3D (l'étiquette reste).
+func _dress_dungeon(key: String, poi: Dictionary) -> void:
+	var node: Node3D = _poi_nodes.get(key)
+	if node == null:
+		return
+	var info: Dictionary = _dungeon_info(poi)
+	var boss: bool = Dungeons.tier(String(poi.get("guardian", ""))) >= Dungeons.TIERS     # donjon final de la Nation
+	var img: String = AdvIsoWorld.dungeon_entry(manager.zone_biome(), key, boss, bool(info.get("locked", false)))
+	if img == "":
+		return
+	var card: MeshInstance3D = AdvIsoWorld.make_card(img, DUNGEON_W * (1.25 if boss else 1.0))
+	if card == null:
+		return
+	for ch: Node in node.get_children():
+		if ch is Label3D:
+			(ch as Label3D).position.y += 1.6
+		elif ch is Node3D:
+			(ch as Node3D).visible = false
+	# l'entrée se dresse juste derrière la case du lieu : le héros s'arrête devant l'ouverture
+	card.position = Vector3(-0.35, 0.0, -0.35)
+	card.name = "Entree"
+	node.add_child(card)
+	var biome: String = manager.zone_biome()
+	if not AdvIsoWorld.LANDMARKS.has(biome):
+		return
+	# La silhouette de l’entrée reste lisible entre les deux bouquets. Laisser
+	# le seuil libre pour le héros et conserver exactement le point d’interaction.
+	var width: float = (card.mesh as QuadMesh).size.x
+	var shadows: Array = [Vector3(-0.35, -0.35, width * 0.46)]
+	var names: Array = AdvIsoWorld.LANDMARKS[biome]
+	for side: int in [-1, 1]:
+		var crystal: bool = side == (1 if absi(hash(key)) % 2 == 0 else -1)
+		var sprig: MeshInstance3D = AdvIsoWorld.make_card("paysages/" + String(names[4 if crystal else 3]), width * (0.25 if crystal else 0.18))
+		if sprig != null:
+			var mat := (sprig.mesh as QuadMesh).material as ShaderMaterial
+			mat.set_shader_parameter("outline", 0.0)
+			var dx: float = float(side) * width * 0.28
+			sprig.position = Vector3(dx + 0.12, 0.0, -dx + 0.12)
+			shadows.append(Vector3(sprig.position.x, sprig.position.z, width * 0.10))
+			node.add_child(sprig)
+	node.add_child(AdvIsoWorld.make_shadows(shadows))
