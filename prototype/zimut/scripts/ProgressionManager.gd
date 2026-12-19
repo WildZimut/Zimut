@@ -816,7 +816,7 @@ func list_saves() -> Array:
 	return out
 
 func save_exists(slot: int) -> bool:
-	return FileAccess.file_exists(_path(slot))
+	return SaveStorage.exists(_path(slot))
 
 func _path(slot: int) -> String:
 	return "%s/partie_%d.json" % [SAVE_DIR, slot]
@@ -853,29 +853,14 @@ func _fresh_save() -> Dictionary:
 func load_save(slot: int) -> Dictionary:
 	if not save_exists(slot):
 		return {}
-	var parsed = _read_json(_path(slot))
+	var parsed := SaveStorage.read(_path(slot))
 	if parsed.is_empty():
-		# Fichier principal corrompu : tenter le backup
-		parsed = _read_json(_path(slot) + ".bak")
-		if parsed.is_empty():
-			push_error("Sauvegarde %d illisible (et son backup)" % slot)
-			return {}
+		push_error("Sauvegarde %d illisible (et son backup)" % slot)
+		return {}
 	# JSON renvoie des floats pour tous les nombres : normaliser en int
 	_normalize_ints(parsed, ["level", "victories", "gold", "playtime"])
 	ensure_roster(parsed)   # migration des anciennes parties + normalisation
 	ensure_playtime(parsed) # V46 : migration du temps de jeu
-	return parsed
-
-func _read_json(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {}
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return {}
-	var parsed = JSON.parse_string(file.get_as_text())
-	file.close()
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return {}
 	return parsed
 
 func _normalize_ints(d: Dictionary, keys: Array) -> void:
@@ -951,37 +936,14 @@ func write_save(slot: int, data: Dictionary) -> bool:
 	data["timestamp"] = Time.get_datetime_string_from_system()
 	data["saved_unix"] = int(Time.get_unix_time_from_system())
 	data["saved_from"] = _source_label()   # V451 : d'où vient cette écriture (affiché dans Réglages > Sauvegarde)
-	var path := _path(slot)
-	var payload := JSON.stringify(data, "\t")
-	# Backup de la version précédente (limité aux 2 backups utiles)
-	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(path, path + ".bak")
-	# Écriture atomique : d'abord dans un fichier temporaire, puis remplacement
-	var tmp := path + ".tmp"
-	var file := FileAccess.open(tmp, FileAccess.WRITE)
-	if file == null:
-		push_error("Impossible d'écrire la sauvegarde %d" % slot)
+	if not SaveStorage.write(_path(slot), data):
+		push_error("Sauvegarde %d : écriture ou remplacement impossible" % slot)
 		return false
-	file.store_string(payload)
-	file.close()
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
-	# V70 : contrôle de relecture. Si le remplacement du fichier a échoué (certains systèmes de
-	# fichiers Android), on écrit directement : mieux vaut une écriture non atomique qu'une perte.
-	if _read_json(path).is_empty():
-		var direct := FileAccess.open(path, FileAccess.WRITE)
-		if direct == null:
-			push_error("Sauvegarde %d : écriture impossible" % slot)
-			return false
-		direct.store_string(payload)
-		direct.close()
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
 	return true
 
 func delete_save(slot: int) -> void:
-	if save_exists(slot):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(_path(slot)))
+	if slot >= 0 and slot < MAX_SAVES:
+		SaveStorage.erase(_path(slot))
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  Tables de données (classes.txt, ennemis.txt, sorts.txt)

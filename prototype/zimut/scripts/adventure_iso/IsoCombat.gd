@@ -66,6 +66,7 @@ func _exit_tree() -> void:
 	SlowMo.reset()
 	AdvIsoWorld.set_arena_strength(0.0)
 	if gm != null:
+		gm.detach_presentation(grid_view)
 		gm.grid_size = gm.GRID_SIZE
 		gm.dynamic_rules = false
 		gm.dangers = []
@@ -145,6 +146,7 @@ func _ready() -> void:
 	Sfx.ground = String(gm.fight_biome)
 	ui.init(gm)
 	turns.init(gm)
+	gm.attach_presentation(grid_view, ui)
 	_start_on_map()
 	_connect_signals()
 	if not _room.is_empty():
