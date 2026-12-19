@@ -133,14 +133,14 @@ func _boot() -> void:
 				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 					if (t["water"] as Dictionary).has(c + d):
 						potentiel = true
-		var rs: Variant = VL.rest_spot(t, vc, rng)
+		var rst: Variant = VL.rest_spot(t, vc, rng)
 		if potentiel:
 			avec_eau_proche += 1
-			if rs == null:
+			if rst == null:
 				coherent = false
-		elif rs != null:
+		elif rst != null:
 			coherent = false
-		if rs != null:
+		if rst != null:
 			avec_repos += 1
 	check(not villages.is_empty() and avec_poste >= 1, "des postes de travail existent dans les villages (%d villages, %d postes)" % [villages.size(), avec_poste])
 	check(coherent, "les coins de repos sont trouvés exactement quand une case libre borde l'eau à portée (%d villages avec eau à portée, %d coins trouvés)" % [avec_eau_proche, avec_repos])
