@@ -1485,3 +1485,51 @@ func travel_exit(key: String) -> bool:
 			break
 	manager.state.erase("pos3d")
 	manager.state.erase("pos3d_zone")
+	_show_toast("➜ %s" % to_name)
+	explorer = null                 # plus de sauvegarde de la position sur l'île quittée
+	manager.persist()
+	get_tree().reload_current_scene()
+	return true
+
+
+## Donjon sur carte générée : l'entrée dessinée de la Nation remplace le marqueur 3D (l'étiquette reste).
+func _dress_dungeon(key: String, poi: Dictionary) -> void:
+	var node: Node3D = _poi_nodes.get(key)
+	if node == null:
+		return
+	var info: Dictionary = _dungeon_info(poi)
+	var boss: bool = Dungeons.tier(String(poi.get("guardian", ""))) >= Dungeons.TIERS     # donjon final de la Nation
+	var img: String = AdvIsoWorld.dungeon_entry(manager.zone_biome(), key, boss, bool(info.get("locked", false)))
+	if img == "":
+		return
+	var card: MeshInstance3D = AdvIsoWorld.make_card(img, DUNGEON_W * (1.25 if boss else 1.0))
+	if card == null:
+		return
+	for ch: Node in node.get_children():
+		if ch is Label3D:
+			(ch as Label3D).position.y += 1.6
+		elif ch is Node3D:
+			(ch as Node3D).visible = false
+	# l'entrée se dresse juste derrière la case du lieu : le héros s'arrête devant l'ouverture
+	card.position = Vector3(-0.35, 0.0, -0.35)
+	card.name = "Entree"
+	node.add_child(card)
+	var biome: String = manager.zone_biome()
+	if not AdvIsoWorld.LANDMARKS.has(biome):
+		return
+	# La silhouette de l’entrée reste lisible entre les deux bouquets. Laisser
+	# le seuil libre pour le héros et conserver exactement le point d’interaction.
+	var width: float = (card.mesh as QuadMesh).size.x
+	var shadows: Array = [Vector3(-0.35, -0.35, width * 0.46)]
+	var names: Array = AdvIsoWorld.LANDMARKS[biome]
+	for side: int in [-1, 1]:
+		var crystal: bool = side == (1 if absi(hash(key)) % 2 == 0 else -1)
+		var sprig: MeshInstance3D = AdvIsoWorld.make_card("paysages/" + String(names[4 if crystal else 3]), width * (0.25 if crystal else 0.18))
+		if sprig != null:
+			var mat := (sprig.mesh as QuadMesh).material as ShaderMaterial
+			mat.set_shader_parameter("outline", 0.0)
+			var dx: float = float(side) * width * 0.28
+			sprig.position = Vector3(dx + 0.12, 0.0, -dx + 0.12)
+			shadows.append(Vector3(sprig.position.x, sprig.position.z, width * 0.10))
+			node.add_child(sprig)
+	node.add_child(AdvIsoWorld.make_shadows(shadows))
