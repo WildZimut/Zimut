@@ -394,6 +394,7 @@ func _toggle(key: String) -> void:
 
 func _refresh_actions() -> void:
 	for c in _act_row.get_children():
+		_act_row.remove_child(c)
 		c.queue_free()
 	var n: int = _sel.size()
 	var all_b := U.btn("☑ Tout (affichés)", C_BORDER, 18, Vector2(0, 52))
