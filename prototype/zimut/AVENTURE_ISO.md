@@ -399,3 +399,40 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
   Couplage dessinées en 3D (arcs crépitants, cases qui palpitent) ; sorts plus vifs : couleur de l'élément, cercle
   sous le lanceur, projectile lumineux avec traînée, gerbe d'étincelles à l'impact, colonne de lumière sur les
   soins, secousse de caméra sur les critiques et les sorts de zone.
+
+## Villages vivants (P7, premier lot)
+
+- **Comportements autonomes (`AdvIsoVillagerLife`)** : chaque figurant reçoit un métier (forgeron,
+  herboriste, pêcheur, cultivateur, garde) avec ses répliques, et enchaîne des comportements simples
+  mais combinables, à durées variables — flâner, travailler près d'une bâtisse (va-et-vient doux du
+  métier), se reposer au bord de l'eau quand la carte en a, marquer une pause, se tourner vers le
+  héros qui passe (observation) et discuter avec un voisin (comme avant). Le moteur est statique et
+  sans rendu : la scène valide chaque poste avec sa marche fine. Test `test_p7_villages`.
+- **Discussions (P7.5)** : toucher un habitant (ou le mouton) amène à une fenêtre de dialogue — un
+  prénom, son métier, une réplique, boutons « Discuter » (autre réplique, en bulle au-dessus de lui)
+  et « Quitter ». Les accès existants (forge, inventaire, quêtes) ne changent pas ; les services des
+  artisans s'y grefferont progressivement.
+- **Intégration paysagère (P7.1)** : les bâtisses des villages rejoignent le réseau de sentiers par de
+  petits chemins en L (`_village_stubs`, déterministes, îles en tuiles — l'île peinte du Brasier garde
+  son illustration), et des lanternes jalonnent les sentiers de chaque village, posées à côté du
+  chemin, jamais dessus (`_village_lanterns`, famille « plaza » de la Nation).
+- **Optimisation (P7.7, coordonné avec le P1)** : un habitant hors écran n'est plus calculé du tout ;
+  au-delà de 20 m du héros, ses comportements sont mis à jour toutes les 0,35 s (0,6 s en qualité
+  Économie, qui allège aussi le nombre de figurants par village : 3 au lieu de 4).
+
+Reste à venir sur P7 : intérieurs visitables (herboristerie, forge — P7.2), animations des artisans
+sur les 12 poses de l'archive graphique (P7.3).
+
+## Villages vivants — ambiance sonore (P7.6, deuxième lot)
+
+- **Sources localisées (`AdvIsoVillageSound`)** : chaque village reçoit quelques sources sonores posées
+  dans le monde, toutes synthétisées par code (aucun fichier audio, comme `Sfx.gd`) — le brouhaha doux
+  du village (boucle continue au centre), le bruit de l'eau au bord de la rivière quand la carte en a
+  (boucle), les coups de marteau de la forge (frappes saccadées près d'une bâtisse, avec de vraies
+  pauses) et les bêlements du mouton (frappes espacées). Le moteur est statique et sans rendu : il
+  propose les sources et le rythme ; la scène crée les `AudioStreamPlayer3D` et valide chaque case
+  avec sa marche fine. Test `test_p7_sons`.
+- **Audition (P7.7, coordonné avec le P1)** : plein volume à moins de 7 m du héros, plus rien au-delà
+  de 26 m — une source hors d'audition est arrêtée (aucun nœud ne joue). Le suivi des sources tourne
+  toutes les 0,3 s (0,6 s en Économie) ; le réglage « Sons » coupe tout, et les boucles sont refermées
+  sur elles-mêmes (aucune couture qui claque). Toucher le mouton déclenche son bêlement.

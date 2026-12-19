@@ -26,7 +26,9 @@ var _npc_defs: Array = []             # Quests.npcs_of de la carte
 var _npcs: Array = []                 # [{index, node, talked}]
 var _quest_box: VBoxContainer = null
 var _used_sprites: Dictionary = {}    # rangs des PNJ dessinés déjà portés sur la carte
-var _villagers: Array = []            # figurants : [{node, home, target, wait, sheep, cool, line, village}]
+var _villagers: Array = []            # figurants : [{node, home, target, wait, sheep, cool, line, village, metier, pname, beh, phase, acc, work, rest}]
+var _villager_target: int = -1        # figurant visé d'un toucher : on lui parle en arrivant à côté (P7.5)
+var _villager_rng := RandomNumberGenerator.new()   # tirages de comportement (déterministes par carte)
 ## Hauteur d'un PNJ dessiné (m, avant l'échelle des personnages) et figurants.
 const NPC_SPRITE_H := 1.75
 const VILLAGERS_PER_VILLAGE := 4
@@ -265,6 +267,7 @@ func _tap_at(screen_pos: Vector2) -> void:
 	# Toucher un personnage : on vise la case voisine la plus proche du joueur.
 	var target: Vector3 = p
 	_npc_target = -1
+	_villager_target = -1
 	for id: int in _mob_nodes.keys():
 		var n: Node3D = _mob_nodes[id]
 		if is_instance_valid(n) and Vector2(n.position.x, n.position.z).distance_to(Vector2(p.x, p.z)) < 1.6:
@@ -276,6 +279,12 @@ func _tap_at(screen_pos: Vector2) -> void:
 			target = nn.position + (explorer.position - nn.position).normalized() * 1.4
 			e["talked"] = false
 			_npc_target = int(e["index"])
+	# P7.5 : toucher un habitant du village (ou le mouton) amène à sa petite discussion.
+	for i: int in range(_villagers.size()):
+		var vn: Node3D = _villagers[i]["node"]
+		if Vector2(vn.position.x, vn.position.z).distance_to(Vector2(p.x, p.z)) < 1.6:
+			target = vn.position + (explorer.position - vn.position).normalized() * 1.2
+			_villager_target = i
 	if iso.go_to(target):
 		_show_tap_marker(iso.destination(), true)
 	else:
@@ -674,6 +683,65 @@ func _spawn_npc() -> void:
 			_npc = node
 	_refresh_npc_marks()
 	_spawn_villagers(taken)
+	_spawn_village_audio()
+
+
+## P7.6 : ambiance sonore localisée — quelques sources 3D par village (brouhaha du village, bruit de
+## l'eau, forge, moutons), synthétisées par AdvIsoVillageSound et validées par la marche fine.
+var _village_audio: Array = []        # [{kind, src, player, beat}]
+var _sound_rng := RandomNumberGenerator.new()
+var _sound_acc := 0.0
+
+
+func _spawn_village_audio() -> void:
+	var sheep_cells: Dictionary = {}
+	for v: Dictionary in _villagers:
+		if bool(v["sheep"]):
+			sheep_cells[int(v["village"])] = Adv3DWorld.world_to_cell((v["node"] as Node3D).position)
+	_sound_rng.seed = absi(hash(zone_id + "villagesons"))
+	for s: Dictionary in AdvIsoVillageSound.village_sources(terrain, _sound_rng, sheep_cells):
+		var src: Vector3 = Adv3DWorld.cell_center(s["cell"])
+		if not _villager_free(src):
+			continue                 # la scène dispose : la case doit rester praticable
+		var kind: String = String(s["kind"])
+		var pl := AudioStreamPlayer3D.new()
+		pl.stream = AdvIsoVillageSound.make_stream(kind)
+		pl.unit_size = AdvIsoVillageSound.FULL
+		pl.max_distance = AdvIsoVillageSound.HEAR
+		pl.volume_db = float(AdvIsoVillageSound.VOLUME_DB.get(kind, -12.0))
+		pl.position = src
+		world_root.add_child(pl)
+		_village_audio.append({"kind": kind, "src": src, "player": pl, "beat": 0.6})
+
+
+## P7.6 : suivi léger des sources — on coupe hors d'audition, on entretient boucles et frappes
+## (toutes les 0,3 s, 0,6 s en Économie ; quelques sources au total, coût négligeable).
+func _update_village_audio(delta: float) -> void:
+	if _village_audio.is_empty():
+		return
+	_sound_acc += delta
+	var step: float = 0.6 if GfxQuality.low() else 0.3
+	if _sound_acc < step:
+		return
+	var tick: float = _sound_acc
+	_sound_acc = 0.0
+	for e: Dictionary in _village_audio:
+		var pl: AudioStreamPlayer3D = e["player"]
+		var loin: bool = explorer == null \
+			or (explorer.position - (e["src"] as Vector3)).length() > AdvIsoVillageSound.HEAR
+		if loin or not Sfx.enabled:
+			if pl.playing:
+				pl.stop()
+			continue
+		var kind: String = e["kind"]
+		if AdvIsoVillageSound.is_loop(kind):
+			if not pl.playing:
+				pl.play()
+		else:
+			e["beat"] = float(e["beat"]) - tick
+			if float(e["beat"]) <= 0.0 and not pl.playing:
+				pl.play()
+				e["beat"] = AdvIsoVillageSound.beat(kind, _sound_rng)
 
 
 ## Figurants : quelques habitants dessinés par village (et un mouton de temps en temps). Ils flânent autour de
@@ -684,9 +752,11 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 		return
 	var villages: Array = terrain.get("villages", [])
 	var h: int = absi(hash(zone_id + "figurants"))
+	# P7.7 : le mode Économie allège aussi le nombre de figurants.
+	var per_village: int = 3 if GfxQuality.low() else VILLAGERS_PER_VILLAGE
 	var k: int = 0
 	for vi: int in range(villages.size()):
-		for n: int in range(VILLAGERS_PER_VILLAGE):
+		for n: int in range(per_village):
 			var si: int = (h + k * 11 + 3) % sprites.size()
 			k += 1
 			var guard: int = 0
@@ -704,8 +774,25 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 			node.name = "Figurant_%d" % k
 			world_root.add_child(node)
 			node.add_child(AdvIsoWorld.make_shadows([Vector3(0.0, 0.0, 0.42)]))
+			# P7.4/P7.5 : un métier, un prénom, des postes de travail et de repos, tirés de façon
+			# déterministe — le même habitant retrouve le même métier d'une partie à l'autre.
+			_villager_rng.seed = h + k * 131
+			var home_cell: Vector2i = Adv3DWorld.world_to_cell(node.position)
 			_villagers.append({"node": node, "home": node.position, "target": node.position, "wait": randf_range(0.5, 4.0),
-				"sheep": sheep, "cool": 0.0, "line": (h + k * 5) % VILLAGER_LINES.size(), "village": vi})
+				"sheep": sheep, "cool": 0.0, "line": (h + k * 5) % VILLAGER_LINES.size(), "village": vi,
+				"metier": AdvIsoVillagerLife.metier_for(_villager_rng), "pname": AdvIsoVillagerLife.name_for(_villager_rng),
+				"beh": "pause", "phase": 0.0, "acc": 0.0,
+				"work": null if sheep else _villager_spot(AdvIsoVillagerLife.work_spot(terrain, home_cell, _villager_rng)),
+				"rest": null if sheep else _villager_spot(AdvIsoVillagerLife.rest_spot(terrain, home_cell, _villager_rng))})
+
+
+## Convertit un poste proposé par le moteur (case) en point du monde, validé par la marche fine
+## (objets posés, ponts, quais) ; null si la case n'est pas praticable dans la scène.
+func _villager_spot(spot: Variant) -> Variant:
+	if spot == null:
+		return null
+	var p: Vector3 = Adv3DWorld.cell_center(spot)
+	return p if _villager_free(p) else null
 
 
 func _villager_free(p: Vector3) -> bool:
@@ -743,43 +830,222 @@ func _village_exchange(v: Dictionary) -> bool:
 	return false
 
 
+func _villager_sprite(v: Dictionary) -> Sprite3D:
+	if not v.has("spr"):
+		var found: Array = (v["node"] as AdvIsoActor).find_children("*", "Sprite3D", true, false)
+		v["spr"] = found[0] if not found.is_empty() else null
+	return v["spr"] as Sprite3D
+
+
 func _update_villagers(delta: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
 	for v: Dictionary in _villagers:
 		var node: AdvIsoActor = v["node"]
 		v["cool"] = maxf(0.0, float(v["cool"]) - delta)
+		# P7.7 : hors écran, plus aucun calcul ; au loin, les comportements sont espacés
+		# (encore plus en qualité Économie — coordonné avec le P1 via GfxQuality).
+		if cam != null and not cam.is_position_in_frustum(node.global_position + Vector3(0.0, 1.1, 0.0)):
+			continue
+		var dhero: float = 1e12 if explorer == null \
+			else Vector2(node.position.x - explorer.position.x, node.position.z - explorer.position.z).length_squared()
+		var interval: float = AdvIsoVillagerLife.tick_interval(dhero, GfxQuality.low())
+		var dt: float = delta
+		if interval > 0.0:
+			v["acc"] = float(v.get("acc", 0.0)) + delta
+			if float(v["acc"]) < interval:
+				continue
+			dt = float(v["acc"])             # un pas rattrapé contient tout le temps écoulé
+			v["acc"] = 0.0
 		var to: Vector3 = (v["target"] as Vector3) - node.position
 		to.y = 0.0
 		if to.length() > 0.08:
-			var step: Vector3 = to.normalized() * minf(to.length(), VILLAGER_SPEED * delta)
-			if _villager_free(node.position + step):
-				node.position += step
-				if not v.has("spr"):
-					var found: Array = node.find_children("*", "Sprite3D", true, false)
-					v["spr"] = found[0] if not found.is_empty() else null
-				var spr: Sprite3D = v["spr"]
+			var mv: Vector3 = to.normalized() * minf(to.length(), VILLAGER_SPEED * dt)
+			if _villager_free(node.position + mv):
+				node.position += mv
+				var spr := _villager_sprite(v)
 				# vers la droite de l'écran : x monde - z monde > 0 (caméra en lacet 45°)
 				if spr != null:
-					spr.flip_h = (step.x - step.z) < 0.0
+					spr.flip_h = (mv.x - mv.z) < 0.0
 				node.set_moving(1.0)
 			else:
 				v["target"] = node.position
 		else:
 			node.set_moving(0.0)
-			v["wait"] = float(v["wait"]) - delta
+			# P7.4 : le geste du métier, en douceur — le sprite « frappe » sur place (petit balancement)
+			if String(v["beh"]) == "travailler" and node.model_key == "sprite":
+				v["phase"] = float(v.get("phase", 0.0)) + dt
+				var sprw := _villager_sprite(v)
+				if sprw != null:
+					sprw.position.y = absf(sin(float(v["phase"]) * 5.0)) * 0.05
+			v["wait"] = float(v["wait"]) - dt
+			# P7.4 « observation » : un habitant au repos se tourne vers le héros qui passe
+			if explorer != null and float(v["cool"]) <= 0.0 and String(v["beh"]) in ["pause", "flaner", "repos"] \
+					and dhero < AdvIsoVillagerLife.OBSERVE_DIST * AdvIsoVillagerLife.OBSERVE_DIST:
+				var obs: Vector3 = explorer.position - node.position
+				obs.y = 0.0
+				if obs.length() > 0.3:
+					if node.model_key == "sprite":
+						var spr2 := _villager_sprite(v)
+						if spr2 == null:
+							continue
+						spr2.flip_h = AdvIsoVillagerLife.face_flip(node.position, explorer.position)
+					else:
+						node.rotation.y = lerp_angle(node.rotation.y, atan2(obs.x, obs.z), 0.5)
+					v["beh"] = "observer"
+					v["wait"] = _villager_rng.randf_range(1.6, 3.2)
+					v["cool"] = 4.0
+					continue
 			if float(v["wait"]) <= 0.0:
 				if zone_id in ["foret_sylve", "brasier_cendres"] and _village_exchange(v):
 					continue
-				v["wait"] = randf_range(2.0, 6.0)
-				var a: float = randf() * TAU
-				var p: Vector3 = (v["home"] as Vector3) + Vector3(cos(a), 0.0, sin(a)) * randf_range(0.8, VILLAGER_ROAM)
-				if _villager_free(p):
-					v["target"] = p
+				_pick_villager_behavior(v)
 		# une phrase quand le héros passe tout près
 		if explorer != null and _anim_t >= _chat_until and float(v["cool"]) <= 0.0:
 			var d: float = Vector2(node.position.x - explorer.position.x, node.position.z - explorer.position.z).length()
 			if d < VILLAGER_TALK_DIST:
 				v["cool"] = 14.0
 				_bubble(node, _villager_line(v))
+	_talk_villager_when_close()
+
+
+## P7.4 : comportement suivant d'un figurant, combiné à son métier et aux postes encore libres
+## (les postes sont déjà des points du monde, validés au spawn puis à chaque choix).
+func _pick_villager_behavior(v: Dictionary) -> void:
+	var node: AdvIsoActor = v["node"]
+	var metier: Dictionary = v.get("metier", {})
+	var work: Variant = v.get("work", null)
+	if work != null and not _villager_free(work):
+		work = null                 # le poste est occupé ou bloqué : on flânera à la place
+	var rest: Variant = v.get("rest", null)
+	if rest != null and not _villager_free(rest):
+		rest = null
+	var beh: String = AdvIsoVillagerLife.pick_behavior(_villager_rng, metier, work != null, rest != null)
+	v["beh"] = beh
+	v["wait"] = AdvIsoVillagerLife.duration(beh, _villager_rng)
+	v["phase"] = 0.0
+	if node.model_key == "sprite":
+		var spr3 := _villager_sprite(v)
+		if spr3 != null:
+			spr3.position.y = 0.0        # fin du geste du métier : le sprite se repose droit
+	match beh:
+		"travailler":
+			v["target"] = work
+			if _villager_rng.randf() < 0.3:          # de temps en temps, une réplique du métier
+				var wl: String = AdvIsoVillagerLife.line_for(metier, "work", _villager_rng)
+				if wl != "":
+					_bubble(node, wl)
+		"repos":
+			if rest != null:
+				v["target"] = rest
+			if _villager_rng.randf() < 0.25:
+				var rl: String = AdvIsoVillagerLife.line_for(metier, "rest", _villager_rng)
+				if rl != "":
+					_bubble(node, rl)
+		"flaner":
+			var a: float = randf() * TAU
+			var p: Vector3 = (v["home"] as Vector3) + Vector3(cos(a), 0.0, sin(a)) * randf_range(0.8, VILLAGER_ROAM)
+			if _villager_free(p):
+				v["target"] = p
+		"pause":
+			v["target"] = node.position
+
+
+## P7.5 : le héros a touché un habitant — dès qu'il est arrivé à côté, on lui parle.
+func _talk_villager_when_close() -> void:
+	if _villager_target < 0 or explorer == null or _modal_root != null or _left:
+		return
+	if _villager_target >= _villagers.size():
+		_villager_target = -1
+		return
+	var v: Dictionary = _villagers[_villager_target]
+	var node: AdvIsoActor = v["node"]
+	var d: float = Vector2(node.position.x - explorer.position.x, node.position.z - explorer.position.z).length()
+	if d > VILLAGER_TALK_DIST + 1.5:
+		_villager_target = -1        # visé puis abandonné en route
+		return
+	if d > VILLAGER_TALK_DIST:
+		return
+	var idx: int = _villager_target
+	_villager_target = -1
+	_talk_villager(idx)
+
+
+## P7.5 : discussion avec un habitant — un prénom, un métier, une réplique, et de quoi échanger.
+## Les accès existants (forge, inventaire, quêtes) ne changent pas ; les services des artisans
+## viendront s'y greffer progressivement.
+func _talk_villager(i: int) -> void:
+	if i < 0 or i >= _villagers.size():
+		return
+	(explorer as AdvIsoExplorer).stop()
+	var v: Dictionary = _villagers[i]
+	var node: AdvIsoActor = v["node"]
+	v["cool"] = 22.0
+	v["beh"] = "observer"            # il se tourne vers le héros pendant l'échange
+	v["wait"] = 4.0
+	v["target"] = node.position
+	v["phase"] = 0.0
+	if node.model_key == "sprite":
+		var spr := _villager_sprite(v)
+		if spr != null:
+			spr.flip_h = AdvIsoVillagerLife.face_flip(node.position, explorer.position)
+			spr.position.y = 0.0         # il lâche son outil pour parler
+	else:
+		var to: Vector3 = explorer.position - node.position
+		node.rotation.y = atan2(to.x, to.z)
+	if bool(v["sheep"]):
+		for e2: Dictionary in _village_audio:
+			if String(e2["kind"]) == "moutons" and (e2["src"] as Vector3).distance_to(node.position) < 2.0:
+				(e2["player"] as AudioStreamPlayer3D).play()
+				e2["beat"] = AdvIsoVillageSound.beat("moutons", _sound_rng)
+		var box0: VBoxContainer = _modal("Mouton", Color(0.65, 0.65, 0.60))
+		var b0: Label = U.lbl("Bêêê !\n\n(Un mouton. Il aura peut-être un métier un jour.)", 22, U.C_TXT)
+		b0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b0.custom_minimum_size = Vector2(620, 0)
+		box0.add_child(b0)
+		var row0 := HBoxContainer.new()
+		row0.alignment = BoxContainer.ALIGNMENT_CENTER
+		row0.add_theme_constant_override("separation", 16)
+		box0.add_child(row0)
+		var q0: Button = _btn("QUITTER", U.C_BORDER, 22, Vector2(240, 76))
+		q0.pressed.connect(_close_modal)
+		row0.add_child(q0)
+		return
+	var metier: Dictionary = v.get("metier", {})
+	var accent := Color(0.78, 0.60, 0.32)
+	var title: String = "%s · %s" % [String(v.get("pname", "Habitant")), String(metier.get("label", "habitant"))]
+	var box: VBoxContainer = _modal(title, accent)
+	var line: String = AdvIsoVillagerLife.line_for(metier, "idle", _villager_rng)
+	if line == "":
+		line = String(VILLAGER_LINES[int(v["line"])])
+	var b: Label = U.lbl(line, 22, U.C_TXT)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size = Vector2(620, 0)
+	box.add_child(b)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	var chat: Button = _btn("DISCUTER", accent, 22, Vector2(240, 76))
+	chat.pressed.connect(_villager_chat.bind(i))
+	row.add_child(chat)
+	var quit: Button = _btn("QUITTER", U.C_BORDER, 22, Vector2(240, 76))
+	quit.pressed.connect(_close_modal)
+	row.add_child(quit)
+
+
+## P7.5 : « Discuter » — une autre réplique du métier, en bulle au-dessus de l'habitant.
+func _villager_chat(i: int) -> void:
+	_close_modal()
+	if i < 0 or i >= _villagers.size():
+		return
+	var v: Dictionary = _villagers[i]
+	var node: AdvIsoActor = v["node"]
+	v["cool"] = 22.0
+	var kinds: Array[String] = ["idle", "work", "rest"]
+	var line: String = AdvIsoVillagerLife.line_for(v.get("metier", {}), kinds[_villager_rng.randi_range(0, kinds.size() - 1)], _villager_rng)
+	if line == "":
+		line = _villager_line(v)
+	_bubble(node, line)
 
 
 func _villager_line(v: Dictionary) -> String:
@@ -977,6 +1243,8 @@ func _process(delta: float) -> void:
 		AdvIsoWorld.set_focus(explorer.position)
 	if not _villagers.is_empty() and not _left:
 		_update_villagers(delta)
+	if not _left:
+		_update_village_audio(delta)
 	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:
 		return
 	var ex := explorer as AdvIsoExplorer
