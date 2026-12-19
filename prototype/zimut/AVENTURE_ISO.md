@@ -420,8 +420,7 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
   au-delà de 20 m du héros, ses comportements sont mis à jour toutes les 0,35 s (0,6 s en qualité
   Économie, qui allège aussi le nombre de figurants par village : 3 au lieu de 4).
 
-Reste à venir sur P7 : intérieurs visitables (herboristerie, forge — P7.2), animations des artisans
-sur les 12 poses de l'archive graphique (P7.3).
+Reste à venir sur P7 : les services des artisans dans les intérieurs ouverts (boutique, forge).
 
 ## Villages vivants — ambiance sonore (P7.6, deuxième lot)
 
@@ -436,3 +435,24 @@ sur les 12 poses de l'archive graphique (P7.3).
   de 26 m — une source hors d'audition est arrêtée (aucun nœud ne joue). Le suivi des sources tourne
   toutes les 0,3 s (0,6 s en Économie) ; le réglage « Sons » coupe tout, et les boucles sont refermées
   sur elles-mêmes (aucune couture qui claque). Toucher le mouton déclenche son bêlement.
+
+
+## Villages vivants — intérieurs et poses (P7.2, P7.3, troisième lot)
+
+- **Intérieurs visitables (`AdvIsoInterior`)** : certaines bâtisses des villages s'ouvrent sur une
+  pièce vue de l'intérieur, dessinée par les images de l'archive de pré-intégration — la forge
+  (`interior_01`) et l'herboristerie (`interior_00`). Le moteur est statique et sans rendu : il
+  repère les bâtisses avec le même tirage déterministe que la passe de dessin (famille « building »,
+  rang → image), propose au plus une bâtisse par intérieur et par village, et un seuil praticable
+  collé à la bâtisse (la case libre la plus proche du lieu) ; la scène valide le seuil avec sa marche
+  fine, dessine une enseigne au seuil et ouvre la pièce. Test `test_p7_interieurs`.
+- **Visite (P7.2)** : toucher la bâtisse amène le héros à son seuil — la pièce s'ouvre à l'arrivée
+  (comme un dialogue), fond opaque, points d'intérêt posés dans l'image (le fourneau, l'enclume, le
+  chaudron…) qui réagissent au toucher par une réplique, et un bouton « QUITTER ». Aucun état de jeu
+  n'est modifié ; les services des artisans s'y grefferont ensuite.
+- **Poses de travail (P7.3)** : les artisans (forgeron, herboriste, pêcheur) gagnent leur pose animée
+  — 4 images en boucle au poste (6 im/s, une boucle ≈ 0,667 s), reprises des planches `work/` de
+  l'archive. À l'arrivée au poste, la pose apparaît en fondu (0,25 s) pendant que le sprite de
+  l'habitant s'efface, et l'inverse en repartant (plus de saccade) ; le vieux balancement reste le
+  repli pour les métiers sans pose dessinée (cultivateur, garde) et si une planche manque. Test
+  `test_p7_poses`.
