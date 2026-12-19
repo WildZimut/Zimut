@@ -71,9 +71,16 @@ jobs:
             echo "$out" | tail -30
             if [ "$rc" -ne 0 ] || echo "$out" | grep -qE "ÉCHEC |ÉCHECS : [1-9]"; then
               # Les assertions fautives sont recopiées dans l'annotation : la CI reste
-              # diagnosticable sans ouvrir les journaux complets du run.
+              # diagnosticable sans ouvrir les journaux complets du run. Le détail complet
+              # du test fautif part aussi dans le résumé du job (lisible sans connexion).
               why=$(echo "$out" | grep -E "ÉCHEC |SCRIPT ERROR|Parse Error|Invalid " | head -3 | cut -c1-160 | tr '\n' ' ')
               echo "::error::$1 en échec — $why"
+              {
+                echo "### $1 (échec)"
+                echo '```'
+                echo "$out" | tail -40
+                echo '```'
+              } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
               failed="$failed $1"
             fi
             echo ""
@@ -93,8 +100,19 @@ jobs:
             exit 1
           fi
           echo "=== test_sprite_animation_coverage.gd (bloquant) ==="
-          timeout 60 godot --headless --path . -s tests/test_sprite_animation_coverage.gd 2>&1 | tee /tmp/sprite-animation-coverage.log
-          test "${PIPESTATUS[0]}" -eq 0
+          timeout 60 godot --headless --path . -s tests/test_sprite_animation_coverage.gd 2>&1 | tee /tmp/sprite-animation-coverage.log | tail -45 >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          cov_rc="${PIPESTATUS[0]}"
+          if [ "$cov_rc" -ne 0 ]; then
+            # Poses orphelines (ou crash) : le détail va dans le résumé du job, lisible sans connexion.
+            echo "::error::test_sprite_animation_coverage en échec (poses orphelines ou délai dépassé)"
+            {
+              echo '### test_sprite_animation_coverage (échec)'
+              echo '```'
+              tail -40 /tmp/sprite-animation-coverage.log
+              echo '```'
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            exit 1
+          fi
           echo ""
           echo "Tests headless exécutés."
 
