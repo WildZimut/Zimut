@@ -53,7 +53,7 @@ jobs:
           rm -rf art/pngs
           mkdir -p art/pngs
           cp MANIFEST.txt art/pngs/
-          (cd /tmp/arc && find . -type f | while read -r f; do rel="${f#./}"; mkdir -p "art/pngs/$(dirname "$rel")"; cp "$f" "art/pngs/$rel"; done)
+          find /tmp/arc -type f | while read -r f; do rel="${f#/tmp/arc/}"; mkdir -p "art/pngs/$(dirname "$rel")"; cp "$f" "art/pngs/$rel"; done
           git add art/pngs
           git commit -m "Archive de pré-intégration extraite (manifeste + 118 PNG)"
           git push origin art/pngs --force
