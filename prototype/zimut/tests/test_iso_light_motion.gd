@@ -84,5 +84,24 @@ func _run() -> void:
 	var fed: Variant = RenderingServer.global_shader_parameter_get(&"iso_day_phase")
 	check(fed == null or is_equal_approx(float(fed), float(world.day_phase)), "uniform global alimenté")
 	check(String(world.LANDSCAPE_LIGHT).contains("iso_day_phase"), "cycle du jour câblé dans la lumière commune")
+	# Miroir de la courbe du shader : la teinte doit reboucler de la nuit à l'aube sans saut.
+	var day_tint := func(ph: float) -> Vector3:
+		var aube := Vector3(1.09, 1.02, 0.87)
+		var crep := Vector3(1.11, 0.93, 0.76)
+		var nuit := Vector3(0.80, 0.86, 1.12)
+		if ph < 0.22:
+			return aube.lerp(Vector3.ONE, ph / 0.22)
+		elif ph < 0.50:
+			return Vector3.ONE
+		elif ph < 0.72:
+			return Vector3.ONE.lerp(crep, (ph - 0.50) / 0.22)
+		elif ph < 0.88:
+			return crep.lerp(nuit, (ph - 0.72) / 0.16)
+		return nuit.lerp(aube, (ph - 0.88) / 0.12)
+	check(day_tint.call(0.999).distance_to(day_tint.call(0.0)) < 0.02, "nuit → aube sans saut au rebouclage")
+	var step_max: float = 0.0
+	for i: int in range(200):
+		step_max = maxf(step_max, day_tint.call(i / 200.0).distance_to(day_tint.call((i + 1) / 200.0)))
+	check(step_max < 0.05, "teinte du jour continue sur tout le cycle (pas %f)" % step_max)
 	print("Lumière et gestes ISO — %d erreur(s)" % fails)
 	quit(1 if fails else 0)
