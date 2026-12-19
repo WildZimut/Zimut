@@ -1,0 +1,1 @@
+Pré-intégration Zimut : découpage régulier des planches originales, sans génération. Les cellules conservent leur position relative. Vérifier les débordements aux frontières, les pixels parasites, les pivots au sol et la cadence avant intégration. Les intérieurs gardent leur fond opaque. Aucun fichier du jeu modifié.

@@ -1,0 +1,1064 @@
+{
+  "run/mage_front_00.png": {
+    "source": 6770,
+    "crop": [
+      0,
+      0,
+      222,
+      222
+    ]
+  },
+  "run/mage_front_01.png": {
+    "source": 6770,
+    "crop": [
+      222,
+      0,
+      444,
+      222
+    ]
+  },
+  "run/mage_front_02.png": {
+    "source": 6770,
+    "crop": [
+      444,
+      0,
+      665,
+      222
+    ]
+  },
+  "run/mage_front_03.png": {
+    "source": 6770,
+    "crop": [
+      665,
+      0,
+      887,
+      222
+    ]
+  },
+  "run/mage_front_04.png": {
+    "source": 6770,
+    "crop": [
+      887,
+      0,
+      1109,
+      222
+    ]
+  },
+  "run/mage_front_05.png": {
+    "source": 6770,
+    "crop": [
+      1109,
+      0,
+      1330,
+      222
+    ]
+  },
+  "run/mage_front_06.png": {
+    "source": 6770,
+    "crop": [
+      1330,
+      0,
+      1552,
+      222
+    ]
+  },
+  "run/mage_front_07.png": {
+    "source": 6770,
+    "crop": [
+      1552,
+      0,
+      1774,
+      222
+    ]
+  },
+  "run/mage_back_00.png": {
+    "source": 6770,
+    "crop": [
+      0,
+      222,
+      222,
+      444
+    ]
+  },
+  "run/mage_back_01.png": {
+    "source": 6770,
+    "crop": [
+      222,
+      222,
+      444,
+      444
+    ]
+  },
+  "run/mage_back_02.png": {
+    "source": 6770,
+    "crop": [
+      444,
+      222,
+      665,
+      444
+    ]
+  },
+  "run/mage_back_03.png": {
+    "source": 6770,
+    "crop": [
+      665,
+      222,
+      887,
+      444
+    ]
+  },
+  "run/mage_back_04.png": {
+    "source": 6770,
+    "crop": [
+      887,
+      222,
+      1109,
+      444
+    ]
+  },
+  "run/mage_back_05.png": {
+    "source": 6770,
+    "crop": [
+      1109,
+      222,
+      1330,
+      444
+    ]
+  },
+  "run/mage_back_06.png": {
+    "source": 6770,
+    "crop": [
+      1330,
+      222,
+      1552,
+      444
+    ]
+  },
+  "run/mage_back_07.png": {
+    "source": 6770,
+    "crop": [
+      1552,
+      222,
+      1774,
+      444
+    ]
+  },
+  "run/hunter_front_00.png": {
+    "source": 6770,
+    "crop": [
+      0,
+      444,
+      222,
+      665
+    ]
+  },
+  "run/hunter_front_01.png": {
+    "source": 6770,
+    "crop": [
+      222,
+      444,
+      444,
+      665
+    ]
+  },
+  "run/hunter_front_02.png": {
+    "source": 6770,
+    "crop": [
+      444,
+      444,
+      665,
+      665
+    ]
+  },
+  "run/hunter_front_03.png": {
+    "source": 6770,
+    "crop": [
+      665,
+      444,
+      887,
+      665
+    ]
+  },
+  "run/hunter_front_04.png": {
+    "source": 6770,
+    "crop": [
+      887,
+      444,
+      1109,
+      665
+    ]
+  },
+  "run/hunter_front_05.png": {
+    "source": 6770,
+    "crop": [
+      1109,
+      444,
+      1330,
+      665
+    ]
+  },
+  "run/hunter_front_06.png": {
+    "source": 6770,
+    "crop": [
+      1330,
+      444,
+      1552,
+      665
+    ]
+  },
+  "run/hunter_front_07.png": {
+    "source": 6770,
+    "crop": [
+      1552,
+      444,
+      1774,
+      665
+    ]
+  },
+  "run/hunter_back_00.png": {
+    "source": 6770,
+    "crop": [
+      0,
+      665,
+      222,
+      887
+    ]
+  },
+  "run/hunter_back_01.png": {
+    "source": 6770,
+    "crop": [
+      222,
+      665,
+      444,
+      887
+    ]
+  },
+  "run/hunter_back_02.png": {
+    "source": 6770,
+    "crop": [
+      444,
+      665,
+      665,
+      887
+    ]
+  },
+  "run/hunter_back_03.png": {
+    "source": 6770,
+    "crop": [
+      665,
+      665,
+      887,
+      887
+    ]
+  },
+  "run/hunter_back_04.png": {
+    "source": 6770,
+    "crop": [
+      887,
+      665,
+      1109,
+      887
+    ]
+  },
+  "run/hunter_back_05.png": {
+    "source": 6770,
+    "crop": [
+      1109,
+      665,
+      1330,
+      887
+    ]
+  },
+  "run/hunter_back_06.png": {
+    "source": 6770,
+    "crop": [
+      1330,
+      665,
+      1552,
+      887
+    ]
+  },
+  "run/hunter_back_07.png": {
+    "source": 6770,
+    "crop": [
+      1552,
+      665,
+      1774,
+      887
+    ]
+  },
+  "walk/mage_front_00.png": {
+    "source": 6769,
+    "crop": [
+      0,
+      0,
+      222,
+      222
+    ]
+  },
+  "walk/mage_front_01.png": {
+    "source": 6769,
+    "crop": [
+      222,
+      0,
+      444,
+      222
+    ]
+  },
+  "walk/mage_front_02.png": {
+    "source": 6769,
+    "crop": [
+      444,
+      0,
+      665,
+      222
+    ]
+  },
+  "walk/mage_front_03.png": {
+    "source": 6769,
+    "crop": [
+      665,
+      0,
+      887,
+      222
+    ]
+  },
+  "walk/mage_front_04.png": {
+    "source": 6769,
+    "crop": [
+      887,
+      0,
+      1109,
+      222
+    ]
+  },
+  "walk/mage_front_05.png": {
+    "source": 6769,
+    "crop": [
+      1109,
+      0,
+      1330,
+      222
+    ]
+  },
+  "walk/mage_front_06.png": {
+    "source": 6769,
+    "crop": [
+      1330,
+      0,
+      1552,
+      222
+    ]
+  },
+  "walk/mage_front_07.png": {
+    "source": 6769,
+    "crop": [
+      1552,
+      0,
+      1774,
+      222
+    ]
+  },
+  "walk/mage_back_00.png": {
+    "source": 6769,
+    "crop": [
+      0,
+      222,
+      222,
+      444
+    ]
+  },
+  "walk/mage_back_01.png": {
+    "source": 6769,
+    "crop": [
+      222,
+      222,
+      444,
+      444
+    ]
+  },
+  "walk/mage_back_02.png": {
+    "source": 6769,
+    "crop": [
+      444,
+      222,
+      665,
+      444
+    ]
+  },
+  "walk/mage_back_03.png": {
+    "source": 6769,
+    "crop": [
+      665,
+      222,
+      887,
+      444
+    ]
+  },
+  "walk/mage_back_04.png": {
+    "source": 6769,
+    "crop": [
+      887,
+      222,
+      1109,
+      444
+    ]
+  },
+  "walk/mage_back_05.png": {
+    "source": 6769,
+    "crop": [
+      1109,
+      222,
+      1330,
+      444
+    ]
+  },
+  "walk/mage_back_06.png": {
+    "source": 6769,
+    "crop": [
+      1330,
+      222,
+      1552,
+      444
+    ]
+  },
+  "walk/mage_back_07.png": {
+    "source": 6769,
+    "crop": [
+      1552,
+      222,
+      1774,
+      444
+    ]
+  },
+  "walk/hunter_front_00.png": {
+    "source": 6769,
+    "crop": [
+      0,
+      444,
+      222,
+      665
+    ]
+  },
+  "walk/hunter_front_01.png": {
+    "source": 6769,
+    "crop": [
+      222,
+      444,
+      444,
+      665
+    ]
+  },
+  "walk/hunter_front_02.png": {
+    "source": 6769,
+    "crop": [
+      444,
+      444,
+      665,
+      665
+    ]
+  },
+  "walk/hunter_front_03.png": {
+    "source": 6769,
+    "crop": [
+      665,
+      444,
+      887,
+      665
+    ]
+  },
+  "walk/hunter_front_04.png": {
+    "source": 6769,
+    "crop": [
+      887,
+      444,
+      1109,
+      665
+    ]
+  },
+  "walk/hunter_front_05.png": {
+    "source": 6769,
+    "crop": [
+      1109,
+      444,
+      1330,
+      665
+    ]
+  },
+  "walk/hunter_front_06.png": {
+    "source": 6769,
+    "crop": [
+      1330,
+      444,
+      1552,
+      665
+    ]
+  },
+  "walk/hunter_front_07.png": {
+    "source": 6769,
+    "crop": [
+      1552,
+      444,
+      1774,
+      665
+    ]
+  },
+  "walk/hunter_back_00.png": {
+    "source": 6769,
+    "crop": [
+      0,
+      665,
+      222,
+      887
+    ]
+  },
+  "walk/hunter_back_01.png": {
+    "source": 6769,
+    "crop": [
+      222,
+      665,
+      444,
+      887
+    ]
+  },
+  "walk/hunter_back_02.png": {
+    "source": 6769,
+    "crop": [
+      444,
+      665,
+      665,
+      887
+    ]
+  },
+  "walk/hunter_back_03.png": {
+    "source": 6769,
+    "crop": [
+      665,
+      665,
+      887,
+      887
+    ]
+  },
+  "walk/hunter_back_04.png": {
+    "source": 6769,
+    "crop": [
+      887,
+      665,
+      1109,
+      887
+    ]
+  },
+  "walk/hunter_back_05.png": {
+    "source": 6769,
+    "crop": [
+      1109,
+      665,
+      1330,
+      887
+    ]
+  },
+  "walk/hunter_back_06.png": {
+    "source": 6769,
+    "crop": [
+      1330,
+      665,
+      1552,
+      887
+    ]
+  },
+  "walk/hunter_back_07.png": {
+    "source": 6769,
+    "crop": [
+      1552,
+      665,
+      1774,
+      887
+    ]
+  },
+  "attack/mage_front_00.png": {
+    "source": 6767,
+    "crop": [
+      0,
+      0,
+      222,
+      222
+    ]
+  },
+  "attack/mage_front_01.png": {
+    "source": 6767,
+    "crop": [
+      222,
+      0,
+      444,
+      222
+    ]
+  },
+  "attack/mage_front_02.png": {
+    "source": 6767,
+    "crop": [
+      444,
+      0,
+      665,
+      222
+    ]
+  },
+  "attack/mage_front_03.png": {
+    "source": 6767,
+    "crop": [
+      665,
+      0,
+      887,
+      222
+    ]
+  },
+  "attack/mage_front_04.png": {
+    "source": 6767,
+    "crop": [
+      887,
+      0,
+      1109,
+      222
+    ]
+  },
+  "attack/mage_front_05.png": {
+    "source": 6767,
+    "crop": [
+      1109,
+      0,
+      1330,
+      222
+    ]
+  },
+  "attack/mage_front_06.png": {
+    "source": 6767,
+    "crop": [
+      1330,
+      0,
+      1552,
+      222
+    ]
+  },
+  "attack/mage_front_07.png": {
+    "source": 6767,
+    "crop": [
+      1552,
+      0,
+      1774,
+      222
+    ]
+  },
+  "attack/mage_back_00.png": {
+    "source": 6767,
+    "crop": [
+      0,
+      222,
+      222,
+      444
+    ]
+  },
+  "attack/mage_back_01.png": {
+    "source": 6767,
+    "crop": [
+      222,
+      222,
+      444,
+      444
+    ]
+  },
+  "attack/mage_back_02.png": {
+    "source": 6767,
+    "crop": [
+      444,
+      222,
+      665,
+      444
+    ]
+  },
+  "attack/mage_back_03.png": {
+    "source": 6767,
+    "crop": [
+      665,
+      222,
+      887,
+      444
+    ]
+  },
+  "attack/mage_back_04.png": {
+    "source": 6767,
+    "crop": [
+      887,
+      222,
+      1109,
+      444
+    ]
+  },
+  "attack/mage_back_05.png": {
+    "source": 6767,
+    "crop": [
+      1109,
+      222,
+      1330,
+      444
+    ]
+  },
+  "attack/mage_back_06.png": {
+    "source": 6767,
+    "crop": [
+      1330,
+      222,
+      1552,
+      444
+    ]
+  },
+  "attack/mage_back_07.png": {
+    "source": 6767,
+    "crop": [
+      1552,
+      222,
+      1774,
+      444
+    ]
+  },
+  "attack/hunter_front_00.png": {
+    "source": 6767,
+    "crop": [
+      0,
+      444,
+      222,
+      665
+    ]
+  },
+  "attack/hunter_front_01.png": {
+    "source": 6767,
+    "crop": [
+      222,
+      444,
+      444,
+      665
+    ]
+  },
+  "attack/hunter_front_02.png": {
+    "source": 6767,
+    "crop": [
+      444,
+      444,
+      665,
+      665
+    ]
+  },
+  "attack/hunter_front_03.png": {
+    "source": 6767,
+    "crop": [
+      665,
+      444,
+      887,
+      665
+    ]
+  },
+  "attack/hunter_front_04.png": {
+    "source": 6767,
+    "crop": [
+      887,
+      444,
+      1109,
+      665
+    ]
+  },
+  "attack/hunter_front_05.png": {
+    "source": 6767,
+    "crop": [
+      1109,
+      444,
+      1330,
+      665
+    ]
+  },
+  "attack/hunter_front_06.png": {
+    "source": 6767,
+    "crop": [
+      1330,
+      444,
+      1552,
+      665
+    ]
+  },
+  "attack/hunter_front_07.png": {
+    "source": 6767,
+    "crop": [
+      1552,
+      444,
+      1774,
+      665
+    ]
+  },
+  "attack/hunter_back_00.png": {
+    "source": 6767,
+    "crop": [
+      0,
+      665,
+      222,
+      887
+    ]
+  },
+  "attack/hunter_back_01.png": {
+    "source": 6767,
+    "crop": [
+      222,
+      665,
+      444,
+      887
+    ]
+  },
+  "attack/hunter_back_02.png": {
+    "source": 6767,
+    "crop": [
+      444,
+      665,
+      665,
+      887
+    ]
+  },
+  "attack/hunter_back_03.png": {
+    "source": 6767,
+    "crop": [
+      665,
+      665,
+      887,
+      887
+    ]
+  },
+  "attack/hunter_back_04.png": {
+    "source": 6767,
+    "crop": [
+      887,
+      665,
+      1109,
+      887
+    ]
+  },
+  "attack/hunter_back_05.png": {
+    "source": 6767,
+    "crop": [
+      1109,
+      665,
+      1330,
+      887
+    ]
+  },
+  "attack/hunter_back_06.png": {
+    "source": 6767,
+    "crop": [
+      1330,
+      665,
+      1552,
+      887
+    ]
+  },
+  "attack/hunter_back_07.png": {
+    "source": 6767,
+    "crop": [
+      1552,
+      665,
+      1774,
+      887
+    ]
+  },
+  "work/fisher_00.png": {
+    "source": 6771,
+    "crop": [
+      0,
+      0,
+      362,
+      362
+    ]
+  },
+  "work/fisher_01.png": {
+    "source": 6771,
+    "crop": [
+      362,
+      0,
+      724,
+      362
+    ]
+  },
+  "work/fisher_02.png": {
+    "source": 6771,
+    "crop": [
+      724,
+      0,
+      1086,
+      362
+    ]
+  },
+  "work/fisher_03.png": {
+    "source": 6771,
+    "crop": [
+      1086,
+      0,
+      1448,
+      362
+    ]
+  },
+  "work/herbalist_00.png": {
+    "source": 6771,
+    "crop": [
+      0,
+      362,
+      362,
+      724
+    ]
+  },
+  "work/herbalist_01.png": {
+    "source": 6771,
+    "crop": [
+      362,
+      362,
+      724,
+      724
+    ]
+  },
+  "work/herbalist_02.png": {
+    "source": 6771,
+    "crop": [
+      724,
+      362,
+      1086,
+      724
+    ]
+  },
+  "work/herbalist_03.png": {
+    "source": 6771,
+    "crop": [
+      1086,
+      362,
+      1448,
+      724
+    ]
+  },
+  "work/blacksmith_00.png": {
+    "source": 6771,
+    "crop": [
+      0,
+      724,
+      362,
+      1086
+    ]
+  },
+  "work/blacksmith_01.png": {
+    "source": 6771,
+    "crop": [
+      362,
+      724,
+      724,
+      1086
+    ]
+  },
+  "work/blacksmith_02.png": {
+    "source": 6771,
+    "crop": [
+      724,
+      724,
+      1086,
+      1086
+    ]
+  },
+  "work/blacksmith_03.png": {
+    "source": 6771,
+    "crop": [
+      1086,
+      724,
+      1448,
+      1086
+    ]
+  },
+  "decor/sylve_00.png": {
+    "source": 6766,
+    "crop": [
+      0,
+      0,
+      444,
+      444
+    ]
+  },
+  "decor/sylve_01.png": {
+    "source": 6766,
+    "crop": [
+      444,
+      0,
+      887,
+      444
+    ]
+  },
+  "decor/sylve_02.png": {
+    "source": 6766,
+    "crop": [
+      887,
+      0,
+      1330,
+      444
+    ]
+  },
+  "decor/sylve_03.png": {
+    "source": 6766,
+    "crop": [
+      1330,
+      0,
+      1774,
+      444
+    ]
+  },
+  "decor/brasier_00.png": {
+    "source": 6766,
+    "crop": [
+      0,
+      444,
+      444,
+      887
+    ]
+  },
+  "decor/brasier_01.png": {
+    "source": 6766,
+    "crop": [
+      444,
+      444,
+      887,
+      887
+    ]
+  },
+  "decor/brasier_02.png": {
+    "source": 6766,
+    "crop": [
+      887,
+      444,
+      1330,
+      887
+    ]
+  },
+  "decor/brasier_03.png": {
+    "source": 6766,
+    "crop": [
+      1330,
+      444,
+      1774,
+      887
+    ]
+  },
+  "interior/interior_00.png": {
+    "source": 6768,
+    "crop": [
+      0,
+      0,
+      768,
+      768
+    ]
+  },
+  "interior/interior_01.png": {
+    "source": 6768,
+    "crop": [
+      768,
+      0,
+      1536,
+      768
+    ]
+  }
+}
