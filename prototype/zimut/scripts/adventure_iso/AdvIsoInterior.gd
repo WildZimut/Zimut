@@ -72,7 +72,10 @@ static func interior_doors(t: Dictionary) -> Array:
 				for iid: String in INTERIORS:
 					if pris.has(iid) or not (INTERIORS[iid]["kinds"] as Array).has(kind):
 						continue
-					var door: Variant = _door_near(t, c, home)
+					var planned: Dictionary = AdvIsoWorld.settlement_plan(t).get("doors", {})
+					var door: Variant = planned.get(c)
+					if door == null or not _door_walkable(t, door):
+						door = _door_near(t, c, home)
 					if door == null:
 						continue
 					pris[iid] = true

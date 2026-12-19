@@ -247,6 +247,7 @@ const NATION_FAMILY := {
 ## Autour d'un lieu (case d'intérêt), les obstacles à cette distance (en cases) deviennent des bâtisses.
 const HAMLET_RADIUS := 3
 ## Villages (t["villages"]) : rayon, bâtisses, grands bâtiments.
+const Settlement := preload("res://scripts/adventure_iso/AdvIsoSettlement.gd")
 const VILLAGE_RADIUS := 6
 const VILLAGE_MAX := 16
 const VILLAGE_GRANDS := 4
@@ -801,6 +802,10 @@ static func _stub_cell_ok(t: Dictionary, c: Vector2i) -> bool:
 ## évitées par le décor et exclues du placement des PNJ. Appelé AVANT _build_ground (sinon non dessiné) ;
 ## les îles peintes (build_painted) ne passent pas ici : leur illustration reste intacte.
 static func _village_stubs(t: Dictionary) -> void:
+	if _structured_sylve(t):
+		var layout: Dictionary = settlement_plan(t)
+		(t["paths"] as Dictionary).merge(layout["roads"])
+		return
 	var paths: Dictionary = t["paths"]
 	var obstacles: Dictionary = t["obstacles"]
 	for v: Variant in (t.get("villages", []) as Array):
@@ -911,9 +916,10 @@ static func _village_lanterns(t: Dictionary, rng: RandomNumberGenerator, out: Ar
 			if i % LANTERN_EVERY != 0:
 				continue
 			var cands: Array = []
+			var layout: Dictionary = settlement_plan(t)
 			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var l := c + d
-				if _stub_cell_ok(t, l):
+				if _stub_cell_ok(t, l) and not layout.get("fields", {}).has(l) and not layout.get("meadow", {}).has(l) and not layout.get("plaza", {}).has(l) and not layout.get("doors", {}).values().has(l):
 					cands.append(l)
 			if cands.is_empty():
 				continue
@@ -947,6 +953,8 @@ uniform float region = 0.0;          // 1 : Sylve, 2 : Terres de Cendre
 uniform float sharpen = 0.55;        // < 1 : mipmap plus fin (finesse du sol)
 uniform float detail = 0.30;         // force du grain fin superposé
 uniform float crisp = 0.0;           // 1 : tuiles « façon Wakfu » nettes (pas de fondu, sentiers tuile par tuile)
+uniform bool settlement_enabled = false;
+uniform sampler2D settlement_mask : filter_linear, repeat_disable;
 varying vec3 wpos;
 """ + LANDSCAPE_LIGHT + """
 
@@ -1065,12 +1073,27 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy) {
 	return clamp(col * vec3(1.03, 1.01, 0.95), 0.0, 1.0);
 }
 
+// Parcelles lisibles au sol : sillons continus et nuances d'herbe, sans cartes rectangulaires debout.
+vec3 settlement_ground(vec3 col) {
+	if (!settlement_enabled) { return col; }
+	vec2 plot = texture(settlement_mask, (wpos.xz - mask_origin) / mask_size).rg;
+	float field = smoothstep(0.35, 0.80, plot.r);
+	float meadow = smoothstep(0.35, 0.80, plot.g);
+	float row = smoothstep(0.20, 0.45, abs(fract(wpos.x * 2.0) - 0.5));
+	float shade = texture(noise, wpos.xz * 0.17).r;
+	vec3 soil = vec3(0.25, 0.145, 0.055) * (0.72 + shade * 0.55);
+	vec3 crop = mix(col, vec3(0.54, 0.39, 0.115), 0.60);
+	vec3 tilled = mix(soil, crop, row * 0.82);
+	col = mix(col, tilled, field * 0.88);
+	return mix(col, col * vec3(1.10, 1.08, 0.79), meadow * 0.65);
+}
+
 void fragment() {
 	vec2 s = wpos.xz / step_m;
 	vec2 dx = dFdx(s) * sharpen;
 	vec2 dy = dFdy(s) * sharpen;
 	if (crisp > 0.5) {
-		ALBEDO = arena_dim(sun_patches(crisp_ground(s, dx, dy), wpos.xz, TIME), wpos.xz);
+		ALBEDO = arena_dim(sun_patches(settlement_ground(crisp_ground(s, dx, dy)), wpos.xz, TIME), wpos.xz);
 	} else {
 	// Deux grilles de tuiles décalées d'une demi-tuile, fondues : plus aucun liseré de tuile visible.
 	vec3 ga; vec3 sa; float wa;
@@ -1103,7 +1126,7 @@ void fragment() {
 	// contraste local léger : couleurs plus franches
 	float lum = dot(col, vec3(0.299, 0.587, 0.114));
 	col = clamp(mix(vec3(lum), col, 1.10) * vec3(1.04, 1.01, 0.93), 0.0, 1.0);
-	ALBEDO = arena_dim(sun_patches(col, wpos.xz, TIME), wpos.xz);
+	ALBEDO = arena_dim(sun_patches(settlement_ground(col), wpos.xz, TIME), wpos.xz);
 	}
 }
 """
@@ -1137,6 +1160,9 @@ static func _build_ground(t: Dictionary, _rng: RandomNumberGenerator) -> MeshIns
 	mat.shader = sh
 	mat.set_shader_parameter("atlas", atlas_info["tex"])
 	mat.set_shader_parameter("mask", ground_mask(t))
+	if _structured_sylve(t):
+		mat.set_shader_parameter("settlement_enabled", true)
+		mat.set_shader_parameter("settlement_mask", settlement_mask(t))
 	_bind_daylight(mat, true, String(t["biome"]))
 	mat.set_shader_parameter("mask_origin", origin)
 	mat.set_shader_parameter("mask_size", world_size)
@@ -1285,6 +1311,19 @@ static func _build_water(t: Dictionary) -> MeshInstance3D:
 
 
 ## Masque du sol flouté. R = sentier, G = contact, B = lit, A = ombre portée.
+## Masque indépendant (un pixel par case, aucun nouvel asset ni instance de végétation).
+static func settlement_mask(t: Dictionary) -> ImageTexture:
+	var size: Vector2i = t["size"]
+	var img := Image.create(size.x + RING * 2, size.y + RING * 2, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 1))
+	var layout: Dictionary = settlement_plan(t)
+	for c: Vector2i in layout.get("fields", {}):
+		img.set_pixelv(c + Vector2i(RING, RING), Color(1, 0, 0, 1))
+	for c: Vector2i in layout.get("meadow", {}):
+		img.set_pixelv(c + Vector2i(RING, RING), Color(0, 1, 0, 1))
+	return ImageTexture.create_from_image(img)
+
+
 static func ground_mask(t: Dictionary) -> ImageTexture:
 	var size: Vector2i = t["size"]
 	var ext := Vector2i(size.x + RING * 2, size.y + RING * 2)
@@ -1893,6 +1932,11 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 			for dx: int in range(-GATE_GAP, GATE_GAP + 1):
 				gate_gap[g2 + Vector2i(dx, dy)] = true
 	var hamlet: Dictionary = hamlet_cells(t)
+	var layout: Dictionary = settlement_plan(t)
+	var district: Dictionary = layout.get("area", {})
+	var fields: Dictionary = layout.get("fields", {})
+	var meadows: Dictionary = layout.get("meadow", {})
+	var public_space: Dictionary = layout.get("plaza", {})
 	var acc: bool = nation_has(String(t["biome"]), "acc")
 	var water: Dictionary = t.get("water", {})
 	var cs: float = Adv3DWorld.CELL
@@ -1920,9 +1964,11 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 			front = nxt
 	var low_ok: bool = nation_has(String(t["biome"]), "lowobs")
 	_gates_decor(t, out)
-	_plaza_decor(t, rng, out, hamlet)
+	if layout.is_empty():
+		_plaza_decor(t, rng, out, hamlet)
 	_fort_decor(t, out)
-	_marche_decor(t, rng, out, hamlet)
+	if layout.is_empty():
+		_marche_decor(t, rng, out, hamlet)
 	_village_lanterns(t, rng, out)   # P7.1 : lanternes le long des sentiers des villages
 	for cy: int in range(-RING, size.y + RING):
 		for cx: int in range(-RING, size.x + RING):
@@ -1963,6 +2009,9 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 				continue
 			if obstacles.has(c):
 				var fam2: String = String(hamlet.get(c, OBSTACLE_FAMILY.get(String(obstacles[c]), "tree")))
+				# Les obstacles non bâtis du quartier restent visibles, mais bas.
+				if district.has(c) and not hamlet.has(c):
+					fam2 = "bush" if absi(hash(c)) % 3 != 0 else "rock"
 				if fam2 == "skip":
 					continue
 				if fam2.begins_with("fete#"):
@@ -1980,11 +2029,14 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 					continue
 				if shore.has(c) and not hamlet.has(c):
 					fam2 = String(shore[c])
-				elif low_ok and not hamlet.has(c) and _isolated(obstacles, c) and _near_poi(t, c, LOWOBS_RADIUS):
+				elif low_ok and not district.has(c) and not hamlet.has(c) and _isolated(obstacles, c) and _near_poi(t, c, LOWOBS_RADIUS):
 					fam2 = "lowobs"
 				if fam2.begins_with("grand") or fam2.begins_with("site#"):
 					# bloc 2 × 2 : le pied de la carte (pointe avant du parvis) à l'angle avant du bloc
 					out.append([fam2, (float(cx) + 1.94) * cs, (float(cy) + 1.94) * cs, 1.0])
+					continue
+				if district.has(c):
+					out.append([fam2, ctr.x, ctr.y, 0.94 if fam2.begins_with("building") else 0.85])
 					continue
 				out.append([fam2, ctr.x + rng.randf_range(-0.25, 0.25), ctr.y + rng.randf_range(-0.25, 0.25), rng.randf_range(1.0, 1.15) if fam2 == "lowobs" else rng.randf_range(0.92, 1.08)])
 				# Bâtisses de hameau : un petit objet de village à leur pied (caisses, banc, linge…).
@@ -1994,7 +2046,11 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 				if rng.randf() < 0.45:
 					out.append([["grass", "flowers", "bush"][rng.randi_range(0, 2)], ctr.x + rng.randf_range(-1.1, 1.1), ctr.y + rng.randf_range(0.4, 1.1), rng.randf_range(0.7, 0.9)])
 				continue
-			if keep_clear.has(c):
+			if keep_clear.has(c) or fields.has(c) or public_space.has(c) or layout.get("roads", {}).has(c):
+				continue
+			if meadows.has(c):
+				if absi(hash(c)) % 5 == 0:
+					out.append(["flowers", ctr.x, ctr.y, 0.55])
 				continue
 			if ground.has(c):
 				var fam3: String = String(GROUND_FAMILY.get(String(ground[c]), "grass"))
@@ -2177,8 +2233,9 @@ static func mesa_cells(t: Dictionary, hamlet: Dictionary = {}, shore: Dictionary
 		return out
 	var obstacles: Dictionary = t["obstacles"]
 	var seen: Dictionary = {}
+	var district: Dictionary = settlement_plan(t).get("area", {})
 	for c0: Vector2i in obstacles.keys():
-		if seen.has(c0):
+		if seen.has(c0) or district.has(c0):
 			continue
 		var comp: Array[Vector2i] = []
 		var stack: Array[Vector2i] = [c0]
@@ -2188,7 +2245,7 @@ static func mesa_cells(t: Dictionary, hamlet: Dictionary = {}, shore: Dictionary
 			comp.append(c)
 			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var n: Vector2i = c + d
-				if obstacles.has(n) and not seen.has(n) and not hamlet.has(n) and not shore.has(n) and in_zone(t, n):
+				if obstacles.has(n) and not seen.has(n) and not hamlet.has(n) and not shore.has(n) and not district.has(n) and in_zone(t, n):
 					seen[n] = true
 					stack.append(n)
 		if comp.size() < MESA_MIN or hamlet.has(c0) or shore.has(c0) or not in_zone(t, c0):
@@ -2311,6 +2368,9 @@ static func _fort_decor(t: Dictionary, out: Array) -> void:
 			bd = d
 			best = p
 	# château derrière le lieu (côté opposé à la caméra : +x +z)
+	var district: Dictionary = settlement_plan(t).get("area", {})
+	if district.has(best):
+		return # un château ne doit pas recouvrir une place habitée
 	out.append(["chateau", (float(best.x) + 1.6) * cs, (float(best.y) + 1.6) * cs, 1.0])
 	if not nation_has(String(t["biome"]), "muraille"):
 		return
@@ -2324,7 +2384,7 @@ static func _fort_decor(t: Dictionary, out: Array) -> void:
 			var c := best + Vector2i(dx, dy)
 			if c == best or c.x < 0 or c.y < 0 or c.x >= size.x or c.y >= size.y:
 				continue
-			if obstacles.has(c) and not paths.has(c) and not (t["pois"] as Array).has(c) and not (t["gates"] as Array).has(c):
+			if obstacles.has(c) and not paths.has(c) and not district.has(c) and not (t["pois"] as Array).has(c) and not (t["gates"] as Array).has(c):
 				out.append(["muraille", (float(c.x) + 0.5) * cs, (float(c.y) + 0.5) * cs, 1.0])
 				placed += 1
 
@@ -2383,8 +2443,45 @@ static func _plaza_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 ## Hameaux : autour de chaque lieu, quelques obstacles proches deviennent des bâtisses (les plus proches
 ## d'abord), plus un accessoire (lanterne, bannière…) ; ils restent des obstacles (passage, combat inchangés).
 ## Valeur : « famille#rang » — le rang fait se suivre des bâtisses différentes dans un même hameau.
+static func _structured_sylve(t: Dictionary) -> bool:
+	return String(t.get("biome", "")) == "Forêt" and not (t.get("villages", []) as Array).is_empty()
+
+
+## Plan unique par terrain (les rues ajoutées ensuite ne doivent pas changer les emplacements).
+static func settlement_plan(t: Dictionary) -> Dictionary:
+	if not _structured_sylve(t):
+		return {}
+	if not t.has("sylve_settlement"):
+		t["sylve_settlement"] = Settlement.plan(t)
+	return t["sylve_settlement"]
+
+
+static func _settlement_rank(fam: String, role: String) -> int:
+	var choices: Array = decor_choices("Forêt", fam)
+	for i: int in range(choices.size()):
+		if String(choices[i][0]).get_file() == role:
+			return i
+	return -1
+
+
 static func hamlet_cells(t: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
+	if _structured_sylve(t):
+		var plan: Dictionary = settlement_plan(t)
+		for cell: Vector2i in plan["claims"]:
+			var claim: String = plan["claims"][cell]
+			if claim == "skip":
+				out[cell] = claim
+				continue
+			var fam: String = claim.get_slice(":", 0)
+			var rank: int = _settlement_rank(fam, claim.get_slice(":", 1))
+			if rank >= 0:
+				out[cell] = "%s#%d" % [fam, rank]
+			else:
+				out[cell] = fam + "#0"
+		if nation_has("Forêt", "site"):
+			_place_sites(t, out)
+		return out
 	var biome: String = String(t["biome"])
 	if not NATION_DIR.has(biome):
 		return out
@@ -2481,6 +2578,7 @@ static func _claim_block(out: Dictionary, a: Vector2i, n: int, fam: String) -> v
 ## Sites (cimetière, carrière, cercle de pierres…) : dans les massifs d'obstacles en lisière, loin des lieux,
 ## espacés entre eux ; quelques petits sites (tombe, crypte, mine…) sur des obstacles isolés.
 static func _place_sites(t: Dictionary, out: Dictionary) -> void:
+	var district: Dictionary = settlement_plan(t).get("area", {})
 	var obstacles: Dictionary = t["obstacles"]
 	var pois: Array = t["pois"]
 	var size: Vector2i = t["size"]
@@ -2490,7 +2588,7 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 	for y: int in range(-2, size.y + 1):
 		for x: int in range(-2, size.x + 1):
 			var a := Vector2i(x, y)
-			if out.has(a):
+			if out.has(a) or district.has(a):
 				continue
 			var far: bool = true
 			for p: Vector2i in pois:
@@ -2503,7 +2601,7 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 			var taken: bool = false
 			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 				var c := a + k
-				taken = taken or out.has(c) or (t["gates"] as Array).has(c) or (t.get("water", {}) as Dictionary).has(c)
+				taken = taken or out.has(c) or district.has(c) or (t["gates"] as Array).has(c) or (t.get("water", {}) as Dictionary).has(c)
 				if not in_zone(t, c):
 					outside += 1
 				elif obstacles.has(c):
@@ -2538,7 +2636,7 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 			placed.append(a2)
 			# rien de haut juste devant un grand site (la bâtisse d'en face le masquait et le faisait flotter)
 			for fr: Vector2i in [Vector2i(2, 0), Vector2i(2, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(2, 3)]:
-				if String(out.get(a2 + fr, "")).begins_with("building"):
+				if not district.has(a2 + fr) and String(out.get(a2 + fr, "")).begins_with("building"):
 					out[a2 + fr] = "bush"
 			if fete:
 				# clairière devant la fête : pas d'arbres de lisière entre elle et la zone
@@ -2585,7 +2683,7 @@ static func _landmark(t: Dictionary, fam: String, e: Array, original: Array) -> 
 		return original
 	var point := Vector3(float(e[1]), 0.0, float(e[2]))
 	var c: Vector2i = Adv3DWorld.world_to_cell(point)
-	if not in_zone(t, c) or t["paths"].has(c) or t.get("water", {}).has(c) or c == t["start"] or c in t["pois"] or c in t["gates"]:
+	if not in_zone(t, c) or t["paths"].has(c) or t.get("water", {}).has(c) or c == t["start"] or c in t["pois"] or c in t["gates"] or settlement_plan(t).get("area", {}).has(c):
 		return original
 	# Les grands décors suivent les règles de place par famille de _big_spots : leur case
 	# reste un obstacle, le semis et les collisions ne changent pas. Seules les entrées
@@ -2642,7 +2740,7 @@ static func _big_spots(t: Dictionary) -> Dictionary:
 		Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]
 	var cands: Array = []
 	for c: Vector2i in obstacles.keys():
-		if not in_zone(t, c) or (t["paths"] as Dictionary).has(c) or water.has(c) or c == t["start"] or c in t["pois"] or c in t["gates"] or hamlet.has(c):
+		if not in_zone(t, c) or (t["paths"] as Dictionary).has(c) or water.has(c) or c == t["start"] or c in t["pois"] or c in t["gates"] or hamlet.has(c) or settlement_plan(t).get("area", {}).has(c):
 			continue
 		var fam: String = String(OBSTACLE_FAMILY.get(String(obstacles[c]), "tree"))
 		if fam not in ["rock", "pine", "tree", "ruin", "log", "stump"] or absi(hash([c, fam])) % 5 != 0:
@@ -2719,7 +2817,7 @@ static func _grove(t: Dictionary, fam: String, e: Array, pick: Array, protected:
 	if e.size() > 4 or fam not in ["tree", "pine", "stump", "rock"] or String(pick[0]).begins_with("paysages/"):
 		return []
 	var c := Adv3DWorld.world_to_cell(Vector3(e[1], 0, e[2]))
-	if protected.has(c) or not t.obstacles.has(c):
+	if protected.has(c) or not t.obstacles.has(c) or settlement_plan(t).get("area", {}).has(c):
 		return []
 	var seed_v := absi(hash(c))
 	var patch := absi(hash(c / 4)) % 5
