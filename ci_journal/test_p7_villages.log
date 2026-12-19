@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le moteur de comportements se charge
+  ok  terrain et monde iso se chargent
+  ok  tous les métiers sont complets et tirés (5)
+  ok  des prénoms d'habitants sont tirés
+  ok  les comportements tirés sont valides
+  ok  le forgeron travaille plus qu'il ne flâne (360 contre 90)
+  ok  le pêcheur se repose plus qu'il ne travaille (325 contre 67)
+  ok  sans poste, personne ne part travailler
+  ok  sans poste, l'habitant flâne ou pause
+  ok  les durées de repos varient (7–14 s)
+  ok  un poste de travail est trouvé près d'une bâtisse
+  ok  le poste est une case libre
+  ok  le poste est collé à la bâtisse
+  ok  le poste n'occupe pas une case de lieu
+  ok  un coin de repos est trouvé au bord de l'eau
+  ok  le coin de repos touche l'eau sans y être
+  ok  sans bâtisse, pas de poste de travail
+  ok  sans eau, pas de coin de repos
+  ok  des postes de travail existent dans les villages (5 villages, 5 postes)
+  ok  les coins de repos sont trouvés exactement quand une case libre borde l'eau à portée (0 villages avec eau à portée, 0 coins trouvés)
+  ok  près du héros : mise à jour chaque image
+  ok  au loin : comportements espacés
+  ok  au loin en Économie : encore plus espacés
+  ok  l'observation regarde du bon côté (x − z > 0 = droite de l'écran)
+  ok  des bâtisses rejoignent le réseau de sentiers (+13 cases)
+  ok  aucun raccord ne traverse l'eau, une bâtisse ou un lieu
+  ok  des lanternes jalonnent les sentiers des villages (23)
+  ok  chaque lanterne est à côté du sentier, sur une case libre de la zone
+test_p7_villages : OK

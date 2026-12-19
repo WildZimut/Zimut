@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  niveau 1 → commun
+  ok  niveau 33 → commun
+  ok  niveau 34 → rare
+  ok  niveau 66 → rare
+  ok  niveau 67 → epique
+  ok  niveau 89 → epique
+  ok  niveau 90 → legendaire
+  ok  niveau 100 → legendaire
+  ok  objet forgé : rareté de la recette et stats identiques à chaque appel
+  ok  les 4 raretés existent dans les recettes (4)
+  ok  sans filtre : toutes les recettes (461)
+  ok  filtre Épique : 131 recettes, toutes épiques
+  ok  filtre Force + Défense : 262 recettes, toutes avec les deux bonus
+  ok  moins de filtres → plus de résultats (285 ≥ 262)
+  ok  rareté + bonus combinés (41)
+  ok  tri par nom croissant
+  ok  tri par nom décroissant
+  ok  tri par rareté croissant
+  ok  tri par niveau croissant
+  ok  tri par puissance décroissant
+  ok  panneau « Filtres et tri » construit (6 lignes)
+ÉCHECS : 0

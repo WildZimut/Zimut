@@ -1,0 +1,33 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données chargées
+  ok  sort déclaré : Cercle de sève
+  ok  icône présente : Cercle de sève
+  ok  sort déclaré : Cercle d'élan
+  ok  icône présente : Cercle d'élan
+  ok  sort déclaré : Glyphe de ralliement
+  ok  icône présente : Glyphe de ralliement
+  ok  Cercle de sève : glyphe de zone
+  ok  Cercle de sève : purifie les alliés
+  ok  Cercle de sève : régénération
+  ok  … 14 PV par tour sur 2 tours
+  ok  Cercle d'élan : +2 PM aux alliés
+  ok  Glyphe de ralliement : deux bonus alliés
+  ok  Glyphe de ralliement : défense et résistance
+  ok  Glyphe de grès : résistance (plus de doublon avec Rune de pierre)
+  ok  Glyphe sismique : Défense − sur les ennemis
+  ok  équipe de test prête (Heal, Tank, Mage)
+  ok  le soigneur trace le cercle de sève
+  ok  l'allié dans le cercle est purifié
+  ok  l'allié dans le cercle régénère
+  ok  la régénération est entretenue tant qu'on reste dans le cercle
+  ok  Défense − : la cible encaisse plus (98 > 89)
+  ok  un squelette connaît le cercle de mort
+  ok  … qui est bien un glyphe
+  ok  … et fragilise les héros (Défense −)
+  ok  les gobelins empoisonnent le sol (Totem de venin)
+  ok  le squelette trace son cercle de mort sur le héros
+  ok  le glyphe ennemi est posé
+  ok  le héros dans le cercle encaisse les dégâts
+  ok  … et sa défense est entamée
+ÉCHECS : 0

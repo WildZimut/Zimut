@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  autoload PlayTimer présent
+  ok  nouvelle partie : temps total = 0
+  ok  nouvelle partie : temps par mode = 0
+  ok  total persisté = 90+30+3661 = 3781 s
+  ok  tactique = 120 s
+  ok  adventure = 3661 s
+  ok  conquest = 0 s (non joué)
+  ok  list_saves : playtime = 3781
+  ok  list_saves : la partie 4 est listée
+  ok  migration : playtime ajouté (= 0)
+  ok  migration : playtime_modes ajouté
+  ok  timer démarré en mode tactique
+  ok  timer : +2 s persistés (3783)
+  ok  timer : mode tactique incrémenté (122 s)
+  ok  sans partie active : le temps n'est pas écrit
+  ok  format 0 s
+  ok  format 45 s
+  ok  format 2 min
+  ok  format 1 h 01
+  ok  delta plafonné à 1 s (1.0)
+  ok  appli en arrière-plan : rien n'est compté
+  ok  10 min sans action : le compteur s'arrête
+  ok  une action du joueur relance le compteur
+  ok  réparation : mode gonflé remis à 0
+  ok  réparation : le reste est conservé, total recalculé
+  ok  après réparation : le temps repart normalement
+ÉCHECS : 0

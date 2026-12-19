@@ -1,0 +1,114 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Catalogue :
+  ok  112 cartes chargées
+  ok  chaque créature a UN sort, chaque sort un effet, jetons connus []
+  ok  14 cartes légendaires (boss)
+  ok  Tharok et Vorkann sont des cartes
+Collection / deck :
+  ok  le deck de départ est valide : 
+  ok  un deck de 1 carte est refusé
+  ok  une carte non possédée est refusée
+  ok  après butin, la carte du boss est jouable
+  ok  6 adversaires, decks de 20 cartes connues
+  ok  butin : légendaires rares, carte du boss ~40 % (171/400)
+Méta (multi-decks, défi du jour, déblocages) :
+  ok  migration : decks['Deck 1'] créé, active_deck = Deck 1
+  ok  deck_of : deck nommé, repli sur le deck actif si inconnu
+  ok  set_active_deck : nom actif + miroir j['deck']
+  ok  retour au Deck 1
+  ok  défi du jour créé pour aujourd'hui
+  ok  défi du jour stable dans la journée
+  ok  défi complété en un duel : récompense carte attribuée
+  ok  la récompense du défi est bien possédée
+  ok  défi déjà réussi : plus de récompense
+  ok  déblocage : adversaire 0 oui, 1 et 5 non
+  ok  unlock_next après victoire vs 0 débloque l'adversaire 1
+  ok  unlock_next sans nouveau déblocage renvoie -1
+Règles (grille 4x6, PA/PM/PO) :
+  ok  hors zone de déploiement : dépôt refusé (case 0 = y 0)
+  ok  poser un Gobelin en case 21 (x1, y5)
+  ok  Gobelin en (1,5), mana 5 -> 4
+  ok  mal d'invocation : ne peut pas attaquer
+  ok  mal d'invocation : pas de sort non plus
+  ok  case occupée refusée
+  ok  Gobelin : PA 1 / PM 2 / PO 1 (lus dans cartes_jcc.txt)
+  ok  PM : peut avancer en (1,4)
+  ok  1 case = 1 PM
+  ok  PM restant 1 : 1 case oui, 2 cases non
+  ok  2e case, PM à 0
+  ok  plus de PM : plus de déplacement
+  ok  PO 1 : seule la case (1,2) est à portée
+  ok  le Gobelin attaque le Troll
+  ok  le Troll perd 2 PV
+  ok  le Gobelin (2/1) meurt de la riposte (4)
+  ok  il rejoint la fosse
+  ok  plus de créature en (1,3)
+  ok  Tank : PA 1 dispo
+  ok  Tank attaque le Gobelin en (0,4)
+  ok  1 PA consommé : plus d'attaque
+  ok  plus de PA : le sort non plus
+  ok  PA rechargé au début du tour
+  ok  Tank : Coup de bouclier (1 PA + 1 mana)
+  ok  sort lancé : PA 0, mana payé, cible étourdie
+  ok  PO 3 : une cible à distance 3 est ciblable
+  ok  case (2,0) : distance 1 du héros adverse
+  ok  le Loup frappe le héros adverse
+  ok  héros adverse -3 PV
+  ok  Étincelle sur le héros
+  ok  héros 25, carte retirée de la main
+  ok  la carte de sort jouée part dans la fosse
+  ok  Invoquer Loup Spectral en (2,5)
+  ok  un jeton mort disparaît (pas de fosse)
+Mots-clés (vol, perforation, provocation, régénération, initiative) :
+  ok  mots-clés parsés depuis cartes_jcc.txt
+  ok  le Vampire attaque le Loup
+  ok  vol : le Vampire se soigne (1 -> 3)
+  ok  le Loup (2 PV) meurt : pas de riposte sur un mort
+  ok  le Bélier attaque le Loup
+  ok  perforation : 4 - 2 = 2 dégâts excédentaires au héros
+  ok  provocation : seule la case 18 est ciblable
+  ok  provocation : l'attaque est redirigée sur le Chevalier
+  ok  régénération : +2 PV au début du tour (2 -> 4)
+  ok  le Samouraï attaque le Troll
+  ok  initiative : aucune riposte (PV attaquant inchangés, Troll 6 -> 3)
+  ok  le Gobelin attaque le Troll
+  ok  sans initiative : la riposte tue le Gobelin (1 PV)
+Terrain / pouvoir de héros / mulligan :
+  ok  terrain : 6 cases + 2 rochers (seed 42)
+  ok  terrain déterministe pour une même seed
+  ok  boue : entrer coûte 2 PM (au lieu de 1)
+  ok  case normale voisine : 1 PM
+  ok  buisson : camouflage à distance 2, mais corps à corps (distance 1) OK
+  ok  hauteur : +1 PO, une cible à distance 2 est à portée
+  ok  pouvoir dispo au début
+  ok  pouvoir Mage : héros adverse -4 PV
+  ok  pouvoir utilisé 1 seule fois
+  ok  power_for : classe et boss
+  ok  mulligan dispo, main de 4
+  ok  mulligan : nouvelle main de 4, pioche 10 -> 6
+  ok  mulligan utilisé 1 seule fois
+Fin de partie et fatigue :
+  ok  fatigue : 1 puis 2 dégâts (-3 PV)
+  ok  héros adverse à 0 : victoire du joueur
+  ok  main limitée à 7
+IA contre IA :
+  ok  24 parties IA/IA toutes terminées (max 42 tours)
+  ok  pas de camp écrasant : 11 / 13
+  ok  c_mage : cible héros inutile pour l'effet degats
+  ok  c_druide : cible héros inutile pour l'effet soin
+  ok  e_cristal : cible héros inutile pour l'effet degats
+  ok  e_archer : cible héros inutile pour l'effet degats
+  ok  s_soin_combat : cible héros inutile pour l'effet soin
+  ok  s_frappe : cible héros inutile pour l'effet degats
+  ok  s_boule_feu : cible héros inutile pour l'effet degats
+  ok  s_etincelle : cible héros inutile pour l'effet degats
+  ok  s_soin : cible héros inutile pour l'effet soin
+  ok  s_attaque_sacree : cible héros inutile pour l'effet degats
+  ok  s_toucher : cible héros inutile pour l'effet soin
+  ok  s_eclair_sacre : cible héros inutile pour l'effet degats
+  ok  n_sanglier_lave : cible héros inutile pour l'effet degats
+  ok  n_fee_cristaux : cible héros inutile pour l'effet soin
+  ok  n_harpie : cible héros inutile pour l'effet degats
+  ok  n_centaure_archer : cible héros inutile pour l'effet degats
+FIN : 0 échec(s)

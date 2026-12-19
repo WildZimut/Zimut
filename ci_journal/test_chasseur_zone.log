@@ -1,0 +1,25 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  « Tir rapide » n'existe plus
+  ok  Volée de flèches : sort de zone
+  ok  Volée de flèches : carré 3x3 de 9 cases
+  ok  Volée de flèches : tir uniquement en ligne
+  ok  Flèche enflammée reprend la zone en croix
+  ok  Tir précis reste mono-cible
+  ok  niveau < 6 : 2 attaques dont 1 de zone (1 / 2)
+ERROR: String formatting error: not enough arguments for format string.
+   at: validated_evaluate (core/variant/variant_op.h:770)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/test_chasseur_zone.gd:45)
+  ok  au moins 8 sorts de zone au niveau 100 (%d : %s)
+  ok  le Chasseur garde au moins une zone en croix (2)
+  ok  Nuée empoisonnée : sort de zone
+  ok  Gerbe de glace : sort de zone
+  ok  Averse ardente : sort de zone
+  ok  Nuée empoisonnée : poison sur la durée
+  ok  Gerbe de glace : ralentit
+  ok  Averse ardente : zone 4x4 + brûlure
+  ok  niveau de sort reporté
+  ok  sorts actifs renommés
+  ok  builds renommés
+ÉCHECS : 0

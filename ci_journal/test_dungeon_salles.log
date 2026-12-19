@@ -1,0 +1,166 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  donjon final : salles de château
+  ok  palier intermédiaire : salles de donjon
+  ok  salle construite pour la Forêt
+  ok  plateau de salle 12 × 12
+  ok  cases du cadre : jouables, meubles (« decor ») ou hors plateau (« void »)
+  ok  meubles sur le plateau : 3 cases
+  ok  V554 : forme irrégulière découpée dans le cadre (60 cases hors plateau)
+  ok  81 cases jouables (entre 56 et 94)
+  ok  cases libres d'un seul tenant (aucun héros enfermé)
+  ok  aucun passage d'une seule case de large
+  ok  sol de la salle posé
+  ok  Forêt, Vestibule : la serre
+  ok  deux murs au fond
+  ok  murs de devant en silhouette qui ferment la pièce (46)
+  ok  meubles posés sur le plateau (3)
+  ok  serre : verrières (10)
+  ok  serre : plantes grimpantes (5)
+  ok  plateau de combat distingué du reste de la salle
+  ok  porte à battants fermée
+  ok  fronton au-dessus de la porte
+  ok  Forêt / serre : architecture groupée
+  ok  reliefs hors du plateau et sous 2000 triangles
+  ok  matériau des arcades
+  ok  reflets selon la qualité graphique
+  ok  Forêt / serre : sol incrusté
+  ok  pas de voile sur les unités
+  ok  fronton au-dessus de la porte
+  ok  Forêt / bibliotheque : architecture groupée
+  ok  reliefs hors du plateau et sous 2000 triangles
+  ok  matériau des arcades
+  ok  reflets selon la qualité graphique
+  ok  Forêt / bibliotheque : sol incrusté
+  ok  pas de voile sur les unités
+  ok  fronton au-dessus de la porte
+  ok  Forêt / trone : architecture groupée
+  ok  reliefs hors du plateau et sous 2000 triangles
+  ok  matériau des arcades
+  ok  reflets selon la qualité graphique
+  ok  Forêt / trone : sol incrusté
+  ok  pas de voile sur les unités
+  ok  fronton au-dessus de la porte
+  ok  Forêt / arbre_ancien : architecture groupée
+  ok  reliefs hors du plateau et sous 2000 triangles
+  ok  matériau des arcades
+  ok  reflets selon la qualité graphique
+  ok  Forêt / arbre_ancien : sol incrusté
+  ok  pas de voile sur les unités
+  ok  fronton au-dessus de la porte
+  ok  Brasier / forge : architecture groupée
+  ok  reliefs hors du plateau et sous 2000 triangles
+  ok  matériau des arcades
+  ok  reflets selon la qualité graphique
+  ok  Brasier / forge : sol incrusté
+  ok  pas de voile sur les unités
+  ok  fronton au-dessus de la porte
+  ok  Brasier / cachot : architecture groupée
+  ok  reliefs hors du plateau et sous 2000 triangles
+  ok  matériau des arcades
+  ok  reflets selon la qualité graphique
+  ok  Brasier / cachot : sol incrusté
+  ok  pas de voile sur les unités
+  ok  fronton au-dessus de la porte
+  ok  Brasier / trone : architecture groupée
+  ok  reliefs hors du plateau et sous 2000 triangles
+  ok  matériau des arcades
+  ok  reflets selon la qualité graphique
+  ok  Brasier / trone : sol incrusté
+  ok  pas de voile sur les unités
+  ok  fronton au-dessus de la porte
+  ok  Brasier / volcan : architecture groupée
+  ok  reliefs hors du plateau et sous 2000 triangles
+  ok  matériau des arcades
+  ok  reflets selon la qualité graphique
+  ok  Brasier / volcan : sol incrusté
+  ok  pas de voile sur les unités
+  ok  décor d'origine de Brumes / apothicaire
+  ok  décor d'origine de Brumes / crypte
+  ok  décor d'origine de Brumes / bibliotheque
+  ok  décor d'origine de Brumes / marais
+  ok  décor d'origine de Montagne / mine
+  ok  décor d'origine de Montagne / forge
+  ok  décor d'origine de Montagne / trone
+  ok  décor d'origine de Montagne / glacier
+  ok  décor d'origine de Vents / voliere
+  ok  décor d'origine de Vents / observatoire
+  ok  décor d'origine de Vents / bibliotheque
+  ok  décor d'origine de Vents / sommet
+  ok  décor d'origine de Ombres / cachot
+  ok  décor d'origine de Ombres / crypte
+  ok  décor d'origine de Ombres / rituel
+  ok  décor d'origine de Ombres / sanctuaire_ombre
+  ok  décor d'origine de Désert / tresor
+  ok  décor d'origine de Désert / bibliotheque
+  ok  décor d'origine de Désert / tombeau
+  ok  décor d'origine de Désert / temple_solaire
+  ok  décor d'origine de Marées / aquarium
+  ok  décor d'origine de Marées / entrepot
+  ok  décor d'origine de Marées / cachot
+  ok  décor d'origine de Marées / fonds_marins
+  ok  décor d'origine de Cristaux / laboratoire
+  ok  décor d'origine de Cristaux / mine_cristal
+  ok  décor d'origine de Cristaux / bibliotheque
+  ok  décor d'origine de Cristaux / geode
+  ok  décor d'origine de Rouages / atelier
+  ok  décor d'origine de Rouages / entrepot
+  ok  décor d'origine de Rouages / salle_machines
+  ok  décor d'origine de Rouages / coeur_mecanique
+  ok  huit frontons distincts
+  ok  huit emblèmes distincts en Sylve et au Brasier
+  ok  les 40 salles (10 Nations × 4) se construisent avec leur thème
+  ok  chaque plateau : d'un seul tenant, sans goulet d'une case, 56 à 94 cases jouables
+  ok  dix salles du Gardien différentes, une par Nation (10)
+  ok  géométries de combat variées (40 formes sur 40 salles)
+  ok  cases hors plateau à thème : lave, eau, nuages, gouffre, sol de la pièce (["lave", "eau", "nuages", "gouffre", "sol"])
+  ok  Brasier, salle 1 (forge) : Forge
+  ok  Brasier, salle 4 (volcan) : Lave
+  ok  Marées, salle 1 (aquarium) : Aquarium
+  ok  Marées, salle 4 (fonds_marins) : Corail
+  ok  Rouages, salle 4 (coeur_mecanique) : Engrenage
+  ok  Forêt, salle 4 (arbre_ancien) : TroncAncien
+  ok  Brumes, salle 4 (marais) : Eau
+  ok  Désert, salle 1 (tresor) : Or
+  ok  Vents, salle 4 (sommet) : Ciel
+  ok  Ombres, salle 3 (rituel) : Cercle
+  ok  Cristaux, salle 4 (geode) : Cristal
+  ok  Montagne, salle 4 (glacier) : Stalactite
+  ok  Forêt, Sanctuaire : salle du trône (estrade, trône, tapis)
+  ok  une salle pour chacune des dix Nations
+  ok  donjon présent sur la carte de la zone
+  ok  première salle transmise au combat
+  ok  clé du donjon transmise au combat
+  ok  scène de combat chargée
+  ok  /root/Main/GridManager présent (règles, HUD et IA le retrouvent)
+  ok  plateau de combat = salle (12 cases)
+  ok  combat en mode salle
+  ok  salle construite dans la scène de combat
+  ok  inclinaison en salle 0°
+  ok  inclinaison en salle 3°
+  ok  inclinaison en salle 5°
+  ok  portail encore éteint pendant le combat
+  ok  portail allumé une fois la salle nettoyée
+  ok  les battants de la porte s'effacent devant le portail
+  ok  bouton du portail proposé au joueur
+  ok  la fenêtre de résultat signale sa fermeture
+  ok  bouton du portail caché tant que la fenêtre de résultat est ouverte
+  ok  salle gagnée : « CONTINUER DANS LE DONJON » au lieu de « RETOUR À L'AVENTURE »
+  ok  le joueur reste dans la salle
+  ok  le bouton du portail apparaît une fois la fenêtre fermée
+  ok  salle gagnée : mode promenade
+  ok  le héros actif de l'Aventure est le promeneur (Sylvain)
+  ok  les autres héros rentrent dans le groupe
+  ok  toucher une case du plateau y conduit le héros ((5, 2) → (5, 0))
+  ok  tableau de bord du combat rangé pendant la promenade
+  ok  on ne marche pas hors du plateau
+  ok  toucher le portail (ou son bouton) y conduit le héros
+  ok  un coffre de salle attend sur le plateau
+  ok  passer sur le coffre l'ouvre : or et ressource (+23 or)
+  ok  la victoire avance l'expédition
+  ok  le portail mène à la salle 2
+échecs : 0
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

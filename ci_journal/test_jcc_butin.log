@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  combat tactique ≈ 30 % de chance (112/400)
+  ok  chaque carte est ajoutée à la collection
+  ok  Aventure ≈ 40 % (153/400)
+ERROR: String formatting error: unsupported format character.
+   at: validated_evaluate (core/variant/variant_op.h:829)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/test_jcc_butin.gd:49)
+  ok  boss : cartes de boss (20 % directes + pool légendaire) (%d/300)
+  ok  boss : bonne part d'épiques/légendaires (182/300)
+  ok  cartes de boss listées
+  ok  register_victory (boss) : last_card_loot toujours rempli (40/40)
+  ok  la carte est possédée
+BUTIN fails=0

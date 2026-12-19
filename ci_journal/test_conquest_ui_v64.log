@@ -1,0 +1,20 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  ville inconnue : message « Terres inconnues »
+  ok  ville inconnue : ni nom ni niveau dans le panneau
+  ok  ville inconnue : assaut impossible
+  ok  ville inconnue : pas de détails
+  ok  il reste du brouillard
+  ok  onglet Cibles : bouton explorateur
+  ok  Fort Racine annoncé trop fort pour une équipe de niveau 1
+  ok  alerte de siège risqué affichée
+  ok  « Choisir une autre cible » ferme l'alerte
+  ok  … et ouvre l'onglet Cibles
+  ok  équipe niveau 20 face à la Vieille Tour : pas d'alerte
+  ok  sélecteur de missions : Cartographie recommandée
+  ok  sélecteur de missions : seuls les héros débloqués sont proposés
+ÉCHECS : 0
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

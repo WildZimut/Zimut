@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  équipement porté : le porteur est le Mage
+  ok  objet du sac : pas de porteur
+  ok  upgrade : « Porté par Mage » dans le détail
+  ok  upgrade : rien pour un objet du sac
+  ok  fortify : « Porté par Mage » dans le détail
+  ok  fortify : rien pour un objet du sac
+  ok  liste : portrait du porteur sur la ligne de l'équipement porté
+OK : tous les tests passent.

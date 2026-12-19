@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le moteur sonore et ses dépendances se chargent
+  ok  plein volume à moins de FULL m
+  ok  silence au-delà de HEAR m
+  ok  l'atténuation décroît doucement entre FULL et HEAR
+  ok  les quatre sources du village sont proposées et posées juste (["vie", "forge", "eau", "moutons"])
+  ok  les sources sont déterministes (même tirage, mêmes sources)
+  ok  sans bâtisse ni eau, la source est le village seul
+  ok  chaque village a sa source de vie (5 villages)
+  ok  les sources du terrain réel sont dans la zone (et l'eau sur une case libre)
+  ok  au moins une forge sonne dans les villages (5)
+  ok  les coups de marteau sont saccadés (0,8–1,6 s, pause parfois)
+  ok  les bêlements sont espacés (7–15 s)
+  ok  le brouhaha et l'eau sont des boucles continues
+  ok  is_loop distingue boucles et frappes
+  ok  boucle « vie » synthétisée et refermée
+  ok  boucle « eau » synthétisée et refermée
+  ok  frappe « forge » synthétisée (16 bits, 22050 Hz)
+  ok  frappe « moutons » synthétisée (16 bits, 22050 Hz)
+test_p7_sons : OK

@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ProgressionManager — tests headless :
+saves list:0
+  ok  nouvelle partie niveau 1
+new:1inv:0
+after 1 win: lvl=1 loots=3 inv=3
+  ok  niveau >= 1 après victoire
+  loot: Boucle d'oreille Boucle en bois
+  loot: Bâton (1 main) Bâton de chene
+  loot: Collier Pendentif du braconnier
+after 2 wins: lvl=1 inv=4
+  ok  niveau >= 1 après 2 victoires
+reload: lvl=1 inv=4 name=Test
+  ok  nom de sauvegarde conservé
+  ok  niveau conservé après save/load
+equip err:
+bonuses:{ "vita": 2, "force": 0, "intelligence": 1, "agility": 1, "wisdom": 1, "defense": 0 }
+exists before delete:true
+  ok  sauvegarde existe avant suppression
+exists after delete:false
+  ok  sauvegarde supprimée
+
+OK : tous les tests passent.

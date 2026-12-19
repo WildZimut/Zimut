@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== Couverture des poses de sprites ===
+  walk : 23 fichier(s)
+  back_walk : 21 fichier(s)
+  idle : 72 fichier(s)
+  back_idle : 70 fichier(s)
+  attack : 161 fichier(s)
+  back_attack : 151 fichier(s)
+  cast : 135 fichier(s)
+  back_cast : 132 fichier(s)
+  Total animations : 765
+  Poses orphelines : 0

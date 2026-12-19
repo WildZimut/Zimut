@@ -1,0 +1,255 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Données :
+  ok  Tank/Rempart : 2 classes avancées
+  ok  Paladin : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Paladin : 5 rangs décrits, 16 points
+  ok  Paladin : style « protecteur » de la classe
+  ok  Paladin : renforce la spécialisation
+  ok  Sentinelle : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Sentinelle : 5 rangs décrits, 16 points
+  ok  Sentinelle : style « provocateur » de la classe
+  ok  Sentinelle : renforce la spécialisation
+  ok  Tank/Briseur : 2 classes avancées
+  ok  Berserker : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Berserker : 5 rangs décrits, 16 points
+  ok  Berserker : style « colosse » de la classe
+  ok  Berserker : renforce la spécialisation
+  ok  Fracasseur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Fracasseur : 5 rangs décrits, 16 points
+  ok  Fracasseur : style « provocateur » de la classe
+  ok  Fracasseur : renforce la spécialisation
+  ok  Assassin/Lame : 2 classes avancées
+  ok  Duelliste : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Duelliste : 5 rangs décrits, 16 points
+  ok  Duelliste : style « executeur » de la classe
+  ok  Duelliste : renforce la spécialisation
+  ok  Shinobi : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Shinobi : 5 rangs décrits, 16 points
+  ok  Shinobi : style « ombre » de la classe
+  ok  Shinobi : renforce la spécialisation
+  ok  Assassin/Venin : 2 classes avancées
+  ok  Alchimiste : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Alchimiste : 5 rangs décrits, 16 points
+  ok  Alchimiste : style « empoisonneur » de la classe
+  ok  Alchimiste : renforce la spécialisation
+  ok  Faucheur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Faucheur : 5 rangs décrits, 16 points
+  ok  Faucheur : style « executeur » de la classe
+  ok  Faucheur : renforce la spécialisation
+  ok  Chasseur/Œil de faucon : 2 classes avancées
+  ok  Sniper : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Sniper : 5 rangs décrits, 16 points
+  ok  Sniper : style « tireur » de la classe
+  ok  Sniper : renforce la spécialisation
+  ok  Rôdeur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Rôdeur : 5 rangs décrits, 16 points
+  ok  Rôdeur : style « mitrailleur » de la classe
+  ok  Rôdeur : renforce la spécialisation
+  ok  Chasseur/Trappeur : 2 classes avancées
+  ok  Maître-piégeur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Maître-piégeur : 5 rangs décrits, 16 points
+  ok  Maître-piégeur : style « pisteur » de la classe
+  ok  Maître-piégeur : renforce la spécialisation
+  ok  Traqueur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Traqueur : 5 rangs décrits, 16 points
+  ok  Traqueur : style « tireur » de la classe
+  ok  Traqueur : renforce la spécialisation
+  ok  Mage/Pyromancien : 2 classes avancées
+  ok  Archimage : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Archimage : 5 rangs décrits, 16 points
+  ok  Archimage : style « destructeur » de la classe
+  ok  Archimage : renforce la spécialisation
+  ok  Démoniste : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Démoniste : 5 rangs décrits, 16 points
+  ok  Démoniste : style « incendiaire » de la classe
+  ok  Démoniste : renforce la spécialisation
+  ok  Mage/Cryomancien : 2 classes avancées
+  ok  Seigneur de l'hiver : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Seigneur de l'hiver : 5 rangs décrits, 16 points
+  ok  Seigneur de l'hiver : style « glacial » de la classe
+  ok  Seigneur de l'hiver : renforce la spécialisation
+  ok  Chronomancien : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Chronomancien : 5 rangs décrits, 16 points
+  ok  Chronomancien : style « glacial » de la classe
+  ok  Chronomancien : renforce la spécialisation
+  ok  Druide/Aube : 2 classes avancées
+  ok  Hiérophante : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Hiérophante : 5 rangs décrits, 16 points
+  ok  Hiérophante : style « guerisseur » de la classe
+  ok  Hiérophante : renforce la spécialisation
+  ok  Oracle : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Oracle : 5 rangs décrits, 16 points
+  ok  Oracle : style « inspirateur » de la classe
+  ok  Oracle : renforce la spécialisation
+  ok  Druide/Courroux : 2 classes avancées
+  ok  Chaman : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Chaman : 5 rangs décrits, 16 points
+  ok  Chaman : style « courroux » de la classe
+  ok  Chaman : renforce la spécialisation
+  ok  Métamorphe : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Métamorphe : 5 rangs décrits, 16 points
+  ok  Métamorphe : style « courroux » de la classe
+  ok  Métamorphe : renforce la spécialisation
+  ok  Heal/Sanctuaire : 2 classes avancées
+  ok  Grand prêtre : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Grand prêtre : 5 rangs décrits, 16 points
+  ok  Grand prêtre : style « soigneur » de la classe
+  ok  Grand prêtre : renforce la spécialisation
+  ok  Bastion de lumière : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Bastion de lumière : 5 rangs décrits, 16 points
+  ok  Bastion de lumière : style « gardien » de la classe
+  ok  Bastion de lumière : renforce la spécialisation
+  ok  Heal/Inquisiteur : 2 classes avancées
+  ok  Exorciste : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Exorciste : 5 rangs décrits, 16 points
+  ok  Exorciste : style « inquisiteur » de la classe
+  ok  Exorciste : renforce la spécialisation
+  ok  Croisé : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Croisé : 5 rangs décrits, 16 points
+  ok  Croisé : style « inquisiteur » de la classe
+  ok  Croisé : renforce la spécialisation
+  ok  Invocateur/Meneur de meute : 2 classes avancées
+  ok  Maître des chimères : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Maître des chimères : 5 rangs décrits, 16 points
+  ok  Maître des chimères : style « meute » de la classe
+  ok  Maître des chimères : renforce la spécialisation
+  ok  Nécromancien : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Nécromancien : 5 rangs décrits, 16 points
+  ok  Nécromancien : style « lien » de la classe
+  ok  Nécromancien : renforce la spécialisation
+  ok  Invocateur/Spirite : 2 classes avancées
+  ok  Médium : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Médium : 5 rangs décrits, 16 points
+  ok  Médium : style « spirite » de la classe
+  ok  Médium : renforce la spécialisation
+  ok  Spectre : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Spectre : 5 rangs décrits, 16 points
+  ok  Spectre : style « spirite » de la classe
+  ok  Spectre : renforce la spécialisation
+  ok  Sylvain/Gardien : 2 classes avancées
+  ok  Gardien ancestral : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Gardien ancestral : 5 rangs décrits, 16 points
+  ok  Gardien ancestral : style « gardien » de la classe
+  ok  Gardien ancestral : renforce la spécialisation
+  ok  Esprit des bois : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Esprit des bois : 5 rangs décrits, 16 points
+  ok  Esprit des bois : style « sylve » de la classe
+  ok  Esprit des bois : renforce la spécialisation
+  ok  Sylvain/Ronces : 2 classes avancées
+  ok  Rose noire : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Rose noire : 5 rangs décrits, 16 points
+  ok  Rose noire : style « ronces » de la classe
+  ok  Rose noire : renforce la spécialisation
+  ok  Mycologue : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Mycologue : 5 rangs décrits, 16 points
+  ok  Mycologue : style « ronces » de la classe
+  ok  Mycologue : renforce la spécialisation
+  ok  Géomancien/Bâtisseur : 2 classes avancées
+  ok  Forgeron runique : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Forgeron runique : 5 rangs décrits, 16 points
+  ok  Forgeron runique : style « batisseur » de la classe
+  ok  Forgeron runique : renforce la spécialisation
+  ok  Gemmologue : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Gemmologue : 5 rangs décrits, 16 points
+  ok  Gemmologue : style « geolier » de la classe
+  ok  Gemmologue : renforce la spécialisation
+  ok  Géomancien/Sismique : 2 classes avancées
+  ok  Tellurgiste : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Tellurgiste : 5 rangs décrits, 16 points
+  ok  Tellurgiste : style « seisme » de la classe
+  ok  Tellurgiste : renforce la spécialisation
+  ok  Seigneur des dunes : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Seigneur des dunes : 5 rangs décrits, 16 points
+  ok  Seigneur des dunes : style « geolier » de la classe
+  ok  Seigneur des dunes : renforce la spécialisation
+  ok  Artificier/Démolisseur : 2 classes avancées
+  ok  Artilleur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Artilleur : 5 rangs décrits, 16 points
+  ok  Artilleur : style « demolisseur » de la classe
+  ok  Artilleur : renforce la spécialisation
+  ok  Saboteur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Saboteur : 5 rangs décrits, 16 points
+  ok  Saboteur : style « flingueur » de la classe
+  ok  Saboteur : renforce la spécialisation
+  ok  Artificier/Mécanicien : 2 classes avancées
+  ok  Ingénieur de siège : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Ingénieur de siège : 5 rangs décrits, 16 points
+  ok  Ingénieur de siège : style « mecanicien » de la classe
+  ok  Ingénieur de siège : renforce la spécialisation
+  ok  Tacticien : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Tacticien : 5 rangs décrits, 16 points
+  ok  Tacticien : style « mecanicien » de la classe
+  ok  Tacticien : renforce la spécialisation
+  ok  Champion/Duelliste : 2 classes avancées
+  ok  Bretteur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Bretteur : 5 rangs décrits, 16 points
+  ok  Bretteur : style « bretteur » de la classe
+  ok  Bretteur : renforce la spécialisation
+  ok  Gladiateur : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Gladiateur : 5 rangs décrits, 16 points
+  ok  Gladiateur : style « gladiateur » de la classe
+  ok  Gladiateur : renforce la spécialisation
+  ok  Champion/Porte-étendard : 2 classes avancées
+  ok  Héraut : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Héraut : 5 rangs décrits, 16 points
+  ok  Héraut : style « heraut » de la classe
+  ok  Héraut : renforce la spécialisation
+  ok  Croisé : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Croisé : 5 rangs décrits, 16 points
+  ok  Croisé : style « heraut » de la classe
+  ok  Croisé : renforce la spécialisation
+  ok  Magnétiseur/Aimant : 2 classes avancées
+  ok  Polariste : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Polariste : 5 rangs décrits, 16 points
+  ok  Polariste : style « polariste » de la classe
+  ok  Polariste : renforce la spécialisation
+  ok  Ferromancien : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Ferromancien : 5 rangs décrits, 16 points
+  ok  Ferromancien : style « corrosif » de la classe
+  ok  Ferromancien : renforce la spécialisation
+  ok  Magnétiseur/Ferrolithe : 2 classes avancées
+  ok  Forgeur de boucliers : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Forgeur de boucliers : 5 rangs décrits, 16 points
+  ok  Forgeur de boucliers : style « forgeron » de la classe
+  ok  Forgeur de boucliers : renforce la spécialisation
+  ok  Colosse de fer : 3 sorts exclusifs aux niveaux 40, 55, 75
+  ok  Colosse de fer : 5 rangs décrits, 16 points
+  ok  Colosse de fer : style « forgeron » de la classe
+  ok  Colosse de fer : renforce la spécialisation
+  ok  4 classes avancées par héros (48)
+Conditions :
+  ok  Rempart en Maîtrise au niveau 39
+  ok  niveau 39 : pas encore de classe avancée
+  ok  Berserker refusé (voie Briseur)
+  ok  sans la Maîtrise : refusé
+  ok  devient Paladin (gratuit)
+  ok  titre : Paladin
+Sorts exclusifs :
+  ok  Bouclier béni oui, Défi collectif (Sentinelle) non
+  ok  Bouclier béni rejoint les sorts actifs
+  ok  les sorts de la Sentinelle ne sont pas débloqués
+Renfort et rangs :
+  ok  Paladin : Sagesse +0,15 de rendement
+  ok  rang 1 acheté
+  ok  2 points de voie
+  ok  rang 2 : Bouclier béni +25 %
+  ok  impossible de redescendre sous la Maîtrise avec une classe avancée
+  ok  rang 1 : soins augmentés
+Changements :
+  ok  premier changement de classe avancée gratuit
+  ok  devient Sentinelle, rangs remis à 0
+  ok  les sorts du Paladin quittent le build
+  ok  changements suivants payants
+  ok  changer de voie principale rend la classe avancée
+Builds :
+  ok  le build 1 retrouve l'Archimage
+  ok  le build 2 retrouve le Démoniste
+Fiche :
+  ok  deux colonnes de classes avancées
+  ok  bouton DEVENIR SENTINELLE actif
+  ok  Sentinelle choisie depuis la fiche
+  ok  bouton + du rang 1
+  ok  la vue tient à l'écran (bas 994)
+  ok  onglet SORTS affiché avec les sorts exclusifs
+ÉCHECS : 0

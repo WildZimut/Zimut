@@ -1,0 +1,32 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le modèle de Zimut est présent (assets/zimut/zimut.glb)
+  ok  classe « Tank » : même échelle
+  ok  classe « Assassin » : même échelle
+  ok  classe « Chasseur » : même échelle
+  ok  classe « Mage » : même échelle
+  ok  classe « Sylvain » : même échelle
+  ok  classe « Druide » : même échelle
+  ok  classe « Heal » : même échelle
+  ok  classe « Invocateur » : même échelle
+  ok  classe « Géomancien » : même échelle
+  ok  classe « Artificier » : même échelle
+  ok  classe «  » : même échelle
+  ok  classe « Inconnue » : même échelle
+  ok  toutes les classes donnent Zimut
+  ok  taille ≈ 1.90 m (1.90)
+  ok  maillage léger pour téléphone (5820 triangles)
+  ok  animation « Walk » présente
+  ok  la marche boucle
+  ok  à l'arrêt, l'animation est figée
+  ok  à l'arrêt : pas d'amplitude, pas de course
+  ok  pose de repos = jambes jointes (t = 0.000)
+  ok  en marche, l'animation tourne
+  ok  en marche : amplitude du pas > 0,35 (0.80)
+  ok  plus vite → cadence plus rapide (1.18 → 2.35)
+  ok  à 4 m/s : course (0.47)
+  ok  après l'arrêt, l'animation se fige de nouveau
+  ok  …dans une pose jambes jointes (t = 0.517)
+  ok  os des jambes trouvés
+  ok  la cuisson 2D obtient des poses différentes (0.76 rad)
+ÉCHECS : 0

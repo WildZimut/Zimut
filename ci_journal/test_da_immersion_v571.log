@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  nouvelle direction artistique active
+  ok  paramètre global iso_da déclaré
+  ok  étalonnage plus doux et plus contrasté
+  ok  Cimes : réglage froid (neige blanche)
+  ok  premier plan sombre et feuilles / neige en combat
+  ok  cases bloquées : souche / rocher / caisses au lieu de dalles (2)
+  ok  grille : trait fin, intérieur vide
+  ok  vignette réorganisée : rien ne se chevauche
+  ok  gemmes PA / PM au-dessus des boutons
+
+OK : tous les tests passent.

@@ -1,0 +1,33 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  100 de Force = +50 %
+  ok  Défense 100 = 50 % de résistance physique
+  ok  Défense 100 = 33 % de résistance magique (moitié)
+  ok  plafond de résistance 85 %
+  ok  critique : 5 % mini, 60 % maxi
+  ok  altérations : 90 % à égalité, bornées 50-100 %
+  ok  dégâts phys : combat 105 = affichage 105
+  ok  dégâts mag : combat 146 = affichage 146
+  ok  soins : (1+Int/300)(1+Sag/300)(1+objets)
+  ok  carte « pv » présente
+  ok  carte « phys » présente
+  ok  carte « mag » présente
+  ok  carte « crit » présente
+  ok  carte « phys_res » présente
+  ok  carte « mag_res » présente
+  ok  carte « heal » présente
+  ok  carte « init » présente
+  ok  carte « anti_dodge » présente
+  ok  carte « alter » présente
+  ok  carte « lifesteal » présente
+  ok  pas de carte Poisons sans bonus de poison
+  ok  valeur dégâts physiques : +69 %
+  ok  valeur résistance physique : 47 %
+  ok  règles : toutes les caractéristiques expliquées
+  ok  règles : pourcentages bien formatés
+  ok  section « Résultats en combat » affichée
+  ok  cartes dégâts / résistance / critique
+  ok  section « Règles de calcul » affichée
+  ok  les règles sont tout à la fin de l'onglet
+  ok  PV affichés = PV du héros (156)
+ÉCHECS : 0

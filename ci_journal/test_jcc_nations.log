@@ -1,0 +1,262 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  punchline FR/EN : c_tank
+  ok  punchline FR/EN : c_mage
+  ok  punchline FR/EN : c_chasseur
+  ok  punchline FR/EN : c_druide
+  ok  punchline FR/EN : c_heal
+  ok  punchline FR/EN : c_assassin
+  ok  punchline FR/EN : c_invocateur
+  ok  punchline FR/EN : c_sylvain
+  ok  punchline FR/EN : c_geomancien
+  ok  punchline FR/EN : c_artificier
+  ok  punchline FR/EN : c_champion
+  ok  punchline FR/EN : c_magnetiseur
+  ok  punchline FR/EN : m_gobelin
+  ok  punchline FR/EN : m_loup
+  ok  punchline FR/EN : m_squelette
+  ok  punchline FR/EN : m_troll
+  ok  punchline FR/EN : m_dragonnet
+  ok  punchline FR/EN : e_golem
+  ok  punchline FR/EN : e_ent
+  ok  punchline FR/EN : e_cristal
+  ok  punchline FR/EN : e_archer
+  ok  punchline FR/EN : b_gobelin_roi
+  ok  punchline FR/EN : b_loup_alpha
+  ok  punchline FR/EN : b_roi_squelette
+  ok  punchline FR/EN : b_troll_geant
+  ok  punchline FR/EN : b_dragon
+  ok  punchline FR/EN : b_seigneur_lave
+  ok  punchline FR/EN : b_liche_brumes
+  ok  punchline FR/EN : b_liche_eternelle
+  ok  punchline FR/EN : b_crabe_titan
+  ok  punchline FR/EN : b_colosse
+  ok  punchline FR/EN : b_golem_prisme
+  ok  punchline FR/EN : b_seigneur_tempetes
+  ok  punchline FR/EN : b_tharok
+  ok  punchline FR/EN : b_vorkann
+  ok  punchline FR/EN : m_vampire
+  ok  punchline FR/EN : m_belier
+  ok  punchline FR/EN : c_chevalier
+  ok  punchline FR/EN : m_moine
+  ok  punchline FR/EN : c_samourai
+  ok  sprite présent : n_lutin_spores
+  ok  sort défini : n_lutin_spores
+  ok  nom anglais : n_lutin_spores
+  ok  stats raisonnables n_lutin_spores (3 pour 1 mana)
+  ok  punchline FR/EN : n_lutin_spores
+  ok  sprite présent : n_sylvin
+  ok  sort défini : n_sylvin
+  ok  nom anglais : n_sylvin
+  ok  stats raisonnables n_sylvin (5 pour 2 mana)
+  ok  punchline FR/EN : n_sylvin
+  ok  sprite présent : n_dryade
+  ok  sort défini : n_dryade
+  ok  nom anglais : n_dryade
+  ok  stats raisonnables n_dryade (8 pour 4 mana)
+  ok  punchline FR/EN : n_dryade
+  ok  sprite présent : n_sanglier_mousse
+  ok  sort défini : n_sanglier_mousse
+  ok  nom anglais : n_sanglier_mousse
+  ok  stats raisonnables n_sanglier_mousse (7 pour 3 mana)
+  ok  punchline FR/EN : n_sanglier_mousse
+  ok  sprite présent : n_salamandre_feu
+  ok  sort défini : n_salamandre_feu
+  ok  nom anglais : n_salamandre_feu
+  ok  stats raisonnables n_salamandre_feu (5 pour 2 mana)
+  ok  punchline FR/EN : n_salamandre_feu
+  ok  sprite présent : n_demon_flamme
+  ok  sort défini : n_demon_flamme
+  ok  nom anglais : n_demon_flamme
+  ok  stats raisonnables n_demon_flamme (9 pour 5 mana)
+  ok  punchline FR/EN : n_demon_flamme
+  ok  sprite présent : n_sanglier_lave
+  ok  sort défini : n_sanglier_lave
+  ok  nom anglais : n_sanglier_lave
+  ok  stats raisonnables n_sanglier_lave (10 pour 4 mana)
+  ok  punchline FR/EN : n_sanglier_lave
+  ok  sprite présent : n_salamandre_rouge
+  ok  sort défini : n_salamandre_rouge
+  ok  nom anglais : n_salamandre_rouge
+  ok  stats raisonnables n_salamandre_rouge (6 pour 3 mana)
+  ok  punchline FR/EN : n_salamandre_rouge
+  ok  sprite présent : n_cristal_vivant
+  ok  sort défini : n_cristal_vivant
+  ok  nom anglais : n_cristal_vivant
+  ok  stats raisonnables n_cristal_vivant (5 pour 2 mana)
+  ok  punchline FR/EN : n_cristal_vivant
+  ok  sprite présent : n_fee_cristaux
+  ok  sort défini : n_fee_cristaux
+  ok  nom anglais : n_fee_cristaux
+  ok  stats raisonnables n_fee_cristaux (5 pour 3 mana)
+  ok  punchline FR/EN : n_fee_cristaux
+  ok  sprite présent : n_loup_quartz
+  ok  sort défini : n_loup_quartz
+  ok  nom anglais : n_loup_quartz
+  ok  stats raisonnables n_loup_quartz (7 pour 3 mana)
+  ok  punchline FR/EN : n_loup_quartz
+  ok  sprite présent : n_requin_marees
+  ok  sort défini : n_requin_marees
+  ok  nom anglais : n_requin_marees
+  ok  stats raisonnables n_requin_marees (7 pour 3 mana)
+  ok  punchline FR/EN : n_requin_marees
+  ok  sprite présent : n_sirene
+  ok  sort défini : n_sirene
+  ok  nom anglais : n_sirene
+  ok  stats raisonnables n_sirene (7 pour 4 mana)
+  ok  punchline FR/EN : n_sirene
+  ok  sprite présent : n_crabe_cuirasse
+  ok  sort défini : n_crabe_cuirasse
+  ok  nom anglais : n_crabe_cuirasse
+  ok  stats raisonnables n_crabe_cuirasse (8 pour 3 mana)
+  ok  punchline FR/EN : n_crabe_cuirasse
+  ok  sprite présent : n_nymphe_meduse
+  ok  sort défini : n_nymphe_meduse
+  ok  nom anglais : n_nymphe_meduse
+  ok  stats raisonnables n_nymphe_meduse (5 pour 2 mana)
+  ok  punchline FR/EN : n_nymphe_meduse
+  ok  sprite présent : n_sirene_corail
+  ok  sort défini : n_sirene_corail
+  ok  nom anglais : n_sirene_corail
+  ok  stats raisonnables n_sirene_corail (10 pour 5 mana)
+  ok  punchline FR/EN : n_sirene_corail
+  ok  sprite présent : n_serpent_brumes
+  ok  sort défini : n_serpent_brumes
+  ok  nom anglais : n_serpent_brumes
+  ok  stats raisonnables n_serpent_brumes (4 pour 2 mana)
+  ok  punchline FR/EN : n_serpent_brumes
+  ok  sprite présent : n_crapaud_brumes
+  ok  sort défini : n_crapaud_brumes
+  ok  nom anglais : n_crapaud_brumes
+  ok  stats raisonnables n_crapaud_brumes (6 pour 3 mana)
+  ok  punchline FR/EN : n_crapaud_brumes
+  ok  sprite présent : n_spectre
+  ok  sort défini : n_spectre
+  ok  nom anglais : n_spectre
+  ok  stats raisonnables n_spectre (7 pour 4 mana)
+  ok  punchline FR/EN : n_spectre
+  ok  sprite présent : n_fee_brumes
+  ok  sort défini : n_fee_brumes
+  ok  nom anglais : n_fee_brumes
+  ok  stats raisonnables n_fee_brumes (4 pour 2 mana)
+  ok  punchline FR/EN : n_fee_brumes
+  ok  sprite présent : n_yeti_cimes
+  ok  sort défini : n_yeti_cimes
+  ok  nom anglais : n_yeti_cimes
+  ok  stats raisonnables n_yeti_cimes (12 pour 5 mana)
+  ok  punchline FR/EN : n_yeti_cimes
+  ok  sprite présent : n_ourson_neiges
+  ok  sort défini : n_ourson_neiges
+  ok  nom anglais : n_ourson_neiges
+  ok  stats raisonnables n_ourson_neiges (4 pour 1 mana)
+  ok  punchline FR/EN : n_ourson_neiges
+  ok  sprite présent : n_troll_pics
+  ok  sort défini : n_troll_pics
+  ok  nom anglais : n_troll_pics
+  ok  stats raisonnables n_troll_pics (9 pour 4 mana)
+  ok  punchline FR/EN : n_troll_pics
+  ok  sprite présent : n_belier_givre
+  ok  sort défini : n_belier_givre
+  ok  nom anglais : n_belier_givre
+  ok  stats raisonnables n_belier_givre (7 pour 3 mana)
+  ok  punchline FR/EN : n_belier_givre
+  ok  sprite présent : n_scorpion_dunes
+  ok  sort défini : n_scorpion_dunes
+  ok  nom anglais : n_scorpion_dunes
+  ok  stats raisonnables n_scorpion_dunes (5 pour 3 mana)
+  ok  punchline FR/EN : n_scorpion_dunes
+  ok  sprite présent : n_sphinx
+  ok  sort défini : n_sphinx
+  ok  nom anglais : n_sphinx
+  ok  stats raisonnables n_sphinx (8 pour 4 mana)
+  ok  punchline FR/EN : n_sphinx
+  ok  sprite présent : n_homme_faucon
+  ok  sort défini : n_homme_faucon
+  ok  nom anglais : n_homme_faucon
+  ok  stats raisonnables n_homme_faucon (6 pour 3 mana)
+  ok  punchline FR/EN : n_homme_faucon
+  ok  sprite présent : n_scarabee_royal
+  ok  sort défini : n_scarabee_royal
+  ok  nom anglais : n_scarabee_royal
+  ok  stats raisonnables n_scarabee_royal (6 pour 2 mana)
+  ok  punchline FR/EN : n_scarabee_royal
+  ok  sprite présent : n_harpie
+  ok  sort défini : n_harpie
+  ok  nom anglais : n_harpie
+  ok  stats raisonnables n_harpie (5 pour 3 mana)
+  ok  punchline FR/EN : n_harpie
+  ok  sprite présent : n_dragon_blanc
+  ok  sort défini : n_dragon_blanc
+  ok  nom anglais : n_dragon_blanc
+  ok  stats raisonnables n_dragon_blanc (11 pour 6 mana)
+  ok  punchline FR/EN : n_dragon_blanc
+  ok  sprite présent : n_fee_vents
+  ok  sort défini : n_fee_vents
+  ok  nom anglais : n_fee_vents
+  ok  stats raisonnables n_fee_vents (4 pour 2 mana)
+  ok  punchline FR/EN : n_fee_vents
+  ok  sprite présent : n_aigle_celeste
+  ok  sort défini : n_aigle_celeste
+  ok  nom anglais : n_aigle_celeste
+  ok  stats raisonnables n_aigle_celeste (6 pour 3 mana)
+  ok  punchline FR/EN : n_aigle_celeste
+  ok  sprite présent : n_corbeau_ombres
+  ok  sort défini : n_corbeau_ombres
+  ok  nom anglais : n_corbeau_ombres
+  ok  stats raisonnables n_corbeau_ombres (4 pour 2 mana)
+  ok  punchline FR/EN : n_corbeau_ombres
+  ok  sprite présent : n_centaure_archer
+  ok  sort défini : n_centaure_archer
+  ok  nom anglais : n_centaure_archer
+  ok  stats raisonnables n_centaure_archer (7 pour 4 mana)
+  ok  punchline FR/EN : n_centaure_archer
+  ok  sprite présent : n_sorcier_corbeau
+  ok  sort défini : n_sorcier_corbeau
+  ok  nom anglais : n_sorcier_corbeau
+  ok  stats raisonnables n_sorcier_corbeau (9 pour 5 mana)
+  ok  punchline FR/EN : n_sorcier_corbeau
+  ok  sprite présent : n_panthere_ombres
+  ok  sort défini : n_panthere_ombres
+  ok  nom anglais : n_panthere_ombres
+  ok  stats raisonnables n_panthere_ombres (7 pour 3 mana)
+  ok  punchline FR/EN : n_panthere_ombres
+  ok  sprite présent : n_araignee_mecanique
+  ok  sort défini : n_araignee_mecanique
+  ok  nom anglais : n_araignee_mecanique
+  ok  stats raisonnables n_araignee_mecanique (7 pour 3 mana)
+  ok  punchline FR/EN : n_araignee_mecanique
+  ok  sprite présent : n_automate
+  ok  sort défini : n_automate
+  ok  nom anglais : n_automate
+  ok  stats raisonnables n_automate (8 pour 3 mana)
+  ok  punchline FR/EN : n_automate
+  ok  sprite présent : n_horloge_vivante
+  ok  sort défini : n_horloge_vivante
+  ok  nom anglais : n_horloge_vivante
+  ok  stats raisonnables n_horloge_vivante (6 pour 3 mana)
+  ok  punchline FR/EN : n_horloge_vivante
+  ok  sprite présent : n_scarabee_mecanique
+  ok  sort défini : n_scarabee_mecanique
+  ok  nom anglais : n_scarabee_mecanique
+  ok  stats raisonnables n_scarabee_mecanique (5 pour 2 mana)
+  ok  punchline FR/EN : n_scarabee_mecanique
+  ok  40 cartes de nations (40)
+  ok  10 nations représentées (10)
+  ok  nation Sylvestre : 4 cartes
+  ok  nation Brasier : 4 cartes
+  ok  nation Cristaux : 3 cartes
+  ok  nation Marées : 5 cartes
+  ok  nation Brumes : 4 cartes
+  ok  nation Cimes : 4 cartes
+  ok  nation Sables : 4 cartes
+  ok  nation Vents : 4 cartes
+  ok  nation Ombres : 4 cartes
+  ok  nation Rouages : 4 cartes
+  ok  français
+  ok  anglais
+  ok  sort sans nom anglais : repli français
+  ok  sort sans punchline
+  ok  effets des cartes traduits en anglais (0 restants)
+  ok  niveau/fortification gardent identité
+  ok  duel avec cartes de nations
+NATIONS fails=0

@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  la Sylve (départ) est toujours ouverte
+  ok  le Brasier est fermé tant que sa zone n'est pas débloquée
+  ok  le Brasier s'ouvre avec sa zone d'Aventure
+  ok  sans état d'Aventure : seule la Sylve est ouverte
+  ok  indice : zone à débloquer
+  ok  pas d'indice une fois ouverte
+  ok  il existe des villes voisines d'une Nation fermée (hameau_pin, ruines_lierre, bastion_orage)
+  ok  hameau_pin : non attaquable (Nation fermée)
+  ok  hameau_pin : attaquable une fois la Nation ouverte
+  ok  hameau_pin : appel historique sans Aventure inchangé
+  ok  ruines_lierre : non attaquable (Nation fermée)
+  ok  ruines_lierre : attaquable une fois la Nation ouverte
+  ok  ruines_lierre : appel historique sans Aventure inchangé
+  ok  bastion_orage : non attaquable (Nation fermée)
+  ok  bastion_orage : attaquable une fois la Nation ouverte
+  ok  bastion_orage : appel historique sans Aventure inchangé
+  ok  pont_mousse : attaquable (Sylve ouverte)
+  ok  une ville perdue reste reprenable
+  ok  négocier dans une Nation fermée est refusé
+  ok  toutes les villes ouvertes conquises : empire complet pour le Donjon… 
+  ok  … mais sans filtre Aventure, il manque encore des villes
+  ok  le Donjon exige aussi sa zone « Portes du Donjon »
+  ok  toutes zones ouvertes et villes conquises : Donjon attaquable
+  ok  chapitre « Tout Zimut » atteint avec les Nations ouvertes (6/6)
+  ok  … et de nouveau en cours dès que d'autres Nations s'ouvrent
+ÉCHECS : 0

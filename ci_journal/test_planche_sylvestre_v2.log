@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  défaut : nouvelle planche
+  ok  illustration v2 chargeable
+  ok  image divisible par la case (16 px)
+  ok  grille = image / 16 ((160, 128))
+  ok  masque aux dimensions de la grille
+  ok  départ jouable
+  ok  22 lieux (25, dont 3 dans l'extension)
+  ok  tous les lieux jouables et accessibles depuis le départ
+  ok  5 donjons : paliers 1 à 4 + Grand Arbre → [1, 2, 3, 4, 5]
+  ok  échelle monde conservée
+  ok  ancienne planche toujours disponible (96×54)
+  ok  ancienne planche : Grand Arbre à sa place
+  ok  bascule vers la nouvelle planche
+ÉCHECS : 0

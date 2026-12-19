@@ -1,0 +1,40 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données de sorts chargées (522 lignes)
+  ok  1 PA : trois lancers par tour
+  ok  2 PA : trois lancers par tour
+  ok  3 PA : deux lancers par tour
+  ok  4 PA : un seul lancer par tour
+  ok  une invocation de créature ne part qu'une fois par tour
+  ok  tous les sorts des classes parcourus (522)
+  ok  sorts limités à un lancer par tour (187)
+  ok  sorts à deux lancers par tour (180)
+  ok  sorts à trois lancers par tour (155)
+  ok  type de cible connu : enemy (196 sorts)
+  ok  type de cible connu : self (145 sorts)
+  ok  type de cible connu : ally (56 sorts)
+  ok  type de cible connu : cell (89 sorts)
+  ok  type de cible connu : free_cell (33 sorts)
+  ok  type de cible connu : any_entity (3 sorts)
+  ok  sorts sans cible à lancer : 145
+  ok  sorts qui exigent une cible ennemie : 196
+  ok  sorts qui visent une case : 89 (libre : 33)
+  ok  portée +1 aux niveaux de sort 4 et 8
+  ok  un sort utilitaire ciblé sur un allié gagne de la portée
+  ok  un glyphe gagne de la portée avec son niveau
+  ok  une attaque ne gagne pas de portée (elle monte en puissance)
+  ok  un soin ne gagne pas de portée
+  ok  chance de critique de base (5 %)
+  ok  l'agilité augmente la chance de critique
+  ok  les objets et les talents augmentent la chance de critique
+  ok  la chance de critique reste plafonnée (60 %)
+  ok  sorts à critique automatique dans le dos (6)
+  ok  sorts qui garantissent un critique (5)
+  ok  sorts de téléportation présents (3)
+  ok  forme de téléportation connue : behind (1)
+  ok  forme de téléportation connue : near (1)
+  ok  forme de téléportation connue : group (1)
+  ok  un premier déplacement dans le tour est autorisé
+  ok  un second déplacement dans le même tour est refusé
+  ok  une unité immobilisée ne peut pas se téléporter
+ÉCHECS : 0

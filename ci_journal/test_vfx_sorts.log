@@ -1,0 +1,113 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  les profils Économie tactique et isométrique désactivent les mêmes familles lourdes
+  ok  les familles nommées et leurs textures sont reconnues []
+  ok  Assassin à distance : dague
+  ok  Tank en élan : coup de lame
+  ok  Javelot nommé : projectile
+  ok  Danse des lames : coup de lame, pas ombre
+  ok  lévitation réservée au Mage Éclair
+  ok  lévitation réservée au Mage Étincelle
+  ok  écriture complète du CSV : OK
+  info  contextes spéciaux par type : { "recall": 2, "teleport": 4, "revive": 2, "recall_summon": 2, "trigger": 2, "recall_mech": 2, "reinforce": 1, "transpose": 2, "trigger_all": 1, "glyph": 8 }
+  info  contextes sans classification : []
+Matrice VFX : 4716 lignes dans /home/runner/.local/share/godot/app_userdata/Zimut/combat_vfx.csv
+  ok  cohérence de la matrice []
+  ok  deux modes et trois qualités par contexte
+  ok  le catalogue des sorts héros est chargé
+  ok  chaque sort héros possède une clé classe/nom unique
+  ok  tous les sorts héros ont une entrée d'icône []
+  ok  toutes les familles réellement sélectionnées ont une texture 2D/iso []
+  info  catalogue : 522 sorts, 786 contextes de distance
+  info  familles sélectionnées : { "slash": 87, "bubble": 34, "heal": 83, "shield": 2, "arrow": 21, "banner": 9, "quake": 16, "hammer": 6, "shadow": 33, "poison": 17, "dagger": 6, "glyph": 22, "volley": 9, "explosion": 27, "trap": 4, "ice": 17, "fireball": 2, "lightning": 18, "orb": 24, "holy": 33, "meteor": 7, "tornado": 7, "plant": 6, "roots": 17, "angel": 8, "leaves": 6, "crystal": 12, "rock": 17, "bullet": 16, "shock": 2, "wave": 2, "magnet": 58 }
+  info  replis sans famille par kind : { "buff": 80, "summon": 35, "recall": 2, "attack": 17, "teleport": 4, "revive": 2, "recall_summon": 2, "trigger": 2, "recall_mech": 2, "reinforce": 1, "transpose": 2, "trigger_all": 1, "glyph": 8 }
+  ok  deux préparations pour le Mage et une pour chaque autre classe
+  ok  textures et budget des préparations en 2D et ISO, qualité 1
+  ok  motifs animés hors du centre de la case
+  ok  nettoyage des préparations
+  ok  textures et budget des préparations en 2D et ISO, qualité 2
+  ok  motifs animés hors du centre de la case
+  ok  nettoyage des préparations
+  ok  textures et budget des préparations en 2D et ISO, qualité 3
+  ok  motifs animés hors du centre de la case
+  ok  nettoyage des préparations
+  ok  sélection iso Économie rock
+  ok  sélection iso Économie fireball
+  ok  sélection iso Économie magnet
+  ok  sélection iso Économie meteor
+  ok  sélection iso Économie explosion
+  ok  sélection iso Économie quake
+  ok  sélection iso Économie lightning
+  ok  sélection iso Économie plant
+  ok  sélection iso Économie roots
+  ok  sélection iso Économie crystal
+  ok  sélection iso Économie ice
+  ok  sélection iso Économie shield
+  ok  sélection iso Économie arrow
+  ok  sélection iso Économie volley
+  ok  sélection iso Économie slash
+  ok  sélection iso Économie poison
+  ok  sélection iso Économie leaves
+  ok  sélection iso Économie shadow
+  ok  sélection iso Économie holy
+  ok  sélection iso Économie wave
+  ok  sélection iso Économie heal
+  ok  sélection iso Économie bubble
+  ok  sélection iso Économie glyph
+  ok  sélection iso Économie hammer
+  ok  sélection iso Économie tornado
+  ok  sélection iso Économie dagger
+  ok  sélection iso Économie orb
+  ok  sélection iso Économie angel
+  ok  sélection iso Économie bullet
+  ok  sélection iso Économie shock
+  ok  sélection iso Économie trap
+  ok  sélection iso Économie banner
+  ok  appui Forêt
+  ok  fin des particules Forêt
+  ok  appui Brasier
+  ok  fin des particules Brasier
+  ok  lecture iso rock
+  ok  lecture iso fireball
+  ok  lecture iso magnet
+  ok  lecture iso meteor
+  ok  lecture iso explosion
+  ok  lecture iso quake
+  ok  lecture iso lightning
+  ok  lecture iso plant
+  ok  lecture iso roots
+  ok  lecture iso crystal
+  ok  lecture iso ice
+  ok  lecture iso shield
+  ok  lecture iso arrow
+  ok  lecture iso volley
+  ok  lecture iso slash
+  ok  lecture iso poison
+  ok  lecture iso leaves
+  ok  lecture iso shadow
+  ok  lecture iso holy
+  ok  lecture iso wave
+  ok  lecture iso heal
+  ok  lecture iso bubble
+  ok  lecture iso glyph
+  ok  lecture iso hammer
+  ok  lecture iso tornado
+  ok  lecture iso dagger
+  ok  lecture iso orb
+  ok  lecture iso angel
+  ok  lecture iso bullet
+  ok  lecture iso shock
+  ok  lecture iso trap
+  ok  lecture iso banner
+  ok  roquette : obus puis explosion
+  ok  texture vague 4 : charge
+  ok  texture vague 4 : trainee
+  ok  texture vague 4 : zone_menace
+  ok  texture vague 4 : aura_impact
+  ok  texture vague 4 : flash_plein_ecran
+  ok  texture vague 4 : poussiere_impact
+  ok  texture vague 4 : coeur
+  ok  texture vague 4 : bouclier_icone
+  ok  texture vague 4 : chaine_icone
+  ok  vitesse du jeu rétablie après les arrêts sur image
+ÉCHECS : 0

@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  hors réglage Diorama : les Cimes gardent leur planche illustrée
+  ok  réglage Diorama : planche des Cimes
+  ok  les Nations suivantes gardent leur carte
+  ok  monde 144x144 cases
+  ok  16 tuiles de fond chargeables
+  ok  fond basse définition
+  ok  occultants (304)
+  ok  textures WebP avec perte (APK allégé), avec mipmaps
+  ok  5 donjons des Cimes ["Montagne", "Montagne#1", "Montagne#2", "Montagne#3", "Montagne#4"]
+  ok  portail vers les Vents scellé par le Gardien des Cimes
+  ok  19 lieux
+  ok  tous les lieux atteignables []
+  ok  grande surface jouable (18119 cases)
+  ok  départ du catalogue fermé : départ de la planche
+  ok  masque d'effets et carte de lumière présents
+  ok  lac gelé infranchissable
+  ok  entrée : héros au départ du bourg
+  ok  sentier de retour vers les Brumes, atteignable
+  ok  portail vers les Vents scellé tant que le Gardien règne
+  ok  le sentier de retour n'est jamais scellé
+  ok  prendre le sentier de retour ne débloque pas les Mines Aimantées
+  ok  les Brumes restent accessibles
+  ok  V142 : donjons non terminés, le portail ne débloque rien
+  ok  le portail (une fois ouvert) débloque bien les Mines Aimantées
+  ok  montagne_pics : un bâtiment devant chacun des 5 donjons (5)
+  ok  montagne_pics : donjon de la Nation au centre, un donjon par coin (4 coins)
+ÉCHECS : 0

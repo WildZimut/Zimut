@@ -1,0 +1,17 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  un nœud par talent (14)
+  ok  chaque talent a une position et un parent de la même branche
+  ok  une racine par branche
+  ok  racine débloquable : disponible
+  ok  enfant dont le parent n'est pas pris : verrouillé
+  ok  off_fury verrouillé tant que le Vétéran n'est pas pris
+  ok  Vétéran débloqué
+  ok  Maître d'armes refusé (il faut Coup critique)
+  ok  nœud débloqué
+  ok  parent pris + points suffisants : disponible
+  ok  parent pris mais 3 points requis (il en reste 2) : points insuffisants
+  ok  petit-enfant verrouillé
+  ok  aucun nœud ne chevauche un autre (cadre 1100 × 372)
+  ok  tous les nœuds sont dans le cadre
+ÉCHECS : 0

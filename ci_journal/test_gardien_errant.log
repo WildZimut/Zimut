@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le Gardien errant se bat seul (1 ennemi)
+  ok  son niveau dépasse la carte de 6 (niv 17 pour 1-11)
+  ok  son étiquette porte le titre de la Nation : « 👑 Gardien : Tharok le Végétal »
+  ok  un groupe ordinaire n'a pas le drapeau de boss
+  ok  aucun Gardien tant que la carte n'a pas été nettoyée
+  ok  rien avant 5 groupes vaincus
+  ok  le Gardien apparaît après 5 groupes vaincus
+  ok  un seul Gardien à la fois
+  ok  le Gardien ne flâne pas : il attend le héros
+  ok  toucher le Gardien prépare un combat de boss
+  ok  un groupe ordinaire ne prépare pas de combat de boss
+  ok  le Gardien vaincu est compté
+  ok  récompense de Gardien : +102 or, ressources de la Nation et butin
+  ok  l'or du Gardien est versé
+  ok  le butin du Gardien est versé
+  ok  le défi de Gardien est consommé
+  ok  le combat du Gardien est un combat de boss
+  ok  le défi de Gardien reste armé pendant le combat
+ÉCHECS : 0

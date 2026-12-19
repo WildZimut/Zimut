@@ -1,0 +1,74 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données de sorts chargées (522 lignes)
+  ok  aucune virgule dans les textes ()
+  ok  toutes les étiquettes sont comprises (0 problème(s))
+  ok  tous les sorts des 10 classes parcourus (522 sorts)
+  · sorts à portée minimale : 72 · tirs en ligne/croix : 53 · tirs amis : 15
+  ok  portées minimales présentes (72)
+  ok  contraintes de ligne/croix présentes (53)
+  ok  tirs en ligne (21)
+  ok  tirs en croix (18)
+  ok  tirs en diagonale (14)
+  ok  tirs amis réservés aux gros sorts (15)
+  ok  forme de zone utilisée : line (4 sorts)
+  ok  forme de zone utilisée : cross (18 sorts)
+  ok  forme de zone utilisée : ring (4 sorts)
+  ok  forme de zone utilisée : diamond (14 sorts)
+  ok  forme de zone utilisée : square_side (19 sorts)
+  ok  forme de zone utilisée : cone (4 sorts)
+  ok  Tank : au moins trois formes de zone (3)
+  ok  Assassin : au moins trois formes de zone (3)
+  ok  Chasseur : au moins trois formes de zone (5)
+  ok  Mage : au moins trois formes de zone (4)
+  ok  Druide : au moins trois formes de zone (3)
+  ok  Heal : au moins trois formes de zone (3)
+  ok  Invocateur : au moins trois formes de zone (3)
+  ok  Sylvain : au moins trois formes de zone (3)
+  ok  Géomancien : au moins trois formes de zone (4)
+  ok  Artificier : au moins trois formes de zone (4)
+  ok  Champion : au moins trois formes de zone (3)
+  ok  Magnétiseur : au moins trois formes de zone (3)
+  ok  Tank : au moins une attaque à portée minimale (5)
+  ok  Assassin : au moins une attaque à portée minimale (3)
+  ok  Chasseur : au moins une attaque à portée minimale (16)
+  ok  Mage : au moins une attaque à portée minimale (12)
+  ok  Druide : au moins une attaque à portée minimale (3)
+  ok  Heal : au moins une attaque à portée minimale (3)
+  ok  Invocateur : au moins une attaque à portée minimale (3)
+  ok  Sylvain : au moins une attaque à portée minimale (3)
+  ok  Géomancien : au moins une attaque à portée minimale (9)
+  ok  Artificier : au moins une attaque à portée minimale (3)
+  ok  Champion : au moins une attaque à portée minimale (8)
+  ok  Magnétiseur : au moins une attaque à portée minimale (4)
+  ok  une attaque sur deux reste libre, sans contrainte autre que la portée max (169/291)
+  ok  Tank : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Tank : au moins une attaque libre
+  ok  Assassin : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Assassin : au moins une attaque libre
+  ok  Chasseur : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Chasseur : au moins une attaque libre
+  ok  Mage : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Mage : au moins une attaque libre
+  ok  Druide : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Druide : au moins une attaque libre
+  ok  Heal : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Heal : au moins une attaque libre
+  ok  Invocateur : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Invocateur : au moins une attaque libre
+  ok  Sylvain : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Sylvain : au moins une attaque libre
+  ok  Géomancien : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Géomancien : au moins une attaque libre
+  ok  Artificier : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Artificier : au moins une attaque libre
+  ok  Champion : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Champion : au moins une attaque libre
+  ok  Magnétiseur : 6 axes de style sur 6 (croix, diagonale, libre, ligne, min, zone)
+  ok  Magnétiseur : au moins une attaque libre
+  ok  postures de garde (8 sorts)
+  ok  gardes réparties sur 7 classes
+  ok  tirs amis (15 sorts)
+  ok  tirs amis répartis sur 10 classes
+
+OK : tous les tests passent.

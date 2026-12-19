@@ -1,0 +1,11 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  2 balises posées
+  ok  case de lancer sans balise dans la zone trouvée
+  ok  Tir explosif lancé
+  ok  zone qui ne touche aucune balise : pas de réplique (347 → 347)
+  ok  Tir explosif lancé sur une balise
+  ok  zone qui touche une balise : l'ennemi près de l'autre balise est touché (347 → 308)
+  ok  touché une fois par zone : 2 balises = environ 2 fois 1 balise (1414 vs 716)
+  ok  sans balise : pas de réplique
+ÉCHECS : 0

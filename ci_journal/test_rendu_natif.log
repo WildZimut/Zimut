@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  qualité Haute : rendu à la résolution de l'écran
+  ok  qualité Économie : rendu 1080p étiré
+  ok  la mise en page garde la même hauteur de référence (1080)
+  ok  hors mobile : 3D à pleine résolution
+ÉCHECS : 0

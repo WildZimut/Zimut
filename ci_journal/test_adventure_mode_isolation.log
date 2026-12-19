@@ -1,0 +1,52 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  script chargé : res://scripts/AdventureMapUI.gd
+  ok  script chargé : res://scripts/adventure3d/Adventure3D.gd
+  ok  script chargé : res://scripts/adventure3d/AdventureOpen3D.gd
+  ok  script chargé : res://scripts/SaveSlotsUI.gd
+  ok  script chargé : res://scripts/SettingsUI.gd
+  ok  script chargé : res://scripts/SceneryAmbient.gd
+  ok  script chargé : res://scripts/ConquestMapUI.gd
+  ok  Mes Parties lance explicitement la carte 2D
+  ok  Mes Parties lance explicitement le monde 3D
+  ok  chaque mode mémorise sa propre vue
+  ok  la reconstruction de la planche 2D déclare sa taille locale avant de configurer l’ambiance
+  ok  la carte 2D propose le retour à Mes Parties
+  ok  AdventureBoard ne référence plus les variables de HeroView
+  ok  le monde 3D ne propose plus de bascule vers une autre vue
+  ok  le monde 3D conserve le retour à Mes Parties
+  ok  la vue 3D isométrique ne propose plus de bascule vers la carte 2D et garde son retour menu
+  ok  le choix 2D/3D n'est plus un réglage global
+  ok  la carte 2D affiche les ressources de la sauvegarde commune
+  ok  le monde ouvert 3D affiche les ressources de la sauvegarde commune
+  ok  la vue 3D isométrique affiche elle aussi les ressources de la sauvegarde commune
+  ok  les récoltes d’exploration alimentent l’inventaire de ressources partagé
+  ok  XP et ressources disposent de points d’entrée communs dans ProgressionManager
+  ok  les victoires ajoutent XP et butin à la sauvegarde commune
+  ok  les dépenses de Conquête mutent les mêmes champs or/ressources de la sauvegarde
+  ok  un coffre déjà ouvert ne peut pas être récompensé une seconde fois
+  ok  une énigme déjà validée ne peut pas rapporter une seconde fois
+  ok  l’exploration crédite le roster commun et persiste la même sauvegarde
+  ok  les combats ordinaires bloquent le passage, mais les portes de donjon restent traversables
+  ok  une porte de donjon intermédiaire ne déclenche pas son interaction
+  ok  masque Sylvestre : nombre de lignes conforme
+  ok  masque Sylvestre : toutes les lignes ont la largeur attendue
+  ok  les cinq entrées de donjon Sylvestre sont placées sur des cases ouvertes
+  ok  les 18 lieux de Sylvestre restent atteignables avec les combats ordinaires bloquants et les donjons traversables
+  ok  le héros réagit visuellement aux trouvailles et aux lieux découverts
+  ok  le héros adapte progressivement son échelle à la profondeur de la planche (V114 : lerp continu le long du trajet)
+  ok  les personnages et groupes sont triés selon leur profondeur sur la planche
+  ok  les longs trajets déclenchent une course plus rapide que la marche
+  ok  les poses de repos du héros sont choisies par séquences espacées et stables
+  ok  les icônes de lieux et de donjons disposent d'une zone tactile élargie
+  ok  les lieux proches du héros affichent un halo pulsé discret indiquant leur disponibilité
+  ok  la planche illustrée reçoit aussi les effets d'ambiance du biome sans modifier son image
+  ok  les particules de la planche respectent le profil graphique Auto/Économie/Haute
+  ok  Sylvestre reçoit un léger feuillage animé indépendant du fond illustré
+  ok  les POI, trouvailles et portails accessibles à une case proposent une action contextuelle
+  ok  les départs/arrêts et demi-tours du héros sont amortis et son ombre suit la profondeur
+  ok  les récompenses d'exploration restent versées dans les données communes de la sauvegarde
+  ok  la définition de la planche Sylvestre est présente
+  ok  la case de départ est praticable
+  ok  tous les lieux et donjons Sylvestre sont reliés au départ
+ÉCHECS : 0

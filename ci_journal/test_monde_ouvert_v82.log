@@ -1,0 +1,63 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  foret_sylve : zone 92×56
+  ok  foret_sylve : tous les lieux dans la zone
+  ok  foret_sylve : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  foret_sylve : lieux et donjons accessibles
+  ok  brasier_cendres : zone 92×56
+  ok  brasier_cendres : tous les lieux dans la zone
+  ok  brasier_cendres : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  brasier_cendres : lieux et donjons accessibles
+  ok  brumes_marais : zone 92×56
+  ok  brumes_marais : tous les lieux dans la zone
+  ok  brumes_marais : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  brumes_marais : lieux et donjons accessibles
+  ok  montagne_pics : zone 92×56
+  ok  montagne_pics : tous les lieux dans la zone
+  ok  montagne_pics : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  montagne_pics : lieux et donjons accessibles
+  ok  vents_plateau : zone 92×56
+  ok  vents_plateau : tous les lieux dans la zone
+  ok  vents_plateau : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  vents_plateau : lieux et donjons accessibles
+  ok  ombres_necropole : zone 92×56
+  ok  ombres_necropole : tous les lieux dans la zone
+  ok  ombres_necropole : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  ombres_necropole : lieux et donjons accessibles
+  ok  desert_dunes : zone 92×56
+  ok  desert_dunes : tous les lieux dans la zone
+  ok  desert_dunes : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  desert_dunes : lieux et donjons accessibles
+  ok  marees_cotes : zone 92×56
+  ok  marees_cotes : tous les lieux dans la zone
+  ok  marees_cotes : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  marees_cotes : lieux et donjons accessibles
+  ok  cristaux_caverne : zone 92×56
+  ok  cristaux_caverne : tous les lieux dans la zone
+  ok  cristaux_caverne : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  cristaux_caverne : lieux et donjons accessibles
+  ok  rouages_atelier : zone 92×56
+  ok  rouages_atelier : tous les lieux dans la zone
+  ok  rouages_atelier : 5 donjons (paliers 1 à 4 et Gardien), comme en 2D
+  ok  rouages_atelier : lieux et donjons accessibles
+  ok  clés de palier : base / palier
+  ok  palier 1 : donjon bouclé, aucune Pierre
+  ok  bilans séparés par palier
+  ok  relief de montagne marqué (5.2 d'écart)
+  ok  le départ reste sur un replat
+  ok  vue iso : relief doux historique
+  ok  carte peinte présente
+  ok  carte du monde : repère pour foret_sylve
+  ok  carte du monde : repère pour brasier_cendres
+  ok  carte du monde : repère pour brumes_marais
+  ok  carte du monde : repère pour arenes_cite
+  ok  carte du monde : repère pour montagne_pics
+  ok  carte du monde : repère pour aimants_mines
+  ok  carte du monde : repère pour vents_plateau
+  ok  carte du monde : repère pour ombres_necropole
+  ok  carte du monde : repère pour desert_dunes
+  ok  carte du monde : repère pour marees_cotes
+  ok  carte du monde : repère pour cristaux_caverne
+  ok  carte du monde : repère pour rouages_atelier
+  ok  carte du monde : repère pour portes_donjon
+OK

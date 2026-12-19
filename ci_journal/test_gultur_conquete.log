@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  conq_brouillard : réplique affichée
+  ok  conq_brouillard : marqueurs remplacés
+  ok  conq_explorateur : réplique affichée
+  ok  conq_explorateur : marqueurs remplacés
+  ok  conq_v64 : réplique affichée
+  ok  conq_v64 : marqueurs remplacés
+  ok  adv_belvedere : réplique affichée
+  ok  adv_belvedere : marqueurs remplacés
+  ok  brouillard : explique belvédère et explorateur
+  ok  explorateur : Cartographie, jusqu'à trois villes
+  ok  le conseil colle aux règles (1 / 2 dès niv. 15 / 3 dès niv. 40, 3 batailles)
+  ok  réplique déjà vue : non répétée
+  ok  conseils désactivés : rien ne s'affiche
+ÉCHECS : 0

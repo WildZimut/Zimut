@@ -1,0 +1,42 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données chargées
+  ok  équipe de test prête (Tank, Mage)
+  ok  la première orientation est offerte
+  ok  premier quart gratuit (orientation (1, 0), 3 PM)
+  ok  pivoter d'un quart de tour
+  ok  chaque quart de tour coûte 1 PM (orientation (0, 1), 2 PM)
+  ok  sans PM, plus de rotation
+  ok  l'orientation ne change pas sans PM
+  ok  téléporter un allié ne chasse pas l'unité de sa case
+  ok  deux alliés au contact : ligne de front
+  ok  l'unité au contact n'est pas isolée
+  ok  l'ennemi esseulé est isolé
+  ok  allié parti : le héros devient isolé
+ERROR: String formatting error: unsupported format character.
+   at: validated_evaluate (core/variant/variant_op.h:770)
+   GDScript backtrace (most recent call first):
+       [0] _boot (res://tests/test_positionnement_v484.gd:117)
+  ok  isolé : +8 % de dégâts (%d > %d)
+ERROR: String formatting error: unsupported format character.
+   at: validated_evaluate (core/variant/variant_op.h:770)
+   GDScript backtrace (most recent call first):
+       [0] _boot (res://tests/test_positionnement_v484.gd:118)
+  ok  en ligne de front : −8 % subis (%d < %d)
+  ok  sort annoncé trouvé (Onde de choc)
+  ok  l'étiquette [annonce] est lue
+  ok  l'étiquette n'apparaît pas dans l'infobulle
+  ok  l'infobulle annonce le délai
+  ok  le Troll peut annoncer son onde de choc
+  ok  une zone annoncée est en attente (1)
+  ok  rien n'est frappé à l'annonce (156 PV)
+  ok  la zone annoncée couvre la cible
+  ok  la zone frappe au tour suivant (156 → 112 PV)
+  ok  la zone est consommée
+  ok  la construction est sur la ligne de tir
+  ok  le mur coupe la ligne (couvert lourd)
+  ok  le tir use le mur (40 → 0 PV)
+  ok  à force, le mur tombe (0 PV)
+  ok  la case de la construction est libérée
+  ok  le couvert lourd disparaît avec le mur
+ÉCHECS : 0

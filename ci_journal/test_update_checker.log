@@ -1,0 +1,32 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  parse_version 5 composantes
+  ok  parse_version tolérant
+  ok  PR suivant > PR précédent (dernier chiffre quel qu'il soit)
+  ok  même PR, push plus récent
+  ok  version identique : pas de mise à jour
+  ok  version distante inférieure : pas de mise à jour
+  ok  composantes manquantes = 0
+  ok  version extraite des notes de release
+  ok  pas de version dans le texte
+  ok  parse_release : version lue dans le body
+  ok  parse_release : 4 assets
+  ok  parse_release : URL de SHA256SUMS.txt
+ERROR: Parse JSON failed. Error at line 0: Expected 'true', 'false', or 'null', got 'pas'
+   at: parse_string (core/io/json.cpp:629)
+   GDScript backtrace (most recent call first):
+       [0] parse_release (res://scripts/UpdateChecker.gd:75)
+       [1] _run (res://tests/test_update_checker.gd:29)
+  ok  parse_release : JSON invalide -> vide
+  ok  Android : APK release signé préféré
+  ok  Windows : EXE PC choisi
+  ok  autre plateforme : aucun asset auto
+  ok  Android sans release signé : retombe sur l'APK dispo
+  ok  sha256 lu dans SHA256SUMS.txt
+  ok  sha256 mode binaire (*) toléré
+  ok  sha256 absent : chaîne vide
+  ok  sha256 du fichier vérifié (casse insensible)
+  ok  mauvais sha256 rejeté
+  ok  fichier absent rejeté
+  ok  current_version = application/config/version
+ÉCHECS : 0

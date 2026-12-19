@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données chargées
+  ok  équipe de test prête
+  ok  sans chef, aucune aura
+  ok  un allié à 1 case du chef profite de l'aura
+  ok  le chef ne s'inspire pas lui-même
+  ok  l'aura augmente les dégâts des troupes (96 > 83)
+  ok  l'aura ne porte pas à travers tout le plateau
+  ok  une cible sous aura encaisse moins (80 < 89)
+  ok  ligne dégagée : aucun couvert
+  ok  un allié dans la ligne couvre la cible (×0,8)
+  ok  l'aperçu de dégâts tient compte du couvert (28 < 37)
+  ok  un allié à côté de la ligne ne couvre pas
+  ok  la rune est placée ((5, 4))
+  ok  la rune se pose sur une case libre, jamais sous un héros
+  ok  rune libre au départ
+  ok  un héros sur la rune la tient
+  ok  avant le round 3, l'objectif n'est pas encore perdu
+  ok  rune lâchée au round 3 : objectif perdu
+  ok  le panneau d'objectifs affiche l'échec
+  ok  objectif « rune » validé si elle est tenue
+  ok  objectif « rune » manqué sinon
+ÉCHECS : 0

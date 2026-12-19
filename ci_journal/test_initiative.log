@@ -1,0 +1,17 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données chargées
+  ok  initiative = Sagesse + Agilité/2 (40 + 10 = 50)
+  ok  un héros sans Sagesse garde la moitié de son Agilité
+  ok  le tirage d'initiative est resserré à ± 10
+  ok  frise du combat remplie (7 unités)
+  ok  la frise est triée par initiative décroissante
+  ok  chaque initiative reste dans sa formule ± tirage
+  ok  une unité active et une suivante existent
+  ok  « Attendre » est proposé au premier tour
+  ok  le combattant attend son heure
+  ok  c'est bien la prochaine unité qui joue
+  ok  l'attente est notée pour ce round
+  ok  l'unité qui a attendu rejoue juste après la suivante (position 1)
+  ok  la nouvelle unité n'a pas encore attendu
+ÉCHECS : 0

@@ -1,0 +1,58 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  niveaux lus
+  ok  créature +1/+1 par niveau
+  ok  coût −1 au niveau 3
+  ok  coût −2 au niveau 5
+  ok  sort +1 par niveau
+  ok  carte inconnue vide
+  ok  départ : 2 gobelins niveau 1
+  ok  fusion 2 -> 1
+  ok  fusion impossible sans 2 exemplaires
+  ok  deck sans gobelin niveau 1 excédentaire
+  ok  au plus 1 carte fusionnée dans le deck
+  ok  épuise les niveaux 1
+  ok  niveau 5 non fusionnable
+  ok  instance de duel niveau 5
+  ok  UI liste la collection
+  ok  UI fusionne
+  ok  anciens codes sans contrepartie : plus proposés
+  ok  option d'une autre nation refusée
+  ok  apogée refusée avant 2 fortifications
+  ok  clé fortifiée, or dépensé
+  ok  gain et contrepartie
+  ok  même fortification refusée
+  ok  PM déjà à 1 : la contrepartie devient +1 mana
+  ok  et le PM reste à 1
+  ok  3 options + apogée (c_chevalier)
+  ok  3 options + apogée (c_druide)
+  ok  2 fortifications (clé triée)
+  ok  3e : seulement l'apogée
+  ok  apogée plus chère
+  ok  apogée : +PV, +1 mana
+  ok  4e refusée, non fusionnable
+  ok  ancienne carte fortifiée inchangée
+  ok  or insuffisant
+  ok  sort non fortifiable
+  ok  instance de duel fortifiée
+  ok  toutes les options valides []
+  ok  toute créature atteint les 3 fortifications []
+  ok  niv. 3 : a = coût −1, b = coût inchangé
+  ok  niv. 3 b : +1 ATQ
+  ok  chemins par défaut
+  ok  niv. 5 b : mot-clé de nation
+  ok  fusion avec évolution b
+  ok  fusion avec évolution a
+  ok  partenaire de chemin différent
+  ok  sort sans valeur : Écho (pioche)
+  ok  stock de départ
+  ok  fusion : or et essence de la nation
+  ok  sans essence : refus
+  ok  sort : essence au choix
+  ok  récompense : 3 de mon deck, 2 du boss
+  ok  essences relues après sauvegarde
+  ok  cartes non fusionnées : pas de synergie
+  ok  palier 1 à 3 créatures
+  ok  palier 2 à 6
+  ok  synergie appliquée en duel
+FUSION fails=0

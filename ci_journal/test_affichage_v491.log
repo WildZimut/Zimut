@@ -1,0 +1,37 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  qualité : le palier Ultra est proposé
+  ok  qualité : cadence de redessin au moins d'une image sur une
+  ok  qualité : densité de décor non nulle
+  ok  qualité : le palier Ultra est reconnu
+  ok  qualité : Ultra ne réduit pas la densité
+  ok  qualité : Ultra redessine chaque image
+  ok  qualité : Économie espace les redessins
+  ok  lisibilité : le mode est actif
+  ok  lisibilité : les traits sont épaissis
+  ok  lisibilité : les codes imposés ne changent pas
+  ok  lisibilité : les accents secondaires changent
+  ok  lisibilité : le mode se coupe
+  ok  lisibilité : la palette standard revient à l'identique
+  ok  lisibilité : plus d'épaississement hors mode
+  ok  réglages : activer l'affichage lisible applique la palette
+  ok  réglages : le choix est écrit dans settings.json
+  ok  réglages : couper l'affichage lisible restaure la palette
+  ok  barre de vie : poison + brûlure = 12 dégâts annoncés
+  ok  barre de vie : pas de bordure d'alerte à 40 PV
+  ok  barre de vie : bordure d'alerte si le prochain tour tue
+  ok  barre de vie : pas d'alerte sur une cible déjà à terre
+  ok  barre de vie : aucune altération, aucun segment
+  ok  terrain : losange à quatre coins
+  ok  terrain : une mare continue rejoint le losange plein
+  ok  terrain : une mare isolée garde son bord rentré
+  ok  terrain : seul le côté qui touche la même matière s'étend
+  ok  terrain : sans voisins connus, losange standard
+  ok  terrain : l'ordre des voisins suit GridManager
+  ok  décor : aucune particule au repos
+  ok  décor : l'eau éclabousse au passage
+  ok  décor : une salve inconnue ne déclenche rien
+  ok  décor : herbes, cendres et givre réagissent aussi
+  ok  décor : le nombre d'éclats reste borné
+  ok  décor : les éclats disparaissent d'eux-mêmes
+ÉCHECS : 0

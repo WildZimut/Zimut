@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  qualité Haute : étalonnage actif
+  ok  qualité Économie : étalonnage coupé
+  ok  rectangle plein écran avec shader
+  ok  sous l'interface, ne bloque pas les clics
+  ok  le shader lit l'écran
+  ok  Brasier : hautes lumières chaudes
+  ok  Montagne : ombres bleutées
+  ok  biome inconnu : réglage de la Forêt
+  ok  chaque biome éclairé a son étalonnage
+ÉCHECS : 0

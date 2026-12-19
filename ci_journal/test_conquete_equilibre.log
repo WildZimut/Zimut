@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  la force croît avec les batailles
+  ok  le terme batailles est plafonné
+  ok  la force croît avec les villes possédées
+  ok  même à 44 villes, la force reste à portée d'une ville bien tenue
+  ok  première offensive typique (force basse) : ville niveau 1 pleine = 11 ≥ 8
+  ok  défense atteignable = défense + 2 par soldat manquant
+  ok  coût du renfort complet
+  ok  un général n'attaque pas avant le délai minimal (0 tirs sur 200)
+  ok  le délai repart de zéro après l'offensive d'un général
+  ok  le délai écoulé, un général peut attaquer (51/200)
+  ok  pas d'offensive de général avant 3 villes
+  ok  une ville ruinée est exclue des cibles d'offensive
+  ok  les raids, eux, peuvent encore la viser
+ÉCHECS : 0

@@ -1,0 +1,75 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Un héros = une Nation :
+  ok  Druide n'a qu'une Nation (Forêt)
+  ok  Tank n'a qu'une Nation (Montagne)
+  ok  Géomancien n'a qu'une Nation (Désert)
+  ok  Mage n'a qu'une Nation (Cristaux)
+  ok  Heal n'a qu'une Nation (Marées)
+  ok  Sylvain n'a qu'une Nation (Vents)
+  ok  Chasseur n'a qu'une Nation (Brasier)
+  ok  Invocateur n'a qu'une Nation (Brumes)
+  ok  Assassin n'a qu'une Nation (Ombres)
+  ok  Artificier n'a qu'une Nation (Rouages)
+  ok  Champion n'a qu'une Nation (Arènes)
+  ok  Magnétiseur n'a qu'une Nation (Aimants)
+  ok  Champion -> Arènes, Magnétiseur -> Aimants
+  ok  12 Nations (hors Donjon)
+Tranches et voyage :
+  ok  13 tranches contiguës d'au moins 6 niveaux, jusqu'à 100
+  ok  Arènes puis Aimants juste après le déblocage des héros (niveau 25)
+  ok  chaîne des zones = ordre de progression (Forêt → Brasier → Brumes → Arènes → Montagne → Aimants → Vents → Ombres → Désert → Marées → Cristaux → Rouages → Donjon)
+  ok  pas de porte entre deux Nations non consécutives
+Arènes (arenes_cite) :
+  ok  zone d'Aventure
+  ok  monstres 27-32 dans la tranche
+  ok  donjon de Nation (Gardien de la Pierre)
+  ok  salle du Gardien au niveau 33
+  ok  4 donjons de palier nommés
+  ok  sprites et noms des monstres
+  ok  boss illustré : Maximus le Déchu
+  ok  décors façon Wakfu (arenes_wk)
+  ok  décor « arbre » présent
+  ok  9 tuiles de sol
+  ok  tuiles des combats
+  ok  PNJ dessinés
+  ok  Pierre : Pierre de Gloire
+  ok  éclat de Pierre
+  ok  effet de terrain : Clameur de la foule
+  ok  villages et PNJ de quêtes
+  ok  bestiaire
+  ok  quartiers de ville
+  ok  merveille et bannière
+  ok  icône de la Pierre
+  ok  4 villes de Conquête reliées, avec butin
+  ok  placée sur la carte du monde procédurale
+  ok  carte JCC du héros rattachée à la Nation
+  ok  fortifications et synergie JCC
+Aimants (aimants_mines) :
+  ok  zone d'Aventure
+  ok  monstres 42-47 dans la tranche
+  ok  donjon de Nation (Gardien de la Pierre)
+  ok  salle du Gardien au niveau 48
+  ok  4 donjons de palier nommés
+  ok  sprites et noms des monstres
+  ok  boss illustré : Ferrumax le Polaire
+  ok  décors façon Wakfu (aimants_wk)
+  ok  décor « arbre » présent
+  ok  9 tuiles de sol
+  ok  tuiles des combats
+  ok  PNJ dessinés
+  ok  Pierre : Pierre Polaire
+  ok  éclat de Pierre
+  ok  effet de terrain : Champ magnétique
+  ok  villages et PNJ de quêtes
+  ok  bestiaire
+  ok  quartiers de ville
+  ok  merveille et bannière
+  ok  icône de la Pierre
+  ok  4 villes de Conquête reliées, avec butin
+  ok  placée sur la carte du monde procédurale
+  ok  carte JCC du héros rattachée à la Nation
+  ok  fortifications et synergie JCC
+  ok  statistiques des deux boss
+
+OK : tous les tests passent.

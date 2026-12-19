@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  éditeur / PC : édition complète, pas de build Play Store
+  ok  édition complète : niveau max = 100
+  ok  plafond de la démo = 20
+  ok  lien Play Store de la version complète
+  ok  complet : le joueur dépasse 20 (50)
+  ok  démo : édition, build store, niveau max 20
+  ok  démo : le joueur s'arrête au niveau 20 (20)
+  ok  démo : le rapport signale le plafond (demo_capped)
+  ok  démo : aucun héros au-dessus de 20 (max 20)
+  ok  démo : un héros d'équipe atteint bien 20
+  ok  démo : l'XP excédentaire n'est pas conservée
+  ok  démo : au plafond, plus rien ne bouge
+  ok  démo : la barre d'XP n'annonce pas de niveau 21
+  ok  démo : 6 héros bonus au niveau 20
+  ok  démo : une sauvegarde de niveau 40 n'est pas rabotée
+  ok  forçage retiré : édition complète
+OK

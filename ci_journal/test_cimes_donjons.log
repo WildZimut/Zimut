@@ -1,0 +1,64 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Carte :
+  ok  planche des Cimes active
+  ok  illustration chargeable
+  ok  grille = image / 16
+  ok  départ jouable
+  ok  19 lieux (19)
+  ok  donjon 76,60 : Nation Montagne
+  ok  donjon 12,24 : Nation Montagne
+  ok  donjon 17,60 : Nation Montagne
+  ok  donjon 81,18 : Nation Montagne
+  ok  donjon 50,13 : Nation Montagne
+  ok  énigme 56,45 définie
+  ok  énigme 52,20 définie
+  ok  énigme 20,67 définie
+  ok  tous les lieux jouables et accessibles depuis le départ
+  ok  5 donjons : paliers 1 à 4 + château → [1, 2, 3, 4, 5]
+  ok  mode « Ancienne » : décor généré par code
+Niveaux :
+  ok  Forêt : niveaux croissants [4, 5, 5, 6, 12]
+  ok  Forêt (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Brasier : niveaux croissants [13, 13, 13, 13, 19]
+  ok  Brasier (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Brumes : niveaux croissants [20, 20, 20, 20, 26]
+  ok  Brumes (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Arènes : niveaux croissants [27, 27, 27, 27, 33]
+  ok  Arènes (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Montagne : niveaux croissants [35, 35, 35, 35, 41]
+  ok  Montagne (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Aimants : niveaux croissants [42, 42, 42, 42, 48]
+  ok  Aimants (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Vents : niveaux croissants [49, 49, 49, 49, 55]
+  ok  Vents (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Ombres : niveaux croissants [56, 56, 56, 56, 62]
+  ok  Ombres (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Désert : niveaux croissants [63, 63, 63, 63, 69]
+  ok  Désert (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Marées : niveaux croissants [70, 70, 70, 70, 76]
+  ok  Marées (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Cristaux : niveaux croissants [77, 77, 77, 77, 83]
+  ok  Cristaux (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Rouages : niveaux croissants [85, 85, 85, 85, 91]
+  ok  Rouages (tranche étroite) : final au-dessus du palier 4 (+3)
+  ok  Cimes (V567 : tranche 34-41) : final niveau 38-41, palier 4 jusqu'à 35
+Déblocage séquentiel :
+  ok  palier 1 toujours ouvert
+  ok  palier 2 verrouillé par le palier 1
+  ok  palier 3 verrouillé par le palier 2
+  ok  palier 4 verrouillé par le palier 3
+  ok  palier 5 verrouillé par le palier 4
+  ok  palier 1 terminé → palier 2 ouvert
+  ok  …mais le palier 3 reste fermé
+  ok  palier 2 terminé → palier 3 ouvert
+  ok  …mais le palier 4 reste fermé
+  ok  palier 3 terminé → palier 4 ouvert
+  ok  …mais le palier 5 reste fermé
+  ok  palier 4 terminé → palier 5 ouvert
+  ok  final déjà vaincu : reste ouvert
+  ok  carte à 3 donjons : palier 2 = le plus bas, ouvert
+  ok  palier 4 attend le palier 2
+  ok  Gardien attend le palier 4
+  ok  palier 4 terminé : Gardien ouvert
+ÉCHECS : 0

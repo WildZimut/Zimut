@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  niveau 1 : palier XP à 0 (départ)
+  ok  lv1 -> lv2 en ~3 combats (V19 : progression plus lente au début) (3.0)
+  ok  lv99 -> lv100 en ~100 combats (99.4)
+  ok  durée de vie : 3667 combats de 1 à 100 (gain d'XP -25 %)
+  ok  gains d'XP réduits de 25 %
+  ok  lv1 -> lv2 : 4 combats réels (3 / 0,75) (4)
+  ok  chaque niveau demande plus d'XP que le précédent, sans à-coup (x1.034 à x1.062)
+  ok  croissance exponentielle : x7.2 de 10 à 50, x8.8 de 50 à 90
+  ok  à haut niveau, monter demande bien plus de combats (96 contre 5)
+  ok  award_xp : 1000 XP brute -> 825 (attendu 825)
+  ok  ancienne sauvegarde : niveau 40 et mi-barre conservés (48310 / 48309)
+  ok  la conversion de courbe n'est faite qu'une fois
+  ok  paliers XP strictement croissants
+  ok  XP par combat croissante avec le niveau
+  ok  9 victoires au départ : équipe niveau 2-6 (obtenu 3)
+  ok  niveau d'ennemis dans 1..150
+  ok  niveau d'ennemis plafonné à 150
+  ok  boss Gobelin : garde une attaque de CaC
+  ok  boss Gobelin : attaque puissante à distance
+  ok  Loup : CaC + distance
+  ok  Gobelin : CaC + distance
+== TOUS OK ==

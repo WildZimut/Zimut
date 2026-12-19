@@ -1,0 +1,87 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TalentTree — bases (par personnage) :
+  ok  niveau 20 → 2 points de pouvoir
+  ok  aucun talent débloqué
+  ok  off_veteran verrouillé
+  ok  déblocage off_veteran réussi
+  ok  off_veteran débloqué
+  ok  1 point restant
+  ok  off_fury coûte 3, refusé avec 1 point
+  ok  off_master refusé : il faut off_critique d'abord
+  ok  raison du refus : talent requis
+  ok  structure de l'arbre (parents)
+  ok  re-déblocage refusé
+  ok  talent inconnu refusé
+  ok  1 talent débloqué au total
+  ok  pas de roster → 0 point
+  ok  pas de roster → dépense refusée
+TalentTree — paliers de niveau :
+  ok  niveau 1 → 0 point
+  ok  niveau 14 → 0 point (verrouillé)
+  ok  niveau 15 → 1 point (débloqué)
+  ok  niveau 19 → 1 point
+  ok  niveau 20 → 2 points
+  ok  niveau 25 → 3 points
+  ok  niveau 100 → 18 points
+  ok  14→15 : +1 point
+  ok  14→20 : +2 points
+  ok  15→15 : +0 point
+  ok  20→14 (impossible) : +0 point
+  ok  Mage niveau 15 → 1 point (rétroactif)
+  ok  15→20 via apply_level_up : +1 point (total 2)
+TalentTree — agrégation des bonus (par personnage) :
+  ok  dmg_pct = 5 (off_veteran)
+  ok  crit_pct = 5 (off_critique)
+  ok  pv_pct = 5 (def_vita)
+  ok  heal_pct = 10 (util_soin)
+  ok  dmg_pct = 15 après off_veteran + off_fury
+  ok  Tank (sans talents) → dmg_pct = 0
+  ok  Tank (sans talents) → pv_pct = 0
+ProgressionManager.member_stats — intégration talents par perso :
+  ok  member_stats non vide
+  ok  talent_dmg_pct = 1.0 sans talent dmg
+  ok  talent_def_pct = 1.05 (+5% def)
+  ok  +1 PA grâce à util_pa
+  ok  +5% PV max grâce à def_vita
+  ok  Mage (sans talents) → def_pct = 1.0
+Synergies de trio (V42) :
+  ok  Tank+Mage+Druide → 1 synergie de trio
+  ok  nom = Égide arcanique
+  ok  statut = def_up
+  ok  valeur = 15%
+  ok  Tank+Mage seuls → pas de synergie de trio
+  ok  Assassin+Chasseur+Sylvain → 1 synergie
+  ok  nom = Meute
+  ok  Tank+Heal → synergie de duo préservée
+  ok  nom du duo = Rempart béni
+Succès contre-la-montre (V42 — succès par partie, pas de réglage global) :
+  ok  plus de var speedrun_mode
+  ok  set_min : premier record = 7
+  ok  set_min : 12 ne remplace pas 7
+  ok  set_min : 4 remplace 7
+  ok  set_min : 0 ignoré (pas de victoire)
+  ok  stat best_turns = 4
+  ok  stat boss_turns = 0 (aucun)
+  ok  succès 'sprinter' présent dans la LIST
+  ok  succès 'fulgurance' présent dans la LIST
+  ok  succès 'tornade' présent dans la LIST
+  ok  succès 'frappe_de_maitre' présent dans la LIST
+  ok  record_speed(4) → fast5 = 1
+  ok  record_speed(4) → fast = 0 (4 > 3)
+  ok  record_speed(4) → best_turns = 4
+  ok  record_speed(4, non-boss) → boss_turns = 0
+  ok  record_speed(3,boss) → fast = 1
+  ok  record_speed(3,boss) → fast3 = 1
+  ok  record_speed(3,boss) → boss_fast5 = 1
+  ok  record_speed(3,boss) → boss_fast3 = 1
+  ok  record_speed(3,boss) → boss_turns = 3
+  ok  record_speed(0) → aucun enregistrement
+  ok  fast5=1 → Sprinter débloqué
+  ok  fast5=1 → Éclair (fast≤3) NON débloqué
+  ok  boss_fast5=1 → Tornade débloqué
+  ok  boss_fast3=1 → Frappe de maître débloqué
+  ok  pas de fast5 → Sprinter NON débloqué
+  ok  pas de fast → Éclair NON débloqué
+
+OK : tous les tests passent.

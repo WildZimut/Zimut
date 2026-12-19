@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  un boss par chapitre de la Conquête (8)
+  ok  decks de 20 cartes, boss en tête, sprites présents
+  ok  boss verrouillés au chapitre 0
+  ok  chapitre 2 atteint : 2 boss débloqués
+  ok  battre le dernier adversaire ne débloque pas de boss de chapitre
+  ok  1re victoire : carte du boss + or
+  ok  la carte est dans la collection
+  ok  2e victoire : pas de seconde récompense garantie
+  ok  un adversaire normal ne donne pas de récompense de chapitre
+   Dragon bat le 1er boss 22/24, le dernier 12/24
+  ok  le dernier boss de chapitre est plus dur que le premier
+FIN : 0 échec(s)

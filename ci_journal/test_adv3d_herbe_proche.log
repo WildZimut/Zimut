@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  tapis d'herbe rase nettement plus dense que l'herbe haute (83031 contre 10681)
+  ok  dessiné seulement près du joueur (26 m contre 60 m)
+  ok  nombre de touffes borné (83031)
+  ok  l'herbe rase ne projette pas d'ombre
+  ok  Économie : pas de tapis d'herbe rase
+  ok  Économie : l'herbe haute reste (allégée)
+OK : tous les tests passent.

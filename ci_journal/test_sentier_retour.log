@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  sentier de retour présent au Brasier ((2, 76))
+  ok  passage 1 : le sentier n'est pas « terminé »
+  ok  passage 1 : le sentier répond
+  ok  passage 1 : rien de nouveau débloqué par un retour
+  ok  passage 1 : arrivée en Sylve
+  ok  passage 2 : le sentier n'est pas « terminé »
+  ok  passage 2 : le sentier répond
+  ok  passage 2 : rien de nouveau débloqué par un retour
+  ok  passage 2 : arrivée en Sylve
+OK : tous les tests passent.

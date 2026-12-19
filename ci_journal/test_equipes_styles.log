@@ -1,0 +1,105 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== Équipes enregistrées
+  ok  3 emplacements
+  ok  emplacement vide au départ
+  ok  enregistre l'équipe A
+  ok  le Tank a un build actif après l'enregistrement
+  ok  enregistre l'équipe B
+  ok  les deux équipes ont des sorts différents pour le Tank (1 communs)
+  ok  recharger A rend ses héros
+  ok  recharger A réactive le build A du Tank
+  ok  recharger A restaure ses sorts
+  ok  recharger A restaure son style
+  ok  recharger B restaure ses sorts
+  ok  recharger B restaure son style
+  ok  résumé lisible : Tank (Équipe A · Protecteur) · Heal (Équipe A) · Mage (Équipe A · Destructeur)
+  ok  renommer
+  ok  effacer un emplacement
+  ok  effacer ne supprime pas les builds du héros
+=== Bonus de style
+  ok  Tank / Protecteur : build proposé cohérent (9/5)
+  ok  Tank / Protecteur : bonus défini (+8 % de défense)
+  ok  Tank / Colosse : build proposé cohérent (9/5)
+  ok  Tank / Colosse : bonus défini (+6 % de critique)
+  ok  Tank / Provocateur : build proposé cohérent (9/5)
+  ok  Tank / Provocateur : bonus défini (+6 % de défense · +6 % de résistance magique)
+  ok  Assassin / Exécuteur : build proposé cohérent (9/5)
+  ok  Assassin / Exécuteur : bonus défini (+6 % de critique)
+  ok  Assassin / Empoisonneur : build proposé cohérent (7/5)
+  ok  Assassin / Empoisonneur : bonus défini (+15 % de dégâts de poison)
+  ok  Assassin / Ombre : build proposé cohérent (7/5)
+  ok  Assassin / Ombre : bonus défini (+6 % de défense · +6 % de résistance magique)
+  ok  Chasseur / Tireur d'élite : build proposé cohérent (9/5)
+  ok  Chasseur / Tireur d'élite : bonus défini (+6 % de critique)
+  ok  Chasseur / Mitrailleur : build proposé cohérent (9/5)
+  ok  Chasseur / Mitrailleur : bonus défini (+6 % de dégâts)
+  ok  Chasseur / Pisteur : build proposé cohérent (9/5)
+  ok  Chasseur / Pisteur : bonus défini (+6 % de défense · +6 % de résistance magique)
+  ok  Mage / Destructeur : build proposé cohérent (6/5)
+  ok  Mage / Destructeur : bonus défini (+6 % de dégâts)
+  ok  Mage / Incendiaire : build proposé cohérent (9/5)
+  ok  Mage / Incendiaire : bonus défini (+6 % de critique)
+  ok  Mage / Maître du givre : build proposé cohérent (7/5)
+  ok  Mage / Maître du givre : bonus défini (+6 % de défense · +6 % de résistance magique)
+  ok  Druide / Guérisseur : build proposé cohérent (9/5)
+  ok  Druide / Guérisseur : bonus défini (+8 % de soins)
+  ok  Druide / Inspirateur : build proposé cohérent (8/5)
+  ok  Druide / Inspirateur : bonus défini (Bénit l'équipe au départ (+8 % de défense))
+  ok  Druide / Colère de la nature : build proposé cohérent (8/5)
+  ok  Druide / Colère de la nature : bonus défini (+6 % de critique)
+  ok  Heal / Soigneur : build proposé cohérent (10/5)
+  ok  Heal / Soigneur : bonus défini (+8 % de soins)
+  ok  Heal / Gardien de lumière : build proposé cohérent (10/5)
+  ok  Heal / Gardien de lumière : bonus défini (Bénit l'équipe au départ (+8 % de défense))
+  ok  Heal / Inquisiteur : build proposé cohérent (6/5)
+  ok  Heal / Inquisiteur : bonus défini (+6 % de critique)
+  ok  Invocateur / Meneur de meute : build proposé cohérent (9/5)
+  ok  Invocateur / Meneur de meute : bonus défini (Invocations : +12 % de PV et de force)
+  ok  Invocateur / Spirite : build proposé cohérent (9/5)
+  ok  Invocateur / Spirite : bonus défini (+6 % de critique)
+  ok  Invocateur / Lien vital : build proposé cohérent (10/5)
+  ok  Invocateur / Lien vital : bonus défini (+8 % de soins)
+  ok  Sylvain / Gardien de la Sylve : build proposé cohérent (7/5)
+  ok  Sylvain / Gardien de la Sylve : bonus défini (+8 % de soins)
+  ok  Sylvain / Ronces : build proposé cohérent (6/5)
+  ok  Sylvain / Ronces : bonus défini (+15 % de dégâts de poison)
+  ok  Sylvain / Esprit de la Sylve : build proposé cohérent (7/5)
+  ok  Sylvain / Esprit de la Sylve : bonus défini (Invocations : +12 % de PV et de force)
+  ok  Géomancien / Bâtisseur : build proposé cohérent (8/5)
+  ok  Géomancien / Bâtisseur : bonus défini (Invocations : +12 % de PV et de force)
+  ok  Géomancien / Séisme : build proposé cohérent (5/5)
+  ok  Géomancien / Séisme : bonus défini (+6 % de dégâts)
+  ok  Géomancien / Geôlier : build proposé cohérent (7/5)
+  ok  Géomancien / Geôlier : bonus défini (+6 % de défense · +6 % de résistance magique)
+  ok  Artificier / Démolisseur : build proposé cohérent (8/5)
+  ok  Artificier / Démolisseur : bonus défini (+6 % de dégâts)
+  ok  Artificier / Mécanicien : build proposé cohérent (10/5)
+  ok  Artificier / Mécanicien : bonus défini (Invocations : +12 % de PV et de force)
+  ok  Artificier / Flingueur : build proposé cohérent (9/5)
+  ok  Artificier / Flingueur : bonus défini (+6 % de critique)
+  ok  Champion / Gladiateur : build proposé cohérent (6/5)
+  ok  Champion / Gladiateur : bonus défini (+6 % de dégâts)
+  ok  Champion / Bretteur : build proposé cohérent (9/5)
+  ok  Champion / Bretteur : bonus défini (+6 % de critique)
+  ok  Champion / Héraut : build proposé cohérent (6/5)
+  ok  Champion / Héraut : bonus défini (Bénit l'équipe au départ (+8 % de défense))
+  ok  Magnétiseur / Polariste : build proposé cohérent (9/5)
+  ok  Magnétiseur / Polariste : bonus défini (+6 % de défense · +6 % de résistance magique)
+  ok  Magnétiseur / Briseur d'armure : build proposé cohérent (9/5)
+  ok  Magnétiseur / Briseur d'armure : bonus défini (+15 % de dégâts de poison)
+  ok  Magnétiseur / Forgeron de boucliers : build proposé cohérent (5/5)
+  ok  Magnétiseur / Forgeron de boucliers : bonus défini (+8 % de défense)
+  ok  2 sorts seulement : pas de bonus
+  ok  build cohérent : défense plus haute (1.08 > 1.00)
+=== Écran d'équipe
+  ok  bouton ÉQUIPES présent
+  ok  la fenêtre des équipes s'ouvre
+  ok  ligne de chargement de l'emplacement 1
+  ok  panneau des équipes
+  ok  la fenêtre tient dans l'écran ([P: (338.1, 303.6), S: (1242.0, 471.73)] dans [P: (0.0, 0.0), S: (1920.0, 1080.0)])
+  ok  bouton CHARGER 1 visible à l'écran
+  ok  bouton CHARGER 2 visible à l'écran
+  ok  bouton CHARGER 3 visible à l'écran
+
+OK (0 échec(s))

@@ -1,0 +1,39 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  la carte se peuple de 46 groupes (46)
+  ok  groupes posés sur des cases libres, loin du héros, 2 à 4 ennemis
+  ok  pas de nouveau groupe tant que la carte est pleine
+  ok  les groupes flânent sans se superposer ni marcher sur un lieu
+  ok  un groupe n'est franchissable que comme destination
+  ok  on ne marche pas sur un groupe
+  ok  premier contrat : chasse (2 groupes)
+  ok  contrat accepté
+  ok  défi préparé : 4 ennemis niv 4
+  ok  niveau du combat = niveau du groupe
+  ok  groupe vaincu retiré de la carte
+  ok  défi nettoyé
+  ok  un groupe ne pollue pas la liste des lieux complétés
+  ok  défi préparé : 4 ennemis niv 6
+  ok  niveau du combat = niveau du groupe
+  ok  groupe vaincu retiré de la carte
+  ok  défi nettoyé
+  ok  un groupe ne pollue pas la liste des lieux complétés
+  ok  contrat de chasse rempli
+  ok  récompense de contrat versée (+88 or)
+  ok  récompense annoncée une seule fois
+  ok  groupes vaincus comptés
+  ok  pas de réapparition immédiate
+  ok  un groupe réapparaît après 12 pas
+  ok  un contrat sur trois est un contrat d'élite
+  ok  la bande d'élite apparaît (4 ennemis)
+  ok  élite au-dessus de la fourchette de la carte (niv 13)
+  ok  groupes dans la fourchette de la carte (1-11)
+  ok  contrat d'élite : objet garanti en plus du butin
+  ok  le repos au camp n'est plus exploitable à l'infini
+  ok  repos de nouveau possible après 25 pas
+  ok  pas de maîtrise sans tout explorer
+  ok  carte maîtrisée : récompense unique avec objet
+  ok  maîtrise versée une seule fois
+  ok  plus d'embuscade surprise (["cache", "sage", "forage"])
+
+OK — 0 échec(s)

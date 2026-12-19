@@ -1,0 +1,48 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  niveau 3 : aucun déblocage
+  ok  niveaux 4-6 : 1 déblocage
+  ok  niveau 7 : 2 ; niveau 22 : 7 (tous)
+  ok  le 7e héros bonus arrive au niveau 22
+  ok  nouvelle partie : choix initial requis
+  ok  joueur niveau 1
+  ok  2 héros refusés
+  ok  doublons refusés
+  ok  3 héros acceptés
+  ok  Tank débloqué, Assassin non
+  ok  plus de choix initial, aucun déblocage en attente
+  ok  prochain déblocage au niveau 4
+  ok  déblocage refusé sans niveau
+  ok  le joueur monte de niveau (5)
+  ok  aucun héros au-dessus du niveau du joueur
+  ok  les héros d'équipe montent aussi
+  ok  rapport joueur disponible
+  ok  niveau 4 : 1 déblocage en attente
+  ok  Assassin débloqué
+  ok  puis prochain au niveau 7
+  ok  pas de double déblocage
+  ok  niveau 40 : les 6 héros restants dispo (6)
+  ok  tous débloqués
+  ok  persisté en sauvegarde
+  ok  ancienne partie : tout est débloqué
+  ok  ancienne partie : niveau joueur = meilleur héros
+  ok  fiche complète : Tank
+  ok  fiche complète : Assassin
+  ok  fiche complète : Chasseur
+  ok  fiche complète : Mage
+  ok  fiche complète : Druide
+  ok  fiche complète : Heal
+  ok  fiche complète : Invocateur
+  ok  fiche complète : Sylvain
+  ok  fiche complète : Géomancien
+  ok  fiche complète : Artificier
+  ok  fiche complète : Champion
+  ok  fiche complète : Magnétiseur
+  ok  écran de choix ouvert
+  ok  3 choisis : confirmation possible
+  ok  confirmation : héros débloqués
+  ok  équipe : Assassin verrouillé
+  ok  équipe : un héros verrouillé ne s'ajoute pas
+  ok  pas de bouton de déblocage au niveau 1
+  ok  niveau 4 : bouton de déblocage visible
+ÉCHECS : 0

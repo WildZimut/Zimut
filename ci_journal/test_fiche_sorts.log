@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  Lien d'âme : effet en % reconnu
+  ok  Lien d'âme niv 3 : +16,8 % (obtenu 16.8)
+  ok  Lien d'âme : le niveau suivant est plus fort
+  ok  niveau 1 : valeur de base (+15 %)
+  ok  Symbiose : 8 → 9 au niveau 2
+  ok  grandes valeurs : arrondi inchangé
+  ok  petites valeurs : au moins +1
+  ok  valeur nulle inchangée
+  ok  fiche et combat cohérents (soin niv 2)
+ÉCHECS : 0

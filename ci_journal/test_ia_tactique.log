@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  Difficile : l'ennemi utilise l'IA tactique
+  ok  Facile : l'ennemi garde l'ancienne IA
+  ok  héros (mode Auto) : IA tactique
+  ok  aucune attaque depuis la case de départ (portée 4)
+  ok  l'ennemi se déplace d'abord
+  ok  … puis frappe dans le même tour
+  ok  il vise le héros blessé (Heal)
+  ok  à PV égaux, il suit la cible de son équipe
+  ok  ennemi prudent = fragile
+  ok  après avoir frappé, il se replie
+  ok  la case de repli n'est pas plus exposée (3.0 → 3.0)
+  ok  portée minimale : le tireur ne peut pas tirer au contact
+  ok  il recule pour retrouver sa distance de tir
+  ok  la case choisie respecte la portée minimale (distance 3)
+  ok  … et il peut tirer depuis cette case
+  ok  planification rapide (1.9 ms / action)
+ÉCHECS : 0
+WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  foret_sylve : carte Diorama
+  ok  foret_sylve : masque d'effets présent
+  ok  foret_sylve : zone eau / lave dans le masque
+  ok  foret_sylve : masque calé sur l'image des tuiles
+  ok  foret_sylve : terre ferme repérée (16532)
+  ok  foret_sylve : lac repéré (226)
+  ok  foret_sylve : aucun effet hors de la zone dessinée
+  ok  foret_sylve : deux calques (sol, ciel)
+  ok  foret_sylve : calque sol limité à la zone utile
+  ok  foret_sylve : calque ciel au-dessus des personnages, sous l'interface
+  ok  foret_sylve : shaders posés
+  ok  brasier_cendres : carte Diorama
+  ok  brasier_cendres : masque d'effets présent
+  ok  brasier_cendres : zone eau / lave dans le masque
+  ok  brasier_cendres : masque calé sur l'image des tuiles
+  ok  brasier_cendres : terre ferme repérée (16686)
+  ok  brasier_cendres : lave repérée (918)
+  ok  brasier_cendres : aucun effet hors de la zone dessinée
+  ok  brasier_cendres : deux calques (sol, ciel)
+  ok  brasier_cendres : calque sol limité à la zone utile
+  ok  brasier_cendres : calque ciel au-dessus des personnages, sous l'interface
+  ok  brasier_cendres : shaders posés
+  ok  Économie : pas d'effets
+  ok  bruit 128 px répétable (écart au bord 0.012)
+OK : tous les tests passent.

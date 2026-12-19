@@ -1,0 +1,85 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  sprite_path : hall de niveau 3 → hall_3.png
+  ok  sprite_path : caserne sans suffixe
+  ok  sprite_path : mine de niveau 2 → mine_2.png
+  ok  sprite_path : merveille sans suffixe
+  ok  NATION_KEY couvre le biome « Forêt »
+  ok  NATION_KEY couvre le biome « Montagne »
+  ok  NATION_KEY couvre le biome « Désert »
+  ok  NATION_KEY couvre le biome « Cristaux »
+  ok  NATION_KEY couvre le biome « Marées »
+  ok  NATION_KEY couvre le biome « Vents »
+  ok  NATION_KEY couvre le biome « Brasier »
+  ok  NATION_KEY couvre le biome « Brumes »
+  ok  NATION_KEY couvre le biome « Ombres »
+  ok  NATION_KEY couvre le biome « Rouages »
+  ok  NATION_KEY couvre le biome « Arènes »
+  ok  NATION_KEY couvre le biome « Aimants »
+  ok  NATION_KEY couvre le biome « Donjon »
+  ok  STYLE couvre le biome « Forêt »
+  ok  STYLE couvre le biome « Montagne »
+  ok  STYLE couvre le biome « Désert »
+  ok  STYLE couvre le biome « Cristaux »
+  ok  STYLE couvre le biome « Marées »
+  ok  STYLE couvre le biome « Vents »
+  ok  STYLE couvre le biome « Brasier »
+  ok  STYLE couvre le biome « Brumes »
+  ok  STYLE couvre le biome « Ombres »
+  ok  STYLE couvre le biome « Rouages »
+  ok  STYLE couvre le biome « Arènes »
+  ok  STYLE couvre le biome « Aimants »
+  ok  STYLE couvre le biome « Donjon »
+  ok  une seule clé de dossier par nation (pas de doublon)
+  ok  SPRITE_WIDTH couvre la parcelle « hall » (sprite « hall »)
+  ok  SPRITE_WIDTH couvre la parcelle « barracks » (sprite « caserne »)
+  ok  SPRITE_WIDTH couvre la parcelle « residence » (sprite « residence »)
+  ok  SPRITE_WIDTH couvre la parcelle « wonder » (sprite « merveille »)
+  ok  SPRITE_WIDTH couvre la parcelle « scierie » (sprite « scierie »)
+  ok  SPRITE_WIDTH couvre la parcelle « mine » (sprite « mine »)
+  ok  SPRITE_WIDTH couvre la parcelle « tannerie » (sprite « tannerie »)
+  ok  SPRITE_WIDTH couvre la parcelle « cabane » (sprite « cabane »)
+  ok  SPRITE_WIDTH couvre la parcelle « verger » (sprite « verger »)
+  ok  SPRITE_WIDTH couvre la parcelle « muraille » (sprite « muraille »)
+  ok  repli vectoriel : pas de hall_99.png → null
+  ok  repli vectoriel : pas de caserne.png pour une nation sans planche → null
+  ok  planche livrée : sylvestre/hall_1.png
+  ok  planche livrée : sylvestre/caserne.png
+  ok  planche livrée : sylvestre/residence.png
+  ok  planche livrée : sylvestre/scierie_1.png
+  ok  planche livrée : sylvestre/mine_1.png
+  ok  planche livrée : sylvestre/tannerie_1.png
+  ok  planche livrée : sylvestre/cabane_1.png
+  ok  planche livrée : sylvestre/verger_1.png
+  ok  planche livrée : cimes/hall_1.png
+  ok  planche livrée : cimes/caserne.png
+  ok  planche livrée : cimes/residence.png
+  ok  planche livrée : cimes/scierie_1.png
+  ok  planche livrée : cimes/mine_1.png
+  ok  planche livrée : cimes/tannerie_1.png
+  ok  planche livrée : cimes/cabane_1.png
+  ok  planche livrée : cimes/verger_1.png
+  ok  repli de niveau : hall 5 de la Forêt reprend le dessin disponible
+  ok  repli de niveau : scierie 3 → scierie_1 (seul dessin livré)
+  ok  niveau livré : tannerie 2 utilise tannerie_2
+  ok  niveau 0 : exact (caserne.png)
+  ok  parcelle vide (niveau 0) : pas de repli, emplacement vide dessiné
+  ok  Cimes : hall 3 a son propre dessin
+  ok  Cimes : hall 5 a son propre dessin
+  ok  Cimes : les niveaux du hall sont des dessins distincts
+  ok  repli vectoriel seulement si la nation n'a livré aucune planche de hall (Rouages)
+  ok  V65 livré : brasier/scierie_5.png
+  ok  V65 livré : brumes/hall_3.png
+  ok  V65 livré : cristaux/scierie_5.png
+  ok  V65 livré : cristaux/residence_2.png
+  ok  V65 livré : ombres/hall_4.png
+  ok  V65 livré : rouages/mine_5.png
+  ok  V65 livré : rouages/muraille_3.png
+  ok  V65 livré : marees/merveille.png
+  ok  V65 livré : sables/merveille.png
+  ok  V65 livré : vents/merveille.png
+  ok  Brumes : l'hôtel de ville de niveau 4 a son dessin
+  ok  Brumes : repli vectoriel seulement si aucune planche de caserne n'est livrée
+  ok  Forêt : caserne du niveau livré, à défaut dessin sans suffixe
+  ok  Désert : repli vectoriel seulement si aucune planche de hall n'est livrée
+ÉCHECS : 0

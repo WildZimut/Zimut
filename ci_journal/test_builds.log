@@ -1,0 +1,66 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Builds — CRUD :
+  ok  0 build au départ
+  ok  build actif = -1 (libre)
+  ok  création build 0
+  ok  1 build
+  ok  nom = Tank DPS
+  ok  création build 1 (nom auto)
+  ok  nom auto = Build 2
+  ok  création build 2
+  ok  4e build refusé (max 3)
+  ok  renommage OK
+  ok  renommage vide refusé
+  ok  build 2 activé
+  ok  2 builds après suppression
+  ok  index actif décalé 2→1 après suppression du 0
+  ok  suppression du build actif → retour libre (-1)
+Builds — sorts actifs :
+  ok  sorts actifs par défaut non vide
+  ok  ≤ 10 sorts actifs par défaut
+  ok  tous les sorts actifs par défaut sont débloqués au niv 40
+  ok  Boule de feu sélectionné
+  ok  sort inconnu filtré
+  ok  3 sorts valides retenus
+  ok  toggle retire Éclair
+  ok  toggle remet Éclair
+  ok  V43 : plus de sorts débloqués (16) que de places en build
+  ok  la sélection est plafonnée à 10 sorts actifs
+  ok  11e sort refusé (limite 10)
+Builds — activation :
+  ok  équipement arme OK
+  ok  arme équipée (libre)
+  ok  build 0 a 1 objet (snapshot)
+  ok  build 0 activé
+  ok  arme toujours équipée après activation
+  ok  bouclier équipé
+  ok  build 1 activé
+  ok  bouclier retiré (build 1 vide)
+  ok  build 0 a récupéré le bouclier
+  ok  désactivé → -1 (libre)
+Builds — talents de build :
+  ok  1 talent débloqué (libre)
+  ok  build 0 a 1 talent
+  ok  talent actif après activation
+  ok  build 1 vide → 0 talent actif
+  ok  build 0 a conservé le talent
+Builds — migration (ensure_roster) :
+  ok  clé builds ajoutée
+  ok  clé build_index ajoutée
+  ok  clé active_spells ajoutée
+  ok  build_index = -1 par défaut
+  ok  sorts actifs par défaut renseignés
+  ok  aucun build par défaut
+Builds — V63 sorts actifs fiables :
+  ok  build réparé : tous les sorts débloqués actifs (6)
+  ok  Déclencheur, Bombe et Couplage actifs
+  ok  le roster reflète le build actif
+  ok  un nouveau build reprend les sorts actifs
+  ok  le build actif reçoit les nouveaux sorts
+  ok  le build inactif aussi
+  ok  changer de build ne perd pas la sélection
+  ok  le dernier sort actif ne peut pas être retiré
+  ok  une sélection vide est refusée
+
+OK : tous les tests passent.

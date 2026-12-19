@@ -1,0 +1,35 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le constructeur de volée se charge
+  ok  la volée est construite
+  ok  la volée compte plusieurs oiseaux (9)
+  ok  chaque oiseau est un nœud de la volée
+  ok  la position de vol reste finie
+  ok  l'oiseau vole au-dessus du sol (y = 12.6)
+  ok  chaque oiseau porte deux ailes
+  ok  l'aile est un mesh
+  ok  l'explorateur se charge
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:649)
+   GDScript backtrace (most recent call first):
+       [0] _drop_track (res://scripts/adventure3d/Adv3DExplorer.gd:289)
+       [1] _boot (res://tests/test_aventure_vie_v496.gd:59)
+  ok  le porteur d'empreintes est créé au premier pas
+  ok  une empreinte est posée
+  ok  l'empreinte est visible
+  ok  l'empreinte a son propre matériau
+  ok  l'empreinte est teintée (alpha 0.40)
+  ok  l'empreinte ne dépend pas de la lumière du biome
+  ok  l'empreinte s'efface avec le temps
+  ok  l'empreinte finit par disparaître
+  ok  une empreinte de désert n'a pas la couleur d'une empreinte de forêt
+  ok  Adventure3D.gd : oiseaux ajoutés au monde
+  ok  AdventureOpen3D.gd : oiseaux ajoutés au monde
+  ok  combat d'Aventure : la barre de vie a un segment pour les altérations
+  ok  combat d'Aventure : le segment sait s'ancrer au milieu de la barre
+  ok  combat d'Aventure : poison, saignement et brûlure comptent
+  ok  combat d'Aventure : alerte rouge quand le prochain tour est fatal
+  ok  la même prévision de dégâts sert aux deux modes
+  ok  9 dégâts sur 30 PV : pas encore fatal
+  ok  9 dégâts sur 9 PV : la barre signale le coup fatal
+ÉCHECS : 0

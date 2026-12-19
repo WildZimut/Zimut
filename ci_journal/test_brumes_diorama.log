@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  hors réglage Diorama : les Brumes gardent leur carte générée
+  ok  réglage Diorama : planche des Brumes
+  ok  les Nations suivantes gardent leur carte
+  ok  monde 144x144 cases
+  ok  16 tuiles de fond chargeables
+  ok  fond basse définition
+  ok  occultants (274)
+  ok  textures WebP avec perte (APK allégé), avec mipmaps
+  ok  5 donjons des Brumes ["Brumes", "Brumes#1", "Brumes#2", "Brumes#3", "Brumes#4"]
+  ok  portail vers les Cimes scellé par le Gardien des Brumes
+  ok  19 lieux
+  ok  tous les lieux atteignables []
+  ok  grande surface jouable (17802 cases)
+  ok  départ du catalogue fermé : départ de la planche
+  ok  masque d'effets et carte de lumière présents
+  ok  grande mare infranchissable
+  ok  entrée : héros au départ du bourg
+  ok  sentier de retour vers le Brasier, atteignable
+  ok  portail vers les Cimes scellé tant que le Gardien règne
+  ok  le sentier de retour n'est jamais scellé
+  ok  prendre le sentier de retour ne débloque pas les Arènes
+  ok  le Brasier reste accessible
+  ok  V142 : donjons non terminés, le portail ne débloque rien
+  ok  le portail (une fois ouvert) débloque bien les Arènes
+  ok  brumes_marais : un bâtiment devant chacun des 5 donjons (5)
+  ok  brumes_marais : donjon de la Nation au centre, un donjon par coin (4 coins)
+ÉCHECS : 0

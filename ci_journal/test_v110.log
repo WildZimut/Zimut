@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  mécanisme A posé
+  ok  mécanisme C posé (aligné)
+  ok  A couplé
+  ok  C couplé
+  ok  barrière de 2 cases entre A et C
+  ok  couplage permanent (link_turns = 9999)
+  ok  fin de tour : le couplage ne s'éteint pas
+  ok  fin de tour : la barrière persiste
+  ok  ennemi commençant son tour dans la barrière : électrocuté (52)
+  ok  allié commençant son tour dans la barrière : électrocuté moitié (29 < 52)
+  ok  hors barrière au début du tour : aucun dégât
+  ok  rayon d'explosion des bombes : 3 cases
+  ok  aperçu Déclencheur/bombe : losange de rayon 3 (25 cases)
+  ok  l'aperçu couvre 3 cases autour, pas 4
+  ok  hors bombe, le Déclencheur ne prévisualise que la case ciblée
+  ok  Déclencheur sur la bombe A
+  ok  ennemi à 3 cases : touché par l'explosion
+  ok  allié à 4 cases : hors de l'explosion
+ÉCHECS : 0

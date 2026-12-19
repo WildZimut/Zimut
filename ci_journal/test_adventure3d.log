@@ -1,0 +1,67 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  cell_center ↔ world_to_cell cohérents
+  ok  relief continu à la frontière de deux cases
+  ok  relief borné
+  ok  foret_sylve : sol généré
+  ok  foret_sylve : un décor par obstacle (104906)
+  ok  montagne_pics : sol généré
+  ok  montagne_pics : un décor par obstacle (36831)
+  ok  desert_dunes : sol généré
+  ok  desert_dunes : un décor par obstacle (104894)
+  ok  foret_sylve : le départ est praticable
+  ok  foret_sylve : le centre d'un obstacle bloque
+  ok  foret_sylve : le vide bloque
+  ok  foret_sylve : hors de l'île = bloqué
+  ok  foret_sylve : lieux et portes atteignables à pied (46 cibles, 0 inaccessibles)
+  ok  foret_sylve : taille (92, 56)
+  ok  montagne_pics : le départ est praticable
+  ok  montagne_pics : le centre d'un obstacle bloque
+  ok  montagne_pics : le vide bloque
+  ok  montagne_pics : hors de l'île = bloqué
+  ok  montagne_pics : lieux et portes atteignables à pied (41 cibles, 0 inaccessibles)
+  ok  montagne_pics : taille (92, 56)
+  ok  desert_dunes : le départ est praticable
+  ok  desert_dunes : le centre d'un obstacle bloque
+  ok  desert_dunes : le vide bloque
+  ok  desert_dunes : hors de l'île = bloqué
+  ok  desert_dunes : lieux et portes atteignables à pied (30 cibles, 0 inaccessibles)
+  ok  desert_dunes : taille (92, 56)
+  ok  scène : explorateur présent
+  ok  scène : monde construit
+  ok  scène : un nœud 3D par groupe de monstres (46)
+  ok  scène : un marqueur par lieu (45)
+  ok  scène : un portique par porte
+  ok  HUD : ligne vue/temps/difficulté affichée (Aventure · vue 3D iso  ·  ⏱ 0 s  ·  Difficulté : Normal)
+  ok  HUD : bouton 'Héros' présent
+  ok  sprites : le joueur est une illustration
+  ok  sprites : Gligli est présent
+  ok  sprites : la vue suit l'angle caméra / cap (8 directions)
+  ok  sprites : le joueur mesure 2,3 m
+  ok  sprites : Gligli est près du joueur (1.7 m)
+  ok  sprites : bulle d'émotion affichée
+  ok  carte : le plein écran s'ouvre
+  ok  carte : le plein écran se ferme
+  ok  modèles 3D : le joueur est un vrai modèle
+  ok  modèles 3D : Gligli est un vrai modèle
+  ok  modèles 3D : Gligli à 80 %
+  ok  modèles 3D : le joueur est animé (squelette)
+  ok  modèles 3D : Gligli suit le joueur
+  ok  modèles 3D : le joueur fait de vrais pas (0.80 rad)
+  ok  modèles 3D : Gligli avance en bondissant (0.13 m)
+  ok  modèles 3D : retour au repos à l'arrêt (0.00 rad)
+  ok  modèles 3D : bulle d'émotion
+  ok  marche : un pas de plus compté
+  ok  marche : la case du héros suit l'explorateur
+  ok  contact : la proposition de combat s'ouvre
+  ok  contact : « plus tard » ne rouvre pas la fenêtre
+  ok  sauvegarde : position 3D enregistrée
+  ok  reprise : position cohérente avec la case du héros
+  ok  combat : défi « groupe » posé
+  ok  combat : niveau du groupe transmis
+  ok  combat : décor de la zone
+  ok  réglage : carte classique par défaut (sans vue mémorisée)
+  ok  réglage : monde 3D si activé
+  ok  vue mémorisée 3D : retour en monde 3D même si le réglage est carte
+  ok  vue mémorisée open3d : retour en monde ouvert 3D
+ÉCHECS : 0

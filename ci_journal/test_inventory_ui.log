@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok   5 objets au total, portés compris (5)
+  ok   2 objets portés
+  ok   filtre Libres : 3
+  ok   filtre Portés : 2
+  ok   filtre type Arme : 2 (une portée, une libre)
+  ok   filtre rareté Légendaire : la cape portée
+  ok   tri niveau décroissant : Épée B d'abord
+  ok   tri niveau croissant : Bottes D d'abord
+  ok   tri rareté décroissant : légendaire d'abord
+  ok   tri par nom croissant
+  ok   2 objets sélectionnés
+  ok   bouton « Broyer » avec le nombre sélectionné
+  ok   bouton « Broyer puis Fusion » avec le nombre sélectionné
+  ok   clé anglaise présente : ⚒  BROYER (%d)
+  ok   clé anglaise présente : ✦  BROYER PUIS FUSION (%d)
+  ok   clé anglaise présente : Broyer %d objet(s) ?
+  ok   clé anglaise présente : BROYER
+  ok   confirmation explicite « Broyer »
+  ok   titre de confirmation harmonisé
+  ok   destination de la Forge précisée
+  ok   « Broyer puis Fusion » demande la vue Fusion de l'onglet Améliorer
+  ok   libres restants : Épée A, Bottes D (2)
+  ok   l'épée portée a été retirée puis broyée
+  ok   ressources créditées
+  ok   3 objets restants dans la liste (3)
+  ok   sélection vidée
+  ok   la Forge s'ouvre sur la vue Fusion de l'onglet Améliorer
+RÉSULTAT : OK

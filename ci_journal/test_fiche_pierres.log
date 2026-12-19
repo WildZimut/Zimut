@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  2 emplacements vides au départ
+  ok  2 Pierres équipées
+  ok  2 Pierres au maximum
+  ok  une 3e Pierre est refusée
+  ok  remplacer la Pierre d'un emplacement
+  ok  toujours 2 Pierres
+  ok  Pierre reprise à son ancien porteur
+  ok  ré-assigner une Pierre déjà portée : sans effet
+  ok  Pierre non trouvée refusée
+  ok  emplacement invalide refusé
+  ok  les bonus des 2 Pierres se cumulent
+  ok  vue poupée d'équipement
+  ok  tuiles d'équipement en anneau autour du héros
+  ok  somme des bonus en noms complets (« Aucun bonus »)
+  ok  2 emplacements Pierre affichés
+  ok  10 emplacements d'équipement
+  ok  sélecteur de Pierre
+ÉCHECS : 0
+WARNING: 36 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 72 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

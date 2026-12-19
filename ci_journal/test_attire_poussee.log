@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  Archer Sylvestre inchangé (portée 5)
+  ok  Tir précis : portée 7 (5 + 1 Chasseur + 1 V502)
+  ok  Flèche du destin : portée 10 (8 + 1 Chasseur + 1 V502, plafond)
+  ok  portée max du Chasseur : 10
+  ok  sort présent : Flèche-grappin
+  ok  sort dans la progression : Flèche-grappin
+  ok  icône chargeable : Flèche-grappin
+  ok  sort présent : Tir de dispersion
+  ok  sort dans la progression : Tir de dispersion
+  ok  icône chargeable : Tir de dispersion
+  ok  sort présent : Grappin mécanique
+  ok  sort dans la progression : Grappin mécanique
+  ok  icône chargeable : Grappin mécanique
+  ok  sort présent : Onde de choc
+  ok  sort dans la progression : Onde de choc
+  ok  icône chargeable : Onde de choc
+  ok  Flèche-grappin attire de 2 cases
+  ok  Grappin mécanique attire de 3 cases
+  ok  poussées Ingénieur / Chasseur déclarées
+  ok  infobulle : « Attire de 2 case(s) »
+  ok  attiré de 2 cases vers le lanceur ((6, 5))
+  ok  s'arrête au contact du lanceur ((4, 5))
+  ok  aucun dégât de collision pour une attirance
+  ok  la poussée existante fonctionne toujours
+ÉCHECS : 0

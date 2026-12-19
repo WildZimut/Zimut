@@ -1,0 +1,11 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  les scripts d'effets se chargent
+  ok  toutes les images d'effets sont présentes []
+  ok  les familles d'effet des sorts sont reconnues et jouables []
+  ok  les 31 familles d'effet ont leurs images []
+  ok  les 14 familles jouées se déroulent []
+  ok  les sprites d'effet se libèrent d'eux-mêmes
+  ok  le plateau tactique se charge
+  ok  le plateau expose les effets dessinés et son emplacement d'effets
+ÉCHECS : 0

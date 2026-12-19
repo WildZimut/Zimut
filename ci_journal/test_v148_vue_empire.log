@@ -1,0 +1,18 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  une ligne par ville de l'empire
+  ok  la ville menacée vient en premier
+  ok  ville ruinée signalée, sans revenus
+  ok  gouverneur et soldats lus
+  ok  capacité de la garnison
+  ok  pastille : au moins 3 villes à voir (4)
+  ok  coût pour tout remplir : 330 or
+  ok  or limité : 3 soldats recrutés, trésor vidé
+  ok  la ville menacée a été servie en premier (3 soldats)
+  ok  assez d'or : toutes les garnisons pleines
+  ok  rien à recruter quand tout est plein
+  ok  riche : les 4 villes montent d'un niveau (4)
+  ok  un seul niveau par ville et par appui
+  ok  sans or : rien n'est amélioré
+  ok  ruines réparées (80 or)
+ÉCHECS : 0

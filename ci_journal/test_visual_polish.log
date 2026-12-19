@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  les particules d'ambiance possèdent une profondeur visuelle déterministe
+  ok  la profondeur module la taille des particules
+  ok  la forêt mélange feuilles dérivantes et lucioles discrètes
+  ok  les lucioles ont un halo doux et localisé
+  ok  le type d’ambiance est résolu à la configuration
+  ok  la boucle d’animation réutilise le type d’ambiance mis en cache
+  ok  les lucioles ont une trajectoire dédiée
+  ok  la profondeur module aussi la vitesse des particules
+  ok  le héros Aventure reçoit une respiration discrète au repos
+  ok  les monstres ont une respiration différenciée
+  ok  les monstres ont un léger mouvement vertical indépendant
+  ok  les variantes de marche des monstres sont chargées lorsqu'elles existent
+  ok  les monstres disposent d'un état de déplacement explicite
+  ok  la pose de marche s'arrête à la fin du déplacement
+  ok  l'absence de pose de marche conserve un repli sur le sprite de base
+  ok  les POI ont une assise au sol adaptée à leur type
+  ok  les POI disposent d'un anneau de matière au sol
+  ok  la planche illustrée a assez de particules d'ambiance (150)
+  ok  les particules de la planche sont réparties sur toute l'image
+  ok  la planche illustrée compte plusieurs lucioles (67)
+  ok  l'interface de la planche reste au-dessus des nœuds de profondeur du monde
+  ok  les médaillons de POI ont un reflet de volume discret
+  ok  les médaillons de POI ont un contour sombre et un liseré coloré, avec une silhouette propre à chaque type
+  ok  les noms des POI disposent d'un contraste renforcé
+  ok  les POI non découverts ne rafraîchissent pas leur rendu en continu
+  ok  les fenêtres de l’Aventure utilisent une couche d’affichage prioritaire
+  ok  les fenêtres modales sont indépendantes du clipping de la carte
+ÉCHECS : 0

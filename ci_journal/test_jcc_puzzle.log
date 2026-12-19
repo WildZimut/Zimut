@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  compte_exact : démarrage au tour du joueur
+  ok  compte_exact : la solution gagne (héros adverse à 0)
+  ok  compte_exact : passer son tour fait perdre au bout de 1 tour(s)
+  ok  compte_exact : pas de fatigue ni de pioche
+  ok  passe_muraille : démarrage au tour du joueur
+  ok  passe_muraille : la solution gagne (héros adverse à 0)
+  ok  passe_muraille : passer son tour fait perdre au bout de 2 tour(s)
+  ok  passe_muraille : pas de fatigue ni de pioche
+  ok  budget_mana : démarrage au tour du joueur
+  ok  budget_mana : la solution gagne (héros adverse à 0)
+  ok  budget_mana : passer son tour fait perdre au bout de 1 tour(s)
+  ok  budget_mana : pas de fatigue ni de pioche
+  ok  1re victoire de la semaine : une carte
+  ok  2e victoire la même semaine : pas de carte
+  ok  UI : le puzzle démarre, compteur de tours affiché
+  ok  UI : passer ses tours = défaite du puzzle
+  ok  UI : un puzzle perdu ne compte pas dans les défaites
+FIN : 0 échec(s)
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
