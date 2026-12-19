@@ -29,6 +29,8 @@ func _run() -> void:
 		var found: Dictionary = {}
 		var falls := 0
 		var groves := 0
+		_check(names.size() == 9, "rotation à 9 variétés " + zone)
+		var solids: Dictionary = t.obstacles.duplicate(true)
 		for key: String in names:
 			_check(world.decor_texture("paysages/" + key) != null, "illustration manquante " + key)
 		for e: Array in world.decor_list(t, rng):
@@ -59,6 +61,7 @@ func _run() -> void:
 			_check(float(art[1]) < 1.5 or t.obstacles.has(c), "grand décor hors obstacle " + str(c))
 			found[key] = int(found.get(key, 0)) + 1
 		_check(falls == 1 and groves > 0, zone + " / source et massifs")
+		_check(t.obstacles == solids, zone + " / collisions inchangées par le semis des décors")
 		print(zone, " ", found)
 		_check_quality(world, t, zone)
 		_check(found.size() == names.size(), "variété du paysage " + zone)
