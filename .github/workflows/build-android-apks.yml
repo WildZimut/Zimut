@@ -14,7 +14,7 @@ on:
       - '.github/workflows/build-android-apks.yml'
 
 permissions:
-  contents: read
+  contents: write        # le journal des tests est publié sur la branche ci/journal-tests
   pull-requests: read
 
 concurrency:
@@ -60,6 +60,8 @@ jobs:
         run: |
           cd prototype/zimut
           set -o pipefail
+          mkdir -p /tmp/testlogs
+          rm -f /tmp/testlogs/*.log
           # Chaque test a 60 s maximum. Un test en échec (code retour non nul, « ÉCHEC » ou
           # « ÉCHECS : n » affiché) fait échouer l'étape, mais tous les tests sont exécutés
           # avant de conclure pour voir l'ensemble des échecs en une seule passe.
@@ -68,6 +70,7 @@ jobs:
             echo "=== $1.gd ==="
             local out rc=0
             out=$(timeout 60 godot --headless -s "tests/$1.gd" --path . 2>&1) || rc=$?
+            printf '%s\n' "$out" > "/tmp/testlogs/$1.log"
             echo "$out" | tail -30
             if [ "$rc" -ne 0 ] || echo "$out" | grep -qE "ÉCHEC |ÉCHECS : [1-9]"; then
               # Les assertions fautives sont recopiées dans l'annotation : la CI reste
@@ -102,6 +105,7 @@ jobs:
           echo "=== test_sprite_animation_coverage.gd (bloquant) ==="
           timeout 60 godot --headless --path . -s tests/test_sprite_animation_coverage.gd 2>&1 | tee /tmp/sprite-animation-coverage.log | tail -45 >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
           cov_rc="${PIPESTATUS[0]}"
+          cp /tmp/sprite-animation-coverage.log /tmp/testlogs/test_sprite_animation_coverage.log 2>/dev/null || true
           if [ "$cov_rc" -ne 0 ]; then
             # Poses orphelines (ou crash) : le détail va dans le résumé du job, lisible sans connexion.
             echo "::error::test_sprite_animation_coverage en échec (poses orphelines ou délai dépassé)"
@@ -115,6 +119,26 @@ jobs:
           fi
           echo ""
           echo "Tests headless exécutés."
+
+      # Le journal complet de chaque test est publié sur la branche ci/journal-tests :
+      # lisible via l'API de contenu, sans connexion à l'interface Actions.
+      - name: Publier le journal des tests (branche ci/journal-tests)
+        if: always()
+        run: |
+          if [ ! -d /tmp/testlogs ]; then
+            echo "Aucun journal de test capturé."
+            exit 0
+          fi
+          git config user.name "zimut-ci"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main --depth 1
+          git checkout -B ci/journal-tests FETCH_HEAD
+          mkdir -p ci_journal
+          rm -f ci_journal/*.log
+          cp /tmp/testlogs/*.log ci_journal/ || true
+          git add ci_journal
+          git commit -m "Journal des tests headless (run ${{ github.run_id }}, commit ${GITHUB_SHA::7})" || echo "Rien à publier"
+          git push origin ci/journal-tests --force
 
 
   build-apks:
