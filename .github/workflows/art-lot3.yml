@@ -1,0 +1,51 @@
+name: "Lot 3 — intégration des visuels P7.2/P7.3"
+
+on:
+  push:
+    branches:
+      - p7/interieurs-poses
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  integrer:
+    name: Copier poses de travail et intérieurs dans l'arbre Godot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Copier les PNG depuis l'archive de pré-intégration
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          cibles = {
+              'work/': 'prototype/zimut/assets/sprites/villagers/',
+              'interior/': 'prototype/zimut/assets/sprites/interiors/',
+          }
+          with zipfile.ZipFile('Zimut_preintegration.zip') as z:
+              n = 0
+              for name in z.namelist():
+                  if name.endswith('/'):
+                      continue
+                  for src, dst in cibles.items():
+                      if name.startswith(src):
+                          p = Path(dst) / Path(name).name
+                          p.parent.mkdir(parents=True, exist_ok=True)
+                          p.write_bytes(z.read(name))
+                          n += 1
+          print('PNG copiés :', n)
+          PY
+          git config user.name "zimut-ci"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prototype/zimut/assets/sprites/villagers prototype/zimut/assets/sprites/interiors
+          if git diff --cached --quiet; then
+            echo "Rien à copier."
+          else
+            git commit -m "Lot 3 : poses de travail des artisans (12) et intérieurs (2) depuis la pré-intégration"
+            git push origin p7/interieurs-poses
+          fi
