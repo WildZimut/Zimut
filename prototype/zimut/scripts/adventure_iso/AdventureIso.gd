@@ -29,6 +29,8 @@ var _used_sprites: Dictionary = {}    # rangs des PNJ dessinés déjà portés s
 var _villagers: Array = []            # figurants : [{node, home, target, wait, sheep, cool, line, village, metier, pname, beh, phase, acc, work, rest}]
 var _villager_target: int = -1        # figurant visé d'un toucher : on lui parle en arrivant à côté (P7.5)
 var _villager_rng := RandomNumberGenerator.new()   # tirages de comportement (déterministes par carte)
+var _interiors: Array = []           # P7.2 : bâtisses visitables [{interior, kind, cell, door, village}]
+var _interior_target: int = -1       # bâtisse visée d'un toucher : l'intérieur s'ouvre à l'arrivée (P7.2)
 ## Hauteur d'un PNJ dessiné (m, avant l'échelle des personnages) et figurants.
 const NPC_SPRITE_H := 1.75
 const VILLAGERS_PER_VILLAGE := 4
@@ -268,6 +270,14 @@ func _tap_at(screen_pos: Vector2) -> void:
 	var target: Vector3 = p
 	_npc_target = -1
 	_villager_target = -1
+	_interior_target = -1
+	# P7.2 : toucher une bâtisse à intérieur amène à son seuil — la pièce s'ouvre à l'arrivée.
+	for i: int in range(_interiors.size()):
+		var bld: Vector3 = _interiors[i]["cell"] as Vector3
+		if Vector2(bld.x, bld.z).distance_to(Vector2(p.x, p.z)) < 2.4:
+			target = _interiors[i]["door"] as Vector3
+			_interior_target = i
+			break
 	for id: int in _mob_nodes.keys():
 		var n: Node3D = _mob_nodes[id]
 		if is_instance_valid(n) and Vector2(n.position.x, n.position.z).distance_to(Vector2(p.x, p.z)) < 1.6:
@@ -684,6 +694,7 @@ func _spawn_npc() -> void:
 	_refresh_npc_marks()
 	_spawn_villagers(taken)
 	_spawn_village_audio()
+	_spawn_interiors()
 
 
 ## P7.6 : ambiance sonore localisée — quelques sources 3D par village (brouhaha du village, bruit de
@@ -744,6 +755,88 @@ func _update_village_audio(delta: float) -> void:
 				e["beat"] = AdvIsoVillageSound.beat(kind, _sound_rng)
 
 
+## P7.2 : intérieurs visitables — les bâtisses dont le dessin correspond (forge, herboristerie)
+## gagnent une enseigne à leur seuil ; quand le héros arrive devant, la pièce s'ouvre.
+func _spawn_interiors() -> void:
+	for d: Dictionary in AdvIsoInterior.interior_doors(terrain):
+		var door: Vector3 = Adv3DWorld.cell_center(d["door"] as Vector2i)
+		if not _villager_free(door):
+			continue                 # la scène dispose : le seuil doit rester praticable
+		var mark: Node3D = AdvIsoWorld.make_card("acc_enseigne", 1.2)
+		if mark != null:
+			mark.position = door
+			world_root.add_child(mark)
+		_interiors.append({"interior": d["interior"], "kind": d["kind"],
+			"cell": Adv3DWorld.cell_center(d["cell"] as Vector2i), "door": door,
+			"village": Adv3DWorld.cell_center(d["village"] as Vector2i), "mark": mark})
+
+
+## P7.2 : une bâtisse a été touchée — dès que le héros atteint son seuil, on ouvre la pièce
+## (abandon silencieux s'il vaille ailleurs entre-temps, comme un dialogue P7.5).
+func _interior_when_close() -> void:
+	if _interior_target < 0 or explorer == null or _modal_root != null or _left:
+		return
+	if _interior_target >= _interiors.size():
+		_interior_target = -1
+		return
+	var d: float = Vector2(((_interiors[_interior_target]["door"] as Vector3).x) - explorer.position.x,
+		((_interiors[_interior_target]["door"] as Vector3).z) - explorer.position.z).length()
+	if d > AdvIsoInterior.DOOR_REACH + 1.5:
+		_interior_target = -1        # visé puis abandonné en route
+		return
+	if d > AdvIsoInterior.DOOR_REACH:
+		return
+	var idx: int = _interior_target
+	_interior_target = -1
+	_open_interior(idx)
+
+
+## P7.2 : ouverture d'un intérieur — image de la pré-intégration en fond opaque, points d'intérêt
+## qui réagissent au toucher, et un accès hors de la pièce (aucun état de jeu modifié).
+func _open_interior(i: int) -> void:
+	if i < 0 or i >= _interiors.size():
+		return
+	(explorer as AdvIsoExplorer).stop()
+	var iid: String = String(_interiors[i]["interior"])
+	var tex: Texture2D = null
+	var path: String = AdvIsoInterior.image_path(iid)
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	if tex == null:
+		return                       # repli : l'image n'est pas dans le build, on ne bloque pas le héros
+	var accent: Color = AdvIsoInterior.accent(iid)
+	var box: VBoxContainer = _modal(AdvIsoInterior.title(iid), accent)
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(620, 620)
+	box.add_child(pic)
+	var rect := TextureRect.new()
+	rect.texture = tex
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.add_child(rect)
+	var line: Label = U.lbl("Regardez autour de vous…", 20, U.C_TXT)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for h: Dictionary in AdvIsoInterior.hotspots(iid):
+		var b: Button = _btn(String(h["label"]), accent, 16, Vector2(180, 50))
+		b.anchor_left = float(h["pos"].x)
+		b.anchor_right = float(h["pos"].x)
+		b.anchor_top = float(h["pos"].y)
+		b.anchor_bottom = float(h["pos"].y)
+		b.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		b.grow_vertical = Control.GROW_DIRECTION_BOTH
+		var line_txt: String = String(h["line"])
+		b.pressed.connect(func() -> void:
+			line.text = line_txt)
+		pic.add_child(b)
+	box.add_child(line)
+	var quit: Button = _btn("QUITTER", U.C_BORDER, 22, Vector2(240, 76))
+	quit.pressed.connect(_close_modal)
+	box.add_child(quit)
+
+
 ## Figurants : quelques habitants dessinés par village (et un mouton de temps en temps). Ils flânent autour de
 ## leur place, ne bloquent pas le passage et lancent une phrase quand le héros passe près d'eux.
 func _spawn_villagers(taken: Array[Vector2i]) -> void:
@@ -778,10 +871,12 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 			# déterministe — le même habitant retrouve le même métier d'une partie à l'autre.
 			_villager_rng.seed = h + k * 131
 			var home_cell: Vector2i = Adv3DWorld.world_to_cell(node.position)
+			var metier: Dictionary = AdvIsoVillagerLife.metier_for(_villager_rng)
 			_villagers.append({"node": node, "home": node.position, "target": node.position, "wait": randf_range(0.5, 4.0),
 				"sheep": sheep, "cool": 0.0, "line": (h + k * 5) % VILLAGER_LINES.size(), "village": vi,
-				"metier": AdvIsoVillagerLife.metier_for(_villager_rng), "pname": AdvIsoVillagerLife.name_for(_villager_rng),
+				"metier": metier, "pname": AdvIsoVillagerLife.name_for(_villager_rng),
 				"beh": "pause", "phase": 0.0, "acc": 0.0,
+				"frames": [] if sheep else AdvIsoVillagerLife.work_frames(String(metier.get("id", ""))),   # P7.3 : planches de pose (vides en repli)
 				"work": null if sheep else _villager_spot(AdvIsoVillagerLife.work_spot(terrain, home_cell, _villager_rng)),
 				"rest": null if sheep else _villager_spot(AdvIsoVillagerLife.rest_spot(terrain, home_cell, _villager_rng))})
 
@@ -837,6 +932,40 @@ func _villager_sprite(v: Dictionary) -> Sprite3D:
 	return v["spr"] as Sprite3D
 
 
+## P7.3 : la pose de travail animée de l'habitant (second sprite, même pied et même billboarding
+## que le sien), créée à la première demande ; null sans pose dessinée (le balancement reste le repli).
+func _villager_pose(v: Dictionary) -> Sprite3D:
+	if v.has("pose"):
+		return v["pose"] as Sprite3D
+	v["pose"] = null
+	var frames: Array = v.get("frames", []) as Array
+	var base := _villager_sprite(v)
+	if frames.is_empty() or base == null:
+		return null
+	var tex0: Texture2D = load(String(frames[0])) as Texture2D
+	if tex0 == null:
+		return null
+	var spr := Sprite3D.new()
+	spr.texture = tex0
+	spr.pixel_size = NPC_SPRITE_H * AdvIsoActor.ISO_ACTOR_SCALE / float(maxi(1, tex0.get_height()))
+	spr.centered = true
+	spr.offset = Vector2(0.0, float(tex0.get_height()) * 0.5)   # le pied reste posé au sol
+	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	spr.shaded = false
+	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spr.position = base.position + Vector3(0.0, 0.02, 0.0)      # un souffle au-dessus : jamais coplanaire
+	spr.visible = false
+	(base.get_parent() as Node).add_child(spr)
+	var texs: Array = []
+	for p: String in frames:
+		texs.append(load(p) as Texture2D)
+	v["frames_tex"] = texs
+	v["pose"] = spr
+	return spr
+
+
 func _update_villagers(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	for v: Dictionary in _villagers:
@@ -856,6 +985,24 @@ func _update_villagers(delta: float) -> void:
 				continue
 			dt = float(v["acc"])             # un pas rattrapé contient tout le temps écoulé
 			v["acc"] = 0.0
+		# P7.3 : fondu d'entrée/sortie de la pose de travail (anti-saccade), puis image suivante.
+		var pose: Sprite3D = _villager_pose(v)
+		if pose != null:
+			var frames: Array = v["frames"] as Array
+			var arrived: bool = node.position.distance_to(v["target"] as Vector3) < 0.3
+			var want: bool = String(v["beh"]) == "travailler" and arrived
+			var fade: float = clampf(float(v.get("fade", 0.0)) + dt / AdvIsoVillagerLife.POSE_FADE * (1.0 if want else -1.0), 0.0, 1.0)
+			v["fade"] = fade
+			var base := _villager_sprite(v)
+			if base != null:
+				base.modulate = Color(1.0, 1.0, 1.0, 1.0 - fade)
+				base.visible = fade < 0.999
+				pose.flip_h = base.flip_h
+			pose.visible = fade > 0.001
+			pose.modulate = Color(1.0, 1.0, 1.0, fade)
+			if want:
+				var fi: int = int(float(v["phase"]) * AdvIsoVillagerLife.WORK_FPS) % frames.size()
+				pose.texture = v["frames_tex"][fi] as Texture2D
 		var to: Vector3 = (v["target"] as Vector3) - node.position
 		to.y = 0.0
 		if to.length() > 0.08:
@@ -871,11 +1018,12 @@ func _update_villagers(delta: float) -> void:
 				v["target"] = node.position
 		else:
 			node.set_moving(0.0)
-			# P7.4 : le geste du métier, en douceur — le sprite « frappe » sur place (petit balancement)
+			# P7.4 : le geste du métier, en douceur — le sprite « frappe » sur place (petit balancement) ;
+			# P7.3 : quand une pose dessinée existe, le fondu ci-dessous s'en charge (repli seulement).
 			if String(v["beh"]) == "travailler" and node.model_key == "sprite":
 				v["phase"] = float(v.get("phase", 0.0)) + dt
 				var sprw := _villager_sprite(v)
-				if sprw != null:
+				if sprw != null and _villager_pose(v) == null:
 					sprw.position.y = absf(sin(float(v["phase"]) * 5.0)) * 0.05
 			v["wait"] = float(v["wait"]) - dt
 			# P7.4 « observation » : un habitant au repos se tourne vers le héros qui passe
@@ -1246,6 +1394,7 @@ func _process(delta: float) -> void:
 		_update_villagers(delta)
 	if not _left:
 		_update_village_audio(delta)
+		_interior_when_close()
 	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:
 		return
 	var ex := explorer as AdvIsoExplorer

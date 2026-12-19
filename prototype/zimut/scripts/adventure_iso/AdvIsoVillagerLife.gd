@@ -66,6 +66,27 @@ const OBSERVE_DIST := 7.0         # rayon (m) : un habitant au repos se tourne v
 const RADIUS_WORK := 4            # rayon (cases) de recherche d'un poste de travail
 const RADIUS_REST := 5            # rayon (cases) de recherche d'un coin de repos au bord de l'eau
 
+## P7.3 : poses de travail dessinées (archive de pré-intégration) — 4 images en boucle au poste
+## pour les métiers artisans ; les métiers sans pose dessinée gardent l'ancien balancement.
+const POSE_ROOT := "res://assets/sprites/villagers/"
+const WORK_FPS := 6.0             # cadence de la boucle de travail (4 images)
+const POSE_FADE := 0.25           # s de fondu entre le sprite de l'habitant et sa pose de travail
+const WORK_SHEET := {"forgeron": "blacksmith", "herboriste": "herbalist", "pecheur": "fisher"}
+
+
+## Les 4 poses de travail du métier (chemins res://), ou [] si le métier n'en a pas (repli).
+static func work_frames(metier_id: String) -> Array:
+	var base: String = String(WORK_SHEET.get(String(metier_id), ""))
+	if base == "":
+		return []
+	var out: Array = []
+	for i: int in range(4):
+		var path: String = "%s%s_%02d.png" % [POSE_ROOT, base, i]
+		if not FileAccess.file_exists(path):
+			return []
+		out.append(path)
+	return out
+
 
 static func metier_for(rng: RandomNumberGenerator) -> Dictionary:
 	return METIERS[rng.randi_range(0, METIERS.size() - 1)]
