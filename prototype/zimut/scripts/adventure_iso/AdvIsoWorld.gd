@@ -2565,8 +2565,9 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 
 ## Échanges visuels à emprise constante. Le tirage du décor d’origine est conservé
 ## pour ne décaler ni la suite du semis, ni les collisions. Aucun ajout sur la voirie.
-## Les quatre derniers de chaque biome (falaises, arbre majestueux, étang, bâtisses)
-## rejoignent la rotation sur une part des cases d’obstacle, sans la remplacer.
+## Les quatre derniers de chaque biome (falaise, arbre majestueux ou volcan, étang ou
+## arche, bâtisse) sont posés par _big_spots : règle de place par famille, quota et
+## distance minimale, sans toucher aux cases.
 const LANDMARKS := {
 	"Forêt": ["vestige", "bouleau", "marches", "amanites", "quartz", "falaise_herbeuse", "grand_arbre", "etang", "maison_herboriste"],
 	"Brasier": ["event", "epine", "chaudiere", "aloes", "ambre", "falaise_volcanique", "volcan", "arche_ruine", "forge"],
@@ -2586,6 +2587,13 @@ static func _landmark(t: Dictionary, fam: String, e: Array, original: Array) -> 
 	var c: Vector2i = Adv3DWorld.world_to_cell(point)
 	if not in_zone(t, c) or t["paths"].has(c) or t.get("water", {}).has(c) or c == t["start"] or c in t["pois"] or c in t["gates"]:
 		return original
+	# Les grands décors suivent les règles de place par famille de _big_spots : leur case
+	# reste un obstacle, le semis et les collisions ne changent pas. Seules les entrées
+	# principales d'obstacle y ont droit : les touffes au pied ne dédoublent pas un grand décor.
+	var spots: Dictionary = _big_spots(t)
+	if fam in ["rock", "pine", "tree", "ruin", "log", "stump"] and spots.has(c):
+		var kb: int = 5 + int(spots[c])
+		return ["paysages/" + String(names[kb]), float(LANDMARK_W[String(names[kb])])]
 	var h: int = absi(hash([c, fam]))
 	var low: bool = fam in ["bush", "mushrooms", "flowers", "lowobs"]
 	if h % (8 if low else 5) != 0:
@@ -2606,15 +2614,103 @@ static func _landmark(t: Dictionary, fam: String, e: Array, original: Array) -> 
 		k = 4 if riverside or patch % 4 == 0 else 3
 		width = 1.35 if fam == "lowobs" or fam == "bush" else 0.96
 	else:
-		k = 2 if roadside else (0 if riverside or patch % 3 == 0 else 1)
+		# Les bâtisses accaparent les cases le long des chemins : les marches gagnent
+		# les clairières (patch % 3 == 1) pour rester présentes sur chaque carte.
+		k = 2 if roadside else (0 if riverside else ([0, 2, 1][patch % 3]))
 		width = 2.45 if k == 1 else 2.75
-		# Les grands décors rejoignent la rotation sur une part des obstacles, au même
-		# tirage déterministe : ni la case, ni l’obstacle, ni le semis ne changent.
-		var h9: int = absi(hash([c, "paysage9"]))
-		if h9 % 3 == 0:
-			k = 5 + (h9 / 3) % 4
-			width = float(LANDMARK_W[String(names[k])])
 	return ["paysages/" + String(names[k]), width]
+
+
+## Cases des grands décors, choisies une fois par zone (même mécanisme que les mesas).
+## Chaque famille suit sa règle de place, avec un quota et au moins une occurrence par
+## famille ; deux grands éléments gardent au moins deux cases entre eux.
+static func _big_spots(t: Dictionary) -> Dictionary:
+	if t.has("big_spots"):
+		return t["big_spots"]
+	var spots: Dictionary = {}
+	t["big_spots"] = spots
+	var names: Array = LANDMARKS.get(t["biome"], [])
+	if names.is_empty():
+		return spots
+	var forest: bool = String(t["biome"]) == "Forêt"
+	var obstacles: Dictionary = t["obstacles"]
+	var water: Dictionary = t.get("water", {})
+	var mesa: Dictionary = mesa_cells(t)
+	var hamlet: Dictionary = hamlet_cells(t)
+	var low_ok: bool = nation_has(String(t["biome"]), "lowobs")
+	var near: Array = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
+		Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]
+	var cands: Array = []
+	for c: Vector2i in obstacles.keys():
+		if not in_zone(t, c) or (t["paths"] as Dictionary).has(c) or water.has(c) or c == t["start"] or c in t["pois"] or c in t["gates"] or hamlet.has(c):
+			continue
+		var fam: String = String(OBSTACLE_FAMILY.get(String(obstacles[c]), "tree"))
+		if fam not in ["rock", "pine", "tree", "ruin", "log", "stump"] or absi(hash([c, fam])) % 5 != 0:
+			continue
+		if (mesa as Dictionary).has(c):
+			continue
+		var shore_side := false
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			shore_side = shore_side or water.has(c + d)
+		# Rives réservées aux ouvrages d'eau ; abords des lieux restés aérés (petits objets).
+		if shore_side or (low_ok and _isolated(obstacles, c) and _near_poi(t, c, LOWOBS_RADIUS)):
+			continue
+		var relief := false
+		var ruin_near := false
+		for d: Vector2i in near:
+			var nc := c + d
+			relief = relief or (mesa as Dictionary).has(nc)
+			ruin_near = ruin_near or String(OBSTACLE_FAMILY.get(String(obstacles.get(nc, "")), "")) == "ruin"
+		var score: Array = [0, 0, 0, 0]
+		score[0] = 2 if relief else (1 if fam == "rock" else 0)                    # falaise : bordure de relief
+		score[3] = 2 if _roadside(t, c) else -1                                    # bâtisse : accès par un chemin
+		if forest:
+			score[1] = 1 if fam in ["tree", "pine"] else 0                         # grand arbre : massif boisé
+			score[2] = 0                                                           # étang : clairière (rives déjà habitées)
+		else:
+			score[1] = 2 if _isolated(obstacles, c) else (1 if fam == "tree" else 0)   # volcan : secteur dégagé
+			score[2] = 2 if fam == "ruin" or ruin_near else 0                      # arche : zone de vestiges
+		cands.append([score, absi(hash([c, "paysage9"])), c])
+	var picked: Array[Vector2i] = []
+	for f: int in [3, 0, 2, 1]:
+		var pool: Array = []
+		for cd: Array in cands:
+			if int(cd[0][f]) >= 0:
+				pool.append(cd)
+		pool.sort_custom(func(a: Array, b: Array) -> bool:
+			var sa: int = int(a[0][f])
+			var sb: int = int(b[0][f])
+			if sa != sb:
+				return sa > sb
+			if int(a[1]) != int(b[1]):
+				return int(a[1]) < int(b[1])
+			return (a[2] as Vector2i) < (b[2] as Vector2i))
+		var taken := 0
+		for cd: Array in pool:
+			if taken >= [3, 4, 3, 4][f]:
+				break
+			var c: Vector2i = cd[2]
+			var close := false
+			for p: Vector2i in picked:
+				if absi(p.x - c.x) <= 1 and absi(p.y - c.y) <= 1:
+					close = true
+					break
+			if close:
+				continue
+			spots[c] = f
+			picked.append(c)
+			taken += 1
+		if taken == 0 and not pool.is_empty():
+			spots[pool[0][2]] = f
+	return spots
+
+
+## La case borde-t-elle un sentier (accès par un chemin pour les bâtisses) ?
+static func _roadside(t: Dictionary, c: Vector2i) -> bool:
+	for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if (t["paths"] as Dictionary).has(c + d):
+			return true
+	return false
 
 
 ## Les massifs utilisent les mêmes lots de sprites et les mêmes cases solides.
