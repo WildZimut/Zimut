@@ -254,6 +254,11 @@ const VILLAGE_GRAND_RADIUS := 7
 const HAMLET_MAX := 6
 ## Puis, autour du hameau, ce nombre d'obstacles devient champs, meules et clôtures (si la Nation en a).
 const FARM_MAX := 4
+## P7.1 : sentiers de village (raccords des bâtisses) et lanternes qui jalonnent ces sentiers.
+const STUBS_PER_POI := 6         # bâtisses raccordées au réseau de sentiers par village au plus
+const STUB_MAX := 5              # cases de raccord par bâtisse au plus
+const LANTERN_EVERY := 4         # une lanterne tous les 4 cas de sentier du village
+const LANTERN_MAX := 5           # lanternes par village au plus
 ## Grands bâtiments (2 × 2 cases, parvis compris) : cherchés à cette distance d'un lieu ; sites dans les massifs.
 const GRAND_RADIUS := 5
 ## Grands bâtiments par lieu (s'il reste des blocs 2 × 2 libres).
@@ -557,6 +562,7 @@ static func build(zone_id: String) -> Node3D:
 	root.name = "IsoWorld"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(zone_id.hash()) + 77031
+	_village_stubs(t)     # P7.1 : relier les bâtisses des villages au réseau de sentiers, avant le dessin du sol
 	root.add_child(_build_ground(t, rng))
 	if not (t.get("water", {}) as Dictionary).is_empty():
 		root.add_child(_build_water(t))
@@ -769,6 +775,145 @@ static func set_foci(points: Array) -> void:
 static func in_zone(t: Dictionary, c: Vector2i) -> bool:
 	var size: Vector2i = t["size"]
 	return c.x >= 0 and c.y >= 0 and c.x < size.x and c.y < size.y and not (t["voids"] as Dictionary).has(c)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  P7.1 : villages dans le paysage — sentiers de raccord et lanternes
+# ═══════════════════════════════════════════════════════════════════════
+
+## Une case peut porter un raccord de sentier (ou une lanterne) : libre, dans la zone, jamais à travers
+## l'eau, une bâtisse, un lieu, une porte, un quai ou un pont.
+static func _stub_cell_ok(t: Dictionary, c: Vector2i) -> bool:
+	return in_zone(t, c) and not (t["water"] as Dictionary).has(c) and not (t["obstacles"] as Dictionary).has(c) \
+		and not (t["paths"] as Dictionary).has(c) and not (t["pois"] as Array).has(c) and not (t["gates"] as Array).has(c) \
+		and not (t.get("dock_cells", {}) as Dictionary).has(c) and not (t.get("bridge_clear", {}) as Dictionary).has(c)
+
+
+## P7.1 : relier les bâtisses des villages au réseau de sentiers par un petit chemin en L, déterministe
+## (la parité de la bâtisse alterne le sens du coude). Les cases ajoutées sont dessinées comme sentier,
+## évitées par le décor et exclues du placement des PNJ. Appelé AVANT _build_ground (sinon non dessiné) ;
+## les îles peintes (build_painted) ne passent pas ici : leur illustration reste intacte.
+static func _village_stubs(t: Dictionary) -> void:
+	var paths: Dictionary = t["paths"]
+	var obstacles: Dictionary = t["obstacles"]
+	for v: Variant in (t.get("villages", []) as Array):
+		var vc: Vector2i = v
+		# les bâtisses du village, les plus proches du centre d'abord
+		var maisons: Array = []
+		for dy: int in range(-VILLAGE_RADIUS, VILLAGE_RADIUS + 1):
+			for dx: int in range(-VILLAGE_RADIUS, VILLAGE_RADIUS + 1):
+				var c := vc + Vector2i(dx, dy)
+				if obstacles.has(c) and not paths.has(c):
+					maisons.append([absi(dx) + absi(dy), c])
+		maisons.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]) or (int(a[0]) == int(b[0]) and (a[1] as Vector2i) < (b[1] as Vector2i)))
+		var raccordees: int = 0
+		for m: Array in maisons:
+			if raccordees >= STUBS_PER_POI:
+				break
+			if _village_stub(t, m[1] as Vector2i):
+				raccordees += 1
+
+
+## Raccord d'une bâtisse : un chemin en L depuis une case voisine libre jusqu'au réseau de sentiers
+## (ou jusqu'à coller le réseau). Renvoie true si au moins une case de sentier a été posée.
+static func _village_stub(t: Dictionary, maison: Vector2i) -> bool:
+	var paths: Dictionary = t["paths"]
+	# déjà raccordée : une case de sentier touche la bâtisse
+	for d0: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if paths.has(maison + d0):
+			return false
+	# case de départ : libre, collée à la bâtisse
+	var debuts: Array = []
+	for d1: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var s := maison + d1
+		if _stub_cell_ok(t, s):
+			debuts.append(s)
+	if debuts.is_empty():
+		return false
+	# sentier le plus proche du village (la bâtisse rejoint d'abord le cœur du réseau)
+	var proche: Vector2i = maison
+	var best: int = 1 << 20
+	for p: Vector2i in paths.keys():
+		var d: int = absi(p.x - maison.x) + absi(p.y - maison.y)
+		if d < best:
+			best = d
+			proche = p
+	if best > (VILLAGE_RADIUS + STUB_MAX) * 2:
+		return false             # aucun sentier à portée : on ne trace pas à travers la carte
+	var deb: Vector2i = debuts[0]            # départ le plus proche de la cible
+	var bd: int = 1 << 20
+	for s2: Vector2i in debuts:
+		var d2: int = absi(s2.x - proche.x) + absi(s2.y - proche.y)
+		if d2 < bd:
+			bd = d2
+			deb = s2
+	# chemin en L : d'abord l'axe le plus long, la parité de la bâtisse alterne le sens du coude
+	var x_first: bool = (maison.x + maison.y) % 2 == 0
+	var pas: Array = []
+	var cur: Vector2i = deb
+	var restant: Vector2i = proche - cur
+	var steps: Array = []
+	for axe: int in range(2):
+		if (x_first and axe == 0) or (not x_first and axe == 1):
+			steps.append(Vector2i(signi(restant.x), 0))
+		else:
+			steps.append(Vector2i(0, signi(restant.y)))
+	var pose: int = 0
+	for axe2: int in range(2):
+		var dir: Vector2i = steps[axe2]
+		var n: int = absi(restant.x) if dir.x != 0 else absi(restant.y)
+		for i: int in range(n):
+			if pose >= STUB_MAX:
+				break
+			cur += dir
+			if not _stub_cell_ok(t, cur):
+				return false     # le L traverserait un obstacle : on abandonne ce raccord
+			pas.append(cur)
+			pose += 1
+		restant = proche - cur
+	# le raccord doit toucher le réseau (dernière case collée à un sentier)
+	var touche: bool = false
+	for d3: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		touche = touche or paths.has(cur + d3)
+	if not touche:
+		return false
+	for c3: Vector2i in pas:
+		paths[c3] = true
+	return true
+
+
+## P7.1 : lanternes le long des sentiers de chaque village, du centre vers la périphérie — une case
+## voisine libre tous les LANTERN_EVERY cas de sentier, LANTERN_MAX par village au plus, jamais sur le
+## sentier lui-même (famille « plaza » de la Nation ; _build_decor écarte de toute façon les « plaza »
+## posées sur une case de sentier).
+static func _village_lanterns(t: Dictionary, rng: RandomNumberGenerator, out: Array) -> void:
+	var cs: float = Adv3DWorld.CELL
+	for v: Variant in (t.get("villages", []) as Array):
+		var vc: Vector2i = v
+		var cells: Array = []
+		for p: Vector2i in (t["paths"] as Dictionary).keys():
+			if absi(p.x - vc.x) <= VILLAGE_RADIUS + STUB_MAX and absi(p.y - vc.y) <= VILLAGE_RADIUS + STUB_MAX:
+				cells.append(p)
+		cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - vc).length_squared() < (b - vc).length_squared())
+		var n: int = 0
+		var i: int = 0
+		for c: Vector2i in cells:
+			if n >= LANTERN_MAX:
+				break
+			i += 1
+			if i % LANTERN_EVERY != 0:
+				continue
+			var cands: Array = []
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var l := c + d
+				if _stub_cell_ok(t, l):
+					cands.append(l)
+			if cands.is_empty():
+				continue
+			var l2: Vector2i = cands[rng.randi_range(0, cands.size() - 1)]
+			out.append(["plaza", (float(l2.x) + 0.5) * cs, (float(l2.y) + 0.5) * cs, 1.0])
+			n += 1
+
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1770,6 +1915,7 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 	_plaza_decor(t, rng, out, hamlet)
 	_fort_decor(t, out)
 	_marche_decor(t, rng, out, hamlet)
+	_village_lanterns(t, rng, out)   # P7.1 : lanternes le long des sentiers des villages
 	for cy: int in range(-RING, size.y + RING):
 		for cx: int in range(-RING, size.x + RING):
 			var c := Vector2i(cx, cy)
