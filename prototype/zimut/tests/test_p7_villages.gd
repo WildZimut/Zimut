@@ -110,19 +110,40 @@ func _boot() -> void:
 	check(VL.work_spot(vide, Vector2i(5, 5), rng) == null, "sans bâtisse, pas de poste de travail")
 	check(VL.rest_spot(vide, Vector2i(5, 5), rng) == null, "sans eau, pas de coin de repos")
 
-	# 5. Terrain réel : des postes existent autour des villages de la Sylve.
+	# 5. Terrain réel : des postes existent autour des villages de la Sylve ; un coin de repos est
+	#    trouvé dès qu'une case libre borde l'eau à portée (la Sylve place ses villages loin de l'eau :
+	#    alors aucun coin de repos, c'est le comportement attendu).
 	var t: Dictionary = AT.zone_terrain("foret_sylve")
 	var villages: Array = t.get("villages", [])
 	var avec_poste: int = 0
+	var avec_eau_proche: int = 0
 	var avec_repos: int = 0
+	var coherent: bool = true
 	for v: Variant in villages:
 		var vc: Vector2i = v
 		if VL.work_spot(t, vc, rng) != null:
 			avec_poste += 1
-		if VL.rest_spot(t, vc, rng) != null:
+		# scan manuel : une case libre qui touche l'eau à RADIUS_REST cases au plus du village
+		var potentiel: bool = false
+		for dy: int in range(-VL.RADIUS_REST, VL.RADIUS_REST + 1):
+			for dx: int in range(-VL.RADIUS_REST, VL.RADIUS_REST + 1):
+				var c: Vector2i = vc + Vector2i(dx, dy)
+				if not VL.cell_free(t, c):
+					continue
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if (t["water"] as Dictionary).has(c + d):
+						potentiel = true
+		var rs: Variant = VL.rest_spot(t, vc, rng)
+		if potentiel:
+			avec_eau_proche += 1
+			if rs == null:
+				coherent = false
+		elif rs != null:
+			coherent = false
+		if rs != null:
 			avec_repos += 1
 	check(not villages.is_empty() and avec_poste >= 1, "des postes de travail existent dans les villages (%d villages, %d postes)" % [villages.size(), avec_poste])
-	check(avec_repos >= 1, "des coins de repos existent (eau de la Sylve) (%d)" % avec_repos)
+	check(coherent, "les coins de repos sont trouvés exactement quand une case libre borde l'eau à portée (%d villages avec eau à portée, %d coins trouvés)" % [avec_eau_proche, avec_repos])
 
 	# 6. LOD (P7.7) : chaque image près du héros, espacé au loin, encore plus en Économie.
 	check(VL.tick_interval(1.0, false) == 0.0 and VL.tick_interval(1.0, true) == 0.0, "près du héros : mise à jour chaque image")
@@ -133,11 +154,14 @@ func _boot() -> void:
 
 	# 7. Sentiers de village : des bâtisses gagnent un raccord ; les lanternes jalonnent le village.
 	var avant: int = (t["paths"] as Dictionary).size()
+	var avant_keys: Dictionary = (t["paths"] as Dictionary).duplicate()
 	IW._village_stubs(t)
 	var apres: int = (t["paths"] as Dictionary).size()
 	check(apres > avant, "des bâtisses rejoignent le réseau de sentiers (+%d cases)" % (apres - avant))
 	var libres: bool = true
 	for pc: Vector2i in (t["paths"] as Dictionary).keys():
+		if avant_keys.has(pc):
+			continue             # les sentiers d'origine finissent sur les lieux : on ne juge que les raccords
 		if (t["water"] as Dictionary).has(pc) or (t["obstacles"] as Dictionary).has(pc) or (t["pois"] as Array).has(pc):
 			libres = false
 			break
