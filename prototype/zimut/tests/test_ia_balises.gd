@@ -10,6 +10,7 @@ func _init() -> void:
 func _boot() -> void:
 	var gm: Node = root.get_node("GameManager")
 	await process_frame
+	gm._rng.seed = 42          # disposition déterministe (obstacles et ennemis tirés au sort sinon)
 	gm.set_custom_team([{"classe": "Chasseur"}, {"classe": "Tank"}, {"classe": "Heal"}])
 	gm.init_grid()
 	gm.init_entities()
@@ -19,6 +20,7 @@ func _boot() -> void:
 			ch = p
 	ch["spells"] = gm._build_spells("Chasseur", 30)
 	ch["current_pa"] = 6
+	ch["current_pm"] = 0       # on teste le choix du sort, pas l'opportunité de se déplacer
 	ch["casts"] = {}
 	var foe: Dictionary = gm.enemies[0]
 	var spot := Vector2i(-1, -1)
