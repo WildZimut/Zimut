@@ -382,12 +382,18 @@ vec3 sun_patches(vec3 col, vec2 p, float t) {
 		tint += heat * vec3(0.26, 0.48, 0.06) * (0.35 + pulse);
 	}
 	// La lumière se calme en combat pour laisser la priorité aux cases et aux personnages.
-	// Cycle du jour (480 s) : matin doré, journée naturelle, crépuscule orangé, nuit bleutée.
+	// Cycle du jour (480 s) : nuit bleutée, aube dorée, journée naturelle, crépuscule orangé,
+	// nuit bleutée. La fin du cycle regagne l'aube : aucun saut de lumière au rebouclage.
 	float ph = clamp(iso_day_phase, 0.0, 1.0);
 	vec3 day_tint = vec3(1.0);
-	if (ph < 0.25) { day_tint = mix(vec3(1.09, 1.02, 0.87), vec3(1.0), ph / 0.25); }
-	else if (ph > 0.5 && ph < 0.75) { day_tint = mix(vec3(1.0), vec3(1.11, 0.93, 0.76), (ph - 0.5) / 0.25); }
-	else if (ph >= 0.75) { day_tint = mix(vec3(1.11, 0.93, 0.76), vec3(0.80, 0.86, 1.12), (ph - 0.75) / 0.25); }
+	vec3 aube = vec3(1.09, 1.02, 0.87);
+	vec3 crep = vec3(1.11, 0.93, 0.76);
+	vec3 nuit = vec3(0.80, 0.86, 1.12);
+	if (ph < 0.22) { day_tint = mix(aube, vec3(1.0), ph / 0.22); }
+	else if (ph < 0.50) { day_tint = vec3(1.0); }
+	else if (ph < 0.72) { day_tint = mix(vec3(1.0), crep, (ph - 0.50) / 0.22); }
+	else if (ph < 0.88) { day_tint = mix(crep, nuit, (ph - 0.72) / 0.16); }
+	else { day_tint = mix(nuit, aube, (ph - 0.88) / 0.12); }
 	tint = mix(tint, tint * day_tint, 1.0 - 0.85 * iso_arena_on);
 	return col * mix(vec3(1.0), tint, 1.0 - 0.78 * iso_arena_on);
 }
@@ -476,7 +482,8 @@ void fragment() {
 		float lit = smoothstep(0.17, 0.56, chroma) * smoothstep(0.32, 0.88, hot ? c.r : c.b);
 		float phase = dot(foot.xz, vec2(0.71, 0.31)) + TIME * (hot ? 3.2 : 1.5);
 		float flare = 0.54 + 0.28 * sin(phase + 7.0 * UV.y) + 0.18 * sin(2.4 * phase + 12.0 * UV.x);
-		float night = smoothstep(0.75, 1.0, clamp(iso_day_phase, 0.0, 1.0));
+		// Braises au Maximum la nuit, qui s'éteignent avant l'aube : aucun saut au rebouclage.
+		float night = smoothstep(0.70, 0.84, clamp(iso_day_phase, 0.0, 1.0)) * (1.0 - smoothstep(0.88, 0.99, clamp(iso_day_phase, 0.0, 1.0)));
 		c.rgb += (hot ? vec3(0.24, 0.10, 0.01) : vec3(0.10, 0.07, 0.22)) * lit * flare * (1.0 + 0.55 * night) * (1.0 - iso_arena_on);
 	}
 	float fade = 0.0;
@@ -1208,10 +1215,11 @@ static var DA: bool = true
 ## Dernier réglage appliqué : 0 ancienne DA, 1 terres chaudes, 2 terres froides.
 static var da_level: float = 0.0
 
-## Cycle visuel du jour (s) : matin doré, journée, crépuscule orangé, nuit bleutée.
+## Cycle visuel du jour (s) : aube dorée, journée, crépuscule orangé, nuit bleutée,
+## puis retour progressif à l'aube (aucun saut au rebouclage).
 ## Purement décoratif : ni les règles, ni les déplacements, ni les combats.
 const DAY_CYCLE := 480.0
-## Phase courante (0 matin → 0.25 midi → 0.5 crépuscule → 0.75 nuit).
+## Phase courante (0 aube → 0.22 matinée → 0.5 journée → 0.72 crépuscule → 0.88 nuit → 1 aube).
 static var day_phase: float = 0.16
 
 static func advance_day(delta: float) -> void:
