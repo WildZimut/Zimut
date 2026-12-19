@@ -181,4 +181,4 @@ func _boot() -> void:
 		print("test_p7_villages : OK")
 	else:
 		print("ÉCHECS : %d" % fails)
-		quit(1)
+	quit(1 if fails > 0 else 0)
