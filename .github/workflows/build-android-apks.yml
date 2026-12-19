@@ -124,6 +124,9 @@ jobs:
       # lisible via l'API de contenu, sans connexion à l'interface Actions.
       - name: Publier le journal des tests (branche ci/journal-tests)
         if: always()
+# Le journal est un plus (diagnostic sans connexion) : un refus de push (protection
+        # de secrets, erreur transitoire) ne doit jamais masquer un verdict de tests vert.
+        continue-on-error: true
         run: |
           if [ ! -d /tmp/testlogs ]; then
             echo "Aucun journal de test capturé."
