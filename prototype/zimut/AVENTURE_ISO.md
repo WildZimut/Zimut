@@ -421,4 +421,18 @@ Tests : `tests/test_iso_peint.gd` ; captures : `tests/shot_iso_peint.gd -- <doss
   Économie, qui allège aussi le nombre de figurants par village : 3 au lieu de 4).
 
 Reste à venir sur P7 : intérieurs visitables (herboristerie, forge — P7.2), animations des artisans
-sur les 12 poses de l'archive graphique (P7.3), ambiance sonore localisée (P7.6).
+sur les 12 poses de l'archive graphique (P7.3).
+
+## Villages vivants — ambiance sonore (P7.6, deuxième lot)
+
+- **Sources localisées (`AdvIsoVillageSound`)** : chaque village reçoit quelques sources sonores posées
+  dans le monde, toutes synthétisées par code (aucun fichier audio, comme `Sfx.gd`) — le brouhaha doux
+  du village (boucle continue au centre), le bruit de l'eau au bord de la rivière quand la carte en a
+  (boucle), les coups de marteau de la forge (frappes saccadées près d'une bâtisse, avec de vraies
+  pauses) et les bêlements du mouton (frappes espacées). Le moteur est statique et sans rendu : il
+  propose les sources et le rythme ; la scène crée les `AudioStreamPlayer3D` et valide chaque case
+  avec sa marche fine. Test `test_p7_sons`.
+- **Audition (P7.7, coordonné avec le P1)** : plein volume à moins de 7 m du héros, plus rien au-delà
+  de 26 m — une source hors d'audition est arrêtée (aucun nœud ne joue). Le suivi des sources tourne
+  toutes les 0,3 s (0,6 s en Économie) ; le réglage « Sons » coupe tout, et les boucles sont refermées
+  sur elles-mêmes (aucune couture qui claque). Toucher le mouton déclenche son bêlement.

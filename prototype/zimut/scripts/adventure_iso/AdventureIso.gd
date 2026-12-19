@@ -683,6 +683,65 @@ func _spawn_npc() -> void:
 			_npc = node
 	_refresh_npc_marks()
 	_spawn_villagers(taken)
+	_spawn_village_audio()
+
+
+## P7.6 : ambiance sonore localisée — quelques sources 3D par village (brouhaha du village, bruit de
+## l'eau, forge, moutons), synthétisées par AdvIsoVillageSound et validées par la marche fine.
+var _village_audio: Array = []        # [{kind, src, player, beat}]
+var _sound_rng := RandomNumberGenerator.new()
+var _sound_acc := 0.0
+
+
+func _spawn_village_audio() -> void:
+	var sheep_cells: Dictionary = {}
+	for v: Dictionary in _villagers:
+		if bool(v["sheep"]):
+			sheep_cells[int(v["village"])] = Adv3DWorld.world_to_cell((v["node"] as Node3D).position)
+	_sound_rng.seed = absi(hash(zone_id + "villagesons"))
+	for s: Dictionary in AdvIsoVillageSound.village_sources(terrain, _sound_rng, sheep_cells):
+		var src: Vector3 = Adv3DWorld.cell_center(s["cell"])
+		if not _villager_free(src):
+			continue                 # la scène dispose : la case doit rester praticable
+		var kind: String = String(s["kind"])
+		var pl := AudioStreamPlayer3D.new()
+		pl.stream = AdvIsoVillageSound.make_stream(kind)
+		pl.unit_size = AdvIsoVillageSound.FULL
+		pl.max_distance = AdvIsoVillageSound.HEAR
+		pl.volume_db = float(AdvIsoVillageSound.VOLUME_DB.get(kind, -12.0))
+		pl.position = src
+		world_root.add_child(pl)
+		_village_audio.append({"kind": kind, "src": src, "player": pl, "beat": 0.6})
+
+
+## P7.6 : suivi léger des sources — on coupe hors d'audition, on entretient boucles et frappes
+## (toutes les 0,3 s, 0,6 s en Économie ; quelques sources au total, coût négligeable).
+func _update_village_audio(delta: float) -> void:
+	if _village_audio.is_empty():
+		return
+	_sound_acc += delta
+	var step: float = 0.6 if GfxQuality.low() else 0.3
+	if _sound_acc < step:
+		return
+	var tick: float = _sound_acc
+	_sound_acc = 0.0
+	for e: Dictionary in _village_audio:
+		var pl: AudioStreamPlayer3D = e["player"]
+		var loin: bool = explorer == null \
+			or (explorer.position - (e["src"] as Vector3)).length() > AdvIsoVillageSound.HEAR
+		if loin or not Sfx.enabled:
+			if pl.playing:
+				pl.stop()
+			continue
+		var kind: String = e["kind"]
+		if AdvIsoVillageSound.is_loop(kind):
+			if not pl.playing:
+				pl.play()
+		else:
+			e["beat"] = float(e["beat"]) - tick
+			if float(e["beat"]) <= 0.0 and not pl.playing:
+				pl.play()
+				e["beat"] = AdvIsoVillageSound.beat(kind, _sound_rng)
 
 
 ## Figurants : quelques habitants dessinés par village (et un mouton de temps en temps). Ils flânent autour de
@@ -934,6 +993,10 @@ func _talk_villager(i: int) -> void:
 		var to: Vector3 = explorer.position - node.position
 		node.rotation.y = atan2(to.x, to.z)
 	if bool(v["sheep"]):
+		for e2: Dictionary in _village_audio:
+			if String(e2["kind"]) == "moutons" and (e2["src"] as Vector3).distance_to(node.position) < 2.0:
+				(e2["player"] as AudioStreamPlayer3D).play()
+				e2["beat"] = AdvIsoVillageSound.beat("moutons", _sound_rng)
 		var box0: VBoxContainer = _modal("Mouton", Color(0.65, 0.65, 0.60))
 		var b0: Label = U.lbl("Bêêê !\n\n(Un mouton. Il aura peut-être un métier un jour.)", 22, U.C_TXT)
 		b0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1181,6 +1244,8 @@ func _process(delta: float) -> void:
 		AdvIsoWorld.set_focus(explorer.position)
 	if not _villagers.is_empty() and not _left:
 		_update_villagers(delta)
+	if not _left:
+		_update_village_audio(delta)
 	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:
 		return
 	var ex := explorer as AdvIsoExplorer
