@@ -1,0 +1,59 @@
+name: "Pré-intégration graphique — extraction"
+
+on:
+  push:
+    branches:
+      - art/prep-decembre
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extraire:
+    name: Extraire l'archive et publier manifeste + PNG (branche art/pngs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extraire, valider, publier
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import struct, zipfile
+          from pathlib import Path, PurePosixPath
+          with zipfile.ZipFile('Zimut_preintegration.zip') as z:
+              assert z.testzip() is None, 'Archive corrompue'
+              names = [i.filename for i in z.infolist() if not i.is_dir()]
+              assert len(names) == len(set(names)), 'Doublons dans l archive'
+              pngs = [n for n in names if n.lower().endswith('.png')]
+              assert len(pngs) == 118, f'Attendu 118 PNG, obtenu {len(pngs)}'
+              lines = []
+              for name in names:
+                  p = PurePosixPath(name)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in name, name
+                  if name.lower().endswith('.png'):
+                      with z.open(name) as f:
+                          h = f.read(24)
+                      assert h[:8] == b'\x89PNG\r\n\x1a\n' and h[12:16] == b'IHDR', name
+                      w, hh = struct.unpack('>II', h[16:24])
+                      assert w > 0 and hh > 0, name
+                      lines.append(f'{w}x{hh}\t{name}')
+                  else:
+                      lines.append(f'?\t{name}')
+              Path('MANIFEST.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+              z.extractall('/tmp/arc')
+          print('OK :', len(pngs), 'PNG')
+          PY
+          git config user.name "zimut-ci"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main --depth 1
+          git checkout -B art/pngs FETCH_HEAD
+          rm -rf art/pngs
+          mkdir -p art/pngs
+          cp MANIFEST.txt art/pngs/
+          (cd /tmp/arc && find . -type f | while read -r f; do rel="${f#./}"; mkdir -p "art/pngs/$(dirname "$rel")"; cp "$f" "art/pngs/$rel"; done)
+          git add art/pngs
+          git commit -m "Archive de pré-intégration extraite (manifeste + 118 PNG)"
+          git push origin art/pngs --force
