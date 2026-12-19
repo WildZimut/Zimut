@@ -348,8 +348,7 @@ func _load_variants(stem: String, skip_first: bool) -> Array:
 
 ## Le personnage regarde vers le haut de l'écran (on le voit de dos).
 func _facing_back() -> bool:
-	var f: Vector2i = entity.get("aim_dir", entity.get("facing", Vector2i.ZERO))
-	return f != Vector2i.ZERO and _grid_dir_to_screen(f).y < -0.1
+	return CombatFacing.looks_back(entity)
 
 
 ## Poses d'un type selon l'orientation : la version de dos si elle existe, sinon celle de face.
@@ -588,7 +587,7 @@ func _seq_tex() -> Texture2D:
 	var back: bool = _facing_back()
 	if uses_combat_sheet():
 		# La planche regarde à gauche de face et à droite de dos.
-		var dir := _grid_dir_to_screen(entity.get("aim_dir", entity.get("facing", Vector2i.ZERO)))
+		var dir := _grid_dir_to_screen(CombatFacing.direction(entity))
 		if _moving:
 			dir = _path_dir
 			back = dir.y < 0.0
@@ -742,6 +741,10 @@ func _wanted_tex() -> Texture2D:
 		return _seq_tex()
 	if _act_tex != null:
 		return _act_tex
+	# Les anciennes poses statiques suivent aussi la visée après pivot/attaque.
+	# Une séquence ou un déplacement en cours garde sa propre orientation.
+	if not _moving:
+		face_screen_dx(CombatFacing.to_screen(CombatFacing.direction(entity)).x)
 	var back: bool = _facing_back() and _poses.has("back")
 	var rest: Texture2D = _poses["back"][0] if back else _idle_tex
 	# V34 : foulée sur toutes les poses de marche (walk, walk_2…), de face ou de dos, entre deux repos
@@ -1138,7 +1141,7 @@ func _process(delta: float) -> void:
 ## V391 : côté vers lequel le modèle 3D est tourné (+1 droite de l'écran, −1 gauche) ; les ennemis regardent à gauche au départ.
 func _side_3d() -> float:
 	if not _moving:
-		var dir := _grid_dir_to_screen(entity.get("aim_dir", entity.get("facing", Vector2i.ZERO)))
+		var dir := _grid_dir_to_screen(CombatFacing.direction(entity))
 		if not is_zero_approx(dir.x):
 			return signf(dir.x)
 	if _move_dx != 0.0:
@@ -1319,7 +1322,7 @@ func _team_color() -> Color:
 
 
 func _grid_dir_to_screen(f: Vector2i) -> Vector2:
-	return Vector2(float(f.x - f.y), float(f.x + f.y) * 0.5).normalized()
+	return CombatFacing.to_screen(f)
 
 
 func _draw() -> void:
