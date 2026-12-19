@@ -1,5 +1,5 @@
 extends SceneTree
-## Fenêtre Inventaire : entrées (libres + portées), filtres, tri, sélection, briseur, fusion.
+## Fenêtre Inventaire : entrées (libres + portées), filtres, tri, sélection, broyage, fusion.
 ## godot --headless --path . -s tests/test_inventory_ui.gd
 var _fails: int = 0
 func _ok(cond: bool, msg: String) -> void:
@@ -8,6 +8,16 @@ func _ok(cond: bool, msg: String) -> void:
 	else:
 		print("  ÉCHEC ", msg)
 		_fails += 1
+
+func _find_label(node: Node, txt: String) -> Label:
+	if node is Label and (node as Label).text.contains(txt):
+		return node as Label
+	for child in node.get_children():
+		var found: Label = _find_label(child, txt)
+		if found != null:
+			return found
+	return null
+
 func _init() -> void:
 	_run.call_deferred()
 func _run() -> void:
@@ -69,13 +79,31 @@ func _run() -> void:
 		if String(e["it"]["name"]) in ["Casque C", "Épée B"]:
 			ui._toggle(String(e["key"]))
 	_ok(ui._sel.size() == 2, "2 objets sélectionnés")
+	await process_frame  # purge les boutons remplacés par les refresh successifs
+	var salvage_button: Button = ui.find_child("SalvageButton", true, false) as Button
+	var fusion_button: Button = ui.find_child("FusionButton", true, false) as Button
+	_ok(salvage_button != null and salvage_button.text == "⚒  BROYER (2)", "bouton « Broyer » avec le nombre sélectionné")
+	_ok(fusion_button != null and fusion_button.text == "✦  BROYER PUIS FUSION (2)", "bouton « Broyer puis Fusion » avec le nombre sélectionné")
+	var en: String = FileAccess.get_file_as_string("res://data/i18n/en.txt")
+	for key: String in ["⚒  BROYER (%d)\t", "✦  BROYER PUIS FUSION (%d)\t", "Broyer %d objet(s) ?\t", "BROYER\t"]:
+		_ok(en.contains("\n" + key), "clé anglaise présente : " + key.strip_edges())
+	ui._ask_confirm(true)
+	await process_frame
+	var confirm_yes: Button = ui.find_child("ConfirmYes", true, false) as Button
+	_ok(confirm_yes != null and confirm_yes.text == "BROYER", "confirmation explicite « Broyer »")
+	_ok(_find_label(ui, "Broyer 2 objet(s) ?") != null, "titre de confirmation harmonisé")
+	_ok(_find_label(ui, "onglet Améliorer, vue Fusion") != null, "destination de la Forge précisée")
 	var fused: Array = [false]
 	ui.fusion_requested.connect(func() -> void: fused[0] = true)
 	var res_before: int = (data["resources"] as Dictionary).size()
-	ui._do_salvage(true)
-	_ok(fused[0], "« Briser puis Fusion » demande l'ouverture de la Forge en Fusion")
+	if confirm_yes != null:
+		confirm_yes.pressed.emit()
+		await process_frame
+	else:
+		ui._do_salvage(true)
+	_ok(fused[0], "« Broyer puis Fusion » demande la vue Fusion de l'onglet Améliorer")
 	_ok(data["inventory"].size() == 2, "libres restants : Épée A, Bottes D (%d)" % data["inventory"].size())
-	_ok(not pm.hero_equipment(data, "Tank").has("arme"), "l'épée portée a été retirée puis brisée")
+	_ok(not pm.hero_equipment(data, "Tank").has("arme"), "l'épée portée a été retirée puis broyée")
 	_ok((data["resources"] as Dictionary).size() >= res_before and not (data["resources"] as Dictionary).is_empty(), "ressources créditées")
 	ui.refresh()
 	_ok(ui._entries.size() == 3, "3 objets restants dans la liste (%d)" % ui._entries.size())
@@ -85,7 +113,7 @@ func _run() -> void:
 	root.add_child(forge)
 	forge.open(data, 4, 0)
 	forge.show_mode("fusion")
-	_ok(forge._mode == "fusion", "la Forge s'ouvre sur Fusion")
+	_ok(forge._mode == "fusion", "la Forge s'ouvre sur la vue Fusion de l'onglet Améliorer")
 	pm.delete_save(4)
 	print("RÉSULTAT : ", "OK" if _fails == 0 else "%d échec(s)" % _fails)
 	quit(1 if _fails > 0 else 0)

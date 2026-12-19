@@ -22,10 +22,6 @@ const CATEGORIES: Array = [
 ]
 
 const ART := "res://assets/ui/forge/"
-## Agrandissement global de la Forge : l'écran de référence fait 1920x1080 et il est
-## réduit sur smartphone ; on construit l'interface sur une surface plus petite
-## (≈1370x770) puis on l'agrandit, ce qui grossit textes, icônes et zones tactiles.
-const UI_SCALE := 1.4
 
 var _root: Control
 var _save: Dictionary = {}

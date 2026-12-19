@@ -60,7 +60,7 @@ Conquête	Conquest
 Conquérez les cités par les armes	Conquer the cities by force of arms
 Gérer l'équipe (libre à chaque combat)	Manage the team (free before every battle)
 PERSONNAGES — niveaux et caractéristiques	CHARACTERS — levels and stats
-Forge : fabriquer ou briser de l'équipement	Forge: craft or break equipment
+Forge : fabriquer, améliorer, fortifier ou broyer de l'équipement	Forge: craft, upgrade, fortify or salvage equipment
 Gouverneurs en place dans vos villes	Governors stationed in your cities
 RENOMMER CETTE PARTIE	RENAME THIS GAME
 SUPPRIMER CETTE PARTIE	DELETE THIS GAME
@@ -1499,19 +1499,20 @@ Nom	Name
 ☑ Tout (affichés)	☑ All (shown)
 ☐ Aucun	☐ None
 %d sélectionné(s)	%d selected
-⚒  ENVOYER AU BRISEUR (%d)	⚒  SEND TO SALVAGE (%d)
-✦  BRISER PUIS FUSION (%d)	✦  SALVAGE THEN FUSE (%d)
+⚒  BROYER (%d)	⚒  SALVAGE (%d)
+✦  BROYER PUIS FUSION (%d)	✦  SALVAGE THEN FUSE (%d)
 Libre	Free
 Porté : %s	Worn: %s
 Aucun objet ne correspond aux filtres.	No item matches the filters.
 Inventaire vide : gagnez des combats pour looter de l'équipement.	Inventory empty: win battles to loot gear.
-Briser %d objet(s) ?	Salvage %d item(s)?
+Broyer %d objet(s) ?	Salvage %d item(s)?
 Rend environ %d matériaux (selon rareté, niveau et rang).	Yields about %d materials (depending on rarity, level and rank).
-La Forge s'ouvrira ensuite sur l'onglet Fusion pour fondre les ressources obtenues.	The Forge will then open on the Fusion tab to fuse the resources obtained.
+La Forge s'ouvrira ensuite dans l'onglet Améliorer, vue Fusion, pour fondre les ressources obtenues.	The Forge will then open on the Upgrade tab, Fusion view, to fuse the resources obtained.
 ⚠ %d objet(s) épique(s) ou légendaire(s) dans la sélection.	⚠ %d epic or legendary item(s) in the selection.
+⚠ Objets actuellement portés (ils seront retirés puis broyés) : %s	⚠ Currently worn items (they will be removed then salvaged): %s
 ANNULER	CANCEL
-BRISER	SALVAGE
-⚒ %d objet(s) brisé(s)	⚒ %d item(s) salvaged
+BROYER	SALVAGE
+⚒ %d objet(s) broyé(s)	⚒ %d item(s) salvaged
 🎒  Inventaire  (%d)	🎒  Inventory  (%d)
 # V22 : Aventure (groupes, contrats, maîtrise)
 Touchez une case pour y marcher (touchez ailleurs pour changer de cap).\nTouchez un groupe de monstres pour le combattre. Joystick : marche continue.	Tap a tile to walk there (tap elsewhere to change course).\nTap a group of monsters to fight it. Joystick: continuous walking.
