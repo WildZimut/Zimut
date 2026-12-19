@@ -1234,6 +1234,7 @@ func _watch_groups() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	AdvIsoWorld.advance_day(delta)
 	if not _left and explorer != null and zone_id in ["foret_sylve", "brasier_cendres"]:
 		_observe_in -= delta
 		if _observe_in <= 0.0:

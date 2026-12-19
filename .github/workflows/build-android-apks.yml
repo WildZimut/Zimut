@@ -76,7 +76,7 @@ jobs:
               # Les assertions fautives sont recopiées dans l'annotation : la CI reste
               # diagnosticable sans ouvrir les journaux complets du run. Le détail complet
               # du test fautif part aussi dans le résumé du job (lisible sans connexion).
-              why=$(echo "$out" | grep -E "ÉCHEC |SCRIPT ERROR|Parse Error|Invalid " | head -3 | cut -c1-160 | tr '\n' ' ')
+              why=$(echo "$out" | grep -E "ÉCHEC |SCRIPT ERROR|Parse Error|Invalid " | head -3 | cut -c1-160 | tr '\n' ' ' || true)
               echo "::error::$1 en échec — $why"
               {
                 echo "### $1 (échec)"
@@ -124,6 +124,9 @@ jobs:
       # lisible via l'API de contenu, sans connexion à l'interface Actions.
       - name: Publier le journal des tests (branche ci/journal-tests)
         if: always()
+# Le journal est un plus (diagnostic sans connexion) : un refus de push (protection
+        # de secrets, erreur transitoire) ne doit jamais masquer un verdict de tests vert.
+        continue-on-error: true
         run: |
           if [ ! -d /tmp/testlogs ]; then
             echo "Aucun journal de test capturé."
