@@ -99,3 +99,7 @@ iso_da={
 "type": "float",
 "value": 0.0
 }
+iso_day_phase={
+"type": "float",
+"value": 0.0
+}

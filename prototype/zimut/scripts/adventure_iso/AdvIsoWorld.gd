@@ -339,6 +339,7 @@ uniform float furnace = 0.0;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
 global uniform float iso_da;
+global uniform float iso_day_phase;
 global uniform sampler2D iso_arena_mask;
 // Contraste du combat (façon Wakfu) : 0 dans le plateau (forme libre, masque par case), 1 au-dehors.
 float arena_out(vec2 p) {
@@ -381,6 +382,13 @@ vec3 sun_patches(vec3 col, vec2 p, float t) {
 		tint += heat * vec3(0.26, 0.48, 0.06) * (0.35 + pulse);
 	}
 	// La lumière se calme en combat pour laisser la priorité aux cases et aux personnages.
+	// Cycle du jour (480 s) : matin doré, journée naturelle, crépuscule orangé, nuit bleutée.
+	float ph = clamp(iso_day_phase, 0.0, 1.0);
+	vec3 day_tint = vec3(1.0);
+	if (ph < 0.25) { day_tint = mix(vec3(1.09, 1.02, 0.87), vec3(1.0), ph / 0.25); }
+	else if (ph > 0.5 && ph < 0.75) { day_tint = mix(vec3(1.0), vec3(1.11, 0.93, 0.76), (ph - 0.5) / 0.25); }
+	else if (ph >= 0.75) { day_tint = mix(vec3(1.11, 0.93, 0.76), vec3(0.80, 0.86, 1.12), (ph - 0.75) / 0.25); }
+	tint = mix(tint, tint * day_tint, 1.0 - 0.85 * iso_arena_on);
 	return col * mix(vec3(1.0), tint, 1.0 - 0.78 * iso_arena_on);
 }
 """
@@ -468,7 +476,8 @@ void fragment() {
 		float lit = smoothstep(0.17, 0.56, chroma) * smoothstep(0.32, 0.88, hot ? c.r : c.b);
 		float phase = dot(foot.xz, vec2(0.71, 0.31)) + TIME * (hot ? 3.2 : 1.5);
 		float flare = 0.54 + 0.28 * sin(phase + 7.0 * UV.y) + 0.18 * sin(2.4 * phase + 12.0 * UV.x);
-		c.rgb += (hot ? vec3(0.24, 0.10, 0.01) : vec3(0.10, 0.07, 0.22)) * lit * flare * (1.0 - iso_arena_on);
+		float night = smoothstep(0.75, 1.0, clamp(iso_day_phase, 0.0, 1.0));
+		c.rgb += (hot ? vec3(0.24, 0.10, 0.01) : vec3(0.10, 0.07, 0.22)) * lit * flare * (1.0 + 0.55 * night) * (1.0 - iso_arena_on);
 	}
 	float fade = 0.0;
 	for (int i = 0; i < 8; i++) {
@@ -1198,6 +1207,16 @@ static func enable_msaa(node: Node) -> void:
 static var DA: bool = true
 ## Dernier réglage appliqué : 0 ancienne DA, 1 terres chaudes, 2 terres froides.
 static var da_level: float = 0.0
+
+## Cycle visuel du jour (s) : matin doré, journée, crépuscule orangé, nuit bleutée.
+## Purement décoratif : ni les règles, ni les déplacements, ni les combats.
+const DAY_CYCLE := 480.0
+## Phase courante (0 matin → 0.25 midi → 0.5 crépuscule → 0.75 nuit).
+static var day_phase: float = 0.16
+
+static func advance_day(delta: float) -> void:
+	day_phase = fposmod(day_phase + delta / DAY_CYCLE, 1.0)
+	RenderingServer.global_shader_parameter_set(&"iso_day_phase", day_phase)
 
 static func make_environment(parent: Node, background: Variant = null) -> void:
 	var da_b: String = String(parent.get_meta("da_biome", ""))
@@ -2392,9 +2411,16 @@ static func _place_sites(t: Dictionary, out: Dictionary) -> void:
 
 ## Échanges visuels à emprise constante. Le tirage du décor d’origine est conservé
 ## pour ne décaler ni la suite du semis, ni les collisions. Aucun ajout sur la voirie.
+## Les quatre derniers de chaque biome (falaises, arbre majestueux, étang, bâtisses)
+## rejoignent la rotation sur une part des cases d’obstacle, sans la remplacer.
 const LANDMARKS := {
-	"Forêt": ["vestige", "bouleau", "marches", "amanites", "quartz"],
-	"Brasier": ["event", "epine", "chaudiere", "aloes", "ambre"],
+	"Forêt": ["vestige", "bouleau", "marches", "amanites", "quartz", "falaise_herbeuse", "grand_arbre", "etang", "maison_herboriste"],
+	"Brasier": ["event", "epine", "chaudiere", "aloes", "ambre", "falaise_volcanique", "volcan", "arche_ruine", "forge"],
+}
+## Largeurs d’affiche des grands décors (les cinq premiers gardent celles du semis).
+const LANDMARK_W := {
+	"falaise_herbeuse": 3.1, "grand_arbre": 3.4, "etang": 2.6, "maison_herboriste": 2.9,
+	"falaise_volcanique": 3.1, "volcan": 3.3, "arche_ruine": 2.7, "forge": 2.9,
 }
 
 
@@ -2428,6 +2454,12 @@ static func _landmark(t: Dictionary, fam: String, e: Array, original: Array) -> 
 	else:
 		k = 2 if roadside else (0 if riverside or patch % 3 == 0 else 1)
 		width = 2.45 if k == 1 else 2.75
+		# Les grands décors rejoignent la rotation sur une part des obstacles, au même
+		# tirage déterministe : ni la case, ni l’obstacle, ni le semis ne changent.
+		var h9: int = absi(hash([c, "paysage9"]))
+		if h9 % 3 == 0:
+			k = 5 + (h9 / 3) % 4
+			width = float(LANDMARK_W[String(names[k])])
 	return ["paysages/" + String(names[k]), width]
 
 
@@ -2595,7 +2627,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			var base := Vector3(e[1], 0.0, e[2])
 			if fam == "chute":
 				plumes.append(base + Vector3(1.15, 0.05, 1.15))
-			elif key in ["paysages/event", "paysages/chaudiere", "brasier_wk/arbre_ancien"]:
+			elif key in ["paysages/event", "paysages/chaudiere", "brasier_wk/arbre_ancien", "paysages/maison_herboriste", "paysages/volcan", "paysages/forge"]:
 				# Une colonne de fumée au plus par secteur de quatre cases.
 				var cell := Adv3DWorld.world_to_cell(base)
 				var sector := cell / 4
@@ -2651,18 +2683,21 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		var leaf: String = key2.get_file()
 		if rich and DA and leaf == "rel_chute":
 			mat.set_shader_parameter("torrent", 0.32 if t.biome == "Brasier" else 0.84)
+		elif rich and DA and key2 in ["paysages/etang", "paysages/falaise_volcanique", "paysages/volcan"]:
+			# ondulations de l’étang (eau) et coulées de lave (roche en fusion)
+			mat.set_shader_parameter("torrent", 0.14 if key2 == "paysages/etang" else 0.32)
 		if key2.contains("_wk/"):
 			mat.set_shader_parameter("outline", 1.0)   # éléments dessinés façon Wakfu : déjà encrés
 		var small: bool = leaf.begins_with("grass") or leaf.begins_with("flower") or leaf.begins_with("herbe") or leaf.begins_with("fleur") or leaf == "fougeres"
 		if t["biome"] == "Forêt" and DA and not GfxQuality.low():
 			if small or leaf.begins_with("buisson"):
 				mat.set_shader_parameter("sway", 0.045)
-			elif leaf.begins_with("arbre") or leaf.begins_with("sapin") or leaf.begins_with("oak") or leaf.begins_with("pine") or leaf in ["saule", "bouleau"]:
+			elif leaf.begins_with("arbre") or leaf.begins_with("sapin") or leaf.begins_with("oak") or leaf.begins_with("pine") or leaf in ["saule", "bouleau", "grand_arbre"]:
 				mat.set_shader_parameter("sway", 0.012)
 		# les ponts non plus : le héros marche dessus (il passe devant leur image, AdvIsoActor.set_on_bridge)
 		var deck: bool = leaf.begins_with("eau_pont") or leaf.begins_with("eau_passerelle")
 		mat.set_shader_parameter("fade_radius", 0.0 if small or deck else 1.2)
-		if key2 in ["paysages/event", "paysages/chaudiere", "paysages/ambre"] and not GfxQuality.low():
+		if key2 in ["paysages/event", "paysages/chaudiere", "paysages/ambre", "paysages/maison_herboriste", "paysages/falaise_volcanique", "paysages/volcan", "paysages/arche_ruine", "paysages/forge"] and not GfxQuality.low():
 			mat.set_shader_parameter("ember", 1.0)
 		if GfxQuality.low() or key2.begins_with("paysages/"):
 			mat.set_shader_parameter("outline", 0.0)   # Économie : pas de contour (8 lectures de texture de moins par pixel)
