@@ -58,23 +58,27 @@ func _boot() -> void:
 		var door: Vector2i = d["door"] as Vector2i
 		var home: Vector2i = d["village"] as Vector2i
 		var iid: String = String(d["interior"])
+		var why: String = ""
 		if not IT.INTERIORS.has(iid):
-			all_ok = false
-			continue
+			why = "intérieur inconnu"
 		var key := "%s|%s" % [home, iid]
 		per_village[key] = int(per_village.get(key, 0)) + 1
 		if int(per_village[key]) > 1:
-			all_ok = false
+			why = "doublon"
 		if not AT.walkable(zone_id, door) or (t["water"] as Dictionary).has(door) \
 				or (t["obstacles"] as Dictionary).has(door) or (t["voids"] as Dictionary).has(door):
-			all_ok = false
+			why = "seuil non praticable"
 		if absi(door.x - cell.x) + absi(door.y - cell.y) != 1:
-			all_ok = false
-		if (door - home).length() > float(IW.VILLAGE_RADIUS) + 1.001:
-			all_ok = false
+			why = "seuil non collé à la bâtisse"
+		# la bâtisse est dans le carré du village (rayon 6 en x et y), le seuil à une case de plus au plus
+		if maxi(absi(door.x - home.x), absi(door.y - home.y)) > IW.VILLAGE_RADIUS + 1:
+			why = "seuil hors village"
 		var claim: String = String(IW.hamlet_cells(t).get(cell, ""))
 		if claim.get_slice("#", 0) != "building":
+			why = "case non bâtisse"
+		if why != "":
 			all_ok = false
+			print("  diag : %s — %s (cell %s, seuil %s, village %s)" % [iid, why, cell, door, home])
 	check(all_ok, "chaque seuil : libre, praticable, collé à sa bâtisse, dans le village, au plus un par intérieur")
 
 	# 2. Images et points d'intérêt : fichiers présents et décodables, points dans l'image, répliques.
