@@ -1,1 +1,117 @@
-[object Object]
+class_name AdvIsoInterior
+extends RefCounted
+## AdvIsoInterior.gd — intérieurs visitables des villages (P7.2, troisième lot).
+##
+## Certaines bâtisses d'un village s'ouvrent sur une pièce vue en intérieur (image de la
+## pré-intégration, fond opaque) : la forge et l'herboristerie. Le moteur est statique et sans
+## rendu : il repère les bâtisses dont le dessin correspond (même tirage déterministe que la passe
+## de dessin : famille « building », rang → image), propose un seuil praticable et les points
+## d'intérêt de la pièce ; la scène valide le seuil avec sa marche fine, ouvre la vue et câble les
+## points — le moteur propose, la scène dispose. Les services des artisans s'y grefferont
+## progressivement (P7.5). Tests : tests/test_p7_interieurs.gd.
+
+const IMAGE_ROOT := "res://assets/sprites/interiors/"
+
+## Les intérieurs proposés : kinds de bâtisses déclencheurs (parmi les choix dessinés de la
+## famille « building »), image, titre, couleur d'accent et points d'intérêt — position normalisée
+## dans l'image (0-1), étiquette et réplique affichée quand on les touche.
+const INTERIORS := {
+	"forge": {
+		"image": IMAGE_ROOT + "interior_01.png",
+		"titre": "La forge du village",
+		"accent": Color(0.85, 0.42, 0.18),
+		"kinds": ["forge", "art_forge"],
+		"points": [
+			{"pos": Vector2(0.50, 0.40), "label": "Le fourneau", "line": "Le feu ne s'éteint jamais ici, même la nuit."},
+			{"pos": Vector2(0.64, 0.50), "label": "L'enclume", "line": "Chaque lame passée ici a chanté des heures."},
+			{"pos": Vector2(0.27, 0.50), "label": "Le coffre", "line": "Les lingots du village dorment là, bien comptés."},
+		],
+	},
+	"herboristerie": {
+		"image": IMAGE_ROOT + "interior_00.png",
+		"titre": "L'herboristerie du village",
+		"accent": Color(0.42, 0.68, 0.38),
+		"kinds": ["echoppe", "art_boutique", "art_alchimiste", "atelier_alchimiste"],
+		"points": [
+			{"pos": Vector2(0.51, 0.37), "label": "Le chaudron", "line": "La décoction bout doucement, ça sent la Sylve."},
+			{"pos": Vector2(0.38, 0.38), "label": "Les fioles", "line": "Chaque teinte a son usage, ne les mélangez pas."},
+			{"pos": Vector2(0.70, 0.42), "label": "L'herbier", "line": "Séchées à l'ombre, ces fleurs gardent leur vertu."},
+		],
+	},
+}
+
+const BUILDING_FAM := "building"   # bâtisses d'une case (les « grands » 2 × 2 restent des lieux)
+const DOOR_REACH := 2.6            # m du seuil : l'intérieur s'ouvre à l'arrivée (comme un dialogue)
+
+
+## Bâtisses à intérieur, par village : au plus une bâtisse par intérieur proposé, chaque seuil
+## étant une case libre collée à la bâtisse (la plus proche du lieu). Vide si rien ne convient.
+static func interior_doors(t: Dictionary) -> Array:
+	var out: Array = []
+	var villages: Array = t.get("villages", []) as Array
+	if villages.is_empty():
+		return out
+	var claims: Dictionary = AdvIsoWorld.hamlet_cells(t)
+	var choices: Array = AdvIsoWorld.decor_choices(String(t["biome"]), BUILDING_FAM)
+	if choices.is_empty():
+		return out
+	var radius: int = AdvIsoWorld.VILLAGE_RADIUS
+	for pv: Variant in villages:
+		var home: Vector2i = pv as Vector2i
+		var pris: Dictionary = {}
+		for dy: int in range(-radius, radius + 1):
+			for dx: int in range(-radius, radius + 1):
+				if pris.size() >= INTERIORS.size():
+					break
+				var c: Vector2i = home + Vector2i(dx, dy)
+				var claim: String = String(claims.get(c, ""))
+				if claim.get_slice("#", 0) != BUILDING_FAM:
+					continue
+				var rank: int = int(claim.get_slice("#", 1))
+				var kind: String = String((choices[rank % choices.size()] as Array)[0])
+				for iid: String in INTERIORS:
+					if pris.has(iid) or not (INTERIORS[iid]["kinds"] as Array).has(kind):
+						continue
+					var door: Variant = _door_near(t, c, home)
+					if door == null:
+						continue
+					pris[iid] = true
+					out.append({"interior": iid, "kind": kind, "cell": c, "door": door, "village": home})
+					break
+	return out
+
+
+## Le seuil : une case libre collée à la bâtisse, la plus proche du lieu du village (déterministe).
+static func _door_near(t: Dictionary, c: Vector2i, home: Vector2i) -> Variant:
+	var best: int = 1 << 20
+	var out: Variant = null
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var e: Vector2i = c + d
+		if not AdvIsoVillagerLife.cell_free(t, e):
+			continue
+		var dist: int = (e - home).length_squared()
+		if dist < best:
+			best = dist
+			out = e
+	return out
+
+
+## Image (chemin res://), titre, accent et points d'intérêt d'un intérieur proposé.
+static func image_path(interior_id: String) -> String:
+	var d: Dictionary = INTERIORS.get(String(interior_id), {})
+	return String(d.get("image", ""))
+
+
+static func title(interior_id: String) -> String:
+	var d: Dictionary = INTERIORS.get(String(interior_id), {})
+	return String(d.get("titre", ""))
+
+
+static func accent(interior_id: String) -> Color:
+	var d: Dictionary = INTERIORS.get(String(interior_id), {})
+	return d.get("accent", Color(0.6, 0.6, 0.6)) as Color
+
+
+static func hotspots(interior_id: String) -> Array:
+	var d: Dictionary = INTERIORS.get(String(interior_id), {})
+	return d.get("points", []) as Array
