@@ -38,7 +38,19 @@ func _boot() -> void:
 	var doors: Array = IT.interior_doors(t)
 	var doors2: Array = IT.interior_doors(t)
 	check(doors == doors2, "la détection est déterministe (deux tirages identiques)")
-	check(not doors.is_empty(), "la Sylve propose au moins une bâtisse à intérieur")
+	# Diagnostic (à lire dans le journal CI si l'étape suivante échoue) : villages, bâtisses recensées,
+	# kinds tirés, seuils trouvés.
+	var claims: Dictionary = IW.hamlet_cells(t)
+	var nb_bat: Dictionary = {}
+	var kinds_vus: Array = []
+	for c: Variant in claims.keys():
+		var cl: String = String(claims[c])
+		if cl.get_slice("#", 0) == "building":
+			nb_bat[cl] = int(nb_bat.get(cl, 0)) + 1
+			var ch: Array = IW.decor_choices(String(t["biome"]), "building")
+			kinds_vus.append(String((ch[int(cl.get_slice("#", 1)) % ch.size()] as Array)[0]).get_file())
+	print("diag : villages=%d bâtisses=%d kinds=%s" % [(t.get("villages", []) as Array).size(), nb_bat.size(), kinds_vus])
+	check(doors.size() > 0, "la Sylve propose au moins une bâtisse à intérieur (diag ci-dessus)")
 	var per_village: Dictionary = {}    # clé "village|interior" -> nb
 	var all_ok: bool = true
 	for d: Dictionary in doors:
@@ -53,7 +65,8 @@ func _boot() -> void:
 		per_village[key] = int(per_village.get(key, 0)) + 1
 		if int(per_village[key]) > 1:
 			all_ok = false
-		if not AT.walkable(zone_id, door) or not VL.cell_free(t, door):
+		if not AT.walkable(zone_id, door) or (t["water"] as Dictionary).has(door) \
+				or (t["obstacles"] as Dictionary).has(door) or (t["voids"] as Dictionary).has(door):
 			all_ok = false
 		if absi(door.x - cell.x) + absi(door.y - cell.y) != 1:
 			all_ok = false

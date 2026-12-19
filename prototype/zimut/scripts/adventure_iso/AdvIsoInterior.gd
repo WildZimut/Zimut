@@ -68,7 +68,7 @@ static func interior_doors(t: Dictionary) -> Array:
 				if claim.get_slice("#", 0) != BUILDING_FAM:
 					continue
 				var rank: int = int(claim.get_slice("#", 1))
-				var kind: String = String((choices[rank % choices.size()] as Array)[0])
+				var kind: String = String((choices[rank % choices.size()] as Array)[0]).get_file()   # sans le préfixe de Nation (« sylve_wk/forge » → « forge »)
 				for iid: String in INTERIORS:
 					if pris.has(iid) or not (INTERIORS[iid]["kinds"] as Array).has(kind):
 						continue
@@ -81,19 +81,37 @@ static func interior_doors(t: Dictionary) -> Array:
 	return out
 
 
-## Le seuil : une case libre collée à la bâtisse, la plus proche du lieu du village (déterministe).
+## Le seuil : une case praticable collée à la bâtisse, la plus proche du lieu du village
+## (déterministe). Les sentiers du village sont admis — le seuil d'une boutique est devant, sur le
+## chemin — de même que les ponts et quais ; sont écartés l'eau, les obstacles, les cases interdites.
 static func _door_near(t: Dictionary, c: Vector2i, home: Vector2i) -> Variant:
 	var best: int = 1 << 20
 	var out: Variant = null
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var e: Vector2i = c + d
-		if not AdvIsoVillagerLife.cell_free(t, e):
+		if not _door_walkable(t, e):
 			continue
 		var dist: int = (e - home).length_squared()
 		if dist < best:
 			best = dist
 			out = e
 	return out
+
+
+## Case praticable au sens du seuil : dans la zone, ni eau, ni obstacle, ni case interdite.
+## (Contrairement à AdvIsoVillagerLife.cell_free, les sentiers, ponts et quais conviennent ici :
+## le héros marche dessus, c'est même là que se trouve l'entrée.)
+static func _door_walkable(t: Dictionary, c: Vector2i) -> bool:
+	var size: Vector2i = t["size"]
+	if c.x < 0 or c.y < 0 or c.x >= size.x or c.y >= size.y:
+		return false
+	if (t["voids"] as Dictionary).has(c) or (t["water"] as Dictionary).has(c) or (t["obstacles"] as Dictionary).has(c):
+		return false
+	if (t["pois"] as Array).has(c) or (t["gates"] as Array).has(c):
+		return false
+	if (t.get("bridge_clear", {}) as Dictionary).has(c):
+		return false                 # un seuil sur un pont n'a pas de sens
+	return true
 
 
 ## Image (chemin res://), titre, accent et points d'intérêt d'un intérieur proposé.
