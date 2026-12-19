@@ -97,11 +97,14 @@ func _boot() -> void:
 		check(load(path) is GDScript, "script chargé : " + path)
 
 	var slots: String = FileAccess.get_file_as_string("res://scripts/SaveSlotsUI.gd")
-	check(slots.contains('"2D"') and slots.contains('"res://scenes/AdventureMap.tscn"'),
-		"Mes Parties lance explicitement la carte 2D")
+	check(slots.contains('"Aventure ISO"') and slots.contains('"res://scenes/AdventureIso.tscn"')
+		and not slots.contains('_mode_button("2D"'),
+		"Mes Parties propose ISO comme seule aventure illustrée")
+	check(slots.contains('_mode_button("Cartes"') and slots.contains('_launch_cards(slot)'),
+		"le JCC reste accessible")
 	check(slots.contains('"3D"') and slots.contains('"res://scenes/AdventureOpen3D.tscn"'),
 		"Mes Parties lance explicitement le monde 3D")
-	check(slots.contains('"adventure_view"] = "map"') and slots.contains('"adventure_view"] = "open3d"'),
+	check(slots.contains('"adventure_view"] = "iso"') and slots.contains('"adventure_view"] = "open3d"'),
 		"chaque mode mémorise sa propre vue")
 
 	var map_ui: String = FileAccess.get_file_as_string("res://scripts/AdventureMapUI.gd")

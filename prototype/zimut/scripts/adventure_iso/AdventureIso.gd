@@ -845,6 +845,7 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 		return
 	var villages: Array = terrain.get("villages", [])
 	var h: int = absi(hash(zone_id + "figurants"))
+	var settlement: Dictionary = AdvIsoWorld.settlement_plan(terrain)
 	# P7.7 : le mode Économie allège aussi le nombre de figurants.
 	var per_village: int = 3 if GfxQuality.low() else VILLAGERS_PER_VILLAGE
 	var k: int = 0
@@ -872,12 +873,12 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 			_villager_rng.seed = h + k * 131
 			var home_cell: Vector2i = Adv3DWorld.world_to_cell(node.position)
 			var metier: Dictionary = AdvIsoVillagerLife.metier_for(_villager_rng)
-			_villagers.append({"node": node, "home": node.position, "target": node.position, "wait": randf_range(0.5, 4.0),
+			_villagers.append({"node": node, "home": node.position, "target": node.position, "wait": _villager_rng.randf_range(0.5, 4.0),
 				"sheep": sheep, "cool": 0.0, "line": (h + k * 5) % VILLAGER_LINES.size(), "village": vi,
 				"metier": metier, "pname": AdvIsoVillagerLife.name_for(_villager_rng),
 				"beh": "pause", "phase": 0.0, "acc": 0.0,
 				"frames": [] if sheep else AdvIsoVillagerLife.work_frames(String(metier.get("id", ""))),   # P7.3 : planches de pose (vides en repli)
-				"work": null if sheep else _villager_spot(AdvIsoVillagerLife.work_spot(terrain, home_cell, _villager_rng)),
+				"work": null if sheep else _villager_spot(AdvIsoVillagerLife.work_spot_for_role(terrain, settlement, home_cell, String(metier.get("id", "")), _villager_rng)),
 				"rest": null if sheep else _villager_spot(AdvIsoVillagerLife.rest_spot(terrain, home_cell, _villager_rng))})
 
 

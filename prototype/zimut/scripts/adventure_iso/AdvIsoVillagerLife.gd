@@ -158,6 +158,45 @@ static func work_spot(t: Dictionary, home: Vector2i, rng: RandomNumberGenerator)
 	return _spot_near(t, home, "obstacles", RADIUS_WORK, rng)
 
 
+## Poste lié à l'activité réellement présente dans le plan de la Sylve.
+## Hors plan, préserver l'ancien comportement pour les autres nations.
+## Aucun poste inventé si la forge, le champ ou la place n'existe pas.
+static func work_spot_for_role(t: Dictionary, plan: Dictionary, home: Vector2i, role: String, rng: RandomNumberGenerator) -> Variant:
+	if plan.is_empty():
+		return work_spot(t, home, rng)
+	if role == "pecheur":
+		return rest_spot(t, home, rng)
+	var sites: Dictionary = {}
+	if role == "cultivateur":
+		sites = plan.get("fields", {})
+	elif role == "garde":
+		sites = plan.get("plaza", {})
+	else:
+		var wanted := "building:art_forge" if role == "forgeron" else "building:art_alchimiste" if role == "herboriste" else ""
+		for c: Vector2i in plan.get("claims", {}):
+			if wanted != "" and plan["claims"][c] == wanted:
+				sites[c] = true
+	var candidates: Array[Vector2i] = []
+	var best := 9999
+	for dy: int in range(-6, 7):
+		for dx: int in range(-6, 7):
+			var c := home + Vector2i(dx, dy)
+			if not cell_free(t, c) or plan.get("roads", {}).has(c):
+				continue
+			var match_site: bool = role == "cultivateur" and sites.has(c)
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				match_site = match_site or sites.has(c + d)
+			if not match_site:
+				continue
+			var distance := absi(dx) + absi(dy)
+			if distance < best:
+				best = distance
+				candidates.clear()
+			if distance == best:
+				candidates.append(c)
+	return null if candidates.is_empty() else candidates[rng.randi_range(0, candidates.size() - 1)]
+
+
 ## Coin de repos : au bord de l'eau quand la carte en a, sinon rien (l'habitant restera près de chez lui).
 static func rest_spot(t: Dictionary, home: Vector2i, rng: RandomNumberGenerator) -> Variant:
 	return _spot_near(t, home, "water", RADIUS_REST, rng)
