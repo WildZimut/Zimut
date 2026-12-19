@@ -1,0 +1,54 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le moteur de vie des habitants se charge
+  ok  forgeron : 4 poses de travail proposées
+  ok  forgeron : la planche res://assets/sprites/villagers/blacksmith_00.png existe
+  ok  forgeron : res://assets/sprites/villagers/blacksmith_00.png est un PNG valide
+  ok  forgeron : res://assets/sprites/villagers/blacksmith_00.png se décode et est carrée
+  ok  forgeron : la planche res://assets/sprites/villagers/blacksmith_01.png existe
+  ok  forgeron : res://assets/sprites/villagers/blacksmith_01.png est un PNG valide
+  ok  forgeron : res://assets/sprites/villagers/blacksmith_01.png se décode et est carrée
+  ok  forgeron : la planche res://assets/sprites/villagers/blacksmith_02.png existe
+  ok  forgeron : res://assets/sprites/villagers/blacksmith_02.png est un PNG valide
+  ok  forgeron : res://assets/sprites/villagers/blacksmith_02.png se décode et est carrée
+  ok  forgeron : la planche res://assets/sprites/villagers/blacksmith_03.png existe
+  ok  forgeron : res://assets/sprites/villagers/blacksmith_03.png est un PNG valide
+  ok  forgeron : res://assets/sprites/villagers/blacksmith_03.png se décode et est carrée
+  ok  forgeron : les 4 poses sont distinctes
+  ok  herboriste : 4 poses de travail proposées
+  ok  herboriste : la planche res://assets/sprites/villagers/herbalist_00.png existe
+  ok  herboriste : res://assets/sprites/villagers/herbalist_00.png est un PNG valide
+  ok  herboriste : res://assets/sprites/villagers/herbalist_00.png se décode et est carrée
+  ok  herboriste : la planche res://assets/sprites/villagers/herbalist_01.png existe
+  ok  herboriste : res://assets/sprites/villagers/herbalist_01.png est un PNG valide
+  ok  herboriste : res://assets/sprites/villagers/herbalist_01.png se décode et est carrée
+  ok  herboriste : la planche res://assets/sprites/villagers/herbalist_02.png existe
+  ok  herboriste : res://assets/sprites/villagers/herbalist_02.png est un PNG valide
+  ok  herboriste : res://assets/sprites/villagers/herbalist_02.png se décode et est carrée
+  ok  herboriste : la planche res://assets/sprites/villagers/herbalist_03.png existe
+  ok  herboriste : res://assets/sprites/villagers/herbalist_03.png est un PNG valide
+  ok  herboriste : res://assets/sprites/villagers/herbalist_03.png se décode et est carrée
+  ok  herboriste : les 4 poses sont distinctes
+  ok  pecheur : 4 poses de travail proposées
+  ok  pecheur : la planche res://assets/sprites/villagers/fisher_00.png existe
+  ok  pecheur : res://assets/sprites/villagers/fisher_00.png est un PNG valide
+  ok  pecheur : res://assets/sprites/villagers/fisher_00.png se décode et est carrée
+  ok  pecheur : la planche res://assets/sprites/villagers/fisher_01.png existe
+  ok  pecheur : res://assets/sprites/villagers/fisher_01.png est un PNG valide
+  ok  pecheur : res://assets/sprites/villagers/fisher_01.png se décode et est carrée
+  ok  pecheur : la planche res://assets/sprites/villagers/fisher_02.png existe
+  ok  pecheur : res://assets/sprites/villagers/fisher_02.png est un PNG valide
+  ok  pecheur : res://assets/sprites/villagers/fisher_02.png se décode et est carrée
+  ok  pecheur : la planche res://assets/sprites/villagers/fisher_03.png existe
+  ok  pecheur : res://assets/sprites/villagers/fisher_03.png est un PNG valide
+  ok  pecheur : res://assets/sprites/villagers/fisher_03.png se décode et est carrée
+  ok  pecheur : les 4 poses sont distinctes
+  ok  cultivateur : pas de pose dessinée, repli balancement
+  ok  garde : pas de pose dessinée, repli balancement
+  ok  inconnu : pas de pose dessinée, repli balancement
+  ok  (vide) : pas de pose dessinée, repli balancement
+  ok  cadence de travail : 6 images/s
+  ok  fondu pose : 0,25 s
+  ok  une boucle de pose dure ≈ 0,667 s
+  ok  les 3 métiers artisans pointent vers leur planche
+ÉCHECS : 0

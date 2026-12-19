@@ -1,0 +1,35 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le constructeur d'ambiance se charge
+  ok  les familles de particules sont déclarées (9)
+  ok  Forêt : particules « leaves »
+  ok  Montagne : particules « snow »
+  ok  Désert : particules « sand »
+  ok  Donjon : particules « ember »
+  ok  Brumes : particules « fog »
+  ok  Marées : particules « bubble »
+  ok  Cristaux : particules « sparkle »
+  ok  la pastille douce est générée
+  ok  la pastille a la taille annoncée
+  ok  la pastille n'est générée qu'une fois
+  ok  l'ambiance de forêt est construite
+  ok  l'ambiance compte plusieurs particules (35)
+  ok  chaque particule est un nœud de l'ambiance
+  ok  la forêt compte des lucioles (9)
+  ok  toutes les particules volent dans la colonne d'air
+  ok  une particule est un quad
+  ok  une particule ne projette pas d'ombre
+  ok  la particule a son matériau
+  ok  la particule ne dépend pas de la lumière
+  ok  la particule fait toujours face à la caméra
+  ok  la particule est translucide
+  ok  la particule utilise la pastille douce
+  ok  la particule se déplace avec le temps
+  ok  la position reste finie
+  ok  la particule ne passe pas sous le sol
+  ok  l'ambiance de montagne est construite
+  ok  la neige descend
+  ok  Adventure3D.gd : ambiance ajoutée au monde
+  ok  AdventureOpen3D.gd : ambiance ajoutée au monde
+  ok  AdventureIso.gd : ambiance ajoutée au monde
+ÉCHECS : 0

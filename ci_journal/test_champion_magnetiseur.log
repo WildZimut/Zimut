@@ -1,0 +1,59 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  classe déclarée : Champion
+  ok  Champion : déblocage au niveau 25
+  ok  Champion : fiche ClassInfo
+  ok  Champion : dans l'ordre des classes
+  ok  Champion : sprite
+  ok  Champion : pose _back
+  ok  Champion : pose _attack
+  ok  Champion : pose _attack_2
+  ok  Champion : pose _cast
+  ok  Champion : pose _cast_2
+  ok  Champion : pose _idle_2
+  ok  Champion : pose _back_attack
+  ok  Champion : pose _back_cast_2
+  ok  Champion : deux voies
+  ok  classe déclarée : Magnétiseur
+  ok  Magnétiseur : déblocage au niveau 25
+  ok  Magnétiseur : fiche ClassInfo
+  ok  Magnétiseur : dans l'ordre des classes
+  ok  Magnétiseur : sprite
+  ok  Magnétiseur : pose _back
+  ok  Magnétiseur : pose _attack
+  ok  Magnétiseur : pose _attack_2
+  ok  Magnétiseur : pose _cast
+  ok  Magnétiseur : pose _cast_2
+  ok  Magnétiseur : pose _idle_2
+  ok  Magnétiseur : pose _back_attack
+  ok  Magnétiseur : pose _back_cast_2
+  ok  Magnétiseur : deux voies
+  ok  Géomancien : Défense repassée en B (Tissu)
+  ok  Champion : 44 sorts (base + classes avancées)
+  ok  Magnétiseur : 45 sorts (base + classes avancées)
+  ok  sorts reconnus et illustrés ()
+  ok  [ruée] : fonce en ligne
+  ok  « -20% défense » : armure arrachée
+  ok  Magnétiseur : dégâts magiques
+  ok  niveau 24 : Champion verrouillé
+  ok  héros « à niveau » absents du choix
+  ok  niveau requis affiché : 25
+  ok  niveau 25 : Champion et Magnétiseur rejoignent l'équipe
+  ok  les déblocages au choix ne sont pas consommés
+  ok  pas de double déblocage
+  ok  Champion non choisissable en début de partie
+  ok  passage au niveau 25 : déblocage automatique signalé (["Champion", "Magnétiseur"])
+  ok  élan remis à zéro en début de tour
+  ok  le Champion connaît Ruée
+  ok  Ruée lancée
+  ok  ruée : le Champion arrive au contact ((5, 4))
+  ok  ruée : aucun PM dépensé
+  ok  élan : 3 cases parcourues
+  ok  ruée : la cible est touchée
+  ok  élan : +15 % de dégâts (0.15)
+  ok  élan plafonné à +30 %
+  ok  l'élan est propre au Champion
+  ok  le Magnétiseur connaît Polarité inversée
+  ok  échange : le Magnétiseur et sa cible permutent
+  ok  Arrache-armure : défense réduite
+ÉCHECS : 0

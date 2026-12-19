@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  un gouffre par case vide intérieure (16/16)
+  ok  plus aucun replat en demi-hauteur (0)
+  ok  la case voisine du coin retiré montre sa falaise
+  ok  la case derrière le gouffre affiche sa paroi
+  ok  la case vide n'est plus dessinée comme une tuile
+  ok  couleurs de gouffre : Forêt
+  ok  couleurs de gouffre : Montagne
+  ok  couleurs de gouffre : Désert
+  ok  couleurs de gouffre : Donjon
+  ok  couleurs de gouffre : Brasier
+ÉCHECS : 0

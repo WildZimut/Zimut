@@ -1,0 +1,56 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+zone_cells :
+  ok  diamant r=1 -> 5 cases (croix)
+  ok  carré r=1 -> 9 cases
+  ok  carré r=2 -> 25 cases (5x5)
+  ok  côté 3x3 -> 9 cases
+  ok  côté 2x2 -> 4 cases
+  ok  côté 4x4 -> 16 cases
+  ok  zone 3x3 au bord -> seulement 4 cases dans la grille
+parsing des sorts de zone :
+  ok  'en zone (3x3)' détecté comme zone
+  ok  sort 3x3 -> 9 cases touchées (obtenu 9)
+  ok  sort 2x2 -> 4 cases touchées (obtenu 4)
+  ok  sort 4x4 -> 16 cases touchées (obtenu 16)
+  ok  'à tous les ennemis adjacents' -> adjacent_enemies (mêlée)
+  ok  attaque d'invocation -> zone autour de la case ciblée
+  ok  'tous les ennemis adjacents' variante zone
+nouvelles formes de zone :
+  ok  croix 2 -> 9 cases
+  ok  croix 1 -> 5 cases
+  ok  anneau 2 -> 8 cases
+  ok  anneau 1 -> 4 cases
+  ok  anneau 0 -> le centre seul
+  ok  ligne 4 -> 4 cases (obtenu 4)
+  ok  ligne projetée à l'opposé du lanceur
+  ok  ligne orientée vers le haut
+  ok  ligne arrêtée au bord du plateau (obtenu 2)
+  ok  ligne sans lanceur : repli horizontal
+  ok  alignement ligne
+  ok  alignement diagonale
+  ok  alignement croix
+  ok  aucune contrainte par défaut
+étiquettes de placement des sorts :
+  ok  [min 2] -> portée minimale 2
+  ok  portée minimale bornée à portée - 1 (obtenu 3)
+  ok  [ligne] -> tir en ligne
+  ok  [croix] -> ligne ou diagonale
+  ok  [diagonale] -> diagonale
+  ok  [zone croix 2] -> zone en croix
+  ok  libellé de zone « croix 2 »
+  ok  [zone anneau 1] -> couronne
+  ok  [zone ligne 5] -> ligne de 5
+  ok  [zone carre 4] -> 4x4
+  ok  [tir ami] -> touche les alliés
+  ok  pas de tir ami par défaut
+  ok  description : étiquettes techniques retirées
+  ok  description : contraintes expliquées
+croissance des zones avec le niveau du sort :
+  ok  croix 1 -> 2 au niv. 4 -> 3 au niv. 8 (obtenu 1/2/3)
+  ok  ligne 4 -> 6 au niv. 8 (obtenu 4/6)
+  ok  carré 3x3 -> 5x5 au niv. 8 (obtenu 3/5)
+  ok  un sort sans zone ne gagne pas de zone
+  ok  l'infobulle annonce la zone qui grandit : « dégâts 112 → 118 au niv. 4  ·  zone +1 au niv. 4 »
+
+OK : tous les tests passent.

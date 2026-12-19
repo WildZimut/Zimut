@@ -1,0 +1,51 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  force : plages croissantes
+  ok  vita : plages croissantes
+  ok  force : les rangs 4 et 5 se chevauchent
+  ok  la Vitalité vaut 3 × les autres caractéristiques
+  ok  valeur tirée au hasard dans la plage du rang ([4, 3, 5, 6])
+  ok  sans éclat : refusé
+  ok  pose Force R3 (+6)
+  ok  1 éclat et l'or dépensés
+  ok  une 2e caractéristique s'ajoute
+  ok  écraser demande confirmation, rien n'est dépensé
+  ok  la ligne en place est intacte avant confirmation
+  ok  confirmé : la nouvelle ligne (plus faible) remplace l'ancienne
+  ok  toujours une seule ligne par caractéristique
+  ok  ligne verrouillée
+  ok  ligne verrouillée : pose refusée, éclat conservé
+  ok  ligne verrouillée : retrait refusé
+  ok  retrait d'une ligne déverrouillée (or payé)
+  ok  aggregate : base + fortification (force 14, vita 12)
+  ok  la valeur (équiper le meilleur) compte la fortification
+  ok  affichage : ❖ Force +9 · ❖ Vitalité +12 · Force +5
+  ok  commun R6 + éclat R5 (vita 31) > légendaire R1 (vita 9)
+  ok  plafond par objet (force 12)
+  ok  plafond par héros (force 60)
+  ok  plafond par héros (PA +2)
+  ok  PA de Pierre + PA d'éclat : plafonné par objet
+  ok  fabrication Force R1 (4 Fer)
+  ok  fabrication Force R2 (Fer rang 2)
+  ok  R4+ et PA ne se fabriquent pas
+  ok  fusion : il faut 3 éclats
+  ok  fusion 3 R1 → 1 R2
+  ok  brisure 1 R2 → 2 R1
+  ok  bornes : R1 ne se brise pas, R5 ne fusionne pas
+  ok  combat normal ~25 % (749 / 3000)
+  ok  boss ~50 % (1481 / 3000)
+  ok  donjon ~35 % (1091 / 3000)
+  ok  tous les types d'éclats tombent (9 / 9)
+  ok  le rang suit le niveau (niv 5 boss : R2 max, niv 60 : R5)
+  ok  register_victory crédite un éclat de caractéristique
+  ok  lignes de fortification survivent à la sauvegarde
+  ok  bouton Fortifier actif
+  ok  atelier et grille des éclats présents
+  ok  l'objet est fortifié depuis la forge
+  ok  1er appui : demande de confirmation, rien dépensé
+  ok  2e appui : remplacement effectué
+  ok  verrou : retrait grisé
+  ok  ligne verrouillée : la forge refuse de remplacer
+  ok  atelier : 3 actions
+  ok  onglet Éclats de Pierre
+ÉCHECS : 0

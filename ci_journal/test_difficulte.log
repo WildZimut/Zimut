@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  quatre niveaux, mêmes noms
+  ok  Facile = ancien Normal
+  ok  Normal = ancien Difficile × 1,1 (V152)
+  ok  PV et attaque augmentent à chaque niveau
+  ok  Difficile = PV de l'ancien Enfer, attaque 1,32 (V152)
+  ok  Enfer ≈ 1,68 × l'ancien Enfer (menace PV × attaque : x1.679)
+  ok  menace strictement croissante
+  ok  ancienne sauvegarde : difficulté 0 -> 0
+  ok  pas de second décalage à la réouverture (0)
+  ok  ancienne sauvegarde : difficulté 1 -> 0
+  ok  pas de second décalage à la réouverture (0)
+  ok  ancienne sauvegarde : difficulté 2 -> 1
+  ok  pas de second décalage à la réouverture (1)
+  ok  ancienne sauvegarde : difficulté 3 -> 2
+  ok  pas de second décalage à la réouverture (2)
+  ok  nouvelle partie : difficulté inchangée à l'ouverture
+ÉCHECS : 0

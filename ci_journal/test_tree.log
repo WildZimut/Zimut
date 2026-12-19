@@ -1,0 +1,11 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le Sylvain niv. 20 possède « Invoquer Arbre »
+  ok  un arbre est invoqué
+  ok  l'arbre ne joue pas (pas dans l'ordre des tours)
+  ok  l'arbre est immobile (0 PM)
+  ok  l'arbre bloque la ligne de vue
+  ok  1 seul arbre par Sylvain (le précédent se fane)
+  ok  la cible du soin est soignée
+  ok  l'allié contre l'arbre reçoit aussi le soin (relais)
+ÉCHECS : 0

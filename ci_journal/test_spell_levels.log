@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  attaque : dégâts en hausse au niveau 10
+  ok  Marque fatale : +PA inchangé, durée allongée au niv. 10
+  ok  Pacte infernal : +PA inchangé, durée allongée au niv. 10
+  ok  Accélération : +PA inchangé, durée allongée au niv. 10
+  ok  Bénédiction : +PA inchangé, durée allongée au niv. 10
+  ok  Harmonie : +PA inchangé, durée allongée au niv. 10
+  ok  Étreinte de vie : +PA inchangé, durée allongée au niv. 10
+  ok  Don de vitalité : +PA inchangé, durée allongée au niv. 10
+  ok  Prophétie : +PA inchangé, durée allongée au niv. 10
+  ok  Pacte de sang : +PA inchangé, durée allongée au niv. 10
+  ok  Forme spectrale : +PA inchangé, durée allongée au niv. 10
+  ok  Surcharge d'équipe : +PA inchangé, durée allongée au niv. 10
+  ok  Gloire de l'arène : +PA inchangé, durée allongée au niv. 10
+  ok  Polarité absolue : +PA inchangé, durée allongée au niv. 10
+  ok  Rempart magnétique : +PA inchangé, durée allongée au niv. 10
+  ok  au moins un sort +PA testé
+  ok  paliers de durée
+  ok  paliers de portée
+  ok  l'Invocateur a un Rappel d'invocation
+  ok  invocation du golem niv. 10
+  ok  golem présent
+  ok  summon_mult porté par le sort
+  ok  rappel : il faut viser une invocation
+  ok  rappel du golem
+  ok  golem rappelé
+ÉCHECS : 0

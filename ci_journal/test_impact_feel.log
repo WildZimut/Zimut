@@ -1,0 +1,17 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  poids : 50 dégâts sur 200 PV = 25 %
+  ok  poids borné, sans PV max = 0
+  ok  taille : 28 pour une égratignure, 44 pour un coup lourd
+  ok  critique : +10
+  ok  feu orangé, glace bleutée
+  ok  dégâts sur la durée : violet
+  ok  premier coup : pas de série
+  ok  deuxième coup rapproché : série ×2
+  ok  troisième : ×3
+  ok  après la retombée : la série repart de 1
+  ok  deux lignes distinctes
+  ok  réutilisation des seules places libres
+  ok  répliques sur des côtés opposés
+  ok  pose stable et opaque au repos
+ÉCHECS : 0

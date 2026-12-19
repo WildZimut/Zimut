@@ -1,0 +1,26 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  XP hors équipe = 5 %
+  ok  10 victoires : l'équipe progresse d'au moins 1 niveau (XP calibrée, fin du gain garanti)
+  ok  historique des niveaux de combat (6)
+  ok  gain hors équipe plafonné à ~5 % (356 vs 8250)
+  ok  frontière = combat 7
+  ok  sélection du combat 3
+  ok  niveau du combat 3 = niveau historique
+  ok  combat rejoué plus bas que la frontière
+  ok  rejouer ne fait pas avancer la progression
+  ok  XP gagnée en rejouant
+  ok  loots en rejouant
+  ok  résultat marqué « rejoué »
+  ok  sélection plafonnée à la frontière
+  ok  le bouton MENU revient à la fenêtre des parties
+  ok  PA : max 3 niveaux (tentative 1)
+  ok  PA : max 3 niveaux (tentative 2)
+  ok  PA : max 3 niveaux (tentative 3)
+  ok  PA : max 3 niveaux (tentative 4)
+  ok  PA investis = 3 niveaux
+  ok  PA plafonnés à 14
+  ok  PM plafonnés à 6
+  ok  PO plafonnées à 3
+  ok  PO investies prises en compte
+ÉCHECS : 0

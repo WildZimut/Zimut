@@ -1,0 +1,48 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Règles :
+  ok  12 donjons de Nation (un par Nation)
+  ok  niveaux des 4 salles dans la tranche de la Nation, croissants, Gardien au sommet
+  ok  difficulté croissante (effectif, puissance)
+  ok  pas d'expédition : salle 1
+  ok  salle 1 : 3 ennemis
+  ok  salle 1 gagnée → salle 2
+  ok  après 3 victoires : salle du Gardien
+  ok  1er Gardien : 50 % de Pierre
+  ok  tirage 0,49 < 50 % : Pierre gagnée
+  ok  expédition terminée, 1 donjon bouclé
+  ok  ensuite : 5 %
+  ok  2e fois : 0,04 < 5 % → Pierre
+  ok  2e fois : 0,06 ≥ 5 % → pas de Pierre
+  ok  Pierre déjà possédée : pas de tirage
+  ok  défaite : la progression est gardée (V124)
+  ok  recommencer : retour à l'entrée
+Intégration (sauvegarde, victoire, défaite) :
+  ok  salle 1 : le donjon n'est pas « terminé »
+  ok  salle 1 : résultat « salle vaincue »
+  ok  salle 2 : le donjon n'est pas « terminé »
+  ok  salle 2 : résultat « salle vaincue »
+  ok  salle 3 : le donjon n'est pas « terminé »
+  ok  salle 3 : résultat « salle vaincue »
+  ok  4e salle atteinte
+  ok  Gardien vaincu : donjon terminé avec butin
+  ok  1re victoire : compte pour la maîtrise de la carte
+  ok  tirage de Pierre effectué
+  ok  Pierre donnée si et seulement si le tirage est gagnant
+  ok  expédition et défi remis à zéro
+  ok  salle 2 en cours
+  ok  défaite : la salle 2 reste à jouer (progression gardée), résultat signalé
+  ok  salle 3 conservée, expédition en cours
+  ok  un autre donjon n'est pas touché
+  ok  deux expéditions en parallèle, chacune sa salle
+  ok  survit à une sauvegarde / rechargement
+  ok  recommencer : retour à la salle 1 pour ce donjon seulement
+  ok  ancien format de sauvegarde encore lu
+  ok  recommencer efface aussi l'ancien format
+Combat (salles 1 et 4) :
+  ok  salle 1 : combat de donjon reconnu
+  ok  salle 1 : 3 ennemis, pas de boss
+  ok  salle 4 : combat de donjon reconnu
+  ok  salle 4 : le Gardien et 3 sbires
+
+OK : tous les tests passent.

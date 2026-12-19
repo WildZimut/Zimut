@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+miroirs : P0 55%, 29 tours en moyenne (96 parties)
+  ok  toutes les parties se terminent
+  ok  avantage du 1er joueur contenu (55%)
+  ok  durée moyenne <= 30 tours (29)
+deck de départ : 19/24 contre l'adversaire 1, 0/24 contre le dernier
+  ok  le 1er adversaire est battable avec le deck de départ
+  ok  le dernier adversaire est nettement plus dur
+FIN : 0 échec(s)

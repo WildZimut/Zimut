@@ -1,0 +1,259 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== Tank
+  ok  Tank : au moins 3 styles
+  ok  Protecteur : 16 sorts au total (min 6)
+  ok  Protecteur : 5 sorts avant le niveau 20 (min 3) — Protection, Soin de combat, Garde haute, Cri de guerre, Rempart
+  ok  Protecteur : build proposé de 10 sorts
+  ok  Protecteur : voie conseillée « rempart » existe
+  ok  Colosse : 28 sorts au total (min 6)
+  ok  Colosse : 7 sorts avant le niveau 20 (min 3) — Coup de bouclier, Lancer de bouclier, Charge, Javelot lourd, Revers de bouclier, Frappe puissante, Entaille lourde
+  ok  Colosse : build proposé de 10 sorts
+  ok  Colosse : voie conseillée « briseur » existe
+  ok  Colosse : voie conseillée « rempart » existe
+  ok  Provocateur : 18 sorts au total (min 6)
+  ok  Provocateur : 4 sorts avant le niveau 20 (min 3) — Coup de bouclier, Lancer de bouclier, Charge, Provocation
+  ok  Provocateur : build proposé de 10 sorts
+  ok  Provocateur : voie conseillée « rempart » existe
+  ok  Provocateur : voie conseillée « briseur » existe
+  ok  protecteur/colosse : builds différents (1 sorts communs)
+  ok  protecteur/provocateur : builds différents (1 sorts communs)
+  ok  colosse/provocateur : builds différents (4 sorts communs)
+  ok  voie Rempart : conseillée pour 3 styles (min 2)
+  ok  voie Briseur : conseillée pour 2 styles (min 2)
+=== Assassin
+  ok  Assassin : au moins 3 styles
+  ok  Exécuteur : 19 sorts au total (min 6)
+  ok  Exécuteur : 7 sorts avant le niveau 20 (min 3) — Lame fatale, Estoc rapide, Lame empoisonnée, Coup bas, Point faible, Fente, Croche-pied
+  ok  Exécuteur : build proposé de 10 sorts
+  ok  Exécuteur : voie conseillée « lame » existe
+  ok  Empoisonneur : 17 sorts au total (min 6)
+  ok  Empoisonneur : 3 sorts avant le niveau 20 (min 3) — Poison, Lame empoisonnée, Fente
+  ok  Empoisonneur : build proposé de 10 sorts
+  ok  Empoisonneur : voie conseillée « venin » existe
+  ok  Empoisonneur : voie conseillée « lame » existe
+  ok  Ombre : 16 sorts au total (min 6)
+  ok  Ombre : 3 sorts avant le niveau 20 (min 3) — Coup bas, Croche-pied, Ombre
+  ok  Ombre : build proposé de 10 sorts
+  ok  Ombre : voie conseillée « lame » existe
+  ok  Ombre : voie conseillée « venin » existe
+  ok  executeur/empoisonneur : builds différents (5 sorts communs)
+  ok  executeur/ombre : builds différents (3 sorts communs)
+  ok  empoisonneur/ombre : builds différents (3 sorts communs)
+  ok  voie Lame : conseillée pour 3 styles (min 2)
+  ok  voie Venin : conseillée pour 2 styles (min 2)
+=== Chasseur
+  ok  Chasseur : au moins 3 styles
+  ok  Tireur d'élite : 22 sorts au total (min 6)
+  ok  Tireur d'élite : 3 sorts avant le niveau 20 (min 3) — Tir précis, Flèche empoisonnée, Marque du prédateur
+  ok  Tireur d'élite : build proposé de 10 sorts
+  ok  Tireur d'élite : voie conseillée « faucon » existe
+  ok  Mitrailleur : 22 sorts au total (min 6)
+  ok  Mitrailleur : 3 sorts avant le niveau 20 (min 3) — Volée de flèches, Flèche empoisonnée, Tir explosif
+  ok  Mitrailleur : build proposé de 10 sorts
+  ok  Mitrailleur : voie conseillée « faucon » existe
+  ok  Mitrailleur : voie conseillée « trappeur » existe
+  ok  Pisteur : 20 sorts au total (min 6)
+  ok  Pisteur : 3 sorts avant le niveau 20 (min 3) — Glyphe d'entrave, Balise de chasse, Filet
+  ok  Pisteur : build proposé de 10 sorts
+  ok  Pisteur : voie conseillée « trappeur » existe
+  ok  tireur/mitrailleur : builds différents (1 sorts communs)
+  ok  tireur/pisteur : builds différents (5 sorts communs)
+  ok  mitrailleur/pisteur : builds différents (3 sorts communs)
+  ok  voie Œil de faucon : conseillée pour 2 styles (min 2)
+  ok  voie Trappeur : conseillée pour 2 styles (min 2)
+=== Mage
+  ok  Mage : au moins 3 styles
+  ok  Destructeur : 14 sorts au total (min 6)
+  ok  Destructeur : 3 sorts avant le niveau 20 (min 3) — Éclair, Explosion, Mur de flammes
+  ok  Destructeur : build proposé de 10 sorts
+  ok  Destructeur : voie conseillée « pyro » existe
+  ok  Incendiaire : 19 sorts au total (min 6)
+  ok  Incendiaire : 6 sorts avant le niveau 20 (min 3) — Boule de feu, Étincelle, Trait de glace, Brûlure, Foudre, Mur de flammes
+  ok  Incendiaire : build proposé de 10 sorts
+  ok  Incendiaire : voie conseillée « pyro » existe
+  ok  Incendiaire : voie conseillée « givre » existe
+  ok  Maître du givre : 15 sorts au total (min 6)
+  ok  Maître du givre : 3 sorts avant le niveau 20 (min 3) — Bouclier magique, Armure de givre, Trait de glace
+  ok  Maître du givre : build proposé de 10 sorts
+  ok  Maître du givre : voie conseillée « givre » existe
+  ok  destructeur/incendiaire : builds différents (2 sorts communs)
+  ok  destructeur/glacial : builds différents (5 sorts communs)
+  ok  incendiaire/glacial : builds différents (1 sorts communs)
+  ok  voie Pyromancien : conseillée pour 2 styles (min 2)
+  ok  voie Cryomancien : conseillée pour 2 styles (min 2)
+=== Druide
+  ok  Druide : au moins 3 styles
+  ok  Guérisseur : 15 sorts au total (min 6)
+  ok  Guérisseur : 5 sorts avant le niveau 20 (min 3) — Soin, Lueur apaisante, Régénération, Souffle de la forêt, Rosée purifiante
+  ok  Guérisseur : build proposé de 10 sorts
+  ok  Guérisseur : voie conseillée « aube » existe
+  ok  Inspirateur : 16 sorts au total (min 6)
+  ok  Inspirateur : 5 sorts avant le niveau 20 (min 3) — Bénédiction, Régénération, Barrière, Souffle de la forêt, Écorce protectrice
+  ok  Inspirateur : build proposé de 10 sorts
+  ok  Inspirateur : voie conseillée « aube » existe
+  ok  Inspirateur : voie conseillée « courroux » existe
+  ok  Colère de la nature : 18 sorts au total (min 6)
+  ok  Colère de la nature : 3 sorts avant le niveau 20 (min 3) — Attaque sacrée, Éclat d'aurore, Tourbillon de feuilles
+  ok  Colère de la nature : build proposé de 10 sorts
+  ok  Colère de la nature : voie conseillée « courroux » existe
+  ok  guerisseur/inspirateur : builds différents (6 sorts communs)
+  ok  guerisseur/courroux : builds différents (1 sorts communs)
+  ok  inspirateur/courroux : builds différents (1 sorts communs)
+  ok  voie Aube : conseillée pour 2 styles (min 2)
+  ok  voie Courroux : conseillée pour 2 styles (min 2)
+=== Heal
+  ok  Heal : au moins 3 styles
+  ok  Soigneur : 22 sorts au total (min 6)
+  ok  Soigneur : 7 sorts avant le niveau 20 (min 3) — Bénédiction de vie, Toucher guérisseur, Gouttes de rosée, Prière, Onde apaisante, Lumière bénie, Mot de restauration
+  ok  Soigneur : build proposé de 10 sorts
+  ok  Soigneur : voie conseillée « sanctuaire » existe
+  ok  Gardien de lumière : 20 sorts au total (min 6)
+  ok  Gardien de lumière : 3 sorts avant le niveau 20 (min 3) — Bénédiction de vie, Bouclier de lumière, Lumière bénie
+  ok  Gardien de lumière : build proposé de 10 sorts
+  ok  Gardien de lumière : voie conseillée « sanctuaire » existe
+  ok  Gardien de lumière : voie conseillée « inquisiteur » existe
+  ok  Inquisiteur : 14 sorts au total (min 6)
+  ok  Inquisiteur : 3 sorts avant le niveau 20 (min 3) — Éclair sacré, Trait de lumière, Purification
+  ok  Inquisiteur : build proposé de 10 sorts
+  ok  Inquisiteur : voie conseillée « inquisiteur » existe
+  ok  soigneur/gardien : builds différents (5 sorts communs)
+  ok  soigneur/inquisiteur : builds différents (4 sorts communs)
+  ok  gardien/inquisiteur : builds différents (1 sorts communs)
+  ok  voie Sanctuaire : conseillée pour 2 styles (min 2)
+  ok  voie Inquisiteur : conseillée pour 2 styles (min 2)
+=== Invocateur
+  ok  Invocateur : au moins 3 styles
+  ok  Meneur de meute : 20 sorts au total (min 6)
+  ok  Meneur de meute : 7 sorts avant le niveau 20 (min 3) — Invoquer Golem de Pierre, Rappel d'invocation, Lien d'âme, Invoquer Archer Sylvestre, Invoquer Loup Spectral, Frénésie du familier, Attaque de l'invocation
+  ok  Meneur de meute : build proposé de 10 sorts
+  ok  Meneur de meute : voie conseillée « meute » existe
+  ok  Spirite : 19 sorts au total (min 6)
+  ok  Spirite : 4 sorts avant le niveau 20 (min 3) — Frappe spectrale, Trait spectral, Rayon spectral, Attaque de l'invocation
+  ok  Spirite : build proposé de 10 sorts
+  ok  Spirite : voie conseillée « spirite » existe
+  ok  Lien vital : 26 sorts au total (min 6)
+  ok  Lien vital : 9 sorts avant le niveau 20 (min 3) — Invoquer Golem de Pierre, Rappel d'invocation, Symbiose, Lien d'âme, Invoquer Archer Sylvestre, Invoquer Loup Spectral, Exorcisme, Frénésie du familier, Attaque de l'invocation
+  ok  Lien vital : build proposé de 10 sorts
+  ok  Lien vital : voie conseillée « meute » existe
+  ok  Lien vital : voie conseillée « spirite » existe
+  ok  meute/spirite : builds différents (2 sorts communs)
+  ok  meute/lien : builds différents (6 sorts communs)
+  ok  spirite/lien : builds différents (1 sorts communs)
+  ok  voie Meneur de meute : conseillée pour 2 styles (min 2)
+  ok  voie Spirite : conseillée pour 2 styles (min 2)
+=== Sylvain
+  ok  Sylvain : au moins 3 styles
+  ok  Gardien de la Sylve : 11 sorts au total (min 6)
+  ok  Gardien de la Sylve : 3 sorts avant le niveau 20 (min 3) — Sève vitale, Sève régénératrice, Bourgeon guérisseur
+  ok  Gardien de la Sylve : build proposé de 10 sorts
+  ok  Gardien de la Sylve : voie conseillée « gardien » existe
+  ok  Ronces : 16 sorts au total (min 6)
+  ok  Ronces : 3 sorts avant le niveau 20 (min 3) — Épine, Poison de ronce, Fouet épineux
+  ok  Ronces : build proposé de 10 sorts
+  ok  Ronces : voie conseillée « ronces » existe
+  ok  Esprit de la Sylve : 17 sorts au total (min 6)
+  ok  Esprit de la Sylve : 3 sorts avant le niveau 20 (min 3) — Invoquer Archer Sylvestre, Lierre, Invoquer Arbre
+  ok  Esprit de la Sylve : build proposé de 10 sorts
+  ok  Esprit de la Sylve : voie conseillée « gardien » existe
+  ok  Esprit de la Sylve : voie conseillée « ronces » existe
+  ok  gardien/ronces : builds différents (1 sorts communs)
+  ok  gardien/sylve : builds différents (1 sorts communs)
+  ok  ronces/sylve : builds différents (1 sorts communs)
+  ok  voie Gardien : conseillée pour 2 styles (min 2)
+  ok  voie Ronces : conseillée pour 2 styles (min 2)
+=== Géomancien
+  ok  Géomancien : au moins 3 styles
+  ok  Bâtisseur : 12 sorts au total (min 6)
+  ok  Bâtisseur : 5 sorts avant le niveau 20 (min 3) — Glyphe de grès, Invoquer Pilier, Rappel de pierre, Armure de pierre, Glyphe de roche
+  ok  Bâtisseur : build proposé de 10 sorts
+  ok  Bâtisseur : voie conseillée « batisseur » existe
+  ok  Séisme : 15 sorts au total (min 6)
+  ok  Séisme : 3 sorts avant le niveau 20 (min 3) — Caillou, Lance de cristal, Pointe de roc
+  ok  Séisme : build proposé de 10 sorts
+  ok  Séisme : voie conseillée « sismique » existe
+  ok  Séisme : voie conseillée « batisseur » existe
+  ok  Geôlier : 18 sorts au total (min 6)
+  ok  Geôlier : 3 sorts avant le niveau 20 (min 3) — Gangue de pierre, Poussière aveuglante, Glyphe de roche
+  ok  Geôlier : build proposé de 10 sorts
+  ok  Geôlier : voie conseillée « sismique » existe
+  ok  Geôlier : voie conseillée « batisseur » existe
+  ok  batisseur/seisme : builds différents (2 sorts communs)
+  ok  batisseur/geolier : builds différents (3 sorts communs)
+  ok  seisme/geolier : builds différents (4 sorts communs)
+  ok  voie Bâtisseur : conseillée pour 3 styles (min 2)
+  ok  voie Sismique : conseillée pour 2 styles (min 2)
+=== Artificier
+  ok  Artificier : au moins 3 styles
+  ok  Démolisseur : 15 sorts au total (min 6)
+  ok  Démolisseur : 3 sorts avant le niveau 20 (min 3) — Poser Bombe, Poser Bombe incendiaire, Poser Mine
+  ok  Démolisseur : build proposé de 10 sorts
+  ok  Démolisseur : voie conseillée « demolisseur » existe
+  ok  Démolisseur : voie conseillée « mecanicien » existe
+  ok  Mécanicien : 15 sorts au total (min 6)
+  ok  Mécanicien : 6 sorts avant le niveau 20 (min 3) — Déclencheur, Couplage, Rappel, Propulseur, Piège à ressort, Poser Tourelle
+  ok  Mécanicien : build proposé de 10 sorts
+  ok  Mécanicien : voie conseillée « mecanicien » existe
+  ok  Flingueur : 16 sorts au total (min 6)
+  ok  Flingueur : 4 sorts avant le niveau 20 (min 3) — Pistolet à ressort, Piège à ressort, Bolas mécanique, Pistolet à silex
+  ok  Flingueur : build proposé de 10 sorts
+  ok  Flingueur : voie conseillée « demolisseur » existe
+  ok  Flingueur : voie conseillée « mecanicien » existe
+  ok  demolisseur/mecanicien : builds différents (2 sorts communs)
+  ok  demolisseur/flingueur : builds différents (2 sorts communs)
+  ok  mecanicien/flingueur : builds différents (2 sorts communs)
+  ok  voie Démolisseur : conseillée pour 2 styles (min 2)
+  ok  voie Mécanicien : conseillée pour 3 styles (min 2)
+=== Champion
+  ok  Champion : au moins 3 styles
+  ok  Gladiateur : 17 sorts au total (min 6)
+  ok  Gladiateur : 4 sorts avant le niveau 20 (min 3) — Coup tournoyant, Charge héroïque, Coup de pommeau, Défi de l'arène
+  ok  Gladiateur : build proposé de 10 sorts
+  ok  Gladiateur : voie conseillée « duelliste » existe
+  ok  Gladiateur : voie conseillée « porte_etendard » existe
+  ok  Bretteur : 24 sorts au total (min 6)
+  ok  Bretteur : 7 sorts avant le niveau 20 (min 3) — Estoc, Ruée, Fente d'arène, Charge héroïque, Taille, Coup de pommeau, Percée
+  ok  Bretteur : build proposé de 10 sorts
+  ok  Bretteur : voie conseillée « duelliste » existe
+  ok  Héraut : 13 sorts au total (min 6)
+  ok  Héraut : 3 sorts avant le niveau 20 (min 3) — Cri d'arène, Élan du gladiateur, Garde du duelliste
+  ok  Héraut : build proposé de 10 sorts
+  ok  Héraut : voie conseillée « porte_etendard » existe
+  ok  gladiateur/bretteur : builds différents (3 sorts communs)
+  ok  gladiateur/heraut : builds différents (2 sorts communs)
+  ok  bretteur/heraut : builds différents (1 sorts communs)
+  ok  voie Duelliste : conseillée pour 2 styles (min 2)
+  ok  voie Porte-étendard : conseillée pour 2 styles (min 2)
+=== Magnétiseur
+  ok  Magnétiseur : au moins 3 styles
+  ok  Polariste : 24 sorts au total (min 6)
+  ok  Polariste : 7 sorts avant le niveau 20 (min 3) — Attraction, Répulsion, Éclats de fer, Champ magnétique, Projection, Entrave de fer, Vortex
+  ok  Polariste : build proposé de 10 sorts
+  ok  Polariste : voie conseillée « aimant » existe
+  ok  Polariste : voie conseillée « ferrolithe » existe
+  ok  Briseur d'armure : 18 sorts au total (min 6)
+  ok  Briseur d'armure : 7 sorts avant le niveau 20 (min 3) — Décharge magnétique, Attraction, Répulsion, Polarité inversée, Arrache-armure, Projection, Entrave de fer
+  ok  Briseur d'armure : build proposé de 10 sorts
+  ok  Briseur d'armure : voie conseillée « aimant » existe
+  ok  Forgeron de boucliers : 11 sorts au total (min 6)
+  ok  Forgeron de boucliers : 3 sorts avant le niveau 20 (min 3) — Bouclier de limaille, Aimant de garde, Bouclier réactif
+  ok  Forgeron de boucliers : build proposé de 10 sorts
+  ok  Forgeron de boucliers : voie conseillée « ferrolithe » existe
+  ok  polariste/corrosif : builds différents (4 sorts communs)
+  ok  polariste/forgeron : builds différents (2 sorts communs)
+  ok  corrosif/forgeron : builds différents (2 sorts communs)
+  ok  voie Aimant : conseillée pour 2 styles (min 2)
+  ok  voie Ferrolithe : conseillée pour 2 styles (min 2)
+=== Builds et fiche
+  ok  build 2 : voie Briseur
+  ok  build 1 : retrouve Rempart rang 3
+  ok  build 1 : style Protecteur
+  ok  build 1 : capital du Rempart (Défense)
+  ok  changer de build ne coûte rien
+  ok  build 2 : retrouve Briseur et son capital
+  ok  le prix des changements de voie n'est pas remis à zéro par les builds
+  ok  fiche SORTS : bouton du style Provocateur
+  ok  le bouton remplit le build avec les sorts du style
+  ok  le style choisi est mémorisé
+  ok  onglet BUILDS affiché
+ÉCHECS : 0

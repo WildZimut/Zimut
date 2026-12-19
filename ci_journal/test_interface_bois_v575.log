@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  interface bois active
+  ok  fond bleu nuit -> bois (transparence gardée)
+  ok  liseré gris-bleu -> bronze
+  ok  couleurs d'équipe et boutons colorés inchangés
+  ok  pas de double conversion
+  ok  panneaux et boutons repeints en profondeur
+
+OK : tous les tests passent.

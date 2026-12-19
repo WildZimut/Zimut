@@ -1,0 +1,37 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Accueil / deck :
+  ok  l'accueil est construit
+  ok  deck de départ de 20 cartes
+  ok  le constructeur s'ouvre avec le deck
+  ok  sélectionner une carte ne reconstruit pas la grille (réactivité)
+  ok  ajouter une carte ne reconstruit pas la grille
+  ok  deck de 21 cartes : « Enregistrer » désactivé
+  ok  deck de 20 : « Enregistrer » actif
+Duel par l'interface :
+  ok  duel lancé, 5 cartes en main (4 + bonus du héros)
+  ok  écran Succès (avec saison) s'ouvre
+  ok  8 cases de terrain (dont 2 rochers) affichées sur le plateau
+  ok  bouton pouvoir du héros visible au tour 1
+  ok  bouton nouvelle main visible au tour 1
+  ok  mulligan : main repiochee, bouton caché
+  ok  pouvoir du héros lancé par l'UI (-4 PV), bouton caché
+  ok  carte créature sélectionnée : 8 cases de déploiement (2 lignes) ciblables
+  ok  le Gobelin est posé en (1,5) par un toucher
+  ok  unité du plateau rendue en sprite (_UnitView), pas en carte compacte
+  ok  tap sur le sprite de l'unité : signal tapped -> case sélectionnée
+  ok  Étincelle : le héros adverse est ciblable
+  ok  Étincelle touche le héros adverse (16 -> 14)
+  ok  le tour adverse se déroule et rend la main (27 pas)
+  ok  trois tours écoulés
+Victoire et butin :
+  ok  victoire : +1 carte de butin (et +1 si défi réussi), 1 victoire
+  ok  victoire vs adversaire 0 : adversaire 1 débloqué
+  ok  défi du jour présent après le duel
+  ok  la partie est enregistrée
+  ok  multi-decks enregistrés (Deck 1 actif)
+FIN : 0 échec(s)
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

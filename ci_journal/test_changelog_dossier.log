@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  V100 > V99 (comparaison numérique), 3 lignes
+  ok  lignes d'une même version fusionnées entre fichiers
+  ok  sans entrée : vide
+  ok  journal réel lu (V575)
+ÉCHECS : 0

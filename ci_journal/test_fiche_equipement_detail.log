@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  types de test reconnus
+  ok  2 changements pour le héros (arme + casque), obtenu 2
+  ok  meilleurs objets équipés
+  ok  les autres héros ne sont pas touchés
+  ok  ancien objet rendu à l'inventaire, objet trop haut ignoré
+  ok  relancer ne change rien
+  ok  auto_equip de l'équipe
+  ok  équiper le meilleur marche pour un héros hors équipe (Assassin)
+  ok  bouton « Équiper le meilleur » présent
+  ok  clic sur un objet porté : fiche détaillée
+  ok  nom de l'objet affiché
+  ok  caractéristiques listées (« Force +3 Agilité +2 »)
+  ok  ligne de fortification affichée
+  ok  actions Changer / Retirer
+  ok  « Changer » ouvre la liste des objets
+  ok  emplacement vide : liste de choix directe
+  ok  « Retirer » déséquipe l'objet
+  ok  le bouton équipe l'arme disponible
+  ok  message de confirmation
+  ok  rien à équiper : message clair
+ÉCHECS : 0
+WARNING: 132 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 266 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

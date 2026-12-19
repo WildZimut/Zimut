@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  module présent dans addons/
+  ok  bibliothèques Android (.aar) debug et release présentes
+  ok  icônes Zimut présentes (petite icône pour 5 densités + vectorielle, grande icône)
+  ok  la notification utilise les icônes Zimut
+  ok  module activé dans project.godot
+  ok  export Android en Gradle (indispensable au module)
+  ok  permission POST_NOTIFICATIONS demandée
+  ok  NotificationScheduler.gd se charge
+  ok  NotificationData.gd se charge
+  ok  NotificationChannel.gd se charge
+  ok  NotifierService.gd se charge
+  ok  PC / tests : module natif absent
+  ok  rappel un jour avant l'offensive
+  ok  offensive trop proche ou déjà due : pas de rappel
+  ok  réglage « Rappels de Conquête » désactivé : rien de programmé
+  ok  aucun service créé hors Android
+ÉCHECS : 0

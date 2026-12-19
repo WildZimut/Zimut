@@ -1,0 +1,11 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  boss : hauteur BOSS_HEIGHT (230)
+  ok  boss au moins 1,6 fois un héros (230 / 135)
+  ok  boss plus grand que troll, ennemi et invocation
+  ok  boss agrandi d'au moins 25 % par rapport à l'ancienne taille
+  ok  V361 : héros, ennemis, invocations et trolls agrandis de 30 % (héros 135 px)
+  ok  agrandissement des unités : +30 % (V385)
+  ok  contour sombre : bleu pour les alliés, rouge pour les ennemis
+  ok  contour par 4 copies, plus épais pour l'unité active
+FIN : 0 échec(s)

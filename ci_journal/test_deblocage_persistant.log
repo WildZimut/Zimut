@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  bouton « Gérer l'équipe » trouvé
+  ok  « Gérer l'équipe » active l'emplacement de la partie (slot 4)
+  ok  … et charge la bonne partie
+  ok  un déblocage est en attente au niveau 4
+  ok  héros débloqué écrit sur le disque dès la confirmation
+  ok  … et le déblocage n'est plus proposé
+ÉCHECS : 0

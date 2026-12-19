@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  une ambiance sonore par Nation (13)
+  ok  l'ambiance de la Forêt démarre
+  ok  relancer la même ambiance ne la coupe pas
+  ok  arrêt en fondu
+  ok  bruit de pas propre au sol de chaque Nation
+  ok  météo propre à chaque Nation
+
+OK : tous les tests passent.

@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  la Sylve possède un portail
+  ok  portail : sortie vers une zone existante
+  ok  la destination est bien la Nation suivante (brasier_cendres)
+  ok  portail jouable et accessible
+  ok  scellé : attend les 5 donjons de la Nation
+  ok  interaction : portail scellé
+  ok  zone suivante pas encore ouverte
+  ok  palier 4 terminé : portail toujours scellé
+  ok  donjon final seul : portail scellé, il manque les paliers
+  ok  donjon final vaincu → brasier_cendres débloquée
+  ok  zone ajoutée aux zones débloquées
+  ok  portail ouvert
+  ok  interaction : le portail s'ouvre
+  ok  le portail reste utilisable (jamais « terminé »)
+  ok  …et se reprend à volonté
+  ok  traversée : arrivée dans la Nation suivante
+  ok  le portail et les camps ne comptent pas dans les lieux à explorer (20 attendu 20)
+  ok  portail toujours ouvert une fois la Nation terminée
+ÉCHECS : 0

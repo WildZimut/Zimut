@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  planche Zimut : 12 colonnes × 8 directions ((1536, 1280))
+  ok  plus de planche propre à la classe artificier
+  ok  plus de planche propre à la classe assassin
+  ok  plus de planche propre à la classe chasseur
+  ok  plus de planche propre à la classe druide
+  ok  plus de planche propre à la classe geomancien
+  ok  plus de planche propre à la classe heal
+  ok  plus de planche propre à la classe invocateur
+  ok  plus de planche propre à la classe mage
+  ok  plus de planche propre à la classe sylvain
+  ok  plus de planche propre à la classe tank
+  ok  direction bas = 0
+  ok  direction bas-droite = 1
+  ok  direction droite = 2
+  ok  direction haut = 4
+  ok  direction gauche = 6
+  ok  direction bas-gauche = 7
+  ok  à l'arrêt : colonne de repos
+  ok  la marche parcourt 8 images (8)
+  ok  réglage actif par défaut
+  ok  classe mage : le héros charge une planche
+  ok  classe tank : le héros charge une planche
+  ok  classe chasseur : le héros charge une planche
+  ok  classe sylvain : le héros charge une planche
+  ok  classe artificier : le héros charge une planche
+  ok  toutes les classes partagent la planche de Zimut
+  ok  marche : dessin avec la planche
+  ok  réglage « Illustrés » : pas de planche (anciens sprites)
+ÉCHECS : 0

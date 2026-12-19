@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  ligne de grille (0, 0) → (9, 4) : 13 pas, écart max 0.61 case
+  ok  ligne de grille (5, 5) → (-3, 6) : 9 pas, écart max 0.50 case
+  ok  ligne de grille (2, 2) → (2, 9) : 7 pas, écart max 0.00 case
+  ok  ligne de grille (0, 0) → (7, 7) : 14 pas, écart max 0.71 case
+  ok  trajet vers (14, 5) : 19 pas (inchangé), cases libres et voisines
+  ok    tracé : un point par case, arrivée au centre de la case visée
+    virages à l'écran : 2 (escalier de cases : 9 changements de direction)
+  ok  trajet vers (-12, 7) : 19 pas (inchangé), cases libres et voisines
+  ok    tracé : un point par case, arrivée au centre de la case visée
+    virages à l'écran : 3 (escalier de cases : 13 changements de direction)
+  ok  trajet vers (-8, -10) : 18 pas (inchangé), cases libres et voisines
+  ok    tracé : un point par case, arrivée au centre de la case visée
+    virages à l'écran : 0 (escalier de cases : 16 changements de direction)
+  ok  trajet vers (18, 11) : 29 pas (inchangé), cases libres et voisines
+  ok    tracé : un point par case, arrivée au centre de la case visée
+    virages à l'écran : 5 (escalier de cases : 19 changements de direction)
+  ok  4 trajets testés
+  ok  le tracé à l'écran a toujours moins de virages que l'escalier de cases
+  ok  le héros ne s'écarte jamais de plus d'une case de sa case logique (48 px)
+  ok  réglage « grille des cases » enregistré
+OK : tous les tests passent.

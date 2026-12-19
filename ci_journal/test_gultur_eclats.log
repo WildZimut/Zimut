@@ -1,0 +1,25 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  textes Gultur : EQUIP_DETAIL
+  ok  EQUIP_DETAIL : aucune spécificité de héros
+  ok  textes Gultur : FORGE_FORTIFIER
+  ok  FORGE_FORTIFIER : aucune spécificité de héros
+  ok  textes Gultur : ECLATS_BUTIN
+  ok  ECLATS_BUTIN : aucune spécificité de héros
+  ok  textes Gultur : DONJON_ECLATS
+  ok  DONJON_ECLATS : aucune spécificité de héros
+  ok  textes Gultur : STATS_RESULTATS
+  ok  STATS_RESULTATS : aucune spécificité de héros
+  ok  stock d'éclats affiché sur l'onglet Équipement
+  ok  bouton Fortifier dans le détail de l'objet
+  ok  la Forge s'ouvre
+  ok  sur l'onglet Fortifier
+  ok  objet sélectionné = l'objet porté
+  ok  stock d'éclats dans la barre de la Forge
+  ok  le stock ouvre l'Atelier d'éclats
+  ok  onglet Caractéristiques intact
+ÉCHECS : 0
+WARNING: 48 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 96 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  réglages par Nation (Brasier plus brumeux de près)
+  ok  Nation inconnue : réglages par défaut
+  ok  Forêt : brume de distance (nette de près, 26 → 135 m)
+  ok  Forêt : la brume ne bouche ni le lointain ni le ciel
+  ok  Forêt : soleil franc, ambiance basse (ombres lisibles)
+  ok  Forêt : pas de carte de reflets
+  ok  Forêt : nuages peints dans le ciel
+  ok  Brasier : brume de distance (nette de près, 16 → 95 m)
+  ok  Brasier : la brume ne bouche ni le lointain ni le ciel
+  ok  Brasier : Nation sombre, ambiance et exposition relevées (V134)
+  ok  Brasier : pas de carte de reflets
+  ok  Brasier : nuages peints dans le ciel
+  ok  Montagne : brume de distance (nette de près, 26 → 135 m)
+  ok  Montagne : la brume ne bouche ni le lointain ni le ciel
+  ok  Montagne : soleil franc, ambiance basse (ombres lisibles)
+  ok  Montagne : pas de carte de reflets
+  ok  Montagne : nuages peints dans le ciel
+  ok  nuages : zénith dégagé, bancs vers l'horizon
+  ok  nuages : couture du panorama raccordée (0.169)
+  ok  nuages : calculés une seule fois
+  ok  Économie : ciel sans couche de nuages
+  ok  lointain : deux chaînes de crêtes, dans le champ de la caméra
+  ok  Brumes : deux nappes de brume au sol
+  ok  pas de brume au sol hors des Brumes
+  ok  Économie : pas de brume au sol
+  ok  Brumes : brume de distance plus proche
+  ok  teinte d'ombre limitée au soleil (plus de sol assombri près des lumières)
+  ok  sol : plaques de teinte (mousse) actives
+OK : tous les tests passent.

@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données de sorts chargées (522 lignes)
+  ok  « [crit +8%] » lue en proportion (0,08)
+  ok  sans étiquette, aucun bonus de critique
+  ok  un bonus écrit reste plafonné à 40 points
+  ok  +2 points de critique au niveau de sort 8
+  ok  le bonus de critique augmente les dégâts attendus (128 → 134)
+  ok  l'agilité seule atteint déjà le plafond de critique (60 %)
+  ok  au plafond, le bonus du sort n'ajoute plus rien
+  ok  l'étiquette de critique est retirée de la description
+ERROR: String formatting error: unsupported format character.
+   at: validated_evaluate (core/variant/variant_op.h:829)
+   GDScript backtrace (most recent call first):
+       [0] _boot (res://tests/test_sorts_mecaniques_v503.gd:66)
+  ok  la description annonce « Chance de critique : +8 % » (%s)
+  ok  niveau de sort 1 : pas de bonus de portée
+  ok  le profil est réanalysé quand le niveau de sort est posé après coup (portée +2)
+  ok  portée minimale lue à la première analyse
+  ok  une portée modifiée après coup est prise en compte
+  ok  sorts à bonus de critique dans les données (9)
+  ok  « Tir ciblé » porte +10 points de critique
+  ok  son infobulle l'annonce
+ÉCHECS : 0

@@ -1,0 +1,43 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  un dessin par recette ()
+  ok  « Or » des recettes compté comme de l'or (Armure de lumière : 500 + 30 or)
+  ok  slug identique au générateur
+  ok  objet hors catalogue : forme générique
+  ok  un éclat dessiné par caractéristique ()
+  ok  Pierres et éclats de Pierre dessinés
+  ok  onglets : Forger, Améliorer, Fortifier, Broyer (Tab_craft, Tab_upgrade, Tab_fortify, Tab_salvage)
+  ok  onglet Broyer (ex-Briseur)
+  ok  liste des héros
+  ok  10 emplacements sur la silhouette
+  ok  héros et emplacement par défaut
+  ok  proposition « prêt à forger »
+  ok  au plus 3 propositions (3)
+  ok  priorités par défaut du Tank : Vitalité, Défense (["vita", "defense"])
+  ok  priorité ajoutée et sauvegardée
+  ok  objet forgé et équipé sur le Tank
+  ok  rien de plus dans le sac
+  ok  catalogue complet, filtré sur l'emplacement
+  ok  retour au héros
+  ok  piste de rang
+  ok  fusion proposée quand il manque Fer R4
+  ok  bouton « fondre puis améliorer »
+  ok  fondu (Fer R3 4 → 2) puis amélioré au rang 4
+  ok  vue Fusion dans l'onglet Améliorer
+  ok  Fusion : grille ressource × rang, ligne en tête de la liste
+  ok  case Fer R1 choisie, FONDRE ×1 : +1 Fer R2
+  ok  grille d'éclats et plafonds du porteur
+  ok  case de la grille choisie
+  ok  éclat posé depuis la grille
+  ok  grille du sac
+  ok  « Tout le Commun » : 5 coché(s), l'objet fortifié est protégé
+  ok  1er appui : confirmation, rien de broyé
+  ok  broyage groupé : il ne reste que l'objet fortifié
+ÉCHECS : 0
+WARNING: 2 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 99 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 18 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 4 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

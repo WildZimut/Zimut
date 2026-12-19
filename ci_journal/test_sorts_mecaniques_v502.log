@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données de sorts chargées (522 lignes)
+  ok  « [1/tour] » lue dans le profil du sort
+  ok  « [1/tour] » ramène à un lancer un sort de 1 PA (règle des PA : trois)
+  ok  « [2/tour] » lue dans le profil du sort
+  ok  « [2/tour] » ramène à deux lancers un sort de 2 PA
+  ok  « [3/tour] » desserre la règle des PA (3 PA : deux lancers d'ordinaire)
+  ok  la limite écrite reste plafonnée à trois lancers par tour
+  ok  un sort limité gagne un lancer au niveau de sort 8
+  ok  sans étiquette, aucun plafond écrit : la règle des PA s'applique
+  ok  la limite se lit directement dans l'effet, sans geler le profil du sort
+  ok  « [po evolutive] » fait gagner de la portée à une attaque
+  ok  sans l'étiquette, une attaque ne gagne pas de portée
+  ok  « [po evolutive] » marche aussi sur un soin
+  ok  paliers de portée : +1 au niveau 4, +2 au niveau 8
+  ok  « [soi] » force la cible sur le lanceur
+  ok  « [soi] » annule la portée minimale
+  ok  « [soi] » ne demande pas de ligne de vue
+  ok  « [soi] » l'emporte sur une portée minimale écrite avant
+  ok  sorts à lancers limités dans les données (9)
+  ok  sorts à portée évolutive dans les données (6)
+  ok  sorts lancés sur soi dans les données (3)
+  ok  plus aucun sort Chasseur ou Mage à moins de 5 PO ()
+  ok  portée maximale du Chasseur (10) et du Mage (9), plafond 10
+  ok  Chasseur : sorts d'attaque libres ramenés à 10 sur 32
+  ok  Mage : sorts d'attaque libres ramenés à 15 sur 31
+  ok  Chasseur : au moins une attaque longue sans autre contrainte que la portée max
+  ok  Mage : au moins une attaque longue sans autre contrainte que la portée max
+ÉCHECS : 0

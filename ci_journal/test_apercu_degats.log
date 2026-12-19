@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  sort offensif trouvé (Boule de feu)
+  ok  fourchette 55~95
+  ok  l'estimation moyenne (61) est dans la fourchette
+  ok  400 coups réels dans la fourchette (vus 55~93)
+  ok  cible immunisée : pas de dégâts
+  ok  texte « -40~60 »
+  ok  KO possible seulement au maximum
+  ok  KO assuré
+  ok  valeur unique sans fourchette
+ÉCHECS : 0

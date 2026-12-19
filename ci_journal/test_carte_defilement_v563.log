@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  bande d'onglets avec flèches
+  ok  plus de grosse barre de défilement
+  ok  flèche ▶ active : des onglets sont masqués à droite
+  ok  ▶ fait défiler la bande (0 → 1153)
+  ok  ◀ devient active
+  ok  onglet sélectionné entièrement visible
+  ok  ▶ grisée au bout de la bande
+  ok  glisser sur un onglet ne l'ouvre pas
+  ok  toucher un onglet l'ouvre
+  ok  légende sur 3 lignes à 900 px (122 px)
+  ok  légende plus courte quand la place le permet
+ÉCHECS : 0

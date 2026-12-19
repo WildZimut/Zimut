@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  porte des Terres de Cendre vers la Sylve
+SCRIPT ERROR: Cannot call method 'get_camera_3d' on a null value.
+          at: _update_villagers (res://scripts/adventure_iso/AdventureIso.gd:970)
+          GDScript backtrace (most recent call first):
+              [0] _update_villagers (res://scripts/adventure_iso/AdventureIso.gd:970)
+              [1] _process (res://scripts/adventure_iso/AdventureIso.gd:1394)
+  ok  scène Iso ouverte dans les Terres de Cendre
+  ok  arrivé dans la Sylve
+  ok  devant la porte vers les Terres de Cendre ((90, 28), porte (91, 28))
+RÉSULTAT : OK (0 échec(s))

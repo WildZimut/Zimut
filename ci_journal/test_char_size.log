@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  5 paliers de taille, libellés et multiplicateurs alignés
+  ok  plage bornée à 75 % - 125 %
+  ok  100 % par défaut pour les deux équipes
+  ok  char_scale_mult = 1.0 par défaut
+  ok  personnages à 75 % sans toucher aux adversaires
+  ok  adversaires à 125 %, personnages toujours à 75 %
+  ok  index trop grand borné au dernier palier
+  ok  index négatif borné au premier palier
+  ok  réglages persistés (rechargés depuis user://settings.json)
+  ok  EntityView : personnage affiché à 75 % (101.4 px)
+  ok  EntityView : personnage affiché à 125 % (169.0 px)
+  ok  EntityView : boss (adversaire) à 125 % (287.5 px)
+  ok  invocation alliée : suit le réglage « personnages »
+  ok  restauré à 100 % en fin de test
+ÉCHECS : 0
+WARNING: 1 RID of type "CanvasItem" was leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2733)
+WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

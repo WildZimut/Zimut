@@ -1,0 +1,108 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  Clairière d'Aube attaquable (reliée à la capitale)
+  ok  Pont-Mousse attaquable (relié à la capitale)
+  ok  Vieille Tour hors de portée (pas de route depuis le territoire)
+  ok  Garnison des Pics hors de portée
+  ok  Donjon verrouillé (empire incomplet)
+  ok  La capitale ne s'attaque jamais
+  ok  Ville inconnue non attaquable
+  ok  Vieille Tour attaquable après Clairière
+  ok  Fort Racine attaquable après Clairière
+  ok  Hameau du Pin hors de portée
+  ok  Empire incomplet
+  ok  campagne étendue à cinquante-quatre villes (V567 : Arènes et Aimants)
+  ok  les trente villes sont reliées au réseau routier
+  ok  Ruines du Lierre accessibles depuis le Village des Brumes
+  ok  Mine de Cristal accessible depuis le Col du Givre
+  ok  Observatoire Solaire accessible depuis le Caravansérail
+  ok  Empire complet (toutes les villes hors capitale/donjon)
+  ok  contrôle complet de la Forêt : +5 Bois par victoire
+  ok  contrôle complet de la Montagne : +5 Fer par victoire
+  ok  contrôle complet du Désert : +5 Venin par victoire
+  ok  Donjon attaquable une fois Zimut contrôlé
+  ok  Campagne pas encore gagnée
+  ok  Campagne gagnée après la chute du Donjon
+  ok  voie ouverte : Fort Racine attaquable malgré le brouillard
+  ok  voie ouverte : Vieille Tour attaquable malgré le brouillard
+  ok  voie ouverte : Sanctuaire attaquable malgré le brouillard
+  ok  révélée mais sans route : reste hors de portée
+  ok  au-delà de la frontière : hors de portée
+  ok  niveau de clairiere (1) cohérent avec 1 étape(s)
+  ok  niveau de vieille_tour (6) cohérent avec 2 étape(s)
+  ok  niveau de pont_mousse (3) cohérent avec 1 étape(s)
+  ok  niveau de fort_racine (15) cohérent avec 2 étape(s)
+  ok  niveau de hameau_pin (26) cohérent avec 3 étape(s)
+  ok  niveau de garnison (40) cohérent avec 6 étape(s)
+  ok  niveau de oasis (55) cohérent avec 6 étape(s)
+  ok  niveau de tour_sable (72) cohérent avec 6 étape(s)
+  ok  niveau de village_brume (3) cohérent avec 3 étape(s)
+  ok  niveau de ruines_lierre (10) cohérent avec 3 étape(s)
+  ok  niveau de abbaye_ronce (15) cohérent avec 5 étape(s)
+  ok  niveau de citadelle_ronce (20) cohérent avec 4 étape(s)
+  ok  niveau de col_givre (33) cohérent avec 4 étape(s)
+  ok  niveau de mine_cristal (47) cohérent avec 5 étape(s)
+  ok  niveau de bastion_orage (30) cohérent avec 3 étape(s)
+  ok  niveau de caravanserail (72) cohérent avec 7 étape(s)
+  ok  niveau de observatoire (81) cohérent avec 6 étape(s)
+  ok  niveau de port_sable (90) cohérent avec 7 étape(s)
+  ok  niveau de bois_lune (26) cohérent avec 4 étape(s)
+  ok  niveau de sanctuaire_mousse (18) cohérent avec 2 étape(s)
+  ok  niveau de forge_givre (81) cohérent avec 6 étape(s)
+  ok  niveau de pic_foudroyant (45) cohérent avec 4 étape(s)
+  ok  niveau de marais_spectres (40) cohérent avec 5 étape(s)
+  ok  niveau de fort_cendre (30) cohérent avec 3 étape(s)
+  ok  niveau de temple_soleil (100) cohérent avec 7 étape(s)
+  ok  niveau de citadelle_sable (45) cohérent avec 4 étape(s)
+  ok  niveau de atelier_cuivre (95) cohérent avec 7 étape(s)
+  ok  niveau de citadelle_engrenages (115) cohérent avec 7 étape(s)
+  ok  niveau de hutaie_doree (10) cohérent avec 3 étape(s)
+  ok  niveau de moulin_vents (20) cohérent avec 4 étape(s)
+  ok  niveau de autel_vent (35) cohérent avec 5 étape(s)
+  ok  niveau de refuge_corniche (30) cohérent avec 4 étape(s)
+  ok  niveau de tour_guet_givre (42) cohérent avec 5 étape(s)
+  ok  niveau de geode_eclat (50) cohérent avec 6 étape(s)
+  ok  niveau de spire_prisme (78) cohérent avec 7 étape(s)
+  ok  niveau de crypte_oubliee (26) cohérent avec 5 étape(s)
+  ok  niveau de riziere_brume (32) cohérent avec 5 étape(s)
+  ok  niveau de cratere_forges (38) cohérent avec 4 étape(s)
+  ok  niveau de fournaise (60) cohérent avec 5 étape(s)
+  ok  niveau de caravane_dunes (76) cohérent avec 8 étape(s)
+  ok  niveau de phare_perle (75) cohérent avec 8 étape(s)
+  ok  niveau de havre_maree (95) cohérent avec 8 étape(s)
+  ok  niveau de hangar_engrenages (85) cohérent avec 8 étape(s)
+  ok  niveau de tour_horloger (110) cohérent avec 8 étape(s)
+  ok  niveau de forum_vainqueurs (28) cohérent avec 4 étape(s)
+  ok  niveau de ecuries_chars (32) cohérent avec 5 étape(s)
+  ok  niveau de caserne_gladiateurs (38) cohérent avec 5 étape(s)
+  ok  niveau de grand_colisee (52) cohérent avec 6 étape(s)
+  ok  niveau de puits_aimant (44) cohérent avec 5 étape(s)
+  ok  niveau de galerie_limaille (50) cohérent avec 5 étape(s)
+  ok  niveau de fonderie_polaire (62) cohérent avec 6 étape(s)
+  ok  niveau de forteresse_magnetique (74) cohérent avec 7 étape(s)
+  ok  chemin vers les Ruines du Lierre : ["clairiere", "fort_racine", "ruines_lierre"]
+  ok  ville voisine : chemin d'une étape
+  ok  ville déjà conquise : pas de chemin
+  ok  avis : niveau égal = à portée
+  ok  avis : 4 niveaux d'écart = risqué
+  ok  avis : 10 niveaux d'écart = trop fort
+  ok  niveau moyen d'équipe
+  ok  équipe vide : niveau 1
+  ok  just_annexed posé à l'annexion de Clairière
+  ok  la préparation tactique est consommée après la bataille
+  ok  nouvelle route ouverte après annexion
+  ok  récompense de première annexion enregistrée
+  ok  Clairière attribue son butin thématique
+  ok  récompense de Clairière crédite 12 Bois
+  ok  récompense de Clairière crédite 35 or
+  ok  les villes ont des récompenses distinctes
+  ok  53 villes non-capitales disposent d'un butin unique
+  ok  chronique : annexion enregistrée
+  ok  chronique : butin thématique enregistré
+  ok  chronique limitée aux huit événements les plus récents
+  ok  chronique supprime les événements les plus anciens
+  ok  Garnison (enemy) : siège en 4 batailles
+  ok  Hameau (neutral) : 1 bataille
+  ok  Tour des Sables : biome Désert
+  ok  Garnison : biome Montagne
+  ok  Donjon : biome Donjon

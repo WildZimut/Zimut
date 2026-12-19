@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  casque, armure, gants, bottes : Fer, Cuir et Tissu à chaque tranche ()
+  ok  matière cohérente avec les caractéristiques (0 écart(s) : )
+  ok  cuir sylvestre (Agilité + Intelligence) à chaque tranche ()
+  ok  Sylvain et Invocateur : priorité Agilité (cuir)
+  ok  Géomancien : priorité Intelligence/Sagesse (tissu)
+  ok  Champion et Magnétiseur : priorités de Fer
+  ok  au moins 2 accessoires par tranche ()
+  ok  une recette par objet du catalogue ()
+  ok  4 raretés forgeables : plus rare = plus fort et plus cher
+  ok  Épique : + Magie ; Légendaire : + Magie + Venin
+  ok  Robe de l'enchanteur forgée en Épique, matière Tissu
+  ok  une pièce de Tissu s'améliore avec du Bois
+  ok  rareté naturelle : coût inchangé
+ÉCHECS : 0

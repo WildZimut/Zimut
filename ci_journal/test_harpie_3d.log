@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ok  : Vents : un squelette ennemi est rendu par la harpie 3D
+ok  : Vents : le dragonnet aussi
+ok  : Forêt (bas niveau) : un loup ennemi est rendu par la harpie 3D
+ok  : Forêt : les squelettes gardent leur sprite
+ok  : autres biomes et appel sans biome : aucun modèle
+ok  : un allié ne prend pas le modèle d'un ennemi
+ok  : la harpie est un modèle à clips (durées fournies par le profil)
+ok  : clip « idle » complet (dur, loop, key, motion)
+ok  : clip « walk » complet (dur, loop, key, motion)
+ok  : clip « attack » complet (dur, loop, key, motion)
+ok  : clip « cast » complet (dur, loop, key, motion)
+ok  : clip « hit » complet (dur, loop, key, motion)
+ok  : les deux GLB (PC et mobile) sont présents
+ok  : chargement du modèle sans squelette
+ok  : modèle statique : matériau à battement d'ailes, ni squelette ni AnimationPlayer
+ok  : pose d'attaque : élan vers l'avant
+ok  : repos de dos : demi-tour et ailes levées
+ok  : modèle normalisé (échelle uniforme)
+ok  : niveau 1 du mode Cartes : deck de 20 cartes avec 2 harpies
+ok  : toutes les cartes du deck existent
+ok  : illustration de la carte Harpie présente
+FIN : 0 échec(s)

@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  stat_line : « Force +4 · Agilité +4 · Sagesse +2 »
+  ok  stat_line : vitalité et malus
+  ok  stat_line : objet sans bonus = vide
+  ok  totals_line : « Vitalité 161 · Force 28 · Intelligence 46 · Agilité 38 · Sagesse 45 · Défense 45 · PA 6 · PM 4 »
+  ok  vue équipement : somme en noms complets (« Vitalité 156 · Force 20 · Intelligence 5 · Agilité 10 · Sagesse 15 · Défense 31 · PA 6 · PM 4 »)
+  ok  vue équipement : plus d'abréviations
+ÉCHECS : 0

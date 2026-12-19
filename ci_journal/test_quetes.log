@@ -1,0 +1,44 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  Sylve : Aldric + 3 villageois (4)
+  ok  modèles variés (["Druide", "Heal", "Tank", "Artificier"])
+  ok  1re quête du premier village : chasse proposée
+  ok  marque « ! »
+  ok  quête en cours : « … »
+  ok  victoire sur une autre carte : ne compte pas
+  ok  2 victoires : quête prête
+  ok  marque « ? »
+  ok  message de quête accomplie (une fois)
+  ok  récompense : 45 or, 80 XP
+  ok  étape suivante : message
+  ok  destinataire : un autre PNJ (v1)
+  ok  le destinataire porte « ? »
+  ok  message à remettre chez le destinataire
+  ok  deuxième village : quête d'exploration
+  ok  1 lieu de plus : 1/2
+  ok  2 lieux de plus : prête
+  ok  plus rien à ramasser : quête offerte
+  ok  scène Iso ouverte
+  ok  6 PNJ placés dans la Sylve : Aldric + 5 villages (6)
+  ok  Aldric en premier
+  ok  habitants : PNJ dessinés (planche Mistral)
+  ok  figurants dans les villages (20)
+  ok  PNJ Npc_aldric atteignable
+  ok  PNJ Npc_v0 atteignable
+  ok  PNJ Npc_v1 atteignable
+  ok  PNJ Npc_v2 atteignable
+  ok  PNJ Npc_v3 atteignable
+  ok  PNJ Npc_v4 atteignable
+  ok  PNJ avec une quête à prendre (« ! ») : 5
+  ok  suivi des quêtes affiché
+  ok  dialogue ouvert
+  ok  or versé (0 → 25)
+  ok  quête rendue
+  ok  nouvelle quête proposée
+  ok  groupes de monstres présents
+  ok  victoire Aventure : quête de chasse prête
+RÉSULTAT : OK (0 échec(s))
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

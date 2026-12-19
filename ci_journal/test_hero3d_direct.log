@@ -1,0 +1,70 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  réglage « 3D en direct » désactivé par défaut
+  ok  Sylvain a un modèle 3D direct, pas une classe inconnue
+  ok  modèle sylvain.glb présent
+  ok  modèle léger (< 1,5 Mo)
+  ok  réglage éteint : sprites cuits, aucun rendu 3D
+  ok  Sylvain et Assassin : modèles à clips (V380)
+  ok  classe Assassin -> modèle Assassin
+  ok  réglage allumé : héros 3D créé
+  ok  Classe sans modèle : pas de rendu 3D (aucun modèle)
+  ok  boss de la Forêt -> modèle Tharok
+  ok  général Tharok -> modèle Tharok
+  ok  un Gobelin Roi non-boss n'a pas de modèle 3D
+  ok  classe Artificier -> modèle Ingénieur
+  ok  un ennemi ne prend pas le modèle d'un héros
+  ok  boss du Brasier reconnu par son titre, pas par son type de base
+  ok  Chasseur et Invocateur ont leur modèle
+  ok  classe Tank -> modèle Tank
+  ok  boss Vorkann le Givre -> modèle Vorkann (V378)
+  ok  Tharok : animations dans le .glb
+  ok  Tharok : chaque action pointe sur un clip existant et une plage valide
+  ok  Ingénieur : animations dans le .glb
+  ok  Ingénieur : chaque action pointe sur un clip existant et une plage valide
+  ok  Chasseur : animations dans le .glb
+  ok  Chasseur : chaque action pointe sur un clip existant et une plage valide
+  ok  Invocateur : animations dans le .glb
+  ok  Invocateur : chaque action pointe sur un clip existant et une plage valide
+  ok  Tank : animations dans le .glb
+  ok  Tank : chaque action pointe sur un clip existant et une plage valide
+  ok  Vorkann : animations dans le .glb
+  ok  Vorkann : chaque action pointe sur un clip existant et une plage valide
+  ok  Sylvain : animations dans le .glb
+  ok  Sylvain : chaque action pointe sur un clip existant et une plage valide
+  ok  Assassin : animations dans le .glb
+  ok  Assassin : chaque action pointe sur un clip existant et une plage valide
+  ok  Mage : animations dans le .glb
+  ok  Mage : chaque action pointe sur un clip existant et une plage valide
+  ok  Géomancien : animations dans le .glb
+  ok  Géomancien : chaque action pointe sur un clip existant et une plage valide
+  ok  Druide : animations dans le .glb
+  ok  Druide : chaque action pointe sur un clip existant et une plage valide
+  ok  Heal : animations dans le .glb
+  ok  Heal : chaque action pointe sur un clip existant et une plage valide
+  ok  Kharaz : animations dans le .glb
+  ok  Kharaz : chaque action pointe sur un clip existant et une plage valide
+  ok  Vorkann : bouclier rigide (4504 / 4504 sommets à 100 % sur Bone_019)
+  ok  Tharok : rendu 3D créé pour le boss (réglage allumé), animations chargées
+  ok  HeroAnim dans scripts/ (exporté avec le jeu)
+  ok  cadrage : une caméra à 1,3 (zoom ×2) est rejetée
+  ok  cadrage : une caméra à 8 (modèle minuscule) est rejetée
+  ok  cadrage : 2.72 (taille mesurée des 6 modèles) est acceptée
+  ok  cadrage : 3.15 (taille mesurée des 6 modèles) est acceptée
+  ok  cadrage : 3.17 (taille mesurée des 6 modèles) est acceptée
+  ok  cadrage : 3.62 (taille mesurée des 6 modèles) est acceptée
+  ok  cadrage : 3.74 (taille mesurée des 6 modèles) est acceptée
+  ok  cadrage : 4.42 (taille mesurée des 6 modèles) est acceptée
+  ok  cadrage : la taille de repli est elle-même plausible
+  ok  Sylvain : cadrage et luminosité de référence présents et plausibles
+  ok  Tharok : cadrage et luminosité de référence présents et plausibles
+  ok  Ingénieur : cadrage et luminosité de référence présents et plausibles
+  ok  Chasseur : cadrage et luminosité de référence présents et plausibles
+  ok  Invocateur : cadrage et luminosité de référence présents et plausibles
+  ok  Tank : cadrage et luminosité de référence présents et plausibles
+  ok  Vorkann : cadrage et luminosité de référence présents et plausibles
+  ok  recalage : trop clair → gamma > 1, trop sombre → gamma < 1 (2.52 / 0.63)
+  ok  recalage : 0,80^gamma retombe sur la cible 0,57 (0.570)
+  ok  recalage : gamma borné
+  ok  image_stats : 17 pixels visibles, luminosité 1, un pixel de bord
+FIN : 0 échec(s)

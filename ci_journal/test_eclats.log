@@ -1,0 +1,38 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  combat normal : éclat très rare (126 / 4000)
+  ok  boss : plus de chances qu'un combat normal (615 > 126)
+  ok  donjon : 1 à 3 éclats
+  ok  donjon : ~40 % (395 / 1000)
+  ok  biome inconnu : aucun éclat
+  ok  Pierre possédée : des éclats peuvent encore tomber (130 / 300)
+  ok  register_victory renseigne last_shards
+  ok  rendement niveau 3 = 6 (base + moitié des 6 éclats investis)
+  ok  la Pierre disparaît
+  ok  les éclats sont crédités
+  ok  le porteur perd la Pierre
+  ok  la Pierre peut être regagnée après brisure
+  ok  briser une Pierre absente échoue
+  ok  éveil 1 → 2 coûte 2 éclats
+  ok  éveil refusé sans éclats
+  ok  4 éveils → niveau max
+  ok  20 éclats dépensés au total
+  ok  briser un niveau 5 rend moins que ce qui a été investi (13 < 20)
+  ok  sans éclats : fortification refusée
+  ok  fortification Rouages (+1 PA)
+  ok  coût payé (éclats + or)
+  ok  l'objet porte +1 PA
+  ok  caractéristiques : ❖ +1 PA marqué (❖ +1 PA · Force +5 · Défense +2)
+  ok  2e pose du même éclat : coût doublé, éclats manquants
+  ok  une autre Nation S'AJOUTE (PA et PM)
+  ok  même éclat posé 3 fois : cumulable
+  ok  critique cumulé : 3 × 3 = 9
+  ok  au-delà du maximum de poses : refusé
+  ok  un non-équipement ne se fortifie pas
+  ok  ancien format « fort » toujours lu
+  ok  ancien format converti à la prochaine pose
+  ok  4 fortifications PA : plafonnées à +2 par héros
+  ok  member_stats : +1 PA grâce à la fortification (6 → 7)
+  ok  l'objet fortifié survit à la sauvegarde JSON
+  ok  les 10 Nations ont un éclat et un bonus lisible
+ÉCHECS : 0

@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  la planche dessinée est prioritaire
+  ok  chargement des séquences compactes
+  ok  Géomancien : séquences 3D chargées
+  ok  5 animations, face et dos, avec le bon nombre d'images
+  ok  les anciennes poses PNG ne sont plus chargées
+  ok  chaque image fait la taille de la cellule (rognée + marges)
+  ok  planches compactes : 6.7 Mo de mémoire graphique (≤ 8 attendus)
+  ok  taille d'affichage : cellule plus haute que le personnage (135 / 183)
+  ok  bout du bâton connu et dans la cellule pour toutes les images
+  ok  repos : image d'une planche
+  ok  la pose de repos reste fixe (1 image)
+  ok  la marche boucle sur ses images (8)
+  ok  de dos : planche de dos
+  ok  de face : planche de face
+  ok  attaque : animation lancée (0.42 s)
+  ok  délai d'impact entre 0,15 s et la fin du geste (0.24 s)
+  ok  bout du bâton à l'impact près du personnage ((82.692, -54.32995))
+  ok  image d'impact disponible
+  ok  fin du geste : retour au repos
+  ok  sort : animation lancée, image clé à 0.30 s
+  ok  coup reçu : animation « hit »
+  ok  lunge lance l'attaque 3D
+  ok  Chasseur : poses PNG conservées
+  ok  sans séquences : pas de délai, bout de bâton = valeur de repli
+  ok  sans séquences : play_pose utilise les poses PNG
+ÉCHECS : 0

@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  échelle 1.00 : 10 badges (h=62.0) tiennent dans 816 px
+  ok  échelle 1.00 : badge lisible (h=62.0 ≥ 44)
+  ok  échelle 1.25 : 10 badges (h=74.8) tiennent dans 816 px
+  ok  échelle 1.25 : badge lisible (h=74.8 ≥ 44)
+  ok  peu de sorts : hauteur d'origine conservée
+ÉCHECS : 0
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

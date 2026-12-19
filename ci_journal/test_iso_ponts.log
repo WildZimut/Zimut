@@ -1,0 +1,159 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  dessin du pont sylve_wk/eau_pont_bois
+  ok  sylve_wk/eau_pont_bois x appui 0
+  ok  sylve_wk/eau_pont_bois x appui 1
+  ok  sylve_wk/eau_pont_bois y appui 0
+  ok  sylve_wk/eau_pont_bois y appui 1
+  ok  dessin du pont brasier_wk/eau_pont_bois
+  ok  brasier_wk/eau_pont_bois x appui 0
+  ok  brasier_wk/eau_pont_bois x appui 1
+  ok  brasier_wk/eau_pont_bois y appui 0
+  ok  brasier_wk/eau_pont_bois y appui 1
+  ok  dessin du pont brasier_wk/eau_passerelle
+  ok  brasier_wk/eau_passerelle x appui 0
+  ok  brasier_wk/eau_passerelle x appui 1
+  ok  brasier_wk/eau_passerelle y appui 0
+  ok  brasier_wk/eau_passerelle y appui 1
+  ok  dessin du pont brasier_wk/eau_pont_pierre
+  ok  brasier_wk/eau_pont_pierre x appui 0
+  ok  brasier_wk/eau_pont_pierre x appui 1
+  ok  brasier_wk/eau_pont_pierre y appui 0
+  ok  brasier_wk/eau_pont_pierre y appui 1
+  ok  foret_sylve : 5 ponts
+  ok  foret_sylve : passage praticable sur chaque case de pont
+  ok  foret_sylve : aucun bâtiment sur les accès et leurs côtés
+  ok  foret_sylve : ancien groupe replacé
+  ok  foret_sylve : pas de figurant sur le pont
+  ok  foret_sylve : la vue se déplace sans le héros
+  ok  foret_sylve : shader du héros sans branche sur POSITION
+  ok  foret_sylve pont (61, 18) : milieu du tablier praticable
+  ok  foret_sylve pont (61, 18) : pas à côté du tablier
+  ok  foret_sylve pont (61, 18) : le héros monte sur le tablier
+  ok  foret_sylve pont (61, 18) : eau sous le tablier et des deux côtés
+  ok  foret_sylve pont (61, 18) : case réservée (60, 18)
+  ok  foret_sylve pont (61, 18) : case réservée (61, 18)
+  ok  foret_sylve pont (61, 18) : case réservée (62, 18)
+  ok  foret_sylve pont (61, 18) : case réservée (63, 18)
+  ok  foret_sylve pont (61, 18) : accès praticables à sec
+  ok  foret_sylve : toucher près de la rambarde
+  info  go_to=true fin=(63, 18) cible=(63, 18) chemin=false
+  ok  foret_sylve pont (61, 18) : traversée d'une berge à l'autre
+  ok  foret_sylve pont (61, 19) : milieu du tablier praticable
+  ok  foret_sylve pont (61, 19) : pas à côté du tablier
+  ok  foret_sylve pont (61, 19) : le héros monte sur le tablier
+  ok  foret_sylve pont (61, 19) : eau sous le tablier et des deux côtés
+  ok  foret_sylve pont (61, 19) : case réservée (60, 19)
+  ok  foret_sylve pont (61, 19) : case réservée (61, 19)
+  ok  foret_sylve pont (61, 19) : case réservée (62, 19)
+  ok  foret_sylve pont (61, 19) : case réservée (63, 19)
+  ok  foret_sylve pont (61, 19) : accès praticables à sec
+  ok  foret_sylve : toucher près de la rambarde
+  info  go_to=true fin=(63, 19) cible=(63, 19) chemin=false
+  ok  foret_sylve pont (61, 19) : traversée d'une berge à l'autre
+  ok  foret_sylve pont (27, 21) : milieu du tablier praticable
+  ok  foret_sylve pont (27, 21) : pas à côté du tablier
+  ok  foret_sylve pont (27, 21) : le héros monte sur le tablier
+  ok  foret_sylve pont (27, 21) : eau sous le tablier et des deux côtés
+  ok  foret_sylve pont (27, 21) : case réservée (26, 21)
+  ok  foret_sylve pont (27, 21) : case réservée (27, 21)
+  ok  foret_sylve pont (27, 21) : case réservée (28, 21)
+  ok  foret_sylve pont (27, 21) : case réservée (29, 21)
+  ok  foret_sylve pont (27, 21) : accès praticables à sec
+  ok  foret_sylve : toucher près de la rambarde
+  info  go_to=true fin=(29, 21) cible=(29, 21) chemin=false
+  ok  foret_sylve pont (27, 21) : traversée d'une berge à l'autre
+  ok  foret_sylve pont (26, 13) : milieu du tablier praticable
+  ok  foret_sylve pont (26, 13) : pas à côté du tablier
+  ok  foret_sylve pont (26, 13) : le héros monte sur le tablier
+  ok  foret_sylve pont (26, 13) : eau sous le tablier et des deux côtés
+  ok  foret_sylve pont (26, 13) : case réservée (25, 13)
+  ok  foret_sylve pont (26, 13) : case réservée (26, 13)
+  ok  foret_sylve pont (26, 13) : case réservée (27, 13)
+  ok  foret_sylve pont (26, 13) : case réservée (28, 13)
+  ok  foret_sylve pont (26, 13) : accès praticables à sec
+  ok  foret_sylve : toucher près de la rambarde
+  info  go_to=true fin=(28, 13) cible=(28, 13) chemin=false
+  ok  foret_sylve pont (26, 13) : traversée d'une berge à l'autre
+  ok  foret_sylve pont (27, 3) : milieu du tablier praticable
+  ok  foret_sylve pont (27, 3) : pas à côté du tablier
+  ok  foret_sylve pont (27, 3) : le héros monte sur le tablier
+  ok  foret_sylve pont (27, 3) : eau sous le tablier et des deux côtés
+  ok  foret_sylve pont (27, 3) : case réservée (26, 3)
+  ok  foret_sylve pont (27, 3) : case réservée (27, 3)
+  ok  foret_sylve pont (27, 3) : case réservée (28, 3)
+  ok  foret_sylve pont (27, 3) : case réservée (29, 3)
+  ok  foret_sylve pont (27, 3) : accès praticables à sec
+  ok  foret_sylve : toucher près de la rambarde
+  info  go_to=true fin=(29, 3) cible=(29, 3) chemin=false
+  ok  foret_sylve pont (27, 3) : traversée d'une berge à l'autre
+  ok  brasier_cendres : 5 ponts
+  ok  brasier_cendres : passage praticable sur chaque case de pont
+  ok  brasier_cendres : aucun bâtiment sur les accès et leurs côtés
+  ok  brasier_cendres : ancien groupe replacé
+  ok  brasier_cendres : pas de figurant sur le pont
+  ok  brasier_cendres : la vue se déplace sans le héros
+  ok  brasier_cendres : shader du héros sans branche sur POSITION
+  ok  brasier_cendres pont (61, 18) : milieu du tablier praticable
+  ok  brasier_cendres pont (61, 18) : pas à côté du tablier
+  ok  brasier_cendres pont (61, 18) : le héros monte sur le tablier
+  ok  brasier_cendres pont (61, 18) : eau sous le tablier et des deux côtés
+  ok  brasier_cendres pont (61, 18) : case réservée (60, 18)
+  ok  brasier_cendres pont (61, 18) : case réservée (61, 18)
+  ok  brasier_cendres pont (61, 18) : case réservée (62, 18)
+  ok  brasier_cendres pont (61, 18) : case réservée (63, 18)
+  ok  brasier_cendres pont (61, 18) : accès praticables à sec
+  ok  brasier_cendres : toucher près de la rambarde
+  info  go_to=true fin=(63, 18) cible=(63, 18) chemin=false
+  ok  brasier_cendres pont (61, 18) : traversée d'une berge à l'autre
+  ok  brasier_cendres pont (61, 19) : milieu du tablier praticable
+  ok  brasier_cendres pont (61, 19) : pas à côté du tablier
+  ok  brasier_cendres pont (61, 19) : le héros monte sur le tablier
+  ok  brasier_cendres pont (61, 19) : eau sous le tablier et des deux côtés
+  ok  brasier_cendres pont (61, 19) : case réservée (60, 19)
+  ok  brasier_cendres pont (61, 19) : case réservée (61, 19)
+  ok  brasier_cendres pont (61, 19) : case réservée (62, 19)
+  ok  brasier_cendres pont (61, 19) : case réservée (63, 19)
+  ok  brasier_cendres pont (61, 19) : accès praticables à sec
+  ok  brasier_cendres : toucher près de la rambarde
+  info  go_to=true fin=(63, 19) cible=(63, 19) chemin=false
+  ok  brasier_cendres pont (61, 19) : traversée d'une berge à l'autre
+  ok  brasier_cendres pont (37, 29) : milieu du tablier praticable
+  ok  brasier_cendres pont (37, 29) : pas à côté du tablier
+  ok  brasier_cendres pont (37, 29) : le héros monte sur le tablier
+  ok  brasier_cendres pont (37, 29) : eau sous le tablier et des deux côtés
+  ok  brasier_cendres pont (37, 29) : case réservée (36, 29)
+  ok  brasier_cendres pont (37, 29) : case réservée (37, 29)
+  ok  brasier_cendres pont (37, 29) : case réservée (38, 29)
+  ok  brasier_cendres pont (37, 29) : case réservée (39, 29)
+  ok  brasier_cendres pont (37, 29) : accès praticables à sec
+  ok  brasier_cendres : toucher près de la rambarde
+  info  go_to=true fin=(39, 29) cible=(39, 29) chemin=false
+  ok  brasier_cendres pont (37, 29) : traversée d'une berge à l'autre
+  ok  brasier_cendres pont (37, 19) : milieu du tablier praticable
+  ok  brasier_cendres pont (37, 19) : pas à côté du tablier
+  ok  brasier_cendres pont (37, 19) : le héros monte sur le tablier
+  ok  brasier_cendres pont (37, 19) : eau sous le tablier et des deux côtés
+  ok  brasier_cendres pont (37, 19) : case réservée (36, 19)
+  ok  brasier_cendres pont (37, 19) : case réservée (37, 19)
+  ok  brasier_cendres pont (37, 19) : case réservée (38, 19)
+  ok  brasier_cendres pont (37, 19) : case réservée (39, 19)
+  ok  brasier_cendres pont (37, 19) : accès praticables à sec
+  ok  brasier_cendres : toucher près de la rambarde
+  info  go_to=true fin=(39, 19) cible=(39, 19) chemin=false
+  ok  brasier_cendres pont (37, 19) : traversée d'une berge à l'autre
+  ok  brasier_cendres pont (38, 8) : milieu du tablier praticable
+  ok  brasier_cendres pont (38, 8) : pas à côté du tablier
+  ok  brasier_cendres pont (38, 8) : le héros monte sur le tablier
+  ok  brasier_cendres pont (38, 8) : eau sous le tablier et des deux côtés
+  ok  brasier_cendres pont (38, 8) : case réservée (37, 8)
+  ok  brasier_cendres pont (38, 8) : case réservée (38, 8)
+  ok  brasier_cendres pont (38, 8) : case réservée (39, 8)
+  ok  brasier_cendres pont (38, 8) : case réservée (40, 8)
+  ok  brasier_cendres pont (38, 8) : accès praticables à sec
+  ok  brasier_cendres : toucher près de la rambarde
+  info  go_to=true fin=(40, 8) cible=(40, 8) chemin=false
+  ok  brasier_cendres pont (38, 8) : traversée d'une berge à l'autre
+  ok  Invocateur : taille normale (os le plus haut à 1.06 m)
+  ok  Tank : taille normale (os le plus haut à 1.24 m)
+RÉSULTAT : OK (0 échec(s))

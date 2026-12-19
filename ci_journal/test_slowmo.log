@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  vitesse normale au départ
+  ok  arrêt sur image : jeu presque figé (×0.06)
+  ok  le plus fort ralenti l'emporte (×0.05)
+  ok  puis retour au ralenti du K.O. (×0.30)
+  ok  tous les ralentis finis : vitesse normale (×1.00)
+  ok  plus aucun ralenti en cours
+  ok  accéléré × ralenti (×0.60)
+  ok  fin du ralenti : vitesse des tours ennemis gardée (×2.00)
+  ok  reset : vitesse normale
+  ok  Engine.time_scale n'est modifié que par SlowMo []
+
+OK (0 échec(s))

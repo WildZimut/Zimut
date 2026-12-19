@@ -1,0 +1,22 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données de sorts chargées
+  ok  équipe de test : Tank, Mage, Chasseur
+  ok  l'ennemi joue la personnalité prudente (neutre ici)
+  ok  sorts de test trouvés (Tir précis, Tir d'estoc)
+  ok  Tir d'estoc lue comme une poussée (1 case)
+  ok  frapper dans le dos vaut plus cher que de face (72.0 > 47.0)
+  ok  repousser la cible contre un mur vaut plus (160.5 > 148.5)
+  ok  à distance égale, il contourne (16.0 > 7.0)
+  ok  il vient prendre la cible en tenaille (17.5 > 16.0)
+  ok  le Mage reste accompagné
+  ok  il vise le héros isolé (Tank)
+  ok  le tireur préfère rester à distance (portée 7)
+  ok  un héros est au contact
+  ok  coincé au contact, il se dégage
+  ok  la case de dégagement n'est plus au contact (écart 2)
+ÉCHECS : 0
+WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

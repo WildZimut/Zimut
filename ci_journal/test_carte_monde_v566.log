@@ -1,0 +1,22 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  carte générée disponible
+  ok  image 3072×2048
+  ok  masques d'animation (eau, lave, cristaux)
+  ok  foret_sylve placée sur la carte (0.2904, 0.7476)
+  ok  brasier_cendres placée sur la carte (0.4505, 0.7808)
+  ok  brumes_marais placée sur la carte (0.1133, 0.3941)
+  ok  arenes_cite placée sur la carte (0.2826, 0.3941)
+  ok  montagne_pics placée sur la carte (0.3424, 0.1538)
+  ok  aimants_mines placée sur la carte (0.4922, 0.2964)
+  ok  vents_plateau placée sur la carte (0.6667, 0.0737)
+  ok  ombres_necropole placée sur la carte (0.5911, 0.5112)
+  ok  desert_dunes placée sur la carte (0.8034, 0.4409)
+  ok  marees_cotes placée sur la carte (0.9297, 0.5659)
+  ok  cristaux_caverne placée sur la carte (0.5729, 0.7105)
+  ok  rouages_atelier placée sur la carte (0.3646, 0.5464)
+  ok  portes_donjon placée sur la carte (0.4674, 0.4448)
+  ok  nations bien séparées (écart min 0.140)
+  ok  toutes les villes de la Conquête placées ([])
+  ok  positions de la carte peinte gardées en secours
+ÉCHECS : 0

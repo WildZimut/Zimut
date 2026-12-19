@@ -1,0 +1,37 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  Forêt : rebord surélevé généré (76 éléments)
+  ok  Forêt : couches de lèvre / ambiance / fond créées
+  ok  Forêt : densité de particules adaptée au réglage graphique
+  ok  Forêt : reconfiguration sans doublon
+  ok  Montagne : rebord surélevé généré (82 éléments)
+  ok  Montagne : couches de lèvre / ambiance / fond créées
+  ok  Montagne : densité de particules adaptée au réglage graphique
+  ok  Montagne : reconfiguration sans doublon
+  ok  Désert : rebord surélevé généré (82 éléments)
+  ok  Désert : couches de lèvre / ambiance / fond créées
+  ok  Désert : densité de particules adaptée au réglage graphique
+  ok  Désert : reconfiguration sans doublon
+  ok  Donjon : rebord surélevé généré (80 éléments)
+  ok  Donjon : couches de lèvre / ambiance / fond créées
+  ok  Donjon : densité de particules adaptée au réglage graphique
+  ok  Donjon : reconfiguration sans doublon
+  ok  décor déterministe pour une même graine
+  ok  forêt : arche en ruine présente
+  ok  Forêt : monument ruin_arch présent
+  ok  Montagne : monument ice_portal présent
+  ok  Désert : monument obelisk présent
+  ok  forêt : rivière sur le rebord (5 blocs d'eau)
+  ok  Marées : profil d’ambiance dédié conservé
+  ok  Vents : profil d’ambiance dédié conservé
+  ok  Brasier : profil d’ambiance dédié conservé
+  ok  Brumes : profil d’ambiance dédié conservé
+  ok  Ombres : profil d’ambiance dédié conservé
+  ok  Rouages : profil d’ambiance dédié conservé
+  ok  Marées : particules générées
+  ok  Vents : particules générées
+  ok  Brasier : particules générées
+  ok  Brumes : particules générées
+  ok  Ombres : particules générées
+  ok  Rouages : particules générées
+ÉCHECS : 0

@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  avant cuisson : texture non affichée
+  ok  une cuisson remplacée par une autre rend false
+  ok  la dernière cuisson rend true et affiche la texture
+  ok  zone et échelle mémorisées
+  ok  release() cache la texture
+  ok  toutes les cases sont cuites (100 / 100)
+  ok  la texture du plateau est derrière toutes les cases
+  ok  texture du plateau prête
+  ok  fond de ciel cuit, dessin direct coupé (Forêt)
+  ok  tous les gouffres / replats sont cuits (0 / 0)
+  ok  une case libre et isolée pour creuser un gouffre ((2, 2))
+  ok  dès le changement, les cases se redessinent elles-mêmes en attendant la re-cuisson (0 cases, 0 gouffres cuits)
+  ok  re-cuisson terminée : toutes les cases cuites (100 / 100)
+  ok  gouffres re-cuits après le changement (1)
+  ok  la case de gouffre n'est plus dessinée
+  ok  la case voisine montre sa paroi (pit_left)
+FIN : 0 échec(s)
+WARNING: 10 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

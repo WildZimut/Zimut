@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK : terrain généré de la Sylve disponible
+OK : Sylve — aucune mutation du terrain
+OK : Sylve — plan déterministe
+OK : Sylve — raccords libres et connectés
+OK : Sylve — parcelles continues, disjointes, praticables, sans rue traversante
+OK : Sylve — bâtisses sur obstacles existants, espacées et accès reliés
+OK : Sylve — places non encombrées
+OK : Sylve — quartier (45, 27) : logements, champs et pré
+OK : Sylve — quartier (87, 21) : logements, champs et pré
+OK : Sylve — quartier (5, 30) : logements, champs et pré
+OK : Sylve — quartier (69, 48) : logements, champs et pré
+OK : Sylve — quartier (18, 7) : logements, champs et pré
+Sylve : 5 villages/hameaux, 42 maisons/ateliers, 60 cases cultivées, 30 cases de pré, 94 nouveaux raccords
+OK : intégration : collisions d'origine conservées
+OK : intégration : seules les rues planifiées sont ajoutées
+OK : intégration idempotente et plan stable
+OK : masque de parcelles aligné avec la grille
+OK : terrain contraint — aucune mutation du terrain
+OK : terrain contraint — plan déterministe
+OK : terrain contraint — raccords libres et connectés
+OK : terrain contraint — parcelles continues, disjointes, praticables, sans rue traversante
+OK : terrain contraint — bâtisses sur obstacles existants, espacées et accès reliés
+OK : terrain contraint — places non encombrées
+terrain contraint : 1 villages/hameaux, 0 maisons/ateliers, 6 cases cultivées, 0 cases de pré, 5 nouveaux raccords
+OK : aucun changement de plan pour le Brasier
+ÉCHECS : 0

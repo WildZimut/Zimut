@@ -1,0 +1,20 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le moteur d'intérieurs et ses dépendances se chargent
+  ok  la détection est déterministe (deux tirages identiques)
+diag : villages=5 bâtisses=12 kinds=["art_forge", "art_alchimiste", "hab_cabane", "maison", "hab_appentis", "hab_ronde", "maison_2", "hab_etage", "hab_chaumiere", "hab_pignon", "art_boulangerie", "art_boutique", "hab_ronde", "maison_2", "hab_etage", "hab_chaumiere", "art_forge", "art_alchimiste", "hab_chaumiere", "hab_pignon", "hab_cabane", "maison", "hab_appentis", "hab_ronde", "maison_2", "hab_etage", "art_boulangerie", "art_boutique", "maison", "hab_appentis", "hab_ronde", "maison_2", "art_forge", "art_alchimiste", "maison_2", "hab_etage", "hab_chaumiere", "hab_pignon", "hab_cabane", "maison", "hab_appentis", "hab_ronde"]
+  ok  la Sylve propose au moins une bâtisse à intérieur (diag ci-dessus)
+  ok  chaque seuil : libre, praticable, collé à sa bâtisse, dans le village, au plus un par intérieur
+  ok  forge : l'image de la pièce existe (res://assets/sprites/interiors/interior_01.png)
+  ok  forge : l'image se décode (fond opaque)
+  ok  forge : un titre est proposé
+  ok  forge : au moins un point d'intérêt
+  ok  forge : points d'intérêt dans l'image, étiquettes et répliques présentes
+  ok  herboristerie : l'image de la pièce existe (res://assets/sprites/interiors/interior_00.png)
+  ok  herboristerie : l'image se décode (fond opaque)
+  ok  herboristerie : un titre est proposé
+  ok  herboristerie : au moins un point d'intérêt
+  ok  herboristerie : points d'intérêt dans l'image, étiquettes et répliques présentes
+  ok  sans village : aucune bâtisse à intérieur
+  ok  village sans bâtisse recensée : aucune proposition
+ÉCHECS : 0

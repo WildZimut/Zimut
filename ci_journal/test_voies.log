@@ -1,0 +1,295 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Données :
+  ok  Tank : 2 voies
+  ok  Tank/rempart : 7 rangs
+  ok  rem_peau : description non vide
+  ok  rem_bouclier : description non vide
+  ok  rem_inebranlable : description non vide
+  ok  rem_vivant : description non vide
+  ok  rem_egide : description non vide
+  ok  rem_forteresse : description non vide
+  ok  rem_dernier : description non vide
+  ok  Tank/rempart : 30 points pour la voie complète
+  ok  Tank/briseur : 7 rangs
+  ok  bri_poigne : description non vide
+  ok  bri_charge : description non vide
+  ok  bri_brutalite : description non vide
+  ok  bri_colosse : description non vide
+  ok  bri_frappe : description non vide
+  ok  bri_carnage : description non vide
+  ok  bri_titan : description non vide
+  ok  Tank/briseur : 30 points pour la voie complète
+  ok  Assassin : 2 voies
+  ok  Assassin/lame : 7 rangs
+  ok  lam_fil : description non vide
+  ok  lam_affutee : description non vide
+  ok  lam_precision : description non vide
+  ok  lam_instinct : description non vide
+  ok  lam_coupbas : description non vide
+  ok  lam_executeur : description non vide
+  ok  lam_danse : description non vide
+  ok  Assassin/lame : 30 points pour la voie complète
+  ok  Assassin/venin : 7 rangs
+  ok  ven_toxines : description non vide
+  ok  ven_concentre : description non vide
+  ok  ven_esprit : description non vide
+  ok  ven_lames : description non vide
+  ok  ven_enduite : description non vide
+  ok  ven_fleau : description non vide
+  ok  ven_peste : description non vide
+  ok  Assassin/venin : 30 points pour la voie complète
+  ok  Chasseur : 2 voies
+  ok  Chasseur/faucon : 7 rangs
+  ok  fau_visee : description non vide
+  ok  fau_appuye : description non vide
+  ok  fau_oeil : description non vide
+  ok  fau_longuevue : description non vide
+  ok  fau_volee : description non vide
+  ok  fau_predateur : description non vide
+  ok  fau_legende : description non vide
+  ok  Chasseur/faucon : 30 points pour la voie complète
+  ok  Chasseur/trappeur : 7 rangs
+  ok  tra_collets : description non vide
+  ok  tra_entrave : description non vide
+  ok  tra_patience : description non vide
+  ok  tra_pisteur : description non vide
+  ok  tra_fleche : description non vide
+  ok  tra_maitre : description non vide
+  ok  tra_terrain : description non vide
+  ok  Chasseur/trappeur : 30 points pour la voie complète
+  ok  Mage : 2 voies
+  ok  Mage/pyro : 7 rangs
+  ok  pyr_etincelle : description non vide
+  ok  pyr_ardente : description non vide
+  ok  pyr_ferveur : description non vide
+  ok  pyr_combustion : description non vide
+  ok  pyr_explosion : description non vide
+  ok  pyr_brasier : description non vide
+  ok  pyr_avatar : description non vide
+  ok  Mage/pyro : 30 points pour la voie complète
+  ok  Mage/givre : 7 rangs
+  ok  giv_peau : description non vide
+  ok  giv_trait : description non vide
+  ok  giv_esprit : description non vide
+  ok  giv_arcanes : description non vide
+  ok  giv_armure : description non vide
+  ok  giv_hiver : description non vide
+  ok  giv_coeur : description non vide
+  ok  Mage/givre : 30 points pour la voie complète
+  ok  Druide : 2 voies
+  ok  Druide/aube : 7 rangs
+  ok  aub_main : description non vide
+  ok  aub_soin : description non vide
+  ok  aub_serein : description non vide
+  ok  aub_grace : description non vide
+  ok  aub_regen : description non vide
+  ok  aub_lumiere : description non vide
+  ok  aub_avatar : description non vide
+  ok  Druide/aube : 30 points pour la voie complète
+  ok  Druide/courroux : 7 rangs
+  ok  cou_seve : description non vide
+  ok  cou_attaque : description non vide
+  ok  cou_ardeur : description non vide
+  ok  cou_fureur : description non vide
+  ok  cou_aurore : description non vide
+  ok  cou_tempete : description non vide
+  ok  cou_gaia : description non vide
+  ok  Druide/courroux : 30 points pour la voie complète
+  ok  Heal : 2 voies
+  ok  Heal/sanctuaire : 7 rangs
+  ok  san_priere : description non vide
+  ok  san_toucher : description non vide
+  ok  san_endurance : description non vide
+  ok  san_sanctuaire : description non vide
+  ok  san_vie : description non vide
+  ok  san_halo : description non vide
+  ok  san_miracle : description non vide
+  ok  Heal/sanctuaire : 30 points pour la voie complète
+  ok  Heal/inquisiteur : 7 rangs
+  ok  inq_ferveur : description non vide
+  ok  inq_eclair : description non vide
+  ok  inq_zele : description non vide
+  ok  inq_lumiere : description non vide
+  ok  inq_trait : description non vide
+  ok  inq_jugement : description non vide
+  ok  inq_croise : description non vide
+  ok  Heal/inquisiteur : 30 points pour la voie complète
+  ok  Invocateur : 2 voies
+  ok  Invocateur/meute : 7 rangs
+  ok  meu_lien : description non vide
+  ok  meu_golem : description non vide
+  ok  meu_ame : description non vide
+  ok  meu_alpha : description non vide
+  ok  meu_lien_ame : description non vide
+  ok  meu_horde : description non vide
+  ok  meu_seigneur : description non vide
+  ok  Invocateur/meute : 30 points pour la voie complète
+  ok  Invocateur/spirite : 7 rangs
+  ok  spi_voile : description non vide
+  ok  spi_frappe : description non vide
+  ok  spi_fuyant : description non vide
+  ok  spi_danse : description non vide
+  ok  spi_trait : description non vide
+  ok  spi_drain : description non vide
+  ok  spi_ombre : description non vide
+  ok  Invocateur/spirite : 30 points pour la voie complète
+  ok  Sylvain : 2 voies
+  ok  Sylvain/gardien : 7 rangs
+  ok  gar_ecorce : description non vide
+  ok  gar_seve : description non vide
+  ok  gar_racines : description non vide
+  ok  gar_coeur : description non vide
+  ok  gar_ecorce2 : description non vide
+  ok  gar_sylve : description non vide
+  ok  gar_esprit : description non vide
+  ok  Sylvain/gardien : 30 points pour la voie complète
+  ok  Sylvain/ronces : 7 rangs
+  ok  ron_epines : description non vide
+  ok  ron_ronce : description non vide
+  ok  ron_seve : description non vide
+  ok  ron_vivaces : description non vide
+  ok  ron_poison : description non vide
+  ok  ron_jungle : description non vide
+  ok  ron_fleau : description non vide
+  ok  Sylvain/ronces : 30 points pour la voie complète
+  ok  Géomancien : 2 voies
+  ok  Géomancien/batisseur : 7 rangs
+  ok  bat_gres : description non vide
+  ok  bat_pilier : description non vide
+  ok  bat_fondations : description non vide
+  ok  bat_tellurique : description non vide
+  ok  bat_glyphe : description non vide
+  ok  bat_citadelle : description non vide
+  ok  bat_architecte : description non vide
+  ok  Géomancien/batisseur : 30 points pour la voie complète
+  ok  Géomancien/sismique : 7 rangs
+  ok  sis_resonance : description non vide
+  ok  sis_eclat : description non vide
+  ok  sis_fissures : description non vide
+  ok  sis_onde : description non vide
+  ok  sis_lance : description non vide
+  ok  sis_faille : description non vide
+  ok  sis_cataclysme : description non vide
+  ok  Géomancien/sismique : 30 points pour la voie complète
+  ok  Artificier : 2 voies
+  ok  Artificier/demolisseur : 7 rangs
+  ok  dem_poudre : description non vide
+  ok  dem_bombe : description non vide
+  ok  dem_meche : description non vide
+  ok  dem_pyro : description non vide
+  ok  dem_mine : description non vide
+  ok  dem_deflagration : description non vide
+  ok  dem_arsenal : description non vide
+  ok  Artificier/demolisseur : 30 points pour la voie complète
+  ok  Artificier/mecanicien : 7 rangs
+  ok  mec_blindage : description non vide
+  ok  mec_pistolet : description non vide
+  ok  mec_rouages : description non vide
+  ok  mec_ingenierie : description non vide
+  ok  mec_tourelle : description non vide
+  ok  mec_atelier : description non vide
+  ok  mec_chef : description non vide
+  ok  Artificier/mecanicien : 30 points pour la voie complète
+  ok  Champion : 2 voies
+  ok  Champion/duelliste : 7 rangs
+  ok  due_lame : description non vide
+  ok  due_ruee : description non vide
+  ok  due_jeu : description non vide
+  ok  due_finesse : description non vide
+  ok  due_charge : description non vide
+  ok  due_maitre : description non vide
+  ok  due_legende : description non vide
+  ok  Champion/duelliste : 30 points pour la voie complète
+  ok  Champion/porte_etendard : 7 rangs
+  ok  ete_cuirasse : description non vide
+  ok  ete_cri : description non vide
+  ok  ete_tenace : description non vide
+  ok  ete_acier : description non vide
+  ok  ete_etendard : description non vide
+  ok  ete_rempart : description non vide
+  ok  ete_heros : description non vide
+  ok  Champion/porte_etendard : 30 points pour la voie complète
+  ok  Magnétiseur : 2 voies
+  ok  Magnétiseur/aimant : 7 rangs
+  ok  aim_polarite : description non vide
+  ok  aim_attraction : description non vide
+  ok  aim_champ : description non vide
+  ok  aim_flux : description non vide
+  ok  aim_repulsion : description non vide
+  ok  aim_maitrise : description non vide
+  ok  aim_pole : description non vide
+  ok  Magnétiseur/aimant : 30 points pour la voie complète
+  ok  Magnétiseur/ferrolithe : 7 rangs
+  ok  fer_limaille : description non vide
+  ok  fer_bouclier : description non vide
+  ok  fer_alliage : description non vide
+  ok  fer_noyau : description non vide
+  ok  fer_carapace : description non vide
+  ok  fer_forteresse : description non vide
+  ok  fer_inaltérable : description non vide
+  ok  Magnétiseur/ferrolithe : 30 points pour la voie complète
+Points de voie :
+  ok  niveau 3 : 0
+  ok  niveau 4 : 1
+  ok  niveau 20 (démo) : 9 → Maîtrise atteignable (8)
+  ok  niveau 100 : 49 = une voie complète + 6 rangs de l'autre (sans Apogée)
+  ok  Maîtrise accessible avant la fin de la démo
+Choix de la voie principale :
+  ok  verrouillé avant le niveau 4
+  ok  pas de rang avant le niveau 4
+  ok  pastille « à faire » tant que la voie n'est pas choisie
+  ok  pas de rang sans voie principale
+  ok  choix de Rempart (gratuit)
+  ok  Rempart est la voie principale
+  ok  Rempart : la Sagesse passe en affinité B
+  ok  coût de la Force selon la voie
+Rendements des caractéristiques :
+  ok  Rempart : 20 points de Défense valent 25
+  ok  Rempart : 20 points de Force n'en valent que 15
+  ok  sans voie, rendement ×1
+Rangs et conversions :
+  ok  aucun point dépensé au départ
+  ok  Rempart rang 1 acheté
+  ok  Rempart rang 2 acheté
+  ok  Rempart rang 3 acheté
+  ok  Rempart rang 4 acheté
+  ok  8 points pour atteindre la Maîtrise
+  ok  Maîtrise : 15 % de la Défense s'ajoute à la Force
+  ok  conversion exposée pour la fiche
+Voie secondaire et Apogée :
+  ok  voie secondaire plafonnée au rang 6
+  ok  Apogée refusée hors voie principale
+  ok  Apogée de la voie principale
+  ok  il reste 1 point au niveau 100 (49 − 30 − 18)
+  ok  Apogée du Pyromancien : +1 PA
+Changement de voie :
+  ok  premier changement gratuit
+  ok  passage en Cryomancien
+  ok  aucun or dépensé
+  ok  l'ancienne Apogée est rendue
+  ok  changements suivants payants
+  ok  refusé sans assez d'or
+  ok  remise à zéro gratuite, voie gardée
+Répartition automatique :
+  ok  Briseur en auto : la Force passe devant la Défense
+  ok  rangs dépensés automatiquement
+Variantes de sorts :
+  ok  Coup de bouclier : +25 % et +1 portée
+  ok  les autres sorts ne bougent pas
+XP et rapport :
+  ok  le rapport d'XP compte les points de voie
+Fiche Personnages :
+  ok  deux colonnes de voies
+  ok  bouton CHOISIR actif
+  ok  voie choisie depuis la fiche
+  ok  bouton + du rang suivant
+  ok  rang acheté depuis la fiche
+  ok  les voies tiennent à l'écran sans défiler (bas 1016)
+  ok  ligne de voie dans CARACTÉRISTIQUES
+  ok  arbre de talents communs toujours là
+ÉCHECS : 0
+WARNING: 66 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 132 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

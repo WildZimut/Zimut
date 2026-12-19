@@ -1,0 +1,63 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/mage.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:22)
+  ok  mage : plus de fond blanc collé au bord droit
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/invocateur.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:24)
+  ok  invocateur : fragment parasite en bas à gauche supprimé
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/artificier.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  artificier : le personnage est toujours présent (3049)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/assassin.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  assassin : le personnage est toujours présent (2224)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/chasseur.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  chasseur : le personnage est toujours présent (2383)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/druide.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  druide : le personnage est toujours présent (2793)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/geomancien.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  geomancien : le personnage est toujours présent (2147)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/heal.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  heal : le personnage est toujours présent (2913)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/invocateur.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  invocateur : le personnage est toujours présent (2211)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/mage.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  mage : le personnage est toujours présent (3677)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/sylvain.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  sylvain : le personnage est toujours présent (2313)
+WARNING: Loaded resource as image file, this will not work on export: 'res://assets/sprites/players/tank.png'. Instead, import the image file as an Image resource and load it normally as a resource.
+     at: load_from_file (core/io/image.cpp:2780)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://tests/test_sprites_detourage.gd:27)
+  ok  tank : le personnage est toujours présent (4768)
+ÉCHECS : 0

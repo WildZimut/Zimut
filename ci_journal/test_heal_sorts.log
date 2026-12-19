@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  Bénédiction de vie : rôle distinct
+  ok  Toucher guérisseur : rôle distinct
+  ok  Éclair sacré : rôle distinct
+  ok  Trait de lumière : rôle distinct
+  ok  Gouttes de rosée : rôle distinct
+  ok  Prière : rôle distinct
+  ok  Bouclier de lumière : rôle distinct
+  ok  Onde apaisante : rôle distinct
+  ok  Purification : rôle distinct
+  ok  Lumière bénie : rôle distinct
+  ok  Mot de restauration : rôle distinct
+  ok  Aura de courage : rôle distinct
+  ok  Châtiment sacré : rôle distinct
+  ok  Prière rapide : rôle distinct
+Effets attendus :
+  ok  Éclair sacré : dégâts + affaiblit la cible
+  ok  Trait de lumière : touche 2 cibles
+  ok  Prière : soigne 20 % des PV max
+  ok  Lumière bénie : soin + bonus de dégâts sur l'allié
+  ok  Prière rapide : soin + 1 PM pour l'allié
+  ok  Mot de restauration : soin de groupe qui purifie
+Prière progresse avec le niveau du sort :
+  ok  niveau 5 : 25 % des PV max
+  ok  aperçu de la fiche : soin en % des PV max
+ÉCHECS : 0

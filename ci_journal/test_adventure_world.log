@@ -1,0 +1,230 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  foret_sylve : case de grille unique (0, 0)
+  ok  brasier_cendres : case de grille unique (1, 0)
+  ok  brumes_marais : case de grille unique (2, 0)
+  ok  arenes_cite : case de grille unique (3, 0)
+  ok  montagne_pics : case de grille unique (4, 0)
+  ok  aimants_mines : case de grille unique (5, 0)
+  ok  vents_plateau : case de grille unique (6, 0)
+  ok  ombres_necropole : case de grille unique (6, 1)
+  ok  desert_dunes : case de grille unique (6, 2)
+  ok  marees_cotes : case de grille unique (5, 2)
+  ok  cristaux_caverne : case de grille unique (4, 2)
+  ok  rouages_atelier : case de grille unique (3, 2)
+  ok  portes_donjon : case de grille unique (2, 2)
+  ok  toutes les cartes sont reliées à la Sylve (13/13)
+  ok  foret_sylve → brasier_cendres : la route est réciproque
+  ok  foret_sylve : porte E libre (ni obstacle ni lieu)
+  ok  foret_sylve : porte E accessible depuis le départ
+  ok  foret_sylve → brasier_cendres : case d'arrivée franchissable
+  ok  brasier_cendres → brumes_marais : la route est réciproque
+  ok  brasier_cendres : porte E libre (ni obstacle ni lieu)
+  ok  brasier_cendres : porte E accessible depuis le départ
+  ok  brasier_cendres → brumes_marais : case d'arrivée franchissable
+  ok  brasier_cendres → foret_sylve : la route est réciproque
+  ok  brasier_cendres : porte W libre (ni obstacle ni lieu)
+  ok  brasier_cendres : porte W accessible depuis le départ
+  ok  brasier_cendres → foret_sylve : case d'arrivée franchissable
+  ok  brumes_marais → arenes_cite : la route est réciproque
+  ok  brumes_marais : porte E libre (ni obstacle ni lieu)
+  ok  brumes_marais : porte E accessible depuis le départ
+  ok  brumes_marais → arenes_cite : case d'arrivée franchissable
+  ok  brumes_marais → brasier_cendres : la route est réciproque
+  ok  brumes_marais : porte W libre (ni obstacle ni lieu)
+  ok  brumes_marais : porte W accessible depuis le départ
+  ok  brumes_marais → brasier_cendres : case d'arrivée franchissable
+  ok  arenes_cite → montagne_pics : la route est réciproque
+  ok  arenes_cite : porte E libre (ni obstacle ni lieu)
+  ok  arenes_cite : porte E accessible depuis le départ
+  ok  arenes_cite → montagne_pics : case d'arrivée franchissable
+  ok  arenes_cite → brumes_marais : la route est réciproque
+  ok  arenes_cite : porte W libre (ni obstacle ni lieu)
+  ok  arenes_cite : porte W accessible depuis le départ
+  ok  arenes_cite → brumes_marais : case d'arrivée franchissable
+  ok  montagne_pics → aimants_mines : la route est réciproque
+  ok  montagne_pics : porte E libre (ni obstacle ni lieu)
+  ok  montagne_pics : porte E accessible depuis le départ
+  ok  montagne_pics → aimants_mines : case d'arrivée franchissable
+  ok  montagne_pics → arenes_cite : la route est réciproque
+  ok  montagne_pics : porte W libre (ni obstacle ni lieu)
+  ok  montagne_pics : porte W accessible depuis le départ
+  ok  montagne_pics → arenes_cite : case d'arrivée franchissable
+  ok  aimants_mines → vents_plateau : la route est réciproque
+  ok  aimants_mines : porte E libre (ni obstacle ni lieu)
+  ok  aimants_mines : porte E accessible depuis le départ
+  ok  aimants_mines → vents_plateau : case d'arrivée franchissable
+  ok  aimants_mines → montagne_pics : la route est réciproque
+  ok  aimants_mines : porte W libre (ni obstacle ni lieu)
+  ok  aimants_mines : porte W accessible depuis le départ
+  ok  aimants_mines → montagne_pics : case d'arrivée franchissable
+  ok  vents_plateau → ombres_necropole : la route est réciproque
+  ok  vents_plateau : porte S libre (ni obstacle ni lieu)
+  ok  vents_plateau : porte S accessible depuis le départ
+  ok  vents_plateau → ombres_necropole : case d'arrivée franchissable
+  ok  vents_plateau → aimants_mines : la route est réciproque
+  ok  vents_plateau : porte W libre (ni obstacle ni lieu)
+  ok  vents_plateau : porte W accessible depuis le départ
+  ok  vents_plateau → aimants_mines : case d'arrivée franchissable
+  ok  ombres_necropole → vents_plateau : la route est réciproque
+  ok  ombres_necropole : porte N libre (ni obstacle ni lieu)
+  ok  ombres_necropole : porte N accessible depuis le départ
+  ok  ombres_necropole → vents_plateau : case d'arrivée franchissable
+  ok  ombres_necropole → desert_dunes : la route est réciproque
+  ok  ombres_necropole : porte S libre (ni obstacle ni lieu)
+  ok  ombres_necropole : porte S accessible depuis le départ
+  ok  ombres_necropole → desert_dunes : case d'arrivée franchissable
+  ok  desert_dunes → ombres_necropole : la route est réciproque
+  ok  desert_dunes : porte N libre (ni obstacle ni lieu)
+  ok  desert_dunes : porte N accessible depuis le départ
+  ok  desert_dunes → ombres_necropole : case d'arrivée franchissable
+  ok  desert_dunes → marees_cotes : la route est réciproque
+  ok  desert_dunes : porte W libre (ni obstacle ni lieu)
+  ok  desert_dunes : porte W accessible depuis le départ
+  ok  desert_dunes → marees_cotes : case d'arrivée franchissable
+  ok  marees_cotes → desert_dunes : la route est réciproque
+  ok  marees_cotes : porte E libre (ni obstacle ni lieu)
+  ok  marees_cotes : porte E accessible depuis le départ
+  ok  marees_cotes → desert_dunes : case d'arrivée franchissable
+  ok  marees_cotes → cristaux_caverne : la route est réciproque
+  ok  marees_cotes : porte W libre (ni obstacle ni lieu)
+  ok  marees_cotes : porte W accessible depuis le départ
+  ok  marees_cotes → cristaux_caverne : case d'arrivée franchissable
+  ok  cristaux_caverne → marees_cotes : la route est réciproque
+  ok  cristaux_caverne : porte E libre (ni obstacle ni lieu)
+  ok  cristaux_caverne : porte E accessible depuis le départ
+  ok  cristaux_caverne → marees_cotes : case d'arrivée franchissable
+  ok  cristaux_caverne → rouages_atelier : la route est réciproque
+  ok  cristaux_caverne : porte W libre (ni obstacle ni lieu)
+  ok  cristaux_caverne : porte W accessible depuis le départ
+  ok  cristaux_caverne → rouages_atelier : case d'arrivée franchissable
+  ok  rouages_atelier → cristaux_caverne : la route est réciproque
+  ok  rouages_atelier : porte E libre (ni obstacle ni lieu)
+  ok  rouages_atelier : porte E accessible depuis le départ
+  ok  rouages_atelier → cristaux_caverne : case d'arrivée franchissable
+  ok  rouages_atelier → portes_donjon : la route est réciproque
+  ok  rouages_atelier : porte W libre (ni obstacle ni lieu)
+  ok  rouages_atelier : porte W accessible depuis le départ
+  ok  rouages_atelier → portes_donjon : case d'arrivée franchissable
+  ok  portes_donjon → rouages_atelier : la route est réciproque
+  ok  portes_donjon : porte E libre (ni obstacle ni lieu)
+  ok  portes_donjon : porte E accessible depuis le départ
+  ok  portes_donjon → rouages_atelier : case d'arrivée franchissable
+  ok  foret_sylve : grande zone de nation [92, 56]
+  ok  foret_sylve : 1 portail(s) (1 à 2 max)
+  ok  brasier_cendres : grande zone de nation [92, 56]
+  ok  brasier_cendres : 2 portail(s) (1 à 2 max)
+  ok  brumes_marais : grande zone de nation [92, 56]
+  ok  brumes_marais : 2 portail(s) (1 à 2 max)
+  ok  arenes_cite : grande zone de nation [92, 56]
+  ok  arenes_cite : 2 portail(s) (1 à 2 max)
+  ok  montagne_pics : grande zone de nation [92, 56]
+  ok  montagne_pics : 2 portail(s) (1 à 2 max)
+  ok  aimants_mines : grande zone de nation [92, 56]
+  ok  aimants_mines : 2 portail(s) (1 à 2 max)
+  ok  vents_plateau : grande zone de nation [92, 56]
+  ok  vents_plateau : 2 portail(s) (1 à 2 max)
+  ok  ombres_necropole : grande zone de nation [92, 56]
+  ok  ombres_necropole : 2 portail(s) (1 à 2 max)
+  ok  desert_dunes : grande zone de nation [92, 56]
+  ok  desert_dunes : 2 portail(s) (1 à 2 max)
+  ok  marees_cotes : grande zone de nation [92, 56]
+  ok  marees_cotes : 2 portail(s) (1 à 2 max)
+  ok  cristaux_caverne : grande zone de nation [92, 56]
+  ok  cristaux_caverne : 2 portail(s) (1 à 2 max)
+  ok  rouages_atelier : grande zone de nation [92, 56]
+  ok  rouages_atelier : 2 portail(s) (1 à 2 max)
+  ok  12 nations = 12 grandes zones (12)
+  ok  foret_sylve révèle une ville connue (clairiere)
+  ok  foret_sylve révèle une ville connue (village_brume)
+  ok  foret_sylve révèle une ville connue (pont_mousse)
+  ok  foret_sylve révèle une ville connue (abbaye_ronce)
+  ok  foret_sylve révèle une ville connue (ruines_lierre)
+  ok  foret_sylve révèle une ville connue (citadelle_ronce)
+  ok  foret_sylve révèle une ville connue (marais_spectres)
+  ok  foret_sylve révèle une ville connue (vieille_tour)
+  ok  foret_sylve révèle une ville connue (fort_racine)
+  ok  foret_sylve révèle une ville connue (bois_lune)
+  ok  foret_sylve révèle une ville connue (sanctuaire_mousse)
+  ok  foret_sylve révèle une ville connue (hutaie_doree)
+  ok  brasier_cendres révèle une ville connue (fort_cendre)
+  ok  brasier_cendres révèle une ville connue (citadelle_sable)
+  ok  brasier_cendres révèle une ville connue (cratere_forges)
+  ok  brasier_cendres révèle une ville connue (fournaise)
+  ok  brumes_marais révèle une ville connue (village_brume)
+  ok  brumes_marais révèle une ville connue (marais_spectres)
+  ok  brumes_marais révèle une ville connue (bois_lune)
+  ok  brumes_marais révèle une ville connue (riziere_brume)
+  ok  arenes_cite révèle une ville connue (forum_vainqueurs)
+  ok  arenes_cite révèle une ville connue (ecuries_chars)
+  ok  arenes_cite révèle une ville connue (caserne_gladiateurs)
+  ok  arenes_cite révèle une ville connue (grand_colisee)
+  ok  montagne_pics révèle une ville connue (hameau_pin)
+  ok  montagne_pics révèle une ville connue (col_givre)
+  ok  montagne_pics révèle une ville connue (garnison)
+  ok  montagne_pics révèle une ville connue (mine_cristal)
+  ok  montagne_pics révèle une ville connue (bastion_orage)
+  ok  montagne_pics révèle une ville connue (forge_givre)
+  ok  montagne_pics révèle une ville connue (pic_foudroyant)
+  ok  montagne_pics révèle une ville connue (observatoire)
+  ok  montagne_pics révèle une ville connue (temple_soleil)
+  ok  montagne_pics révèle une ville connue (fort_cendre)
+  ok  montagne_pics révèle une ville connue (refuge_corniche)
+  ok  montagne_pics révèle une ville connue (tour_guet_givre)
+  ok  aimants_mines révèle une ville connue (puits_aimant)
+  ok  aimants_mines révèle une ville connue (galerie_limaille)
+  ok  aimants_mines révèle une ville connue (fonderie_polaire)
+  ok  aimants_mines révèle une ville connue (forteresse_magnetique)
+  ok  vents_plateau révèle une ville connue (bastion_orage)
+  ok  vents_plateau révèle une ville connue (pic_foudroyant)
+  ok  vents_plateau révèle une ville connue (moulin_vents)
+  ok  vents_plateau révèle une ville connue (autel_vent)
+  ok  ombres_necropole révèle une ville connue (abbaye_ronce)
+  ok  ombres_necropole révèle une ville connue (citadelle_ronce)
+  ok  ombres_necropole révèle une ville connue (ruines_lierre)
+  ok  ombres_necropole révèle une ville connue (crypte_oubliee)
+  ok  desert_dunes révèle une ville connue (oasis)
+  ok  desert_dunes révèle une ville connue (caravanserail)
+  ok  desert_dunes révèle une ville connue (tour_sable)
+  ok  desert_dunes révèle une ville connue (caravane_dunes)
+  ok  marees_cotes révèle une ville connue (port_sable)
+  ok  marees_cotes révèle une ville connue (caravanserail)
+  ok  marees_cotes révèle une ville connue (phare_perle)
+  ok  marees_cotes révèle une ville connue (havre_maree)
+  ok  cristaux_caverne révèle une ville connue (mine_cristal)
+  ok  cristaux_caverne révèle une ville connue (forge_givre)
+  ok  cristaux_caverne révèle une ville connue (geode_eclat)
+  ok  cristaux_caverne révèle une ville connue (spire_prisme)
+  ok  rouages_atelier révèle une ville connue (atelier_cuivre)
+  ok  rouages_atelier révèle une ville connue (citadelle_engrenages)
+  ok  rouages_atelier révèle une ville connue (hangar_engrenages)
+  ok  rouages_atelier révèle une ville connue (tour_horloger)
+  ok  portes_donjon révèle une ville connue (donjon_roi)
+  ok  portes_donjon révèle une ville connue (citadelle_sable)
+  ok  portes_donjon révèle une ville connue (port_sable)
+  ok  toutes les villes de Conquête sont révélables []
+  ok  route vers les Terres de Cendre (niv 18) gardée au départ
+  ok  le message nomme les donjons à terminer
+  ok  porte fermée : on reste sur la carte
+  ok  toujours dans la Sylve
+  ok  V142 : un simple combat ne suffit plus à ouvrir la route
+  ok  V142 : quatre donjons sur cinq : la route reste fermée
+  ok  V142 : les cinq donjons de la Sylve terminés : la route s'ouvre
+  ok  passage de la frontière est
+  ok  arrivée dans les Terres de Cendre (nation Brasier)
+  ok  le héros entre par l'ouest, à côté de la porte
+  ok  le brouillard se lève à l'arrivée
+  ok  les Terres de Cendre rejoignent les cartes visitées
+  ok  retour vers une carte plus facile toujours ouvert
+  ok  retour dans la Sylve par l'ouest des Terres de Cendre
+  ok  arrivée juste devant la porte est de la Sylve
+  ok  le trajet évite la porte quand elle n'est pas la destination
+  ok  voyage rapide vers une carte visitée
+  ok  pas de voyage rapide vers une carte jamais visitée
+  ok  ancienne partie : retour vers les Brumes toujours ouvert
+  ok  ancienne partie : la zone où l'on se trouve et celles d'avant restent accessibles
+  ok  V142 : une Nation ouverte trop tôt par l'ancienne règle est refermée
+  ok  V142 : pas de condition de niveau, seulement les donjons (Vents fermé tant que les Cimes ne sont pas finies)
+  ok  ancienne partie : zone fondue retirée des débloquées
+
+OK — 0 échec(s)

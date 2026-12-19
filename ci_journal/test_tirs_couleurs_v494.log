@@ -1,0 +1,51 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données chargées
+  ok  Volée de flèches connue du Chasseur
+  ok  Volée de flèches : sort de zone
+  ok  Volée de flèches : carré 3x3 (forme square_side, rayon 3)
+  ok  la zone couvre 9 cases (9)
+  ok  les angles du carré sont touchés (ce que la croix ratait)
+  ok  Volée de flèches : lançable uniquement en ligne
+  ok  ligne : une cible alignée reste visable
+  ok  ligne : une diagonale n'est plus visable
+  ok  sans contrainte, la diagonale reste ouverte
+  ok  le Chasseur reçoit « Flèche enflammée »
+  ok  Flèche enflammée : ouverte au niveau 34
+  ok  Flèche enflammée : 3 PA
+  ok  Flèche enflammée : portée dans la limite du Chasseur
+  ok  Flèche enflammée : zone en croix 2 (forme cross, rayon 2)
+  ok  croix 2 = 9 cases
+  ok  Flèche enflammée : pose une brûlure
+  ok  Flèche enflammée : icône déclarée
+  ok  Flèche enflammée : icône chargeable (arrow_fire_v4)
+  ok  aucune icône partagée entre deux sorts du Chasseur 
+  ok  Flèche enflammée figure dans la progression des sorts
+  ok  elle s'ouvre au niveau 34 dans la progression
+  ok  opacité tactique en mode standard
+  ok  standard move — couleur #126b14
+  ok  Aventure standard move — couleur et opacité du matériau
+  ok  standard range — couleur #080f70
+  ok  Aventure standard range — couleur et opacité du matériau
+  ok  opacité tactique en mode lisible
+  ok  lisible move — couleur #126b14
+  ok  Aventure lisible move — couleur et opacité du matériau
+  ok  lisible range — couleur #080f70
+  ok  Aventure lisible range — couleur et opacité du matériau
+  ok  Tactique — couleur et opacité communes pour MOVE
+  ok  Tactique — couleur et opacité communes pour RANGE
+  ok  Tactique : la cible valable ne repeint plus la case en bleu clair
+  ok  Tactique : la cible valable se signale par le contour
+  ok  Aventure : plus de bleu clair imposé pour la cible valable
+  ok  le bouton « ATTENDRE » a disparu du HUD
+  ok  plus aucun libellé « ATTENDRE »
+  ok  le signal de pivot subsiste
+  ok  PIVOTER n'est plus grisé faute de PM (le clic explique)
+  ok  la flèche d'orientation est toujours dessinée
+  ok  la flèche d'orientation a été agrandie
+  ok  un héros est en jeu pour tester le pivot
+  ok  le pivot demandé par le HUD est accepté
+  ok  l'orientation change réellement ((1, 0) → (0, 1))
+  ok  une orientation héritée (diagonale) se remet d'aplomb
+  ok  … gratuitement, en repartant de l'est
+ÉCHECS : 0

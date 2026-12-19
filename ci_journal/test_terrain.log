@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données de sorts chargées
+  ok  équipe de test : Tank, Mage, Chasseur
+  ok  terrains déclarés (eau, hautes herbes)
+  ok  libellés de terrain pour la fiche
+  ok  la cible dans l'eau porte son terrain
+  ok  eau conductrice : dégâts magiques amplifiés (126 > 101)
+  ok  eau : dégâts physiques inchangés (89)
+  ok  l'aperçu de dégâts suit le terrain (37 > 29)
+  ok  hautes herbes : tirs atténués (71 < 89)
+  ok  hautes herbes : aucun effet au corps à corps (89)
+  ok  sol normal : 1 PM pour une case
+  ok  sans ennemi au contact : 1 PM
+  ok  l'eau coûte 2 PM à traverser
+  ok  zone de contrôle : quitter le contact coûte 2 PM
+  ok  cône 3 : 7 cases (7)
+  ok  cône 4 : 12 cases (12)
+  ok  le cône s'ouvre devant le lanceur (aucune case derrière)
+  ok  le cône s'élargit sur les côtés
+  ok  Tir de dispersion : zone en cône
+  ok  Vague spectrale : zone en cône
+  ok  l'infobulle nomme la zone en cône
+ÉCHECS : 0

@@ -1,0 +1,18 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  PNJ de la Sylve (6)
+  ok  une entrée par PNJ des nations découvertes (6)
+  ok  les quêtes à rendre d'abord (ready)
+  ok  Aldric : étape 2 en cours
+  ok  le destinataire du message est connu (Maëlle la cueilleuse)
+  ok  donneur et destinataire mis en avant
+  ok  marques de quête sur la carte (["…", "?", "!", "!", "!", "!"])
+  ok  onglet Quêtes ouvert
+  ok  Progression reste le dernier onglet
+  ok  fiche : donneur, destinataire, récompense
+  ok  carte de la quête avec les PNJ
+  ok  pas de repère « Vous » sans position du héros
+  ok  ligne de la quête prête
+  ok  toucher une ligne ouvre sa fiche
+  ok  PNJ de quête sur la carte de la nation
+ÉCHECS : 0

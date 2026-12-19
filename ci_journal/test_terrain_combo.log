@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  données chargées
+  ok  équipe de test prête
+  ok  sorts de terrain trouvés
+  ok  Mur de flammes brûle les herbes
+  ok  Gerbe de glace gèle l'eau
+  ok  les cendres viennent des herbes
+  ok  la glace vient de l'eau
+  ok  la cible commence dans les herbes
+  ok  le mur de flammes brûle les herbes (1 case)
+  ok  la case est devenue « herbes brûlées »
+  ok  le couvert a disparu : les tirs font plus mal (89 > 71)
+  ok  la gerbe de glace gèle l'eau
+  ok  la case est devenue « eau gelée »
+  ok  l'eau gelée n'amplifie plus la magie (101 < 126)
+  ok  libellé du terrain gelé
+  ok  ligne dégagée sans mur
+  ok  un mur dans la ligne = couvert lourd (×0.60)
+  ok  pas de démoralisation tant que le chef vit
+  ok  la troupe survivante est démoralisée
+  ok  une troupe démoralisée frappe moins fort (80 < 89)
+  ok  aucun focus au premier coup
+  ok  le même héros ne se donne pas de bonus
+  ok  un second héros profite de +5 %
+  ok  deux autres assaillants : +10 %
+  ok  plafond à +15 %
+  ok  le focus se remet à zéro au round suivant
+ÉCHECS : 0

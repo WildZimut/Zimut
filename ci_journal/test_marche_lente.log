@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  une case dure 0.22 s (0,15 avant)
+  ok  longs trajets : 0.18 s par case (0,11 avant), toujours plus vifs
+  ok  move_along transmet la durée d'une case à l'animation
+  ok  arrivée sur la dernière case, marche arrêtée
+  ok  la marche part de sa première image
+  ok  après une case : milieu du cycle (l'autre pied)
+  ok  après deux cases : cycle complet
+ÉCHECS : 0

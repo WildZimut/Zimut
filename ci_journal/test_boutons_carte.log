@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  [diorama] aucun chevauchement entre Centrer, +, −, action et joystick []
+  ok  [diorama] les boutons de zoom ne sont plus sous l'aide
+  ok  [diorama] tous les boutons dans la vue de la carte
+  ok  [diorama] zoom + / − (0.72 → 0.83 → 0.63)
+  ok  [diorama] « Centrer » ramène le héros au centre (écart 0 px)
+  ok  [diorama] 15 boutons, tous branchés []
+  ok  [diorama] chargement à la demande : 14 morceaux sur 26 en mémoire
+  ok  [v2] aucun chevauchement entre Centrer, +, −, action et joystick []
+  ok  [v2] les boutons de zoom ne sont plus sous l'aide
+  ok  [v2] tous les boutons dans la vue de la carte
+  ok  [v2] zoom + / − (0.78 → 0.90 → 0.68)
+  ok  [v2] « Centrer » ramène le héros au centre (écart 0 px)
+  ok  [v2] 15 boutons, tous branchés []
+  ok  Réglages : 85 boutons, tous branchés []
+ÉCHECS : 0
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

@@ -1,0 +1,37 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ok  : Montagne : un troll ennemi est rendu par le yéti 3D
+ok  : Forêt : un gobelin ennemi est rendu par le lutin des spores 3D
+ok  : Forêt : le loup garde la harpie (essai V431)
+ok  : autres biomes, ou sans biome : aucun modèle
+ok  : un allié ne prend pas le modèle d'un ennemi
+ok  : le boss de la Montagne garde son propre modèle
+ok  : Yeti : modèle à clips
+ok  : Yeti : clip « idle » complet
+ok  : Yeti : clip « walk » complet
+ok  : Yeti : clip « attack » complet
+ok  : Yeti : clip « cast » complet
+ok  : Yeti : clip « hit » complet
+ok  : Yeti : GLB PC et mobile présents
+ok  : Yeti : chargement
+ok  : Yeti : statique (ni squelette ni AnimationPlayer)
+ok  : Yeti : aucun battement d'ailes en marche
+ok  : Yeti : le corps se balance en marchant
+ok  : Yeti : élan à l'attaque
+ok  : Yeti : demi-tour de dos
+ok  : Yeti : échelle uniforme
+ok  : Lutin : modèle à clips
+ok  : Lutin : clip « idle » complet
+ok  : Lutin : clip « walk » complet
+ok  : Lutin : clip « attack » complet
+ok  : Lutin : clip « cast » complet
+ok  : Lutin : clip « hit » complet
+ok  : Lutin : GLB PC et mobile présents
+ok  : Lutin : chargement
+ok  : Lutin : statique (ni squelette ni AnimationPlayer)
+ok  : Lutin : aucun battement d'ailes en marche
+ok  : Lutin : le corps se balance en marchant
+ok  : Lutin : élan à l'attaque
+ok  : Lutin : demi-tour de dos
+ok  : Lutin : échelle uniforme
+FIN : 0 échec(s)

@@ -1,0 +1,35 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  cinematic_3d : activé par défaut hors mobile, éteint sur mobile
+  ok  Cinematic3D.enabled() vrai quand le réglage est actif
+  ok  scène Cinematic3D.tscn présente
+  ok  IntroUI mène à la cinématique quand elle est activée
+  ok  réglage éteint : IntroUI -> MainMenu directement
+  ok  les modèles de la distribution existent (7 acteurs : 5 héros + 2 boss)
+  ok  les deux boss ont des modèles différents (Tharok / Vorkann)
+  ok  la scène se charge
+  ok  7 acteurs instanciés (5 héros + 2 boss)
+  ok  chaque acteur a son modèle instancié
+  ok  chaque acteur a son AnimationPlayer jouant le clip de marche
+  ok  caméra active
+  ok  letterbox + fondu présents
+  ok  une barre de PV par boss (2)
+  ok  timeline lancée
+  ok  les deux boss de l'opening sont de vrais modèles de boss (pas un héros)
+  ok  effets visuels créés (entrées / combat) : 84 en cours
+  ok  roar + assauts des héros + impacts déclenchés (33 événements)
+  ok  au moins un acteur joue un clip d'attaque one-shot
+  ok  boss de gauche : 3 impacts -> PV 10
+  ok  boss de droite : 2 impacts -> PV 40
+  ok  aucun boss abattu à t = 9
+  ok  impact final : le premier boss est abattu
+  ok  le second boss tient encore
+  ok  les acteurs vivants reviennent en marche après leurs assauts
+  ok  _skip() arrête la cinématique
+  ok  bascule « Cinématique 3D d'ouverture » présente dans Réglages
+  ok  options [Désactivée, Activée] (off = 0, on = 1)
+  ok  clic « Activée » -> cinématique lancée après l'intro
+  ok  clic « Désactivée » -> intro vers l'accueil directement
+FIN : 0 échec(s)
+WARNING: 5 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

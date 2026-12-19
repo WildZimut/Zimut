@@ -1,0 +1,109 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== Données et emplacements
+  ok  20 passifs
+  ok  Ouverture : catégorie connue
+  ok  Achèvement : catégorie connue
+  ok  Opportuniste : catégorie connue
+  ok  Ferveur : catégorie connue
+  ok  Sniper : catégorie connue
+  ok  Bagarreur : catégorie connue
+  ok  Venin tenace : catégorie connue
+  ok  Dernier rempart : catégorie connue
+  ok  Seconde peau : catégorie connue
+  ok  Épines : catégorie connue
+  ok  Garde : catégorie connue
+  ok  Esprit clair : catégorie connue
+  ok  Sang-froid : catégorie connue
+  ok  Main secourable : catégorie connue
+  ok  Vampirisme : catégorie connue
+  ok  Bénédiction durable : catégorie connue
+  ok  Protecteur : catégorie connue
+  ok  Pas cadencé : catégorie connue
+  ok  Œil de lynx : catégorie connue
+  ok  Concentration : catégorie connue
+  ok  identifiants uniques
+  ok  conseil frappe → achevement existe
+  ok  conseil frappe → bagarreur existe
+  ok  conseil frappe → ferveur existe
+  ok  conseil zone → ouverture existe
+  ok  conseil zone → concentration existe
+  ok  conseil zone → venin_tenace existe
+  ok  conseil controle → opportuniste existe
+  ok  conseil controle → garde existe
+  ok  conseil controle → esprit_clair existe
+  ok  conseil alteration → venin_tenace existe
+  ok  conseil alteration → opportuniste existe
+  ok  conseil alteration → oeil_de_lynx existe
+  ok  conseil soutien → main_secourable existe
+  ok  conseil soutien → concentration existe
+  ok  conseil soutien → dernier_rempart existe
+  ok  conseil renfort → benediction_durable existe
+  ok  conseil renfort → protecteur existe
+  ok  conseil renfort → concentration existe
+  ok  conseil protection → garde existe
+  ok  conseil protection → protecteur existe
+  ok  conseil protection → epines existe
+  ok  conseil puissance → ouverture existe
+  ok  conseil puissance → achevement existe
+  ok  conseil puissance → sniper existe
+  ok  conseil invocation → concentration existe
+  ok  conseil invocation → oeil_de_lynx existe
+  ok  conseil invocation → dernier_rempart existe
+  ok  conseil mobilite → pas_cadence existe
+  ok  conseil mobilite → sniper existe
+  ok  conseil mobilite → achevement existe
+  ok  emplacements aux niveaux 10, 15, 20
+  ok  niv. 12 : 1er emplacement utilisable
+  ok  niv. 12 : 2e emplacement fermé
+  ok  niv. 20 : 3 emplacements
+  ok  un passif ne peut être qu'une fois (déplacé)
+  ok  niveau trop bas : le 3e emplacement est ignoré
+  ok  build A : ses passifs reviennent
+  ok  build B : ses passifs reviennent
+  ok  CONSEILLÉS remplit les 3 emplacements
+=== Dégâts infligés (attaquant)
+  ok  Ouverture : bonus sur cible à PV pleins
+  ok  Ouverture : rien si la cible est entamée
+  ok  Achèvement : bonus sous 30 % PV
+  ok  Opportuniste : rien sans contrôle
+  ok  Opportuniste : bonus sur cible ralentie
+  ok  Bagarreur : bonus au contact
+  ok  Bagarreur : rien à distance
+  ok  Sniper : bonus à 6 cases
+  ok  Sniper : rien à 3 cases
+  ok  Concentration : bonus quand elle est active
+=== Dégâts subis (cible)
+  ok  Dernier rempart : rien PV hauts
+  ok  Dernier rempart : moins de dégâts sous 35 %
+  ok  Garde : moins de dégâts quand elle est active
+  ok  Protecteur (allié au contact) : moins de dégâts
+  ok  Sang-froid : un critique ne fait pas plus que des dégâts normaux (120, critique 180, normal 123)
+=== En combat (GameManager)
+  ok  Venin tenace : poison 3 tours au lieu de 2
+  ok  Bénédiction durable : bonus sur allié +1 tour
+  ok  Bénédiction durable : pas sur soi-même
+  ok  Esprit clair : altération −1 tour
+  ok  Main secourable : soin plus fort sous 40 % PV
+  ok  Ferveur : +1 PA en vainquant un ennemi
+  ok  Ferveur : une seule fois par tour
+  ok  Vampirisme : 8 % des dégâts rendus (58 PV)
+  ok  Épines : 15 % renvoyés au corps à corps (58 → 43)
+  ok  Œil de lynx : portée plus grande avec des PM (39 → 59), normale sans (39)
+  ok  Garde : activée sans déplacement
+  ok  Concentration : préparée avec 3 PA non dépensés
+  ok  Concentration : rien avec 1 PA
+  ok  Pas cadencé : +1 PM au tour 1, pas au tour 2 (5 / 4)
+  ok  le héros en combat porte les passifs de son build
+=== Fiche du héros
+  ok  bloc Passifs dans l'onglet SORTS
+  ok  niv. 15 : 2e emplacement ouvert
+  ok  niv. 15 : 3e emplacement fermé
+  ok  le choix des passifs s'ouvre (20 passifs)
+  ok  choisir un passif l'équipe
+
+OK (0 échec(s))
+WARNING: 33 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 66 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

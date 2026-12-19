@@ -1,0 +1,18 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  candidats = héros possédés seulement (13)
+  ok  boss non possédé refusé
+  ok  boss possédé choisi
+  ok  clé de pouvoir
+  ok  Tank : +4 PV
+  ok  Chasseur : +3 PV
+  ok  Colosse : bonus de mana par tour
+  ok  Mage : +1 carte au départ
+  ok  Loup Alpha : rien au 1er tour
+  ok  Loup Alpha : rien au 2e tour
+  ok  Loup Alpha : 1 dégât au début du 3e tour
+  ok  Troll : +2 PV un tour sur 2
+  ok  Colosse : +1 mana au 2e tour (3)
+  ok  textes de bonus
+  ok  choix du Mage
+HEROS fails=0

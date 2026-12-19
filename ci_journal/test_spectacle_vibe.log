@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  aucune altération : pas de réaction
+  ok  poison seul : pas de réaction
+  ok  poison + brûlure → combustion
+  ok  combustion : (10 + 20) × 2 = 60 (60)
+  ok  combustion consomme poison et brûlure
+  ok  brûlure + saignement → hémorragie ardente
+  ok  poison + brûlure + saignement : la combustion passe en premier (ordre de priorité)
+  ok  ralentissement + brûlure → choc thermique (15 × 2 = 30)
+  ok  poison appliqué seul : pas de réaction
+  ok  poison bien appliqué
+  ok  poison + brûlure → événement « reaction » émis
+  ok  combustion : 60 dégâts immédiats (60)
+  ok  combustion a consommé les deux statuts
+  ok  hémorragie ardente : saignement consommé, brûlure conservée
+  ok  enchaînement x4 : +15 % de dégâts (154 → 177)
+  ok  enchaînement plafonné à +25 % (192)
+  ok  premier sort lancé (Provocation)
+  ok  chain = 1 après le premier sort
+  ok  chain = 2 après le deuxième sort
+  ok  fin de tour avec enchaînement x3 : statut pm_up +1
+  ok  _begin_turn remet chain à 0
+ÉCHECS : 0

@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  barres de vie plus fines
+  ok  cercle d'équipe : disque teinté visible
+  ok  héros actif : halo doré et chevron
+  ok  halo retiré quand ce n'est plus son tour
+  ok  icône œil barré
+  ok  œil barré sur les cases hors de vue
+  ok  œil retiré quand la case redevient visible
+  ok  journal replié sur le dernier message, dépliable d'un toucher
+  ok  rappel des règles aux trois premiers combats seulement
+
+OK : tous les tests passent.

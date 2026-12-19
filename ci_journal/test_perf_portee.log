@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  le Chasseur a Tir précis
+  ok  in_spell_range = spell_range_cells sur tout le plateau (0 écart(s))
+  ok  cibles de Tir précis (portée 9, 16×16) : 1.5 ms par affichage (avant : 100 à 700 ms)
+  ok  validate_cast seul (vérifie la portée lui-même) : 5.2 ms pour toutes les cases
+  ok  décision de l'IA du Chasseur : 18.5 ms au pire (avant : ~500 ms)
+
+OK (0 échec(s))

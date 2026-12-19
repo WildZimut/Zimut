@@ -1,0 +1,38 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok  chaîne des nations complète (13 nations)
+  ok  les lieux de chaque nation suivent adventure_zone_progress
+  ok  Sylve : 45 lieux, 18 quêtes, 5 donjons
+  ok  la première nation est ouverte d'emblée
+  ok  des quêtes existent dans la Sylve (18 étapes)
+  ok  la Sylve a 1 portail(s) vers d'autres nations
+  ok  les portails de la Sylve suivent adventure_gate_open (0/1)
+  ok  la dernière nation est verrouillée au départ (Portes du Donjon)
+  ok  sa raison est expliquée : « Terminez les donjons de Ateliers des Rouages pour ouvrir ce chemin : il reste Dépôt de Ferraille, Fonderie Oubliée, Chaîne de Montage, Cœur des Rouages, Donjon de la Nation Rouages. »
+  ok  la prochaine étape de la partie est Terres de Cendre
+  ok  toutes les nations découvertes : plus d'étape proposée
+  ok  un lieu accompli : 1/45
+  ok  un donjon terminé : 1/5
+  ok  une quête rendue : 1/18
+  ok  nations du monde : 13
+  ok  nations découvertes : 1
+  ok  lieux du monde : 370 (somme des nations)
+  ok  lieux accomplis : 2 (1 %)
+  ok  succès du jeu : 42
+  ok  donjons distincts terminés : 1
+  ok  niveaux : joueur 1, héros 1
+  ok  quêtes du monde : 1/183
+  ok  au plus trois succès proposés
+  ok  succès en cours détecté : Vétéran (9/10)
+  ok  16 onglets : Monde + 13 nations + Quêtes + Progression
+  ok  premier onglet « Monde », dernier « Progression »
+  ok  deuxième onglet : Grande Forêt de la Sylve
+  ok  la nation courante est ouverte par défaut (Terres de Cendre)
+  ok  aller à l'onglet Monde
+  ok  la carte du monde est montée dans l'onglet Monde
+  ok  toucher une nation ouvre son onglet (Marais des Brumes)
+  ok  aller à l'onglet Progression
+  ok  passer à l'onglet suivant revient au Monde
+  ok  onglet d'une nation verrouillée construit (Portes du Donjon)
+  ok  le bouton Fermer émet le signal de fermeture
+ÉCHECS : 0

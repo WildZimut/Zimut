@@ -1,0 +1,37 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+GameSettings — timer de tour (V42) :
+  ok  instance GameSettings créée
+  ok  5 modes de timer
+  ok  5 durées associées
+  ok  mode 0 → 0 s (désactivé)
+  ok  mode 1 → 10 s
+  ok  mode 2 → 20 s
+  ok  mode 3 → 30 s
+  ok  mode 4 → 60 s
+  ok  mode 99 → clampé à 60 s
+  ok  index clampé à 4
+  ok  mode -3 → clampé à 0 s (désactivé)
+  ok  index clampé à 0
+  ok  défaut 30 s restauré
+GameManager — état initial du timer (V42) :
+  ok  autoload GameManager présent
+  ok  reste à 0 après arrêt
+  ok  durée à 0 après arrêt
+  ok  durée réglée cohérente
+GameManager — décompte du chrono (V43) :
+  ok  10 s écoulées : pas fini
+  ok  il reste 20 s (la jauge bouge)
+  ok  15 s de plus (reste 5 s) : pas fini
+  ok  avertissement à 5 s déclenché
+  ok  temps écoulé → true
+  ok  reste à 0, sans passer en négatif
+  ok  tour ennemi : chrono ignoré
+  ok  tour ennemi : temps intact
+  ok  arrêt : durée et reste à 0
+
+OK : tous les tests passent.
+WARNING: 5 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
