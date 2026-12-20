@@ -33,7 +33,7 @@ static func player(classe: String, shadow: bool = true) -> Adv3DHeroRig:
 	apply(rig, equipment(active_save(), classe))
 	return rig
 
-static func _piece(parent: Node3D, size: Vector3, pos: Vector3, color: Color, tilt: float = 0.0) -> MeshInstance3D:
+static func _piece(parent: Node3D, size: Vector3, pos: Vector3, color: Color, tilt: float = 0.0, part_name: String = "") -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var mat := StandardMaterial3D.new()
@@ -42,13 +42,15 @@ static func _piece(parent: Node3D, size: Vector3, pos: Vector3, color: Color, ti
 	mesh.material = mat
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
+	if part_name != "":
+		part.name = part_name
 	part.position = pos
 	part.rotation.z = tilt
 	parent.add_child(part)
 	return part
 
 static func _color(item: Dictionary) -> Color:
-	var n := String(item.get("name", "")).to_lower()
+	var n := (String(item.get("material", "")) + " " + String(item.get("name", ""))).to_lower()
 	if "cuir" in n:
 		return Color(0.42, 0.24, 0.12)
 	if "tissu" in n or "toile" in n:
@@ -58,7 +60,7 @@ static func _color(item: Dictionary) -> Color:
 static func _blade(hand: Node3D, short: bool = false) -> void:
 	_piece(hand, Vector3(0.07, 0.17, 0.07), Vector3(0, -0.29, 0.12), Color(0.30, 0.17, 0.08))
 	_piece(hand, Vector3(0.25, 0.06, 0.10), Vector3(0, -0.37, 0.12), Color(0.78, 0.59, 0.23))
-	_piece(hand, Vector3(0.12, 0.42 if short else 0.70, 0.055), Vector3(0, -0.60 if short else -0.75, 0.12), Color(0.78, 0.83, 0.88))
+	_piece(hand, Vector3(0.12, 0.42 if short else 0.70, 0.055), Vector3(0, -0.60 if short else -0.75, 0.12), Color(0.78, 0.83, 0.88), 0.0, "Lame")
 
 static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 	for slot: String in ["casque", "armure", "gants", "bottes", "cape"]:
@@ -68,7 +70,7 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 		var col := _color(item)
 		match slot:
 			"casque":
-				_piece(rig.head, Vector3(0.46, 0.19, 0.43), Vector3(0, 0.40, 0), col)
+				_piece(rig.head, Vector3(0.46, 0.19, 0.43), Vector3(0, 0.40, 0), col, 0.0, "Casque")
 				_piece(rig.head, Vector3(0.50, 0.06, 0.48), Vector3(0, 0.31, 0), col.darkened(0.2))
 			"armure":
 				_piece(rig.chest, Vector3(0.49, 0.30, 0.12), Vector3(0, 0.12, 0.16), col)
@@ -92,10 +94,10 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 			_blade(r)
 			_blade(l)
 			two_hands = true
-		elif name.begins_with("arc"):
+		elif name.begins_with("arc") or String(weapon.get("type", "")).to_lower() == "arc":
 			for i in [-1, 1]:
 				_piece(l, Vector3(0.065, 0.45, 0.08), Vector3(0.13, -0.24 + i * 0.20, 0.18), Color(0.56, 0.32, 0.14), i * 0.45)
-			_piece(l, Vector3(0.018, 0.72, 0.018), Vector3(-0.02, -0.24, 0.18), Color(0.90, 0.82, 0.62))
+			_piece(l, Vector3(0.018, 0.72, 0.018), Vector3(-0.02, -0.24, 0.18), Color(0.90, 0.82, 0.62), 0.0, "Corde")
 			two_hands = true
 		elif "bâton" in kind or "lance" in kind:
 			_piece(r, Vector3(0.08, 1.15, 0.08), Vector3(0, -0.16, 0.14), Color(0.48, 0.31, 0.14))

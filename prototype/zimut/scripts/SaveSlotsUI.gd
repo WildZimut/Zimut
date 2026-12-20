@@ -25,6 +25,7 @@ var _slots_scroll: ScrollContainer
 var _detail_scroll: ScrollContainer
 var _current: Dictionary = {}     # sauvegarde affichée dans le détail
 var _current_slot: int = -1
+var _opening_slots := true
 
 func _ready() -> void:
 	# V46 : écran de menu — le temps de jeu de la partie active est en pause.
@@ -39,10 +40,8 @@ func _ready() -> void:
 			if String(entry.get("timestamp", "")) > String(latest.get("timestamp", "")):
 				latest = entry
 		_show_detail(ProgressionManager.load_save(int(latest.get("id", 0))), int(latest.get("id", 0)))
-	var intent: String = GameManager.menu_intent
 	GameManager.menu_intent = ""
-	if intent == "new":
-		_select_first_empty_slot()
+	_opening_slots = false
 
 func _build() -> void:
 	_root = Control.new()
@@ -355,6 +354,8 @@ func _maybe_pick_heroes() -> void:
 	if data.is_empty() or find_child("HeroPickUI", true, false) != null:
 		return
 	if HeroUnlock.needs_initial_picks(data):
+		GameManager.active_save = data
+		GameManager.active_slot = _current_slot
 		HeroPickUI.open(self, data, true, func(_p: Array) -> void:
 			ProgressionManager.write_save(_current_slot, _current)
 			GameManager.active_save = _current
@@ -481,6 +482,7 @@ func _create_game(slot: int, pseudo: String, gender: String = "m") -> void:
 	GameSettings.restart_tutorial()
 	_current = ProgressionManager.new_game(slot, pseudo, gender)
 	GameManager.active_save = _current
+	GameManager.active_slot = slot
 	_current_slot = slot
 	refresh()
 
@@ -626,6 +628,9 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 	var tac_btn: Button = _mode_button("Tactique",
 		"Combats stratégiques au tour par tour", "res://assets/ui/modes/mode_tactique.png",
 		Color(0.22, 0.43, 0.69), true, func() -> void:
+			if HeroUnlock.needs_initial_picks(_current):
+				_maybe_pick_heroes()
+				return
 			_current.erase("campaign_mode")
 			ProgressionManager.write_save(slot, _current)
 			GameManager.active_save = ProgressionManager.load_save(slot)
@@ -676,7 +681,9 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 		t.text = ProgressionManager.format_playtime(ProgressionManager.playtime_mode(data, mode))
 		tile.add_child(t)
 
-	_start_tutorial(data, tac_btn)
+	_tac_btn_ref = tac_btn
+	if not _opening_slots:
+		_start_tutorial(data, tac_btn)
 
 	# Les 6 boutons illustrés tiennent sur 2 lignes de 3 (plus de défilement nécessaire).
 	var grid := GridContainer.new()
@@ -688,6 +695,9 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 
 	var team_btn := _action_button("team", "Gérer l'équipe (libre à chaque combat)", COL_TXT)
 	team_btn.pressed.connect(func() -> void:
+		if HeroUnlock.needs_initial_picks(_current):
+			_maybe_pick_heroes()
+			return
 		# La partie active DOIT être fixée avant d'ouvrir l'écran d'équipe : sans emplacement actif,
 		# un héros débloqué là-bas n'était jamais écrit sur le disque et disparaissait au retour.
 		if not ProgressionManager.write_save(slot, _current):

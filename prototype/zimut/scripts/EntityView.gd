@@ -51,6 +51,7 @@ static var _soft_shadow_shader: Shader = null
 var entity: Dictionary = {}
 var sprite: Sprite2D = null
 var height: float = 96.0
+var _combat_hud: Node2D
 var shown_pv: float = 0.0
 var ghost_pv: float = 0.0
 var preview_text: String = ""
@@ -238,6 +239,13 @@ func setup(e: Dictionary) -> void:
 		_ghost = Sprite2D.new()
 		_ghost.modulate.a = 0.0
 		add_child(_ghost)
+	# Health/statuses are above ALL fighters, not behind their own sprite.
+	_combat_hud = Node2D.new()
+	_combat_hud.name = "CombatHud"
+	_combat_hud.z_as_relative = false
+	_combat_hud.z_index = 180
+	_combat_hud.draw.connect(_draw_combat_hud)
+	add_child(_combat_hud)
 	set_process(true)
 
 
@@ -304,6 +312,7 @@ func _modular_player() -> bool:
 
 
 func _load_poses() -> void:
+	_idle_tex = sprite.texture
 	if _modular_player():
 		_try_clip_model()
 		return
@@ -526,6 +535,12 @@ func _try_clip_model() -> void:
 	var sc: float = target_h / (float(Hero3D.CELL) * Hero3D.CHAR_FRAC)
 	_base_sc = sc / h.res_k
 	_set_filter_3d()
+	# Switch the texture and scale atomically. Never scale the portrait as a viewport.
+	_has_tex = true
+	sprite.show()
+	if _idle_tex == null:
+		_idle_tex = h.texture()
+	_apply_tex(h.texture())
 	sprite.scale = Vector2(_base_sc, _base_sc)
 	height = target_h
 	_ph = float(Hero3D.CELL) * sc
@@ -970,7 +985,7 @@ func _size_mult() -> float:
 ## Hauteur d'affichage selon le type : héros > ennemis, invocations plus petites,
 ## Troll/Dragonnet imposants, boss géant — fois l'échelle choisie dans les réglages.
 func _target_height() -> float:
-	return height_for(entity) * _size_mult()
+	return height_for(entity) * _size_mult() * (0.85 if _modular_player() else 1.0)
 
 
 ## Hauteur d'un boss à l'écran (V359 : 150 → 195 px, +30 %, pour qu'il pèse davantage face aux héros de 104 px).
@@ -1149,6 +1164,8 @@ func _process(delta: float) -> void:
 	else:
 		_hop = absf(sin(_t * 13.0)) * _a("rebond_marche") if _moving else 0.0
 	queue_redraw()
+	if is_instance_valid(_combat_hud):
+		_combat_hud.queue_redraw()
 
 
 ## V391 : côté vers lequel le modèle 3D est tourné (+1 droite de l'écran, −1 gauche) ; les ennemis regardent à gauche au départ.
@@ -1415,21 +1432,32 @@ func _draw() -> void:
 		var font0: Font = ThemeDB.fallback_font
 		draw_string(font0, Vector2(-14, -8 + by), String(entity.get("classe", "?")).substr(0, 3), HORIZONTAL_ALIGNMENT_CENTER, 28, 14, Color(1, 1, 1, 0.9))
 
+
+
+
+func _draw_combat_hud() -> void:
+	if entity.is_empty() or not is_instance_valid(_combat_hud):
+		return
+	var tc := _team_color()
 	# Barre de vie
 	var bw: float = 62.0
 	var bh: float = 9.0
 	var by2: float = -height - 18.0 - cast_lift
+	# For the square viewport the body occupies CHAR_FRAC, not the whole texture.
+	# Reserve the full animated height while keeping feet anchored.
+	if _is3d():
+		by2 = minf(by2, sprite.position.y + _ph * (Hero3D.FEET_ROW - Hero3D.CHAR_FRAC - 0.5) - 12.0)
 	var maxpv: float = maxf(1.0, float(entity.get("max_pv", 1)))
 	var back := Rect2(-bw * 0.5 - 2.0, by2 - 2.0, bw + 4.0, bh + 4.0)
-	draw_rect(back, Color(0.05, 0.05, 0.08, 0.85))
-	draw_rect(Rect2(-bw * 0.5, by2, bw * clampf(ghost_pv / maxpv, 0.0, 1.0), bh), Color(1, 1, 1, 0.75))
+	_combat_hud.draw_rect(back, Color(0.05, 0.05, 0.08, 0.85))
+	_combat_hud.draw_rect(Rect2(-bw * 0.5, by2, bw * clampf(ghost_pv / maxpv, 0.0, 1.0), bh), Color(1, 1, 1, 0.75))
 	var ratio: float = clampf(shown_pv / maxpv, 0.0, 1.0)
 	var hp_col: Color
 	if entity.get("team", "") == "player":
 		hp_col = Color(0.3, 0.85, 0.35).lerp(Color(0.95, 0.75, 0.2), 1.0 - ratio) if ratio > 0.35 else Color(0.95, 0.3, 0.25)
 	else:
 		hp_col = Color(0.9, 0.25, 0.22)
-	draw_rect(Rect2(-bw * 0.5, by2, bw * ratio, bh), hp_col)
+	_combat_hud.draw_rect(Rect2(-bw * 0.5, by2, bw * ratio, bh), hp_col)
 	# V491 : la part de vie qui va partir au prochain tour (poison, saignement, brûlure) est marquée
 	# d'un segment coloré : le joueur voit venir le coup avant de perdre l'unité.
 	var dot_id: String = ""
@@ -1444,18 +1472,18 @@ func _draw() -> void:
 		var d1: float = clampf(shown_pv / maxpv, 0.0, 1.0)
 		if d1 > d0:
 			var dc: Color = Combat.status_info(dot_id)["color"]
-			draw_rect(Rect2(-bw * 0.5 + bw * d0, by2, bw * (d1 - d0), bh), Color(dc.r, dc.g, dc.b, 0.95))
-	draw_rect(Rect2(-bw * 0.5, by2, bw * ratio, bh * 0.4), Color(1, 1, 1, 0.22))
-	draw_rect(back, tc, false, 1.5)
+			_combat_hud.draw_rect(Rect2(-bw * 0.5 + bw * d0, by2, bw * (d1 - d0), bh), Color(dc.r, dc.g, dc.b, 0.95))
+	_combat_hud.draw_rect(Rect2(-bw * 0.5, by2, bw * ratio, bh * 0.4), Color(1, 1, 1, 0.22))
+	_combat_hud.draw_rect(back, tc, false, 1.5)
 	if dot_pv > 0 and float(dot_pv) >= shown_pv and not dying:
 		var pk: float = 0.5 + 0.5 * sin(_t * 9.0)
-		draw_rect(back.grow(1.5), Color(1.0, 0.28, 0.18, 0.35 + 0.5 * pk), false, 2.0)
+		_combat_hud.draw_rect(back.grow(1.5), Color(1.0, 0.28, 0.18, 0.35 + 0.5 * pk), false, 2.0)
 	var ord_no: int = int(entity.get("ord", 0))
 	if ord_no > 0:
 		var oc := Vector2(-bw * 0.5 - 16.0, by2 + bh * 0.5)
-		draw_circle(oc, 12.0, Color(0, 0, 0, 0.88))
-		draw_circle(oc, 10.5, ord_color(entity))
-		draw_string(ThemeDB.fallback_font, oc + Vector2(-10.0, 6.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 20.0, 17, ord_text_color(entity))
+		_combat_hud.draw_circle(oc, 12.0, Color(0, 0, 0, 0.88))
+		_combat_hud.draw_circle(oc, 10.5, ord_color(entity))
+		_combat_hud.draw_string(ThemeDB.fallback_font, oc + Vector2(-10.0, 6.0), str(ord_no), HORIZONTAL_ALIGNMENT_CENTER, 20.0, 17, ord_text_color(entity))
 
 	# V68 : compte à rebours des mécanismes (bombe : tours avant explosion ; autres : tours restants)
 	var life: int = int(entity.get("lifetime", -1))
@@ -1465,10 +1493,10 @@ func _draw() -> void:
 			var cc := Vector2(bw * 0.5 + 18.0, by2 + bh * 0.5)
 			var urgent: bool = bomb and life <= 1
 			var rr: float = 15.0 + (2.0 * sin(_t * 8.0) if urgent else 0.0)
-			draw_circle(cc, rr + 2.0, Color(0, 0, 0, 0.9))
-			draw_circle(cc, rr, (entity.get("color", Color(0.92, 0.22, 0.14)) as Color) if bomb else Color(0.35, 0.62, 0.85))
-			draw_string_outline(ThemeDB.fallback_font, cc + Vector2(-12.0, 7.0), str(life), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 20, 4, Color(0, 0, 0, 0.9))
-			draw_string(ThemeDB.fallback_font, cc + Vector2(-12.0, 7.0), str(life), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 20, Color(1, 1, 0.85))
+			_combat_hud.draw_circle(cc, rr + 2.0, Color(0, 0, 0, 0.9))
+			_combat_hud.draw_circle(cc, rr, (entity.get("color", Color(0.92, 0.22, 0.14)) as Color) if bomb else Color(0.35, 0.62, 0.85))
+			_combat_hud.draw_string_outline(ThemeDB.fallback_font, cc + Vector2(-12.0, 7.0), str(life), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 20, 4, Color(0, 0, 0, 0.9))
+			_combat_hud.draw_string(ThemeDB.fallback_font, cc + Vector2(-12.0, 7.0), str(life), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 20, Color(1, 1, 0.85))
 		# V63 : niveau de la bombe (étoile dorée à gauche de la barre) et couplage (éclair bleu)
 		if entity.has("bomb_level"):
 			var lc := Vector2(-bw * 0.5 - 18.0, by2 + bh * 0.5)
@@ -1477,15 +1505,15 @@ func _draw() -> void:
 			for i: int in range(10):
 				var a: float = -PI * 0.5 + float(i) * PI / 5.0
 				pts.append(lc + Vector2(cos(a), sin(a)) * ((17.0 if i % 2 == 0 else 8.5) + (1.5 * sin(_t * 6.0) if lv >= 4 else 0.0)))
-			draw_colored_polygon(pts, Color(1.0, 0.78, 0.25) if lv < 4 else Color(1.0, 0.45, 0.15))
+			_combat_hud.draw_colored_polygon(pts, Color(1.0, 0.78, 0.25) if lv < 4 else Color(1.0, 0.45, 0.15))
 			pts.append(pts[0])
-			draw_polyline(pts, Color(0, 0, 0, 0.9), 2.0, true)
-			draw_string(ThemeDB.fallback_font, lc + Vector2(-12.0, 7.0), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 18, Color(0.15, 0.06, 0.0))
+			_combat_hud.draw_polyline(pts, Color(0, 0, 0, 0.9), 2.0, true)
+			_combat_hud.draw_string(ThemeDB.fallback_font, lc + Vector2(-12.0, 7.0), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 24.0, 18, Color(0.15, 0.06, 0.0))
 		if int(entity.get("link_turns", 0)) > 0:
 			var kc := Vector2(bw * 0.5 + 18.0, by2 - 22.0)
-			draw_circle(kc, 12.0, Color(0, 0, 0, 0.85))
-			draw_circle(kc, 10.0, Color(0.45, 0.85, 1.0))
-			draw_polyline(PackedVector2Array([kc + Vector2(2, -8), kc + Vector2(-4, 1), kc + Vector2(2, 1), kc + Vector2(-2, 9)]), Color(1, 1, 1), 2.5, true)
+			_combat_hud.draw_circle(kc, 12.0, Color(0, 0, 0, 0.85))
+			_combat_hud.draw_circle(kc, 10.0, Color(0.45, 0.85, 1.0))
+			_combat_hud.draw_polyline(PackedVector2Array([kc + Vector2(2, -8), kc + Vector2(-4, 1), kc + Vector2(2, 1), kc + Vector2(-2, 9)]), Color(1, 1, 1), 2.5, true)
 
 	# Statuts
 	var font: Font = ThemeDB.fallback_font
@@ -1500,19 +1528,19 @@ func _draw() -> void:
 		var s: Dictionary = sts[i]
 		var info: Dictionary = Combat.status_info(String(s["id"]))
 		var r := Rect2(sx + float(i) * ps, by2 - (23.0 if fmt else 19.0), ps - 1.0, ps - 1.0)
-		draw_rect(r, Color(0, 0, 0, 0.7))
-		draw_rect(r.grow(-1.0), info["color"])
-		draw_string(font, r.position + Vector2(0, 12), String(info["icon"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, px, Color(0, 0, 0, 0.85))
+		_combat_hud.draw_rect(r, Color(0, 0, 0, 0.7))
+		_combat_hud.draw_rect(r.grow(-1.0), info["color"])
+		_combat_hud.draw_string(font, r.position + Vector2(0, 12), String(info["icon"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, px, Color(0, 0, 0, 0.85))
 		if int(s["turns"]) < 99:
-			draw_string(font, r.position + Vector2(r.size.x * 0.56, 25), str(s["turns"]), HORIZONTAL_ALIGNMENT_LEFT, 12.0, 10, Color(1, 1, 1))
+			_combat_hud.draw_string(font, r.position + Vector2(r.size.x * 0.56, 25), str(s["turns"]), HORIZONTAL_ALIGNMENT_LEFT, 12.0, 10, Color(1, 1, 1))
 
 	# Prévisualisation des dégâts (survol d'un sort)
 	if preview_text != "":
 		var pc := Color(1.0, 0.85, 0.3) if preview_text.begins_with("-") else Color(0.5, 1.0, 0.6)
 		# V152 : fourchette « -min~max » → zone plus large, police réduite si le texte est long
 		var fs: int = 26 if preview_text.length() <= 6 else 22
-		draw_string_outline(font, Vector2(-100, by2 - 30.0), preview_text, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 7, Color(0, 0, 0, 0.95))
-		draw_string(font, Vector2(-100, by2 - 30.0), preview_text, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, pc)
+		_combat_hud.draw_string_outline(font, Vector2(-100, by2 - 30.0), preview_text, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 7, Color(0, 0, 0, 0.95))
+		_combat_hud.draw_string(font, Vector2(-100, by2 - 30.0), preview_text, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, pc)
 
 
 func _draw_dragonnet() -> void:

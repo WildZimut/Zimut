@@ -271,6 +271,9 @@ static func make_hero(classe: String = "", vagabond: bool = false, shadow: bool 
 	if vagabond:
 		_cls += "_vagabond"
 		_pal["acc"] = ""
+		if classe == "Chasseur":
+			_pal["hair_d"] = Color("#752b24")
+			_pal["hair_l"] = Color("#d75a37")
 		_pal["tun_d"] = Color(0.35, 0.29, 0.20).lerp(_pal["tun_d"], 0.24)
 		_pal["tun_l"] = Color(0.73, 0.64, 0.47).lerp(_pal["tun_l"], 0.24)
 	var rig := Adv3DHeroRig.new()
@@ -464,6 +467,11 @@ static func _head() -> Mesh:
 		Adv3DNationMeshes._spike(st, Vector3(fx, 2.04, 0.1), Vector3(fx * 1.5, -0.45, 0.85), 0.07, 0.14, 0.4, 8, hd, hl.lerp(hd, 0.2), hl, 0.045)
 	for sx: float in [-1.0, 1.0]:
 		Adv3DMeshes.add_blob(st, Vector3(0.2 * sx, 1.77, 0.0), Vector3(0.03, 0.05, 0.03), 8, 5, SKIN_B, SKIN_T, r, 0.0)                         # oreilles
+	if _cls == "Chasseur_vagabond":
+		# High ponytail, tapered strands; keeps the distinctive red-haired silhouette.
+		Adv3DMeshes.add_blob(st, Vector3(0.02, 2.02, -0.19), Vector3(0.12, 0.10, 0.12), 10, 6, hd, hl, r, 0.0)
+		Adv3DMeshes.add_blob(st, Vector3(0.05, 1.94, -0.28), Vector3(0.13, 0.24, 0.12), 10, 7, hd, hl, r, 0.0)
+		Adv3DNationMeshes._spike(st, Vector3(0.05, 1.78, -0.28), Vector3(0.3, -0.9, -0.1), 0.09, 0.25, 0.23, 8, hd, hl.lerp(hd, 0.25), hl, 0.03)
 	_head_accessory(st, r)
 	return st.commit()
 
