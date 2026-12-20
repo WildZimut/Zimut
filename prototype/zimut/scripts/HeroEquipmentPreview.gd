@@ -3,6 +3,7 @@ extends SubViewportContainer
 ## Equipment sheet renders the same articulated vagabond as gameplay.
 var _figure: Adv3DHeroRig
 var _viewport: SubViewport
+var _camera: Camera3D
 var _idle_time := 0.0
 var _next_frame := 0.0
 
@@ -21,6 +22,7 @@ func setup(classe: String, equipment: Dictionary) -> void:
 	var world := Node3D.new()
 	vp.add_child(world)
 	var camera := Camera3D.new()
+	_camera = camera
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 2.45
 	camera.position = Vector3(1.7, 1.68, 5.2)
@@ -47,6 +49,31 @@ func setup(classe: String, equipment: Dictionary) -> void:
 	_figure = HeroGearRig.build(classe, equipment, false)
 	world.add_child(_figure)
 	_figure.combat_pose("idle", 0.0)
+	resized.connect(_fit_camera)
+	_fit_camera.call_deferred()
+
+## Fit the complete visible silhouette, including a long weapon or shield,
+## rather than clipping it when the mobile paperdoll becomes narrow.
+func _fit_camera() -> void:
+	if not is_instance_valid(_figure) or not is_instance_valid(_camera) or size.y <= 0.0:
+		return
+	var aspect := maxf(0.1, size.x / size.y)
+	var inv := _camera.global_transform.affine_inverse()
+	var ext := Vector2.ZERO
+	for child in _figure.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var bounds := mesh.get_aabb()
+		for i in range(8):
+			var point := inv * (mesh.global_transform * bounds.get_endpoint(i))
+			ext.x = maxf(ext.x, absf(point.x))
+			ext.y = maxf(ext.y, absf(point.y))
+	# Extra space for the tiny idle sway and the soft skinning bounds.
+	_camera.size = maxf(2.45, maxf(2.0 * (ext.x + 0.10) / aspect, 2.0 * (ext.y + 0.10)))
+	if is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
 
 ## Low-rate idle preview: request a render only while visible, never full-rate 3D.
 func _process(delta: float) -> void:

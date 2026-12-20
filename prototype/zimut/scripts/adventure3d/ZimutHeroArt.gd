@@ -6,10 +6,10 @@ extends RefCounted
 const LOOK := {
 	"Tank": ["#536d8b", "#d9d4c5", "#87919b", "#d4ab84", "#65808d", "beard", 1.12],
 	"Assassin": ["#735052", "#30283b", "#675269", "#bd957e", "#a27540", "sweep", 0.94],
-	"Chasseur": ["#92705a", "#7d2f28", "#da6746", "#f0bb98", "#7f9d55", "pony", 0.93],
-	"Mage": ["#77719c", "#9397b1", "#e7e5ef", "#d8b69d", "#8d7cb9", "mage", 0.96],
-	"Heal": ["#668f91", "#a16b38", "#f1d17b", "#f0c2a1", "#5a9ba8", "bob", 0.94],
-	"Sylvain": ["#65784c", "#66412a", "#b98147", "#d9b18a", "#80a05c", "wild", 1.00],
+	"Chasseur": ["#92705a", "#8b262b", "#e95246", "#f0bb98", "#7f9d55", "pony", 0.93],
+	"Mage": ["#77719c", "#26354f", "#607ca7", "#d8b69d", "#8d7cb9", "mage", 0.96],
+	"Heal": ["#668f91", "#aeb9c4", "#f6f1e7", "#f0c2a1", "#5a9ba8", "bob", 0.94],
+	"Sylvain": ["#65784c", "#8e9291", "#e0e1d4", "#d9b18a", "#80a05c", "wild", 1.00],
 }
 const LINEN := Color("#c8b38f")
 const LEATHER := Color("#624432")
@@ -155,6 +155,11 @@ static func mesh(part: String, classe: String) -> Mesh:
 			_blob(st,Vector3(0,0.945,0.178),Vector3(0.056,0.039,0.018),Color("#c79a57"),r,8,4)
 			_blob(st,Vector3(0,0.945,0.19),Vector3(0.028,0.021,0.012),LEATHER,r,8,4)
 			_blob(st,Vector3(-0.175*width,0.87,0.095),Vector3(0.063,0.085,0.05),LEATHER,r)
+			# Short overlapping linen tails hide the belt/hip seam without
+			# adding a rigid skirt that could collide with walking legs.
+			for sx in [-1.0,1.0]:
+				_strand(st,[Vector3(sx*0.115,0.94,0.143),Vector3(sx*0.12,0.86,0.161),Vector3(sx*0.13,0.79,0.15)],[0.067,0.077,0.025],cloth.darkened(0.13),10)
+
 		"chest":
 			_loft(st,[[1.10,0.178*width,0.145,0],[1.23,0.2*width,0.17,0],[1.41,0.24*width,0.158,0],[1.50,0.236*width,0.13,0],[1.57,0.105,0.104,0]],cloth)
 			# Tailored neckline and crossed fabric, sewn border rather than armour.
@@ -224,10 +229,13 @@ static func mesh(part: String, classe: String) -> Mesh:
 			for sx in [-1.0,1.0]:
 				_strand(st,[Vector3(sx*0.18,2.045,-0.04),Vector3(sx*0.25,1.94,-0.02),Vector3(sx*0.247,1.82,-0.02)],[0.077,0.062,0.007],hair_light)
 			if style=="pony":
-				_blob(st,Vector3(0.055,2.08,-0.23),Vector3(0.105,0.085,0.095),accent,r)
+				# Higher, lateral ponytail visible in the three-quarter camera,
+				# rather than disappearing behind the head.
+				_blob(st,Vector3(0.145,2.095,-0.175),Vector3(0.105,0.090,0.095),hair,r)
+				_blob(st,Vector3(0.19,2.105,-0.235),Vector3(0.083,0.070,0.067),accent,r)
 				for i in range(3):
-					var x := float(i-1)*0.065
-					_strand(st,[Vector3(0.04+x,2.10,-0.24),Vector3(0.065+x,2.04,-0.36),Vector3(0.11+x,1.85,-0.38),Vector3(0.13+x,1.72,-0.30)],[0.077,0.09,0.067,0.003],hair.lerp(hair_light,float(i+1)/4.0),10)
+					var x := float(i-1)*0.045
+					_strand(st,[Vector3(0.16+x,2.11,-0.22),Vector3(0.30+x,2.09,-0.25),Vector3(0.36+x,1.93,-0.19),Vector3(0.32+x,1.72,-0.14),Vector3(0.25+x,1.61,-0.13)],[0.061,0.086,0.078,0.052,0.003],hair.lerp(hair_light,0.35+float(i)*0.24),10)
 			elif style in ["bob","mage"]:
 				for sx in [-1.0,1.0]:
 					for i in range(3):
