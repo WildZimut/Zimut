@@ -10,6 +10,9 @@ var _cache: Dictionary = {}
 var _missing: Dictionary = {}
 var _weights: Dictionary = {}
 var _texels := 0
+var _hits := 0
+var _misses := 0
+var _evictions := 0
 var _max_entries := DEFAULT_ENTRIES
 var _max_texels := DEFAULT_TEXELS
 
@@ -28,6 +31,7 @@ func _trim() -> void:
 		_texels -= int(_weights[key])
 		_weights.erase(key)
 		_cache.erase(key)
+		_evictions += 1
 
 func _mark_missing(path: String) -> void:
 	_missing[path] = true
@@ -36,11 +40,13 @@ func _mark_missing(path: String) -> void:
 
 func texture(path: String) -> Texture2D:
 	if _cache.has(path):
+		_hits += 1
 		var hit: Texture2D = _cache[path]
 		# Dictionary conserve l'ordre d'insertion, déplacer le hit à la fin.
 		_cache.erase(path)
 		_cache[path] = hit
 		return hit
+	_misses += 1
 	if _missing.has(path):
 		return null
 	if not ResourceLoader.exists(path):
@@ -77,3 +83,8 @@ func cached_texels() -> int:
 
 func has_cached(path: String) -> bool:
 	return _cache.has(path)
+
+func diagnostics() -> String:
+	return "%d/%d textures · %.1f/%.1f Mtex · %d hits / %d misses · %d evictions" % [
+		_cache.size(), _max_entries, float(_texels) / 1000000.0, float(_max_texels) / 1000000.0,
+		_hits, _misses, _evictions]
