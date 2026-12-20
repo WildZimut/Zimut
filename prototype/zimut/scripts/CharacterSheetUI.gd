@@ -518,6 +518,7 @@ func _refresh_head() -> void:
 	mid.add_child(title)
 	title.add_child(_lbl(_classe, 40, C_TXT, true))
 	title.add_child(_chip("NIVEAU %d" % level, accent, 22))
+	title.add_child(_chip(Voies.hero_mastery_label(_save, _classe), accent, 18))
 	if _team_classes().has(_classe):
 		title.add_child(_chip("★ DANS L'ÉQUIPE", C_GOLD, 16))
 	mid.add_child(_lbl(String(ClassRules.rules(_classe).get("role", "")), 18, C_DIM))
@@ -701,6 +702,10 @@ func _build_overview() -> void:
 	role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c1.add_child(role)
+	var mastery := _lbl(Voies.hero_mastery_label(_save, _classe), 20, C_GOLD, true)
+	mastery.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mastery.tooltip_text = "Adepte : premier rang de voie. Maître : Maîtrise d’une voie (rang 4). Rang acquis conservé lors des changements de build."
+	c1.add_child(mastery)
 	var cur: int = ProgressionManager.xp_for_level(level)
 	var nxt: int = ProgressionManager.xp_for_level(mini(Edition.max_level(), level + 1))
 	var xb := ProgressBar.new()
@@ -2177,6 +2182,11 @@ class EmptySocket extends Control:
 		draw_line(c + Vector2(0, -r * 0.38), c + Vector2(0, r * 0.38), Color(0.50, 0.56, 0.70), 3.0, true)
 
 
+const EQUIPMENT_LOOK = preload("res://scripts/EquipmentLook.gd")
+const EQUIPMENT_PREVIEW = preload("res://scripts/HeroEquipmentPreview.gd")
+var _gear_preview_enabled := false
+
+
 func _build_gear() -> void:
 	if _stone_pick >= 0:
 		_build_stone_picker(_stone_pick)
@@ -2209,6 +2219,14 @@ func _build_gear() -> void:
 	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sb.custom_minimum_size.y = 56
 	brow.add_child(sb)
+	if EQUIPMENT_LOOK.supports(_classe):
+		var preview_btn := Button.new()
+		preview_btn.text = "Portrait" if _gear_preview_enabled else "Aperçu 3D (prototype)"
+		preview_btn.custom_minimum_size = Vector2(220, 56)
+		preview_btn.pressed.connect(func() -> void:
+			_gear_preview_enabled = not _gear_preview_enabled
+			refresh())
+		brow.add_child(preview_btn)
 	if _gear_msg != "":
 		var ml := _lbl(_gear_msg, 18, C_GOOD if _gear_msg_good else C_BAD)
 		ml.name = "GearMsg"
@@ -2249,6 +2267,18 @@ func _gear_ring(eq: Dictionary) -> Control:
 	hero.position = center - Vector2(90, 135)
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.add_child(hero)
+	if _gear_preview_enabled and EQUIPMENT_LOOK.supports(_classe):
+		hero.hide()
+		var preview := EQUIPMENT_PREVIEW.new()
+		preview.name = "EquipmentPreview"
+		preview.size = Vector2(220, 290)
+		preview.position = center - Vector2(110, 150)
+		ring.add_child(preview)
+		preview.setup(_classe, eq)
+		var caption := _lbl("Prototype · tenue + objets portés", 13, C_DIM)
+		caption.position = center + Vector2(-105, 138)
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.add_child(caption)
 	for slot: String in RING_LAYOUT:
 		var t: Control = _gear_tile(slot, eq)
 		t.position = center + RING_LAYOUT[slot] - Vector2(RING_TILE * 0.5, RING_TILE * 0.5 + 6.0)
