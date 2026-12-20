@@ -1,44 +1,79 @@
 extends Node
-## AssetCache.gd — Cache centralisé de textures (V42).
-##
-## Évite les appels répétés à load() dans les boucles d'UI.
-## Précharge les textures fréquentes au démarrage et fournit un accès O(1).
-##
-## Usage : AssetCache.texture("res://assets/sprites/players/tank.png")
-
+## Cache des textures à budget explicite, LRU. Les textures encore référencées
+## dans une scène restent valides ; l'éviction ne garantit pas la libération GPU.
+## Le poids est une estimation en texels, pas une mesure de VRAM compressée.
+const DEFAULT_ENTRIES := 192
+const DEFAULT_TEXELS := 32 * 1024 * 1024
+const MOBILE_TEXELS := 16 * 1024 * 1024
+const MAX_MISSING := 256
 var _cache: Dictionary = {}
-var _missing: Dictionary = {}  # chemins notés comme absents (évite les re-tests)
+var _missing: Dictionary = {}
+var _weights: Dictionary = {}
+var _texels := 0
+var _max_entries := DEFAULT_ENTRIES
+var _max_texels := DEFAULT_TEXELS
 
+func _ready() -> void:
+	if OS.has_feature("mobile"):
+		set_budget(DEFAULT_ENTRIES, MOBILE_TEXELS)
 
-## Retourne la texture (Texture2D) ou null si introuvable.
+func set_budget(entries: int, texels: int) -> void:
+	_max_entries = maxi(0, entries)
+	_max_texels = maxi(0, texels)
+	_trim()
+
+func _trim() -> void:
+	while not _cache.is_empty() and (_cache.size() > _max_entries or _texels > _max_texels):
+		var key: String = _cache.keys()[0]
+		_texels -= int(_weights[key])
+		_weights.erase(key)
+		_cache.erase(key)
+
+func _mark_missing(path: String) -> void:
+	_missing[path] = true
+	if _missing.size() > MAX_MISSING:
+		_missing.erase(_missing.keys()[0])
+
 func texture(path: String) -> Texture2D:
 	if _cache.has(path):
-		return _cache[path]
+		var hit: Texture2D = _cache[path]
+		# Dictionary conserve l'ordre d'insertion, déplacer le hit à la fin.
+		_cache.erase(path)
+		_cache[path] = hit
+		return hit
 	if _missing.has(path):
 		return null
 	if not ResourceLoader.exists(path):
-		_missing[path] = true
+		_mark_missing(path)
 		return null
 	var res: Resource = load(path)
-	if res is Texture2D:
-		_cache[path] = res
-		return res
-	_missing[path] = true
-	return null
+	if not res is Texture2D:
+		_mark_missing(path)
+		return null
+	var tex := res as Texture2D
+	var weight := tex.get_width() * tex.get_height()
+	if _max_entries > 0 and weight <= _max_texels:
+		_cache[path] = tex
+		_weights[path] = weight
+		_texels += weight
+		_trim()
+	return tex
 
-
-## Précharge une liste de chemins (utile au démarrage).
 func preload_paths(paths: Array) -> void:
 	for p: String in paths:
 		texture(p)
 
-
-## Vide le cache (utile en debug).
 func clear() -> void:
 	_cache.clear()
 	_missing.clear()
+	_weights.clear()
+	_texels = 0
 
-
-## Nombre de textures en cache.
 func size() -> int:
 	return _cache.size()
+
+func cached_texels() -> int:
+	return _texels
+
+func has_cached(path: String) -> bool:
+	return _cache.has(path)

@@ -1133,7 +1133,7 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	v.add_child(pv)
 	v.set_meta("height", h)
 	v.position = cell_world(game_manager.pos_of(e))
-	_face_cell(v, e, Vector2i(int(e["x"]), int(e["y"])) + Vector2i(e.get("aim_dir", e.get("facing", Vector2i.RIGHT))))
+	_face_cell(v, e, Vector2i(int(e["x"]), int(e["y"])) + (CombatFacing.direction(e) if e.has("facing") or e.has("aim_dir") else Vector2i.RIGHT))
 	add_child(v)
 	views[int(e["uid"])] = v
 	return v
@@ -1464,7 +1464,7 @@ func _sync_facing() -> void:
 		# La pose au repos suit la visée, même après une resynchronisation du plateau.
 		# Ne pas anticiper une action suivante pendant la lecture de la file.
 		if not _pumping and f != Vector2i.ZERO:
-			_face_cell(v, e, game_manager.pos_of(e) + Vector2i(e.get("aim_dir", f)))
+			_face_cell(v, e, game_manager.pos_of(e) + CombatFacing.direction(e))
 		var arrow: MeshInstance3D = v.get_node_or_null("Facing")
 		if f == Vector2i.ZERO:
 			if arrow != null:
