@@ -17,6 +17,7 @@ func _boot() -> void:
 	check(Edition.store_url() == "market://details?id=com.zimut.iso", "lien Play Store de la version complète")
 	# ── Édition complète : le joueur dépasse 20
 	var full: Dictionary = pm.new_game(4, "Complet")
+	full.erase("progressive_team")
 	HeroUnlock.pick_initial(full, ["Tank", "Heal", "Mage"])
 	pm.rebuild_team(full, ["Tank", "Heal", "Mage"])
 	for i in range(80):
@@ -26,6 +27,7 @@ func _boot() -> void:
 	Edition.force_demo(true)
 	check(Edition.is_demo() and Edition.is_store_build() and Edition.max_level() == 20, "démo : édition, build store, niveau max 20")
 	var d: Dictionary = pm.new_game(4, "Demo")
+	d.erase("progressive_team")
 	HeroUnlock.pick_initial(d, ["Tank", "Heal", "Mage"])
 	pm.rebuild_team(d, ["Tank", "Heal", "Mage"])
 	var capped_seen: bool = false

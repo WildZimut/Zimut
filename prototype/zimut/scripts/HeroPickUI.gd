@@ -41,7 +41,7 @@ static func open(parent: Node, data: Dictionary, initial: bool, on_done: Callabl
 	ui.name = "HeroPickUI"
 	ui._data = data
 	ui._initial = initial
-	ui._need = HeroUnlock.START_PICKS if initial else 1
+	ui._need = HeroUnlock.initial_picks(data) if initial else 1
 	if initial:
 		for c in ClassRules.CLASSES.keys():
 			if HeroUnlock.gated_level(String(c)) <= 0:   # V561 : héros « à niveau » exclus du choix
@@ -220,8 +220,8 @@ func _on_confirm() -> void:
 
 func _refresh() -> void:
 	if _initial:
-		_title.text = "Choisis tes %d premiers héros" % _need
-		_sub.text = "Ils seront les seuls disponibles au début. D'autres se débloqueront en montant de niveau : tu pourras alors choisir celui que tu veux."
+		_title.text = "Choisis ton premier héros" if _need == 1 else "Choisis tes %d premiers héros" % _need
+		_sub.text = "Ta compagnie grandira avec ton niveau. Les places de combat se débloquent aux niveaux 10 et 20." if _need == 1 else "D’autres héros se débloqueront en montant de niveau."
 	else:
 		_title.text = "Nouveau héros à débloquer !"
 		_sub.text = "Ton niveau de joueur a progressé : choisis le héros qui rejoint ta compagnie."

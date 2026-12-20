@@ -13,6 +13,7 @@ func _boot() -> void:
 	var gm: Node = root.get_node("GameManager")
 	root.get_node("GameSettings").tutorial_enabled = false
 	var d: Dictionary = pm.new_game(4, "Persist")
+	d.erase("progressive_team")
 	HeroUnlock.pick_initial(d, ["Tank", "Heal", "Mage"])
 	d["player"] = {"level": 4, "xp": pm.xp_for_level(4)}
 	pm.write_save(4, d)

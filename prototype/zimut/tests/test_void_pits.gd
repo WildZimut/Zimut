@@ -12,6 +12,7 @@ func _boot() -> void:
 	var pm: Node = root.get_node("ProgressionManager")
 	root.get_node("GameSettings").tutorial_done = true
 	var data: Dictionary = pm.new_game(4, "Pits")
+	data.erase("progressive_team")
 	HeroUnlock.pick_initial(data, ["Tank", "Mage", "Heal"])
 	pm.rebuild_team(data, ["Tank", "Mage", "Heal"])
 	gm.active_save = data

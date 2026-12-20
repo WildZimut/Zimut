@@ -13,6 +13,7 @@ func _boot() -> void:
 	root.get_node("GameSettings").tutorial_done = true
 	var slot: int = 4
 	var d: Dictionary = pm.new_game(slot, "Flux")
+	d.erase("progressive_team")
 	HeroUnlock.pick_initial(d, ["Artificier", "Druide", "Chasseur"])
 	pm.rebuild_team(d, ["Artificier", "Druide", "Chasseur"])
 	for c in ["Artificier", "Druide", "Chasseur"]:
