@@ -840,7 +840,8 @@ func _fresh_save() -> Dictionary:
 		"gold": 0,            # pièces d'or (pour le craft)
 		"roster": {},         # { classe: { level, xp, invested{}, unspent, auto, spell_levels{} } }
 		"player": {"level": 1, "xp": 0},   # V47 : niveau du joueur (plafond du niveau des héros)
-		"heroes_unlocked": [],             # V47 : héros disponibles (3 choisis en fin de tutoriel, puis déblocages)
+		"heroes_unlocked": [],             # choix initial puis déblocages
+		"progressive_team": true,          # Zimut 2.0 : places 1/2/3 aux niveaux 1/10/20
 		"balance_v": BALANCE_VERSION,
 		"difficulty": 1,      # difficulté des mobs propre à la partie (0 Facile … 3 Enfer)
 		"diff_v": 2,   # V92 : échelle de difficulté (2 = Facile ← ancien Normal…)

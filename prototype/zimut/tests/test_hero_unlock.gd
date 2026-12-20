@@ -15,8 +15,34 @@ func _boot() -> void:
 	check(HeroUnlock.earned_unlocks(4) == 1 and HeroUnlock.earned_unlocks(6) == 1, "niveaux 4-6 : 1 déblocage")
 	check(HeroUnlock.earned_unlocks(7) == 2 and HeroUnlock.earned_unlocks(22) == 7, "niveau 7 : 2 ; niveau 22 : 7 (tous)")
 	check(HeroUnlock.level_for_unlock(7) == 22, "le 7e héros bonus arrive au niveau 22")
+	# Nouvelle progression : seule une nouvelle partie porte le marqueur.
+	var fresh: Dictionary = pm.new_game(4, "Zimut 2")
+	check(HeroUnlock.team_capacity(fresh) == 1, "nouvelle partie : une place")
+	check(not HeroUnlock.pick_initial(fresh, ["Tank", "Mage"]), "deux choix refusés")
+	check(not HeroUnlock.pick_initial(fresh, ["Tank", "Tank"]), "doublon refusé")
+	check(HeroUnlock.pick_initial(fresh, ["Tank"]), "choix d'un héros")
+	check(fresh["team"].size() == 1 and fresh["team"][0]["classe"] == "Tank", "premier héros dans l'équipe")
+	check(HeroUnlock.next_unlock_level(fresh) == 2, "premier compagnon niveau 2")
+	fresh["player"]["level"] = 2
+	check(HeroUnlock.unlock(fresh, "Mage"), "Mage rejoint la collection")
+	check(HeroUnlock.team_capacity(fresh) == 1, "collection distincte des places")
+	fresh["player"]["level"] = 9
+	check(HeroUnlock.team_capacity(fresh) == 1, "niveau 9 : une place")
+	fresh["player"]["level"] = 10
+	check(HeroUnlock.team_capacity(fresh) == 2, "niveau 10 : deux places")
+	fresh["player"]["level"] = 19
+	check(HeroUnlock.team_capacity(fresh) == 2, "niveau 19 : deux places")
+	fresh["player"]["level"] = 20
+	check(HeroUnlock.team_capacity(fresh) == 3, "niveau 20 : trois places")
+	check(HeroUnlock.enemy_limit(fresh, 1) == 2 and HeroUnlock.enemy_limit(fresh, 2) == 3 and HeroUnlock.enemy_limit(fresh, 3) == 4, "progression adversaires 2/3/4")
+	check(HeroUnlock.team_capacity({}) == 3 and HeroUnlock.enemy_limit({}, 1) == 4, "ancienne partie intacte")
+	pm.write_save(4, fresh)
+	var reopened: Dictionary = pm.load_save(4)
+	check(HeroUnlock.progressive_team(reopened) and reopened["team"].size() == 1, "nouvelle progression persistée")
+	pm.delete_save(4)
 	# ── Nouvelle partie : rien de débloqué, 3 choix à faire
 	var d: Dictionary = pm.new_game(4, "Test")
+	d.erase("progressive_team")
 	check((d["heroes_unlocked"] as Array).is_empty() and HeroUnlock.needs_initial_picks(d), "nouvelle partie : choix initial requis")
 	check(HeroUnlock.player_level(d) == 1, "joueur niveau 1")
 	check(not HeroUnlock.pick_initial(d, ["Tank", "Mage"]), "2 héros refusés")
@@ -72,6 +98,7 @@ func _boot() -> void:
 		check(String(i["description"]).length() > 80 and (i["strengths"] as Array).size() >= 2 and String(i["tips"]) != "", "fiche complète : %s" % c)
 	# ── Écrans
 	var data: Dictionary = pm.new_game(4, "UI")
+	data.erase("progressive_team")
 	var pick: HeroPickUI = HeroPickUI.open(root, data, true)
 	await create_timer(0.3).timeout
 	check(pick != null, "écran de choix ouvert")

@@ -1569,7 +1569,7 @@ static func combat_team() -> Array:
 	var out: Array = []
 	if not classes.is_empty():
 		var picked: Array[String] = []
-		picked.assign(classes.slice(0, 3))
+		picked.assign(classes.slice(0, HeroUnlock.team_capacity(save)))
 		ts.set("team", picked)
 		out = ts.call("_build_custom_team")
 	(ts as Node).free()

@@ -13,6 +13,7 @@ func _boot() -> void:
 	root.get_node("GameSettings").tutorial_done = true
 	var slot: int = 3
 	var d: Dictionary = pm.new_game(slot, "Repro")
+	d.erase("progressive_team")
 	HeroUnlock.pick_initial(d, ["Artificier", "Druide", "Chasseur"])
 	pm.rebuild_team(d, ["Artificier", "Druide", "Chasseur"])
 	d["player"] = {"level": 4, "xp": pm.xp_for_level(4) if pm.has_method("xp_for_level") else 0}

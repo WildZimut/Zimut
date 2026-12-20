@@ -84,7 +84,7 @@ func _restore_previous_team() -> void:
 		return
 	for m: Dictionary in GameManager.active_save.get("team", []):
 		var classe: String = String(m.get("classe", ""))
-		if classe != "" and classes.has(classe) and not team.has(classe) and not _is_stationed(classe) and not _is_locked(classe):
+		if team.size() < _team_capacity() and classe != "" and classes.has(classe) and not team.has(classe) and not _is_stationed(classe) and not _is_locked(classe):
 			team.append(classe)
 	refresh()
 
@@ -545,6 +545,9 @@ func _rotate(dir: int) -> void:
 	current = (current + dir + classes.size()) % classes.size()
 	refresh()
 
+func _team_capacity() -> int:
+	return HeroUnlock.team_capacity(GameManager.active_save)
+
 func current_class() -> String:
 	return classes[current]
 
@@ -555,7 +558,7 @@ func _on_action() -> void:
 	if team.has(classe):
 		team.erase(classe)
 	else:
-		if team.size() >= MAX_TEAM_SIZE:
+		if team.size() >= _team_capacity():
 			return
 		team.append(classe)
 	refresh()
@@ -588,7 +591,7 @@ func _on_unlock_hero() -> void:
 		refresh())
 
 func _on_combat() -> void:
-	if team.size() < MIN_TEAM_SIZE or team.size() > MAX_TEAM_SIZE:
+	if team.size() < MIN_TEAM_SIZE or team.size() > _team_capacity():
 		return
 	# Construire team_data comme l'ancien format (classe + stats)
 	var team_data: Array = []
@@ -628,7 +631,7 @@ func _build_custom_team() -> Array:
 func _save_team_if_changed() -> void:
 	if GameManager.active_slot < 0 or GameManager.active_save.is_empty():
 		return
-	if team.size() < MIN_TEAM_SIZE or team.size() > MAX_TEAM_SIZE:
+	if team.size() < MIN_TEAM_SIZE or team.size() > _team_capacity():
 		return
 	var saved: Array[String] = []
 	for m: Dictionary in GameManager.active_save.get("team", []):
@@ -731,7 +734,7 @@ func refresh() -> void:
 		_action_btn.text = "✕  RETIRER DE L'ÉQUIPE"
 		_action_btn.add_theme_stylebox_override("normal", U.box(Color(0.55, 0.16, 0.13), Color(1.0, 0.45, 0.35), 12, 2, 12))
 	else:
-		var full: bool = team.size() >= MAX_TEAM_SIZE
+		var full: bool = team.size() >= _team_capacity()
 		_action_btn.text = "＋  AJOUTER À L'ÉQUIPE" if not full else "ÉQUIPE PLEINE"
 		_action_btn.add_theme_stylebox_override("normal", U.box(
 			Color(0.18, 0.42, 0.20) if not full else Color(0.22, 0.22, 0.25),
@@ -773,21 +776,21 @@ func refresh() -> void:
 	if boss_fight:
 		if city_name != "":
 			_title.text = "ASSAUT : %s — ☠ AFFRONTEZ %s ! (%d/%d)" % [city_name,
-				(ProgressionManager.biome_boss("Roi Squelette" if biome == "Donjon" else biome)).to_upper(), team.size(), MAX_TEAM_SIZE]
+				(ProgressionManager.biome_boss("Roi Squelette" if biome == "Donjon" else biome)).to_upper(), team.size(), _team_capacity()]
 		else:
 			_title.text = "COMBAT %d — %s : ☠ AFFRONTEZ %s ! (%d/%d)" % [fight_no, ProgressionManager.biome_label(biome),
-				ProgressionManager.biome_boss(biome).to_upper(), team.size(), MAX_TEAM_SIZE]
+				ProgressionManager.biome_boss(biome).to_upper(), team.size(), _team_capacity()]
 		_title.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
 	else:
 		if challenge_name != "":
 			_title.text = "DÉFI : %s · %s · CONSTITUEZ VOTRE ÉQUIPE (%d/%d)" % [challenge_name,
-				ProgressionManager.biome_label(biome), team.size(), MAX_TEAM_SIZE]
+				ProgressionManager.biome_label(biome), team.size(), _team_capacity()]
 		elif city_name != "":
 			_title.text = "ASSAUT : %s · %s · CONSTITUEZ VOTRE ÉQUIPE (%d/%d)" % [city_name,
-				ProgressionManager.biome_label(biome), team.size(), MAX_TEAM_SIZE]
+				ProgressionManager.biome_label(biome), team.size(), _team_capacity()]
 		else:
 			_title.text = "COMBAT %d — %s : CONSTITUEZ VOTRE ÉQUIPE (%d/%d)" % [fight_no, ProgressionManager.biome_label(biome),
-				team.size(), MAX_TEAM_SIZE]
+				team.size(), _team_capacity()]
 		_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.4))
 	if _equip_btn:
 		_equip_btn.disabled = GameManager.active_slot < 0 or GameManager.active_save.is_empty()
@@ -829,6 +832,7 @@ func refresh() -> void:
 	# Aperçu de l'équipe
 	for i: int in range(MAX_TEAM_SIZE):
 		var slot: Button = _team_slots[i]
+		slot.disabled = i >= _team_capacity()
 		if i < team.size():
 			var c: String = team[i]
 			var ccol: Color = CLASS_COLORS.get(c, Color(0.4, 0.4, 0.4))
@@ -847,6 +851,8 @@ func refresh() -> void:
 		else:
 			slot.icon = null
 			slot.text = "  ＋ Héros %d\n  (%s)" % [i + 1, "à choisir" if i < MIN_TEAM_SIZE else "facultatif"]
+			if slot.disabled:
+				slot.text = "🔒  Héros %d\nNiv. joueur %d" % [i + 1, HeroUnlock.slot_level(i + 1)]
 			var st_e: StyleBoxFlat = U.box(Color(0.08, 0.10, 0.15, 0.9), Color(0.28, 0.32, 0.42), 14, 2, 8)
 			slot.add_theme_stylebox_override("normal", st_e)
 			slot.add_theme_stylebox_override("hover", st_e)
@@ -857,15 +863,15 @@ func refresh() -> void:
 		_lead_btn.text = "★  EXPLORATEUR : %s" % lead_class() if lead_class() != "" else "★  EXPLORATEUR"
 	if _team_title:
 		if team.is_empty():
-			_team_title.text = "★ ÉQUIPE : 0 / %d — choisis 1 à %d héros" % [MAX_TEAM_SIZE, MAX_TEAM_SIZE]
+			_team_title.text = "★ ÉQUIPE : 0 / %d — choisis 1 à %d héros" % [_team_capacity(), _team_capacity()]
 		elif team.size() < MAX_TEAM_SIZE:
 			var bonus: float = ClassRules.small_team_bonus(team.size())
 			_team_title.text = "★ ÉQUIPE : %d / %d — prête ! Bonus XP et or ×%s" % [
-				team.size(), MAX_TEAM_SIZE, ("%.1f" % bonus).replace(".", ",")]
+				team.size(), _team_capacity(), ("%.1f" % bonus).replace(".", ",")]
 		else:
-			_team_title.text = "★ ÉQUIPE : %d / %d — prête au combat !" % [team.size(), MAX_TEAM_SIZE]
+			_team_title.text = "★ ÉQUIPE : %d / %d — prête au combat !" % [team.size(), _team_capacity()]
 	if _fight_btn:
-		_fight_btn.disabled = team.size() < MIN_TEAM_SIZE or team.size() > MAX_TEAM_SIZE
+		_fight_btn.disabled = team.size() < MIN_TEAM_SIZE or team.size() > _team_capacity()
 	if _goal_label:
 		var parts: PackedStringArray = []
 		if not GameManager.active_save.is_empty():
@@ -986,6 +992,10 @@ func _open_presets() -> void:
 func _load_preset(slot: int) -> void:
 	var data: Dictionary = GameManager.active_save
 	var heroes: Array = TeamPresets.get_preset(data, slot).get("heroes", [])
+	if heroes.size() > _team_capacity():
+		_presets_msg = "Cette équipe dépasse tes emplacements disponibles."
+		_open_presets()
+		return
 	for c: Variant in heroes:
 		if _is_locked(String(c)) or _is_stationed(String(c)):
 			_presets_msg = "%s n'est pas disponible (verrouillé ou gouverneur d'une ville)." % Loc.class_name_of(String(c))
@@ -1042,3 +1052,4 @@ func _gultur_hint() -> void:
 	elif has_player and HeroUnlock.locked(save).is_empty() and Gultur.should_show("all_unlocked"):
 		_gultur_shown = true
 		Gultur.say(self, "all_unlocked", Gultur.ALL_UNLOCKED, null)
+

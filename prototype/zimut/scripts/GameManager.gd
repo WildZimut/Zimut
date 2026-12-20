@@ -469,6 +469,21 @@ func init_entities() -> void:
 	else:
 		player_classes = ["Tank", "Assassin", "Mage"]
 
+	# Les appels directs ISO ne passent pas toujours par l'écran de sélection.
+	if HeroUnlock.progressive_team(active_save) and not HeroUnlock.needs_initial_picks(active_save):
+		var allowed: Array = []
+		for c in player_classes:
+			if HeroUnlock.is_unlocked(active_save, String(c)) and not allowed.has(c):
+				allowed.append(c)
+		if allowed.is_empty():
+			for m: Dictionary in active_save.get("team", []):
+				var c := String(m.get("classe", ""))
+				if HeroUnlock.is_unlocked(active_save, c) and not allowed.has(c):
+					allowed.append(c)
+		if allowed.is_empty():
+			allowed.assign(HeroUnlock.unlocked(active_save))
+		player_classes = allowed.slice(0, HeroUnlock.team_capacity(active_save))
+
 	var classes_data: Array = get_classes_data()
 	var use_save: bool = not active_save.is_empty() and active_save.get("team", []).size() == player_classes.size()
 	if use_save:
@@ -682,6 +697,15 @@ func init_entities() -> void:
 		var cnt: int = int(adv_c.get("pending_count", 0))
 		if String(adv_c.get("pending_challenge", "")) != "" and cnt >= 1 and cnt < enemy_types.size():
 			enemy_types = enemy_types.slice(0, cnt)
+	# Maintenir le boss, réduire seulement ses sbires ; un groupe de carte plus petit
+	# reste petit. Les anciennes parties gardent leur équilibrage.
+	if not HeroUnlock.needs_initial_picks(active_save):
+		var limit := HeroUnlock.enemy_limit(active_save, player_classes.size())
+		if enemy_types.size() > limit:
+			var boss := enemy_types.has("BOSS")
+			enemy_types = enemy_types.slice(0, limit - (1 if boss else 0))
+			if boss:
+				enemy_types.append("BOSS")
 	# V556 : combats de la vue Iso (carte et salles de donjon) : une partie des ennemis sont des monstres
 	# procéduraux de la Nation (golems, élémentaires, automates, limons, spectres, sentinelles).
 	var roaming_id := -1
