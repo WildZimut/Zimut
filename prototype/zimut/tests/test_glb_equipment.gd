@@ -33,6 +33,20 @@ func run() -> void:
 			bare_triangles += arrays[Mesh.ARRAY_INDEX].size() / 3
 		check(bare_triangles >= 14000 and bare_triangles <= 18000,c+" smooth base triangle budget: "+str(bare_triangles))
 		check(rig.head.get_node("Meches").is_visible_in_tree(), c+" locks")
+		rig.combat_pose("idle", 0.0)
+		var guard := rig.fores[1].quaternion
+		var feet := rig.shins[0].global_position - rig.shins[1].global_position
+		check(absf(feet.z) > 0.12, c+" staggered stance")
+		for shin in rig.shins:
+			check(shin.global_basis.y.dot(Vector3.UP) > 0.999, c+" flat sole")
+		rig.combat_pose("idle", 0.5)
+		check(guard.angle_to(rig.fores[1].quaternion) < 0.01, c+" repeatable elbow bend")
+		rig.combat_pose("attack", 0.49)
+		check(guard.angle_to(rig.fores[1].quaternion) > 0.10, c+" release")
+		rig.combat_pose("attack", 1.0)
+		check(guard.angle_to(rig.fores[1].quaternion) < 0.01, c+" returns to guard")
+		rig.animate(0.016, 0.0, 0.0)
+		check(absf(rig.hips.position.x) > 0.03, c+" exploration stance")
 		var visible := true
 		for i in range(60):
 			view._process(0.18)
