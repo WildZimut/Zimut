@@ -337,8 +337,8 @@ static func is_clip_model(key: String) -> bool:
 
 ## Charge le modèle et prépare le rendu. Asynchrone (quelques images pour mesurer le cadrage) : attendre [signal framed].
 ## [px_scale] > 0 : nombre de pixels écran occupés par un pixel logique de cellule (taille d'affichage ÷ CELL × zoom × étirement).
-func setup(classe: String, px_scale: float = 0.0) -> bool:
-	if not supported(classe):
+func setup(classe: String, px_scale: float = 0.0, modular: bool = false) -> bool:
+	if not modular and not supported(classe):
 		return false
 	_prof = profile(classe)
 	_key = classe
@@ -374,6 +374,16 @@ func setup(classe: String, px_scale: float = 0.0) -> bool:
 	_cam.size = 3.0
 	vp.add_child(_cam)
 	_cam.current = true
+	if modular:
+		_holder = Node3D.new()
+		vp.add_child(_holder)
+		_model = HeroGearRig.player(classe, false)
+		_holder.add_child(_model)
+		_model.scale = Vector3.ONE * HERO_H / 2.15
+		_cam.size = expected_cam_size()
+		_cam.position = Vector3(0, (FEET_ROW - 0.5) * _cam.size, 10)
+		_finish_modular.call_deferred()
+		return true
 	var mpath: String = String(_prof["path"])
 	if OS.has_feature("mobile") and _prof.has("path_mobile") and ResourceLoader.exists(String(_prof["path_mobile"])):
 		mpath = String(_prof["path_mobile"])
@@ -381,6 +391,12 @@ func setup(classe: String, px_scale: float = 0.0) -> bool:
 		return false
 	_frame.call_deferred()
 	return true
+
+
+func _finish_modular() -> void:
+	_set_pose("idle", 0.0, false)
+	ready_ok = true
+	framed.emit()
 
 
 func texture() -> Texture2D:
@@ -849,6 +865,10 @@ func _set_pose_clip(anim: String, ph: float, back: bool) -> void:
 
 
 func _set_pose(anim: String, ph: float, back: bool) -> void:
+	if _model is Adv3DHeroRig:
+		_holder.rotation.y = (PI if back else 0.0) + _side * 0.55
+		(_model as Adv3DHeroRig).combat_pose(anim, ph)
+		return
 	if _flap_mat != null:
 		_set_pose_static(anim, ph, back)
 		return

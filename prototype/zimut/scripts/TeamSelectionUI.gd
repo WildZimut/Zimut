@@ -132,7 +132,8 @@ func _load_classes() -> void:
 	var order: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Druide", "Heal", "Invocateur", "Sylvain", "Géomancien", "Artificier", "Champion", "Magnétiseur"]
 	classes.clear()
 	for c: String in order:
-		classes.append(c)
+		if HeroUnlock.eligible(GameManager.active_save, c):
+			classes.append(c)
 
 func _refresh_player_row() -> void:
 	if _player_label == null:
@@ -1046,7 +1047,7 @@ func _gultur_hint() -> void:
 	elif Gultur.should_show("equip") and not (save.get("inventory", []) as Array).is_empty():
 		_gultur_shown = true
 		Gultur.say(self, "equip", Gultur.EQUIP, _equip_btn)
-	elif has_player and not HeroUnlock.locked(save).has("Artificier") and Gultur.should_show("ingenieur_v63"):
+	elif has_player and HeroUnlock.is_unlocked(save, "Artificier") and Gultur.should_show("ingenieur_v63"):
 		_gultur_shown = true
 		Gultur.say(self, "ingenieur_v63", Gultur.INGENIEUR_V63, null)
 	elif has_player and HeroUnlock.locked(save).is_empty() and Gultur.should_show("all_unlocked"):

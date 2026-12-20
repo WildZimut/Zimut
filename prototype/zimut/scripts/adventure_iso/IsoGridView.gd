@@ -1145,6 +1145,8 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 	if Bestiaire.is_proc(String(e.get("proc", ""))):
 		return AdvIsoProcActor.monster(String(e["proc"]), h)
 	var enemy: bool = String(e.get("team", "")) == "enemy"
+	if String(e.get("team", "")) == "player" and HeroGearRig.active() and HeroUnlock.ACTIVE_CLASSES.has(String(e.get("classe", ""))):
+		return AdvIsoActor.player(String(e["classe"]), h)
 	var key: String = Hero3D.model_key(e, biome)
 	var settings := get_node_or_null("/root/GameSettings")
 	if settings == null or not bool(settings.get("hero_3d_direct")):

@@ -74,6 +74,14 @@ static func enemy_limit(data: Dictionary, heroes: int) -> int:
 	return clampi(heroes + 1, 2, 4)
 
 
+const ACTIVE_CLASSES: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Heal", "Sylvain"]
+
+static func limited_roster(data: Dictionary) -> bool:
+	return bool(data.get("zimut2_roster", false))
+
+static func eligible(data: Dictionary, classe: String) -> bool:
+	return ClassRules.CLASSES.has(classe) and (not limited_roster(data) or ACTIVE_CLASSES.has(classe))
+
 static func _all_classes() -> Array[String]:
 	var out: Array[String] = []
 	for c in ClassRules.CLASSES.keys():
@@ -103,7 +111,7 @@ static func apply_level_unlocks(data: Dictionary) -> Array[String]:
 	var lvl: int = player_level(data)
 	for c: String in _all_classes():
 		var g: int = gated_level(c)
-		if g > 0 and lvl >= g and not (data["heroes_unlocked"] as Array).has(c):
+		if eligible(data, c) and g > 0 and lvl >= g and not (data["heroes_unlocked"] as Array).has(c):
 			(data["heroes_unlocked"] as Array).append(c)
 			out.append(c)
 	return out
@@ -150,11 +158,14 @@ static func player_xp(data: Dictionary) -> int:
 static func unlocked(data: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for c in data.get("heroes_unlocked", []):
-		out.append(String(c))
+		if eligible(data, String(c)):
+			out.append(String(c))
 	return out
 
 
 static func is_unlocked(data: Dictionary, classe: String) -> bool:
+	if not eligible(data, classe):
+		return false
 	if data.is_empty() or not data.has("heroes_unlocked"):
 		return true   # pas de partie : tout est visible (tests, menus)
 	return (data["heroes_unlocked"] as Array).has(classe)
@@ -163,7 +174,7 @@ static func is_unlocked(data: Dictionary, classe: String) -> bool:
 static func locked(data: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for c: String in _all_classes():
-		if not is_unlocked(data, c):
+		if eligible(data, c) and not is_unlocked(data, c):
 			out.append(c)
 	return out
 
@@ -196,7 +207,7 @@ static func needs_initial_picks(data: Dictionary) -> bool:
 static func _picked_count(data: Dictionary) -> int:
 	var n: int = 0
 	for c in data.get("heroes_unlocked", []):
-		if gated_level(String(c)) <= 0:
+		if eligible(data, String(c)) and gated_level(String(c)) <= 0:
 			n += 1
 	return n
 
@@ -216,7 +227,7 @@ static func all_unlocked_level() -> int:
 
 ## Tous les héros sont-ils débloqués ? (condition du mode Cartes)
 static func all_unlocked(data: Dictionary) -> bool:
-	return locked(data).is_empty()
+	return locked(data).is_empty() and (not limited_roster(data) or player_level(data) >= all_unlocked_level())
 
 
 ## Nombre de héros bonus gagnés au niveau `level`.
@@ -254,7 +265,7 @@ static func next_unlock_level(data: Dictionary) -> int:
 static func pick_initial(data: Dictionary, classes: Array) -> bool:
 	var seen: Array[String] = []
 	for c in classes:
-		if ClassRules.CLASSES.has(String(c)) and gated_level(String(c)) <= 0 and not seen.has(String(c)):
+		if eligible(data, String(c)) and gated_level(String(c)) <= 0 and not seen.has(String(c)):
 			seen.append(String(c))
 	if classes.size() != initial_picks(data) or seen.size() != initial_picks(data) or not needs_initial_picks(data):
 		return false
@@ -265,7 +276,7 @@ static func pick_initial(data: Dictionary, classes: Array) -> bool:
 
 
 static func unlock(data: Dictionary, classe: String) -> bool:
-	if pending_unlocks(data) <= 0 or is_unlocked(data, classe) or not ClassRules.CLASSES.has(classe) \
+	if pending_unlocks(data) <= 0 or is_unlocked(data, classe) or not eligible(data, classe) \
 			or gated_level(classe) > 0:
 		return false
 	(data["heroes_unlocked"] as Array).append(classe)

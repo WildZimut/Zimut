@@ -72,6 +72,8 @@ var _ranges: Dictionary = {}         # rôle -> [t0, t1] : portion du clip à jo
 const BLEND := 0.18                  # fondu entre clips (s)
 var _freeze_gen: int = 0             # annule un gel de pose programmé si l'animation a changé entre-temps
 var _idle_pose: float = -1.0         # >= 0 : repos = pose figée à cet instant du clip (ex. Tank : Axe_Stance à 5,6 s)
+var _modular_role := ""
+var _modular_time := 0.0
 var _hold: bool = false              # clip ponctuel en cours (marche / repos suspendus)
 
 
@@ -82,6 +84,18 @@ static func hero(key_or_class: String, h: float = 1.9) -> AdvIsoActor:
 	var key: String = String(Hero3D.CLASS_MODEL.get(key_or_class, key_or_class))
 	if not a._load_hero(key):
 		a._load_zimut()
+	return a
+
+
+static func player(classe: String, h: float = 1.9) -> AdvIsoActor:
+	if not HeroGearRig.active():
+		return hero(classe, h)
+	var a := AdvIsoActor.new()
+	a.height = h
+	a.model_key = classe
+	a._inst = HeroGearRig.player(classe, false)
+	a._inst.scale = Vector3.ONE * h * ISO_ACTOR_SCALE / 2.15
+	a.add_child(a._inst)
 	return a
 
 
@@ -311,6 +325,10 @@ func play_role(role: String) -> float:
 	if _inst == null:
 		return 0.0
 	_end_gesture()
+	if _inst is Adv3DHeroRig:
+		_modular_role = role
+		_modular_time = 0.0
+		return 0.60
 	if is_static or _ap == null or not _clips.has(role) or not _ap.has_animation(String(_clips[role])):
 		_pose_gesture(role)
 		return 0.3
@@ -422,6 +440,16 @@ func _ground_feet() -> void:
 
 func _process(delta: float) -> void:
 	if _inst == null:
+		return
+	if _inst is Adv3DHeroRig:
+		var rig := _inst as Adv3DHeroRig
+		if _modular_role != "":
+			_modular_time += delta
+			rig.combat_pose(_modular_role, minf(_modular_time / 0.60, 1.0))
+			if _modular_time >= 0.60 and _modular_role != "dead":
+				_modular_role = ""
+		else:
+			rig.animate(delta, _moving * 4.0, 0.0)
 		return
 	if not is_static:
 		# Héros figés sur une pose de repos : légère respiration (le corps ne reste jamais pétrifié).

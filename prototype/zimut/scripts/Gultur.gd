@@ -27,7 +27,7 @@ const INTRO := [
 ## Fin du tutoriel : choix des 3 héros de départ (V48), puis premier combat.
 const PICK := [
 	"Avant de partir, {pseudo}, il te faut une [b]compagnie[/b]. Des héros t’attendent à Zimut… commence par choisir ton premier compagnon.",
-	"Chacun a son style : le [b]Tank[/b] encaisse, le [b]Chasseur[/b] tire de loin, le [b]Heal[/b] et le [b]Druide[/b] soignent, le [b]Mage[/b] et l'[b]Artificier[/b] font pleuvoir les dégâts, l'[b]Assassin[/b] frappe dans le dos, l'[b]Invocateur[/b] et le [b]Sylvain[/b] appellent des alliés, le [b]Géomancien[/b] façonne le terrain…",
+	"Chacun a son style : le [b]Tank[/b] encaisse, le [b]Chasseur[/b] tire de loin, le [b]Heal[/b] soigne, le [b]Mage[/b] maîtrise la magie, l’[b]Assassin[/b] frappe dans le dos et le [b]Sylvain[/b] invoque des alliés.",
 	"Touche un héros pour lire sa [b]fiche[/b] : son rôle, ses points forts, ses points faibles et un conseil. Les étoiles ★ indiquent la [b]difficulté[/b] : une étoile, c'est facile à prendre en main ; trois, c'est pour les stratèges.",
 	"Plus tard, un bon trio mêle un [b]protecteur[/b], un [b]soutien[/b] et un [b]héros de dégâts[/b]. Mais tu fais comme tu veux : il n'y a pas de mauvais choix, seulement des styles différents !",
 	"Les héros que tu ne choisis pas ne sont pas perdus : en gagnant des [b]niveaux de joueur[/b], tu en débloqueras d'autres, [b]un à la fois, et c'est toi qui décides[/b] lequel rejoint ta compagnie.",
