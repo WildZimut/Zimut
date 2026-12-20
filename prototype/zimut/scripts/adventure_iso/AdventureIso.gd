@@ -846,6 +846,19 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 	var villages: Array = terrain.get("villages", [])
 	var h: int = absi(hash(zone_id + "figurants"))
 	var settlement: Dictionary = AdvIsoWorld.settlement_plan(terrain)
+	if zone_id == "foret_sylve":
+		for vi in villages.size():
+			var sign := Label3D.new()
+			sign.text = "Village de la Sylve" if vi == 0 else "Hameau sylvestre %d" % (vi + 1)
+			sign.position = Adv3DWorld.cell_center(villages[vi]) + Vector3.UP * 3.8
+			sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			sign.font_size = 36
+			sign.pixel_size = 0.012
+			sign.outline_size = 9
+			sign.modulate = Color(1.0, 0.91, 0.65)
+			sign.visibility_range_end = 17.0
+			sign.visibility_range_end_margin = 3.0
+			world_root.add_child(sign)
 	# P7.7 : le mode Économie allège aussi le nombre de figurants.
 	var per_village: int = 3 if GfxQuality.low() else VILLAGERS_PER_VILLAGE
 	var k: int = 0
@@ -990,7 +1003,7 @@ func _update_villagers(delta: float) -> void:
 		var pose: Sprite3D = _villager_pose(v)
 		if pose != null:
 			var frames: Array = v["frames"] as Array
-			var arrived: bool = node.position.distance_to(v["target"] as Vector3) < 0.3
+			var arrived: bool = node.position.distance_to(v["target"] as Vector3) < 0.12
 			var want: bool = String(v["beh"]) == "travailler" and arrived
 			var fade: float = clampf(float(v.get("fade", 0.0)) + dt / AdvIsoVillagerLife.POSE_FADE * (1.0 if want else -1.0), 0.0, 1.0)
 			v["fade"] = fade
@@ -1004,11 +1017,25 @@ func _update_villagers(delta: float) -> void:
 			if want:
 				var fi: int = int(float(v["phase"]) * AdvIsoVillagerLife.WORK_FPS) % frames.size()
 				pose.texture = v["frames_tex"][fi] as Texture2D
-		var to: Vector3 = (v["target"] as Vector3) - node.position
+		var goal: Vector3 = v["target"]
+		if node.position.distance_to(goal) > 0.08 and (not v.has("route_goal") or v["route_goal"] != goal):
+			v["route_goal"] = goal
+			v["route"] = VillagerRoute.route(node.position, goal, _villager_free)
+		var path: Array = v.get("route", [])
+		while not path.is_empty() and node.position.distance_to(path[0]) < 0.08:
+			path.pop_front()
+		if node.position.distance_to(goal) > 0.08 and path.is_empty():
+			v.erase("route_goal")
+			v["target"] = node.position
+			v["beh"] = "pause"
+			v["wait"] = 1.5
+			goal = node.position
+		var waypoint: Vector3 = path[0] if not path.is_empty() else goal
+		var to: Vector3 = waypoint - node.position
 		to.y = 0.0
 		if to.length() > 0.08:
 			var mv: Vector3 = to.normalized() * minf(to.length(), VILLAGER_SPEED * dt)
-			if _villager_free(node.position + mv):
+			if VillagerRoute.clear_segment(node.position, node.position + mv, _villager_free):
 				node.position += mv
 				var spr := _villager_sprite(v)
 				# vers la droite de l'écran : x monde - z monde > 0 (caméra en lacet 45°)
@@ -1016,7 +1043,9 @@ func _update_villagers(delta: float) -> void:
 					spr.flip_h = (mv.x - mv.z) < 0.0
 				node.set_moving(1.0)
 			else:
-				v["target"] = node.position
+				v.erase("route_goal")
+				v["route"] = []
+				node.set_moving(0.0)
 		else:
 			node.set_moving(0.0)
 			# P7.4 : le geste du métier, en douceur — le sprite « frappe » sur place (petit balancement) ;
