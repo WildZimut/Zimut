@@ -13,6 +13,8 @@ var game_manager
 
 
 func _exit_tree() -> void:
+	if game_manager != null:
+		game_manager.detach_presentation(grid_manager)
 	# Quitter un combat en plein tour ennemi ne doit pas laisser le jeu accéléré
 	SlowMo.reset()
 
@@ -44,6 +46,7 @@ func _ready() -> void:
 		look.apply_biome(String(game_manager.fight_biome))   # V375 : lumière propre au biome
 	ui_manager.init(game_manager)
 	turn_manager.init(game_manager)
+	game_manager.attach_presentation(grid_manager, ui_manager)
 
 	# Reconstruit la grille et les entités à partir de l'état courant de
 	# GameManager (qui contient déjà custom_team si on vient de TeamSelection).

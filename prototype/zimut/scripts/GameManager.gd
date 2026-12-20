@@ -134,6 +134,7 @@ var _turn_index: int = -1
 var _uid_counter: int = 0
 var _epoch: int = 0
 var _rng := RandomNumberGenerator.new()
+var _presentation := CombatPresentation.new()
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1630,9 +1631,14 @@ func set_auto(value: bool) -> void:
 	state_changed.emit()
 
 
+func attach_presentation(grid: Node, hud: Node) -> void:
+	_presentation.attach(grid, hud)
+
+func detach_presentation(grid: Node) -> void:
+	_presentation.detach(grid)
+
 func _grid_busy() -> bool:
-	var g: Node = get_node_or_null("/root/Main/GridManager")
-	return g != null and g.has_method("is_busy") and g.is_busy()
+	return _presentation.busy()
 
 
 func can_player_act() -> bool:
@@ -4050,9 +4056,7 @@ func reset_game() -> void:
 	turn_count = 1
 	active_entity = {}
 	grid_size = GRID_SIZE
-	var ui_manager: Node = get_node_or_null("/root/Main/UIManager")
-	if ui_manager and ui_manager.has_method("hide_game_over_panel"):
-		ui_manager.hide_game_over_panel()
+	_presentation.reset_hud()
 	init_grid()
 	init_entities()
 	_refresh_grid()
@@ -4060,14 +4064,7 @@ func reset_game() -> void:
 
 
 func _refresh_grid() -> void:
-	var gm: Node = get_node_or_null("/root/Main/GridManager")
-	if gm == null:
-		return
-	if not ("game_manager" in gm) or gm.game_manager == null:
-		return
-	if gm.has_method("apply_biome"):
-		gm.apply_biome(fight_biome)
-	gm.update_entity_display()
+	_presentation.refresh(String(fight_biome))
 
 
 # ═══════════════════════════════════════════════════════════════════════════
