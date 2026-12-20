@@ -180,6 +180,9 @@ func _ui_font(base_size: int) -> int:
 func _apply_responsive_layout() -> void:
 	if _main_layout == null or _slots_scroll == null or _detail_panel == null:
 		return
+	var mode_grid := _detail_box.get_node_or_null("ModeGrid") as GridContainer if _detail_box != null else null
+	if mode_grid != null:
+		mode_grid.columns = 3 if _is_compact() else 5
 	var stacked: bool = _use_stacked_layout()
 	if _main_layout.vertical != stacked:
 		_main_layout.vertical = stacked
@@ -613,9 +616,12 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 	mode_lbl.add_theme_font_size_override("font_size", _ui_font(18))
 	mode_lbl.add_theme_color_override("font_color", COL_TXT)
 	_detail_box.add_child(mode_lbl)
-	var modes_row := HBoxContainer.new()
+	var modes_row := GridContainer.new()
+	modes_row.name = "ModeGrid"
+	modes_row.columns = 3 if compact else 5
 	modes_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	modes_row.add_theme_constant_override("separation", 10)
+	modes_row.add_theme_constant_override("h_separation", 10)
+	modes_row.add_theme_constant_override("v_separation", 8)
 	_detail_box.add_child(modes_row)
 	var tac_btn: Button = _mode_button("Tactique",
 		"Combats stratégiques au tour par tour", "res://assets/ui/modes/mode_tactique.png",
@@ -650,27 +656,31 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 		"Duels de cartes à quatre voies : deck de 20 cartes, mana croissant, boss en cartes rares", "res://assets/ui/modes/mode_cartes.png",
 		Color(0.55, 0.35, 0.75), ProgressionManager.mode_unlocked(data, "cartes"), func() -> void: _launch_cards(slot), "cartes"))
 
-	# V46 : temps de jeu propre à chaque mode, sous les cartes de mode.
-	var times_row := HBoxContainer.new()
-	times_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	times_row.add_theme_constant_override("separation", 10)
-	_detail_box.add_child(times_row)
-	for entry: Array in [["tactique", "Tactique"], ["adventure", "ISO"], ["openworld", "3D"], ["conquest", "Conquête"], ["cards", "Cartes"]]:
-		var mode: String = String(entry[0])
+	# Keep each playtime directly below its mode, including on narrow screens.
+	var mode_ids := ["tactique", "adventure", "openworld", "conquest", "cards"]
+	var cards := modes_row.get_children()
+	for idx in cards.size():
+		var card: Button = cards[idx]
+		modes_row.remove_child(card)
+		var tile := VBoxContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.add_theme_constant_override("separation", 3)
+		modes_row.add_child(tile)
+		tile.add_child(card)
 		var t := Label.new()
+		var mode: String = mode_ids[idx]
 		t.name = "Playtime_%s" % mode
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		t.add_theme_font_size_override("font_size", _ui_font(14))
 		t.add_theme_color_override("font_color", COL_BORDER.darkened(0.3))
-		t.text = "⏱ %s · %s" % [String(entry[1]), ProgressionManager.format_playtime(ProgressionManager.playtime_mode(data, mode))]
-		times_row.add_child(t)
+		t.text = ProgressionManager.format_playtime(ProgressionManager.playtime_mode(data, mode))
+		tile.add_child(t)
 
 	_start_tutorial(data, tac_btn)
 
 	# Les 6 boutons illustrés tiennent sur 2 lignes de 3 (plus de défilement nécessaire).
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 2 if compact else 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 6)
@@ -1080,7 +1090,8 @@ func _mode_button(title_txt: String, desc: String, art_path: String, accent: Col
 	b.tooltip_text = "%s — %s" % [title_txt, desc]
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.size_flags_stretch_ratio = 1.0
-	b.custom_minimum_size = Vector2(0, 120 if _is_compact() else 160)
+	b.custom_minimum_size = Vector2(0, 112 if _is_compact() else 160)
+	b.clip_contents = true
 	b.disabled = not enabled
 	b.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 
@@ -1107,7 +1118,8 @@ func _mode_button(title_txt: String, desc: String, art_path: String, accent: Col
 	ribbon.offset_top = -(_ui_font(14) + 12)
 	ribbon.offset_bottom = 0.0
 	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ribbon.add_theme_font_size_override("font_size", _ui_font(14))
+	ribbon.add_theme_font_size_override("font_size", _ui_font(16))
+	ribbon.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	ribbon.add_theme_color_override("font_color", Color(1, 1, 1) if enabled else Color(0.7, 0.72, 0.78))
 	ribbon.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	ribbon.add_theme_constant_override("outline_size", 4)
@@ -1161,6 +1173,21 @@ func _mode_button(title_txt: String, desc: String, art_path: String, accent: Col
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed_s)
 	b.add_theme_stylebox_override("disabled", normal)
+	var focus := StyleBoxFlat.new()
+	focus.bg_color = Color.TRANSPARENT
+	focus.border_color = Color(1.0, 0.84, 0.45)
+	focus.set_border_width_all(4)
+	focus.set_corner_radius_all(10)
+	b.add_theme_stylebox_override("focus", focus)
+	# Overlay after art: Godot draws the native button background underneath it.
+	var outline := Panel.new()
+	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outline.set_anchors_preset(Control.PRESET_FULL_RECT)
+	outline.add_theme_stylebox_override("panel", focus)
+	outline.hide()
+	b.add_child(outline)
+	b.focus_entered.connect(outline.show)
+	b.focus_exited.connect(outline.hide)
 	if enabled and cb.is_valid():
 		b.pressed.connect(cb)
 	return b
