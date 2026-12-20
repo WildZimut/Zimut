@@ -224,12 +224,21 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 	if hair != null: hair.show()
 	var tunic := rig.chest.get_node_or_null("Chest") as MeshInstance3D
 	if tunic != null: tunic.show()
+	var imported := rig.has_meta("glb_source")
+	if imported:
+		for i in range(2):
+			rig.fores[i].get_node("Fore").show()
+			rig.shins[i].get_node("Shin").show()
 	var look := EquipmentLook.describe(eq)
 	for slot in EquipmentLook.ARMOR_SLOTS:
 		if not String(look[slot]).is_empty():
+			if imported and HeroGlb.dress(rig,slot,String(look[slot])):
+				continue
 			_armor(rig,slot,String(look[slot]))
 	var kind: String = look.weapon
 	rig.weapon_kind = kind
+	if imported and HeroGlb.weapon(rig,kind,look.shield):
+		return
 	match kind:
 		"dual":
 			_blade(rig.fores[0],"sword")
@@ -238,5 +247,5 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 		"staff": _staff(rig.fores[1],kind)
 		"axe","mace": _heavy(rig.fores[1],kind)
 		"dagger","sword","greatsword": _blade(rig.fores[1],kind)
-	if look.shield:
+	if look.shield and not (imported and rig.get_meta("hero_class")=="Tank"):
 		_shield(rig.fores[0],EquipmentLook.material_kind(eq.get("bouclier",{})))

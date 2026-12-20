@@ -393,6 +393,7 @@ func _build() -> void:
 
 
 func refresh() -> void:
+	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL if _tab == "gear" and _gear_detail == "" and _gear_pick == "" and _stone_pick < 0 else Control.SIZE_FILL
 	if _left_panel != null:
 		_left_panel.visible = _tab != "hero"      # vue d'ensemble : bandeau de héros en haut à la place
 	_refresh_resources()
@@ -2169,19 +2170,13 @@ func _gear_governor_line() -> String:
 ## Three compact rows flank the preview. All ten slots are reachable without
 ## a vertical swipe at the reference Android landscape layout.
 const RING_LAYOUT := {
-	"arme":           Vector2(4, 6),
-	"bouclier":       Vector2(110, 6),
-	"casque":         Vector2(4, 114),
-	"armure":         Vector2(110, 114),
-	"gants":          Vector2(4, 222),
-	"cape":           Vector2(386, 6),
-	"bottes":         Vector2(492, 6),
-	"collier":        Vector2(386, 114),
-	"bague":          Vector2(492, 114),
-	"boucle_oreille": Vector2(492, 222),
+	"arme": Vector2(0,0), "bouclier": Vector2(1,0),
+	"casque": Vector2(0,1), "armure": Vector2(1,1), "gants": Vector2(0.5,2),
+	"cape": Vector2(2,0), "bottes": Vector2(3,0),
+	"collier": Vector2(2,1), "bague": Vector2(3,1), "boucle_oreille": Vector2(2.5,2)
 }
-const RING_TILE := 80.0
-const GEAR_STAGE_SIZE := Vector2(600, 330)
+const RING_TILE := 74.0
+const GEAR_STAGE_SIZE := Vector2(568, 324)
 
 
 ## Emplacement « Pierre » vide : cercle pointillé et « + ».
@@ -2257,6 +2252,7 @@ func _build_gear() -> void:
 	doll.name = "Paperdoll"
 	doll.add_theme_constant_override("separation", 18)
 	doll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content.add_child(doll)
 	doll.add_child(_gear_ring(eq))
 	doll.add_child(_gear_info(agg, notes))
@@ -2268,11 +2264,11 @@ func _gear_ring(eq: Dictionary) -> Control:
 	var ring := Control.new()
 	ring.name = "GearRing"
 	ring.custom_minimum_size = GEAR_STAGE_SIZE
-	ring.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var center := GEAR_STAGE_SIZE * 0.5
+	ring.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ring.size_flags_stretch_ratio = 1.94
 	var stage := Panel.new()
 	stage.add_theme_stylebox_override("panel", _box(Color("#242d39"), accent.darkened(0.15), 24, 2, 0))
-	stage.size = GEAR_STAGE_SIZE
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.add_child(stage)
 	var hero := TextureRect.new()
@@ -2280,41 +2276,60 @@ func _gear_ring(eq: Dictionary) -> Control:
 	hero.texture = Portraits.get_texture({"classe": _classe, "team": "player", "entity_type": "Player"})
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hero.size = Vector2(170, 278)
-	hero.position = center - hero.size * 0.5
+	hero.clip_contents = true
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.add_child(hero)
 	if _gear_preview_enabled and HeroUnlock.ACTIVE_CLASSES.has(_classe):
 		hero.hide()
 		var preview := EQUIPMENT_PREVIEW.new()
 		preview.name = "EquipmentPreview"
-		preview.size = Vector2(172, 310)
-		preview.position = center - preview.size * 0.5
+		preview.clip_contents = true
 		ring.add_child(preview)
 		preview.setup(_classe, eq)
 
 	for slot: String in RING_LAYOUT:
 		var t: Control = _gear_tile(slot, eq)
-		t.position = RING_LAYOUT[slot]
+		t.name = "GearCell_" + slot
 		ring.add_child(t)
+	ring.resized.connect(_layout_gear.bind(ring))
+	_layout_gear(ring)
 	return ring
+
+
+func _layout_gear(ring: Control) -> void:
+	var area := ring.size.max(GEAR_STAGE_SIZE)
+	var inset := 8.0
+	var pitch := clampf(floorf(area.x * 0.14), 90.0, 112.0)
+	var row := (area.y - 2.0 * inset) / 3.0
+	var edge := inset + 2.0 * pitch
+	for child_name in ["DollHero", "EquipmentPreview"]:
+		var model := ring.get_node_or_null(child_name) as Control
+		if model != null:
+			model.position = Vector2(edge, inset)
+			model.size = Vector2(area.x - 2.0 * edge, area.y - 2.0 * inset)
+	for slot: String in RING_LAYOUT:
+		var cell := ring.get_node("GearCell_" + slot) as Control
+		var grid: Vector2 = RING_LAYOUT[slot]
+		var start := inset if grid.x < 2.0 else area.x - edge
+		cell.position = Vector2(start + (fmod(grid.x,2.0)+0.5)*pitch, inset+(grid.y+0.5)*row).floor() - cell.size * 0.5
 
 
 ## Tuile d'un emplacement : icône de la catégorie, bordure de rareté, badge ▲ si mieux dispo, nom dessous.
 func _gear_tile(slot: String, eq: Dictionary) -> Control:
 	var it: Dictionary = eq.get(slot, {})
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(RING_TILE + 20.0, RING_TILE + 24.0)
+	holder.custom_minimum_size = Vector2(RING_TILE + 12.0, RING_TILE + 26.0)
+	holder.clip_contents = true
 	holder.size = holder.custom_minimum_size
 	var edge: Color = ItemRules.rarity_color(it) if not it.is_empty() else C_BORDER
 	var frame := Panel.new()
-	frame.position = Vector2(10, 0)
+	frame.position = Vector2(6, 0)
 	frame.size = Vector2(RING_TILE, RING_TILE)
 	frame.add_theme_stylebox_override("panel", _box(Color(0.24, 0.36, 0.20) if not it.is_empty() else Color(0.10, 0.13, 0.20), edge, 14, 5 if not it.is_empty() else 2, 0))
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(frame)
 	var tile: TextureRect = GearUi.tile(slot, RING_TILE - 16.0)
-	tile.position = Vector2(18, 8)
+	tile.position = Vector2(14, 8)
 	tile.size = Vector2(RING_TILE - 16.0, RING_TILE - 16.0)
 	if it.is_empty():
 		tile.modulate = Color(1, 1, 1, 0.4)
@@ -2333,21 +2348,22 @@ func _gear_tile(slot: String, eq: Dictionary) -> Control:
 		bl.position = Vector2(RING_TILE - 22.0, 2)
 		bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(bl)
-	var cap := _lbl(ItemRules.display_name(it) if not it.is_empty() else GearUi.slot_label(slot), 12,
-		ItemRules.rarity_color(it).lightened(0.3) if not it.is_empty() else C_DIM)
-	cap.position = Vector2(0, RING_TILE + 3)
-	cap.size = Vector2(RING_TILE + 20.0, 18)
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var caption := "Boucle" if slot == "boucle_oreille" else GearUi.slot_label(slot)
+	var cap := _lbl(caption, 15, edge.lightened(0.38) if not it.is_empty() else C_DIM)
+	cap.name = "GearCaption_" + slot
 	cap.clip_text = true
 	cap.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	cap.position = Vector2(0, RING_TILE + 2)
+	cap.size = Vector2(holder.size.x, 23)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(cap)
 	var b := Button.new()
 	b.name = "GearPick_" + slot
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
-	b.position = Vector2(10, 0)
-	b.size = Vector2(RING_TILE, RING_TILE + 20.0)
+	b.position = Vector2.ZERO
+	b.size = holder.size
 	b.tooltip_text = ItemRules.describe(it) if not it.is_empty() else "%s (vide)" % GearUi.slot_label(slot)
 	b.pressed.connect(func() -> void:
 		# Objet porté : on consulte d'abord ses caractéristiques ; emplacement vide : on choisit directement.
@@ -2367,6 +2383,7 @@ func _gear_tile(slot: String, eq: Dictionary) -> Control:
 func _gear_info(agg: Dictionary, notes: PackedStringArray) -> Control:
 	var box := VBoxContainer.new()
 	box.name = "GearInfo"
+	box.custom_minimum_size.x = 280.0
 	box.add_theme_constant_override("separation", 6)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(_lbl("BONUS DE L'ÉQUIPEMENT", 14, C_DIM))

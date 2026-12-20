@@ -25,7 +25,7 @@ func setup(classe: String, equipment: Dictionary) -> void:
 	_camera = camera
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 2.45
-	camera.position = Vector3(1.7, 1.68, 5.2)
+	camera.position = Vector3(-0.7, 1.53, 5.2)
 	world.add_child(camera)
 	camera.transform = Transform3D(Basis.IDENTITY, camera.position).looking_at(Vector3(0, 1.10, 0))
 	camera.current = true
@@ -49,6 +49,7 @@ func setup(classe: String, equipment: Dictionary) -> void:
 	_figure = HeroGearRig.build(classe, equipment, false)
 	world.add_child(_figure)
 	_figure.combat_pose("idle", 0.0)
+	_figure.rotation.y = -0.10
 	resized.connect(_fit_camera)
 	_fit_camera.call_deferred()
 
@@ -59,7 +60,8 @@ func _fit_camera() -> void:
 		return
 	var aspect := maxf(0.1, size.x / size.y)
 	var inv := _camera.global_transform.affine_inverse()
-	var ext := Vector2.ZERO
+	var bounds_2d := Rect2()
+	var first := true
 	for child in _figure.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		if mesh.mesh == null or not mesh.is_visible_in_tree():
@@ -67,10 +69,15 @@ func _fit_camera() -> void:
 		var bounds := mesh.get_aabb()
 		for i in range(8):
 			var point := inv * (mesh.global_transform * bounds.get_endpoint(i))
-			ext.x = maxf(ext.x, absf(point.x))
-			ext.y = maxf(ext.y, absf(point.y))
+			var xy := Vector2(point.x,point.y)
+			bounds_2d = Rect2(xy,Vector2.ZERO) if first else bounds_2d.expand(xy)
+			first = false
 	# Extra space for the tiny idle sway and the soft skinning bounds.
-	_camera.size = maxf(2.45, maxf(2.0 * (ext.x + 0.10) / aspect, 2.0 * (ext.y + 0.10)))
+	if first:
+		return
+	var center := bounds_2d.get_center()
+	_camera.translate_object_local(Vector3(center.x,center.y,0))
+	_camera.size = maxf(2.45,maxf((bounds_2d.size.x+0.21)/aspect,bounds_2d.size.y+0.18))
 	if is_instance_valid(_viewport):
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -84,5 +91,5 @@ func _process(delta: float) -> void:
 		return
 	_next_frame = _idle_time + (0.17 if GfxQuality.low() else 0.083)
 	_figure.combat_pose("idle",fposmod(_idle_time/3.2,1.0))
-	_figure.rotation.y = -0.10+sin(_idle_time*0.65)*0.18
+	_figure.rotation.y = -0.10+sin(_idle_time*0.65)*0.09
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

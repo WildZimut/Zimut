@@ -1,0 +1,48 @@
+extends SceneTree
+## The actual imports must remain recognizable after dressing and while idling.
+var fails := 0
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		printerr("ÉCHEC ", message)
+		fails += 1
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func run() -> void:
+	for c: String in ["Chasseur","Tank"]:
+		var eq := {"arme":{"name":"Arc de chasse" if c=="Chasseur" else "Marteau"},"casque":{"name":"Chaperon en cuir"},"armure":{"name":"Brigandine"},"bottes":{"name":"bottes"},"gants":{"name":"gants"},"cape":{"name":"cape"},"bouclier":{"name":"bouclier"}}
+		var before := eq.duplicate(true)
+		var view := HeroEquipmentPreview.new()
+		root.add_child(view)
+		view.size = Vector2(192,308)
+		view.setup(c,eq)
+		await process_frame
+		var rig := view._figure
+		check(rig.get_meta("glb_source","") == "res://assets/heroes/"+c+".glb", c+" GLB")
+		check(rig.head.get_node("Meches").is_visible_in_tree(), c+" locks")
+		var visible := true
+		for i in range(60):
+			view._process(0.18)
+			var inv := view._camera.global_transform.affine_inverse()
+			for child in rig.find_children("*","MeshInstance3D",true,false):
+				var mesh := child as MeshInstance3D
+				if not mesh.is_visible_in_tree():
+					continue
+				for corner in range(8):
+					var pt := inv*(mesh.global_transform*mesh.get_aabb().get_endpoint(corner))
+					if absf(pt.x)>view._camera.size*view.size.x/view.size.y/2 or absf(pt.y)>view._camera.size/2:
+						visible = false
+		check(visible,c+" idle fit")
+		for action in ["walk","idle","hit","attack","run","dead"]:
+			rig.combat_pose(action,0.5)
+		HeroGearRig.apply(rig,{})
+		check(rig.head.get_node("Hair").visible and rig.chest.get_node("Chest").visible,c+" undress")
+		check(rig.find_child("Arc",true,false)==null and rig.find_child("Bouclier",true,false)==null,c+" empty hands")
+		HeroGearRig.apply(rig,eq)
+		check(rig.find_children("Arc" if c=="Chasseur" else "Bouclier","MeshInstance3D",true,false).size()==1,c+" unique gear")
+		check(eq==before,c+" unchanged inventory")
+		view.free()
+	print("ÉCHECS : ",fails)
+	quit(1 if fails else 0)

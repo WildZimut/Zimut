@@ -326,6 +326,9 @@ static func _make_zimut2_hero(classe: String, shadow: bool) -> Adv3DHeroRig:
 	rig.set_meta("hero_class", classe)
 	if shadow:
 		Adv3DActors.add_shadow(rig, 0.6)
+	if HeroGlb.FILES.has(classe):
+		HeroGlb.populate(rig,classe)
+		return rig
 	var hips := _joint(rig, "Hips", H_HIPS, Vector3.ZERO)
 	ZimutHeroArt.attach(hips, "pelvis", classe, H_HIPS)
 	var torso := _joint(hips, "Torso", H_HIPS, H_HIPS)
