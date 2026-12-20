@@ -3,12 +3,12 @@ name: Build Zimut (APK Android + EXE PC)
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, zimut-2.0 ]
     paths:
       - 'prototype/zimut/**'
       - '.github/workflows/build-android-apks.yml'
   pull_request:
-    branches: [ main ]
+    branches: [ main, zimut-2.0 ]
     paths:
       - 'prototype/zimut/**'
       - '.github/workflows/build-android-apks.yml'
@@ -123,7 +123,7 @@ jobs:
       # Le journal complet de chaque test est publié sur la branche ci/journal-tests :
       # lisible via l'API de contenu, sans connexion à l'interface Actions.
       - name: Publier le journal des tests (branche ci/journal-tests)
-        if: always()
+        if: always() && (github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main'))
 # Le journal est un plus (diagnostic sans connexion) : un refus de push (protection
         # de secrets, erreur transitoire) ne doit jamais masquer un verdict de tests vert.
         continue-on-error: true

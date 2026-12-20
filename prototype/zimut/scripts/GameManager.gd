@@ -140,6 +140,12 @@ var _rng := RandomNumberGenerator.new()
 #  Équipe personnalisée / démarrage
 # ═══════════════════════════════════════════════════════════════════════════
 
+## Fixe le flux aléatoire du combat pour un scénario reproductible (après _ready, avant reset_game).
+## Ne concerne pas les récompenses/progressions hors combat.
+func set_combat_seed(value: int) -> void:
+	_rng.seed = value
+
+
 func set_custom_team(team_data: Array) -> void:
 	custom_team = team_data
 
@@ -1064,7 +1070,7 @@ func _glyph_apply(g: Dictionary, e: Dictionary) -> void:
 	var owner: Dictionary = _entity_by_uid(int(g["owner"]))
 	var src: Dictionary = owner if not owner.is_empty() else {}
 	if int(fx_def["dmg"]) > 0:
-		var r: Dictionary = Combat.calc_damage(g["snap"], e, float(fx_def["dmg"]), String(fx_def["dtype"]), 0.0, false, false)
+		var r: Dictionary = Combat.calc_damage(g["snap"], e, float(fx_def["dmg"]), String(fx_def["dtype"]), 0.0, false, false, 0.0, _rng)
 		_apply_damage(src, e, int(r["dmg"]), String(fx_def["dtype"]), bool(r["crit"]), false, true)
 	if int(fx_def.get("heal", 0)) > 0:
 		_do_heal(src, e, int(fx_def["heal"]))
@@ -1797,7 +1803,7 @@ func _resolve_dangers(e: Dictionary) -> void:
 			if t.is_empty() or String(t["team"]) == String(dz["team"]) or not is_alive(t):
 				continue
 			var dt: String = String(dz.get("dtype", "phys"))
-			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), dt, 0.0, false, false)
+			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), dt, 0.0, false, false, 0.0, _rng)
 			_apply_damage(e, t, int(r["dmg"]), dt, bool(r["crit"]), false, true)
 			hit += 1
 		fx.emit("status", {"target": e, "text": "💥 Déchaîne !" if hit > 0 else "Raté !", "color": Color(1.0, 0.45, 0.2)})
@@ -1989,7 +1995,7 @@ func _resolve_guet(watcher: Dictionary, mover: Dictionary) -> void:
 	fx.emit("cast", {"caster": watcher, "spell": "Riposte", "kind": "attack", "dtype": dtype,
 		"from": pos_of(watcher), "to": pos_of(mover), "ranged": false,
 		"cells": [pos_of(mover)] as Array[Vector2i]})
-	var hit: Dictionary = Combat.calc_damage(watcher, mover, base * 0.6, dtype, 0.0, false, false)
+	var hit: Dictionary = Combat.calc_damage(watcher, mover, base * 0.6, dtype, 0.0, false, false, 0.0, _rng)
 	_apply_damage(watcher, mover, int(hit["dmg"]), dtype, bool(hit["crit"]), bool(hit["back"]), false)
 
 
@@ -2192,7 +2198,7 @@ func estimate_damage(caster: Dictionary, spell: Dictionary, target: Dictionary) 
 	if base <= 0.0:
 		return 0
 	var r: Dictionary = Combat.calc_damage(caster, target, base * focus_mult(caster, target), String(p["dtype"]),
-		float(p["ignore_def"]), false, true, float(p.get("crit_bonus", 0.0)))
+		float(p["ignore_def"]), false, true, float(p.get("crit_bonus", 0.0)), _rng)
 	return maxi(1, roundi(float(r["dmg"]) * cover_factor(caster, target)))
 
 
@@ -2214,7 +2220,7 @@ func estimate_damage_range(caster: Dictionary, spell: Dictionary, target: Dictio
 		var hp: int = int(target["current_pv"])
 		return Vector2i(hp, hp)
 	base *= 1.0 + float(Combat.synergy_pct(p, target, caster.get("casts", {}))) / 100.0
-	var crit_dmg: float = float(Combat.calc_damage(caster, target, base, dtype, float(p["ignore_def"]), true, true)["dmg"])
+	var crit_dmg: float = float(Combat.calc_damage(caster, target, base, dtype, float(p["ignore_def"]), true, true, 0.0, _rng)["dmg"])
 	var sure_crit: bool = Combat.has_status(caster, "mark") \
 		or (p["cond"] == "back_crit" and Combat.is_behind(pos_of(caster), pos_of(target), target.get("facing", Vector2i.ZERO)))
 	var low: float = crit_dmg if sure_crit else crit_dmg / 1.5
@@ -2564,7 +2570,7 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 			if focus > 1.0:
 				fx.emit("status", {"target": t, "text": "Focus +%d%%" % roundi((focus - 1.0) * 100.0), "color": Color(1.0, 0.70, 0.30), "good": true})
 			var r: Dictionary = Combat.calc_damage(caster, t, base * (1.0 + float(syn) / 100.0) * focus, String(p["dtype"]),
-				float(p["ignore_def"]), forced_crit, false, float(p.get("crit_bonus", 0.0)))
+				float(p["ignore_def"]), forced_crit, false, float(p.get("crit_bonus", 0.0)), _rng)
 			var cover: float = cover_factor(caster, t)
 			var dmg_out: int = int(r["dmg"])
 			if cover < 1.0 and dmg_out > 0:
@@ -2849,7 +2855,7 @@ func _resolve_heal(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: V
 			for e: Dictionary in enemies_of(caster):
 				if Combat.manhattan(pos_of(t), pos_of(e)) == 1:
 					if int(p["adj_dmg"]) > 0:
-						var r: Dictionary = Combat.calc_damage(caster, e, float(p["adj_dmg"]), "mag", 0.0, false, false)
+						var r: Dictionary = Combat.calc_damage(caster, e, float(p["adj_dmg"]), "mag", 0.0, false, false, 0.0, _rng)
 						_apply_damage(caster, e, int(r["dmg"]), "mag", bool(r["crit"]), false)
 					for d: Dictionary in p["dots"]:
 						_apply_status(caster, e, String(d["id"]), int(d["turns"]), float(d["value"]))
@@ -3076,7 +3082,7 @@ func _tower_attacks(owner: Dictionary) -> void:
 			continue
 		# V17/V19 : aligné sur les sorts des héros (/1,7)
 		var base: float = (36.0 + float(owner["level"]) * 1.1) / 2.0 * _fx_mult(owner, "mech_pct")   # V73 : piliers plus puissants
-		var r: Dictionary = Combat.calc_damage(owner, best, base, "mag", 0.0, false, false)
+		var r: Dictionary = Combat.calc_damage(owner, best, base, "mag", 0.0, false, false, 0.0, _rng)
 		fx.emit("cast", {"caster": tw, "spell": "Éclat du pilier", "kind": "attack", "dtype": "mag",
 			"from": tpos, "to": pos_of(best), "ranged": true, "cells": [pos_of(best)] as Array[Vector2i]})
 		_apply_damage(owner, best, int(r["dmg"]), "mag", bool(r["crit"]), false)
@@ -3164,7 +3170,7 @@ func _turret_fire(owner: Dictionary, tw: Dictionary) -> bool:
 	if best.is_empty():
 		return false
 	var base: float = (26.0 + float(owner["level"]) * 0.8) / 1.8 * _fx_mult(owner, "mech_pct") * float(tw.get("turret_mult", 1.0)) * BOMB_LEVEL_MULT[clampi(int(tw.get("bomb_level", 1)), 1, BOMB_LEVEL_MULT.size()) - 1]
-	var r: Dictionary = Combat.calc_damage(owner, best, base, "phys", 0.0, false, false)
+	var r: Dictionary = Combat.calc_damage(owner, best, base, "phys", 0.0, false, false, 0.0, _rng)
 	fx.emit("cast", {"caster": tw, "spell": "Tir de tourelle", "kind": "attack", "dtype": "phys",
 		"from": pos_of(tw), "to": pos_of(best), "ranged": true, "cells": [pos_of(best)] as Array[Vector2i]})
 	_apply_damage(owner, best, int(r["dmg"]), "phys", bool(r["crit"]), false)
@@ -3179,7 +3185,7 @@ func _blast(owner: Dictionary, center: Vector2i, base: float, label: String) -> 
 	var total: int = 0
 	for e: Dictionary in enemies_of(owner):
 		if is_alive(e) and cells.has(pos_of(e)) and not bool(e.get("terrain", false)) and not bool(e.get("beacon", false)):
-			var r: Dictionary = Combat.calc_damage(owner, e, base, "phys", 0.0, false, false)
+			var r: Dictionary = Combat.calc_damage(owner, e, base, "phys", 0.0, false, false, 0.0, _rng)
 			total += _apply_damage(owner, e, int(r["dmg"]), "phys", bool(r["crit"]), false)
 	return total
 
@@ -3260,7 +3266,7 @@ func barriers() -> Array:
 func _barrier_shock(owner: Dictionary, t: Dictionary) -> int:
 	if owner.is_empty() or t.is_empty() or not is_alive(t) or bool(t.get("terrain", false)) or bool(t.get("beacon", false)):
 		return 0
-	var r: Dictionary = Combat.calc_damage(owner, t, (20.0 + float(owner["level"]) * 0.6) / 1.8, "mag", 0.0, false, false)
+	var r: Dictionary = Combat.calc_damage(owner, t, (20.0 + float(owner["level"]) * 0.6) / 1.8, "mag", 0.0, false, false, 0.0, _rng)
 	var dmg: int = int(r["dmg"])
 	if String(t.get("team", "")) == String(owner.get("team", "")):
 		dmg = maxi(1, dmg / 2)   # alliés : électrocution divisée par 2
@@ -3361,7 +3367,7 @@ func _mech_explode(owner: Dictionary, bomb: Dictionary) -> void:
 		var is_bomb: bool = String(e.get("mech", "")) == "bomb"
 		if bool(e.get("terrain", false)) and not is_bomb:
 			continue
-		var r: Dictionary = Combat.calc_damage(owner, e, base, "phys", 0.0, false, false)
+		var r: Dictionary = Combat.calc_damage(owner, e, base, "phys", 0.0, false, false, 0.0, _rng)
 		var dmg: int = int(r["dmg"])
 		if not is_bomb and String(e.get("team", "")) == String(owner.get("team", "")):
 			dmg = maxi(1, dmg / 2)
