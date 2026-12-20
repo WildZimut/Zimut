@@ -7,10 +7,11 @@ func _run() -> void:
 	assert(EquipmentLook.describe({"arme":{"name":"Double épée"},"bouclier":{"name":"Bois"}}).weapon == "dual")
 	assert(not EquipmentLook.describe({"arme":{"name":"Double épée"},"bouclier":{"name":"Bois"}}).shield)
 	assert(EquipmentLook.describe({"arme":{"type":"Arc"},"casque":{"name":"Casque en cuir"}}).casque == "cuir")
-	for c in EquipmentLook.PILOT_CLASSES:
+	for c in ["Tank", "Assassin", "Chasseur", "Mage", "Heal", "Sylvain"]:
 		var preview := HeroEquipmentPreview.new()
 		root.add_child(preview)
 		preview.setup(c, {"arme":{"name":"Double épée"},"casque":{"material":"cuir"}})
+		assert(preview._figure is Adv3DHeroRig)
 		assert(preview.find_child("Casque",true,false) != null)
 		assert(preview.find_children("Lame","MeshInstance3D",true,false).size() == 2)
 		preview.queue_free()

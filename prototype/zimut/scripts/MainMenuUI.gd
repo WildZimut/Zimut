@@ -1,9 +1,7 @@
 extends CanvasLayer
 
 ## MainMenuUI.gd — Écran d'accueil illustré de Zimut (artwork assets/accueil.jpg).
-## Les plaques sont peintes dans l'image ; les zones interactives restent de vrais
-## contrôles Godot afin de fonctionner avec la souris, le tactile et les builds Android.
-## Les fractions ci-dessous correspondent aux plaques de l'illustration (liserés dorés).
+## Le panneau recouvre les anciennes plaques peintes ; les trois boutons sont des contrôles Godot.
 
 const BG_TEXTURE: Texture2D = preload("res://assets/accueil_1920.jpg")
 
@@ -29,14 +27,7 @@ func _ready() -> void:
 	bg.texture = BG_TEXTURE
 	root.add_child(bg)
 
-	# Les zones sont relatives à la fenêtre : elles restent alignées sur les plaques
-	# peintes même si la résolution ou le ratio de l'écran Android change.
-	_add_menu_hitbox(root, "NouvellePartie", 0.646, 0.578, 0.828, 0.648, _start_new_game)
-	_add_menu_hitbox(root, "Continuer", 0.646, 0.666, 0.828, 0.737, _continue_game)
-	_add_menu_hitbox(root, "Options", 0.646, 0.752, 0.828, 0.824, func() -> void:
-		get_tree().change_scene_to_file("res://scenes/Settings.tscn"))
-	_add_menu_hitbox(root, "Quitter", 0.646, 0.839, 0.828, 0.911, func() -> void:
-		get_tree().quit())
+	_build_actions(root)
 	if Edition.is_demo():
 		_add_demo_banner(root)
 	var news: Dictionary = Changelog.pending()
@@ -87,22 +78,8 @@ func _cloud_startup_check(root: Control) -> void:
 	root.add_child(CloudSave.startup_popup(get_tree(), info))
 
 
-func _start_new_game() -> void:
-	PlayTimer.flush()
-	GameManager.active_save = {}
-	GameManager.active_slot = -1
-	GameManager.clear_custom_team()
-	GameManager.menu_intent = "new"
-	get_tree().change_scene_to_file("res://scenes/SaveSlots.tscn")
-
-
-## Ouvre « Mes Parties » : la sauvegarde la plus récente y est déjà présélectionnée
-## (détail affiché), le joueur la lance depuis cet écran.
-func _continue_game() -> void:
-	if ProgressionManager.list_saves().is_empty():
-		# Première visite : le bouton Continuer propose simplement de créer la partie.
-		_start_new_game()
-		return
+## Une seule entrée vers les sauvegardes. Aucun lancement de combat ni création implicite.
+func _enter_game() -> void:
 	PlayTimer.flush()
 	GameManager.active_save = {}
 	GameManager.active_slot = -1
@@ -111,31 +88,52 @@ func _continue_game() -> void:
 	get_tree().change_scene_to_file("res://scenes/SaveSlots.tscn")
 
 
-func _add_menu_hitbox(parent: Control, node_name: String, left: float, top: float, right: float, bottom: float, action: Callable) -> void:
+func _build_actions(parent: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "MenuActions"
+	panel.anchor_left = 0.620
+	panel.anchor_right = 0.853
+	panel.anchor_top = 0.555
+	panel.anchor_bottom = 0.936
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("#192732")
+	frame.border_color = Color("#bda36d")
+	frame.set_border_width_all(3)
+	frame.set_corner_radius_all(23)
+	frame.content_margin_left = 16
+	frame.content_margin_right = 16
+	frame.content_margin_top = 16
+	frame.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", frame)
+	parent.add_child(panel)
+	var actions := VBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	panel.add_child(actions)
+	_menu_button(actions, "Entrer", "Entrer", true, _enter_game)
+	_menu_button(actions, "Options", "Options", false, func() -> void:
+		get_tree().change_scene_to_file("res://scenes/Settings.tscn"))
+	_menu_button(actions, "Quitter", "Quitter", false, func() -> void:
+		get_tree().quit())
+
+
+func _menu_button(parent: VBoxContainer, node_name: String, caption: String, primary: bool, action: Callable) -> void:
 	var button := Button.new()
 	button.name = node_name
-	button.text = ""
-	button.tooltip_text = node_name
-	button.anchor_left = left
-	button.anchor_top = top
-	button.anchor_right = right
-	button.anchor_bottom = bottom
-	button.offset_left = 0.0
-	button.offset_top = 0.0
-	button.offset_right = 0.0
-	button.offset_bottom = 0.0
-	button.focus_mode = Control.FOCUS_ALL
-	button.mouse_filter = Control.MOUSE_FILTER_STOP
-
+	button.text = caption
+	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 32 if primary else 27)
+	button.add_theme_color_override("font_color", Color("#fff1d2"))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.15, 0.35, 0.2, 0.0)
-	normal.set_corner_radius_all(24)
+	normal.bg_color = Color("#31593a") if primary else Color("#263745")
+	normal.border_color = Color("#c3a76a")
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(15)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.7, 0.9, 0.45, 0.14)
-	hover.border_color = Color(1.0, 0.86, 0.4, 0.55)
-	hover.set_border_width_all(2)
+	hover.bg_color = normal.bg_color.lightened(0.13)
+	hover.border_color = Color("#ffe4a3")
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.05, 0.12, 0.08, 0.28)
+	pressed.bg_color = normal.bg_color.darkened(0.18)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", pressed)

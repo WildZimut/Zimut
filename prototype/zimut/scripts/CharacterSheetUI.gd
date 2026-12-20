@@ -2184,7 +2184,7 @@ class EmptySocket extends Control:
 
 const EQUIPMENT_LOOK = preload("res://scripts/EquipmentLook.gd")
 const EQUIPMENT_PREVIEW = preload("res://scripts/HeroEquipmentPreview.gd")
-var _gear_preview_enabled := false
+var _gear_preview_enabled := true
 
 
 func _build_gear() -> void:
@@ -2219,9 +2219,9 @@ func _build_gear() -> void:
 	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sb.custom_minimum_size.y = 56
 	brow.add_child(sb)
-	if EQUIPMENT_LOOK.supports(_classe):
+	if HeroUnlock.ACTIVE_CLASSES.has(_classe):
 		var preview_btn := Button.new()
-		preview_btn.text = "Portrait" if _gear_preview_enabled else "Aperçu 3D (prototype)"
+		preview_btn.text = "Portrait" if _gear_preview_enabled else "Aperçu 3D"
 		preview_btn.custom_minimum_size = Vector2(220, 56)
 		preview_btn.pressed.connect(func() -> void:
 			_gear_preview_enabled = not _gear_preview_enabled
@@ -2253,7 +2253,7 @@ func _gear_ring(eq: Dictionary) -> Control:
 	ring.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var center := Vector2(310, 250)
 	var stage := Panel.new()
-	stage.add_theme_stylebox_override("panel", _box(accent.darkened(0.8), accent.darkened(0.3), 24, 2, 0))
+	stage.add_theme_stylebox_override("panel", _box(Color("#242d39"), accent.darkened(0.15), 24, 2, 0))
 	stage.position = Vector2(20, 0)
 	stage.size = Vector2(580, 530)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2267,18 +2267,15 @@ func _gear_ring(eq: Dictionary) -> Control:
 	hero.position = center - Vector2(90, 135)
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.add_child(hero)
-	if _gear_preview_enabled and EQUIPMENT_LOOK.supports(_classe):
+	if _gear_preview_enabled and HeroUnlock.ACTIVE_CLASSES.has(_classe):
 		hero.hide()
 		var preview := EQUIPMENT_PREVIEW.new()
 		preview.name = "EquipmentPreview"
-		preview.size = Vector2(220, 290)
-		preview.position = center - Vector2(110, 150)
+		preview.size = Vector2(236, 280)
+		preview.position = center - Vector2(118, 148)
 		ring.add_child(preview)
 		preview.setup(_classe, eq)
-		var caption := _lbl("Prototype · tenue + objets portés", 13, C_DIM)
-		caption.position = center + Vector2(-105, 138)
-		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ring.add_child(caption)
+
 	for slot: String in RING_LAYOUT:
 		var t: Control = _gear_tile(slot, eq)
 		t.position = center + RING_LAYOUT[slot] - Vector2(RING_TILE * 0.5, RING_TILE * 0.5 + 6.0)
