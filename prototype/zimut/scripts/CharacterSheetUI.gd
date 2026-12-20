@@ -167,6 +167,11 @@ func _note(text: String, size: int = 16, col: Color = C_DIM) -> Label:
 	return l
 
 
+## Rank has its own visual identity, independent of the class accent.
+static func _mastery_color(rank: int) -> Color:
+	return [Color("#aa8760"), Color("#58a68b"), Color("#d7ad50")][clampi(rank, 0, 2)]
+
+
 func _chip(text: String, col: Color, size: int = 17) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _box(col.darkened(0.55), col, 10, 2, 8))
@@ -376,6 +381,7 @@ func _build() -> void:
 	_tabs_row.add_theme_constant_override("separation", 10)
 	rbox.add_child(_tabs_row)
 	var cscroll := ScrollContainer.new()
+	cscroll.name = "SheetContentScroll"
 	TouchScroll.install(cscroll)
 	cscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -494,6 +500,7 @@ func _refresh_list() -> void:
 
 func _refresh_head() -> void:
 	for c in _head_box.get_children():
+		_head_box.remove_child(c)
 		c.queue_free()
 	_head_box.visible = _tab != "hero"      # la vue d'ensemble montre déjà le héros en grand
 	if _tab == "hero":
@@ -518,7 +525,11 @@ func _refresh_head() -> void:
 	mid.add_child(title)
 	title.add_child(_lbl(_classe, 40, C_TXT, true))
 	title.add_child(_chip("NIVEAU %d" % level, accent, 22))
-	title.add_child(_chip(Voies.hero_mastery_label(_save, _classe), accent, 18))
+	var rank := Voies.hero_mastery(_save, _classe)
+	var mastery := _chip(Voies.hero_mastery_label(_save, _classe), _mastery_color(rank), 18)
+	mastery.name = "HeroMastery"
+	mastery.tooltip_text = "Rang de maîtrise du héros — distinct du niveau et de l'équipement."
+	title.add_child(mastery)
 	if _team_classes().has(_classe):
 		title.add_child(_chip("★ DANS L'ÉQUIPE", C_GOLD, 16))
 	mid.add_child(_lbl(String(ClassRules.rules(_classe).get("role", "")), 18, C_DIM))
@@ -548,6 +559,7 @@ func _refresh_head() -> void:
 
 func _refresh_tabs() -> void:
 	for c in _tabs_row.get_children():
+		_tabs_row.remove_child(c)
 		c.queue_free()
 	var pend: Dictionary = _pending_points(_classe)
 	var pts: int = int(pend["stats"])
@@ -702,7 +714,7 @@ func _build_overview() -> void:
 	role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c1.add_child(role)
-	var mastery := _lbl(Voies.hero_mastery_label(_save, _classe), 20, C_GOLD, true)
+	var mastery := _lbl(Voies.hero_mastery_label(_save, _classe), 20, _mastery_color(Voies.hero_mastery(_save, _classe)).lightened(0.35), true)
 	mastery.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mastery.tooltip_text = "Adepte : premier rang de voie. Maître : Maîtrise d’une voie (rang 4). Rang acquis conservé lors des changements de build."
 	c1.add_child(mastery)
@@ -2154,20 +2166,22 @@ func _gear_governor_line() -> String:
 	return ""
 
 
-## Position (centre de la tuile, relative au héros) des 10 emplacements autour de lui.
+## Three compact rows flank the preview. All ten slots are reachable without
+## a vertical swipe at the reference Android landscape layout.
 const RING_LAYOUT := {
-	"cape":           Vector2(0, -190),
-	"arme":           Vector2(-215, -80),
-	"bouclier":       Vector2(215, -80),
-	"casque":         Vector2(-215, 38),
-	"bottes":         Vector2(215, 38),
-	"bague":          Vector2(-215, 156),
-	"boucle_oreille": Vector2(215, 156),
-	"collier":        Vector2(-105, 200),
-	"gants":          Vector2(105, 200),
-	"armure":         Vector2(0, 160),
+	"arme":           Vector2(4, 6),
+	"bouclier":       Vector2(110, 6),
+	"casque":         Vector2(4, 114),
+	"armure":         Vector2(110, 114),
+	"gants":          Vector2(4, 222),
+	"cape":           Vector2(386, 6),
+	"bottes":         Vector2(492, 6),
+	"collier":        Vector2(386, 114),
+	"bague":          Vector2(492, 114),
+	"boucle_oreille": Vector2(492, 222),
 }
-const RING_TILE := 88.0
+const RING_TILE := 80.0
+const GEAR_STAGE_SIZE := Vector2(600, 330)
 
 
 ## Emplacement « Pierre » vide : cercle pointillé et « + ».
@@ -2217,12 +2231,14 @@ func _build_gear() -> void:
 	brow.add_child(bb)
 	var sb: Button = _gear_shards_button()
 	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sb.custom_minimum_size.y = 56
+	sb.custom_minimum_size.y = 50
+	bb.custom_minimum_size.y = 50
 	brow.add_child(sb)
 	if HeroUnlock.ACTIVE_CLASSES.has(_classe):
 		var preview_btn := Button.new()
 		preview_btn.text = "Portrait" if _gear_preview_enabled else "Aperçu 3D"
-		preview_btn.custom_minimum_size = Vector2(220, 56)
+		preview_btn.custom_minimum_size = Vector2(136, 50)
+		preview_btn.add_theme_font_size_override("font_size", 18)
 		preview_btn.pressed.connect(func() -> void:
 			_gear_preview_enabled = not _gear_preview_enabled
 			refresh())
@@ -2230,7 +2246,9 @@ func _build_gear() -> void:
 	if _gear_msg != "":
 		var ml := _lbl(_gear_msg, 18, C_GOOD if _gear_msg_good else C_BAD)
 		ml.name = "GearMsg"
-		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ml.clip_text = true
+		ml.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		ml.tooltip_text = _gear_msg
 		_content.add_child(ml)
 	if not _gultur_gear_shown:
 		_gultur_gear_shown = true
@@ -2249,13 +2267,12 @@ func _gear_ring(eq: Dictionary) -> Control:
 	var accent: Color = GameManager.COLORS.get(_classe, C_GOLD)
 	var ring := Control.new()
 	ring.name = "GearRing"
-	ring.custom_minimum_size = Vector2(620, 530)
+	ring.custom_minimum_size = GEAR_STAGE_SIZE
 	ring.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var center := Vector2(310, 250)
+	var center := GEAR_STAGE_SIZE * 0.5
 	var stage := Panel.new()
 	stage.add_theme_stylebox_override("panel", _box(Color("#242d39"), accent.darkened(0.15), 24, 2, 0))
-	stage.position = Vector2(20, 0)
-	stage.size = Vector2(580, 530)
+	stage.size = GEAR_STAGE_SIZE
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.add_child(stage)
 	var hero := TextureRect.new()
@@ -2263,22 +2280,22 @@ func _gear_ring(eq: Dictionary) -> Control:
 	hero.texture = Portraits.get_texture({"classe": _classe, "team": "player", "entity_type": "Player"})
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hero.size = Vector2(180, 235)
-	hero.position = center - Vector2(90, 135)
+	hero.size = Vector2(170, 278)
+	hero.position = center - hero.size * 0.5
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.add_child(hero)
 	if _gear_preview_enabled and HeroUnlock.ACTIVE_CLASSES.has(_classe):
 		hero.hide()
 		var preview := EQUIPMENT_PREVIEW.new()
 		preview.name = "EquipmentPreview"
-		preview.size = Vector2(250, 305)
-		preview.position = center - Vector2(125, 159)
+		preview.size = Vector2(172, 310)
+		preview.position = center - preview.size * 0.5
 		ring.add_child(preview)
 		preview.setup(_classe, eq)
 
 	for slot: String in RING_LAYOUT:
 		var t: Control = _gear_tile(slot, eq)
-		t.position = center + RING_LAYOUT[slot] - Vector2(RING_TILE * 0.5, RING_TILE * 0.5 + 6.0)
+		t.position = RING_LAYOUT[slot]
 		ring.add_child(t)
 	return ring
 
@@ -2345,11 +2362,12 @@ func _gear_tile(slot: String, eq: Dictionary) -> Control:
 	return holder
 
 
-## Panneau de droite : somme des bonus (noms complets), panoplies, puis les 2 Pierres.
+## Keep the stone controls and summary visible even when a late-game loadout
+## has many effects. All details remain available through an explicit button.
 func _gear_info(agg: Dictionary, notes: PackedStringArray) -> Control:
 	var box := VBoxContainer.new()
 	box.name = "GearInfo"
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", 6)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(_lbl("BONUS DE L'ÉQUIPEMENT", 14, C_DIM))
 	var lines: PackedStringArray = []
@@ -2357,30 +2375,52 @@ func _gear_info(agg: Dictionary, notes: PackedStringArray) -> Control:
 		var v: int = int(agg["stats"].get(k, 0))
 		if v != 0:
 			lines.append("%s %+d" % [String(ClassRules.STAT_LABEL.get(k, k)), v])
-	var bonus := _lbl("\n".join(lines) if not lines.is_empty() else "Aucun bonus", 20, C_GOOD if not lines.is_empty() else C_DIM)
+	var all_lines: PackedStringArray = lines.duplicate()
+	for f: String in ItemRules.fx_lines(agg["fx"]):
+		all_lines.append("✦ " + f)
+	all_lines.append_array(notes)
+	# Two lines maximum in the overview, not an unbounded column.
+	var summary: PackedStringArray = lines.slice(0, 3)
+	var bonus := _lbl(" · ".join(summary) if not summary.is_empty() else "Aucun bonus", 18, C_GOOD if not lines.is_empty() else C_DIM)
 	bonus.name = "DollBonus"
+	bonus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bonus.max_lines_visible = 2
+	bonus.custom_minimum_size = Vector2(0, 42)
+	bonus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(bonus)
-	var fx: Array[String] = ItemRules.fx_lines(agg["fx"])
-	for f: String in fx:
-		var fl := _lbl("✦ " + f, 15, C_TXT)
-		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(fl)
-	for n: String in notes:
-		var nl := _lbl(n, 15, C_GOLD if n.begins_with("◈") else C_DIM)
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(nl)
-	var sp := Control.new()
-	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(sp)
+	if not all_lines.is_empty():
+		var detail := _btn("Tous les bonus et effets", C_BORDER, 16, Vector2(0, 38))
+		detail.name = "GearAllBonuses"
+		detail.pressed.connect(func() -> void: _show_gear_bonuses(all_lines))
+		box.add_child(detail)
 	box.add_child(_lbl("PIERRES ÉLÉMENTAIRES", 14, C_DIM))
 	var stones := VBoxContainer.new()
 	stones.name = "StoneSockets"
-	stones.add_theme_constant_override("separation", 8)
+	stones.add_theme_constant_override("separation", 6)
 	box.add_child(stones)
 	var slots: Array[String] = Stones.slots_of(_save, _classe)
 	for i: int in range(slots.size()):
 		stones.add_child(_stone_socket(i, slots[i]))
 	return box
+
+
+func _show_gear_bonuses(lines: PackedStringArray) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "Bonus et effets de l'équipement"
+	dialog.ok_button_text = "Fermer"
+	add_child(dialog)
+	var list := ScrollContainer.new()
+	list.custom_minimum_size = Vector2(560, 340)
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.install(list)
+	dialog.add_child(list)
+	var label := _lbl("\n".join(lines), 20, C_TXT)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(label)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
 
 
 func _stone_socket(index: int, biome: String) -> Control:
@@ -2401,7 +2441,7 @@ func _stone_socket(index: int, biome: String) -> Control:
 		icon = g
 	else:
 		icon = EmptySocket.new()
-	icon.custom_minimum_size = Vector2(58, 58)
+	icon.custom_minimum_size = Vector2(46, 46)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
@@ -2420,12 +2460,9 @@ func _stone_socket(index: int, biome: String) -> Control:
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		mid.add_child(nm)
 		mid.add_child(_lbl("★".repeat(lv) + "☆".repeat(Stones.MAX_LEVEL - lv), 13, C_GOLD))
-		var bl := _lbl(", ".join(Stones.bonus_lines(biome, lv)), 12, C_GOOD)
-		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bl.custom_minimum_size = Vector2(60, 0)
-		mid.add_child(bl)
 	var btn := Button.new()
 	btn.name = "StonePick_%d" % index
+	btn.tooltip_text = ", ".join(Stones.bonus_lines(biome, Stones.level(_save, biome))) if biome != "" else "Choisir une pierre"
 	btn.flat = true
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
