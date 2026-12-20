@@ -1005,12 +1005,13 @@ func impact_elem(p: Vector3, elem: String, crit: bool) -> void:
 	core.position = p
 	_p(core, "spin", randf() * TAU)
 	_fade_free(core, 0.12, 0.03, Color(1, 1, 1, 0.9))
-	if crit and tex("impact_anneau") != null:
-		var ring: MeshInstance3D = spr("impact_anneau", 1.2, true, 0, false, col)
+	if (crit or not GfxQuality.low()) and tex("impact_anneau") != null:
+		var accent := SpellFx.impact_accent(elem, crit)
+		var ring: MeshInstance3D = spr("impact_anneau", 1.2 if crit else 0.8, true, 0, false, accent)
 		ring.position = p
 		var t2: Tween = create_tween()
-		t2.tween_property(ring, "scale", Vector3.ONE * 2.6, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_fade_free(ring, 0.22, 0.08, col)
+		t2.tween_property(ring, "scale", Vector3.ONE * (2.6 if crit else 1.7), SpellFx.impact_duration(crit)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_fade_free(ring, 0.22 if crit else 0.14, 0.08, accent)
 	# aura résiduelle : anneau lumineux qui s'élargit autour du point d'impact
 	if not GfxQuality.low() and tex("aura_impact") != null:
 		var au: MeshInstance3D = spr("aura_impact", 0.9, true, 0, false, col)
