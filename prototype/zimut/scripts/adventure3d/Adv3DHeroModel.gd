@@ -267,6 +267,8 @@ static func make_player(classe: String = "") -> Node3D:
 
 
 static func make_hero(classe: String = "", vagabond: bool = false, shadow: bool = true) -> Node3D:
+	if vagabond and ZimutHeroArt.LOOK.has(classe):
+		return _make_zimut2_hero(classe, shadow)
 	_set_class(classe)
 	if vagabond:
 		_cls += "_vagabond"
@@ -313,6 +315,46 @@ static func make_hero(classe: String = "", vagabond: bool = false, shadow: bool 
 	if vagabond:
 		cape.hide()
 		pack.hide()
+	return rig
+
+
+## Shared rig hierarchy retained exactly: animation and attachments do not depend on class.
+static func _make_zimut2_hero(classe: String, shadow: bool) -> Adv3DHeroRig:
+	var rig := Adv3DHeroRig.new()
+	rig.name = "Hero3D"
+	rig.set_meta("art_generation", 2)
+	rig.set_meta("hero_class", classe)
+	if shadow:
+		Adv3DActors.add_shadow(rig, 0.6)
+	var hips := _joint(rig, "Hips", H_HIPS, Vector3.ZERO)
+	ZimutHeroArt.attach(hips, "pelvis", classe, H_HIPS)
+	var torso := _joint(hips, "Torso", H_HIPS, H_HIPS)
+	ZimutHeroArt.attach(torso, "torso", classe, H_HIPS)
+	var chest := _joint(torso, "Chest", H_CHEST, H_HIPS)
+	ZimutHeroArt.attach(chest, "chest", classe, H_CHEST)
+	var head := _joint(chest, "Head", H_NECK, H_CHEST)
+	ZimutHeroArt.attach(head, "head", classe, H_NECK)
+	ZimutHeroArt.attach(head, "hair", classe, H_NECK, "Hair")
+	ZimutHeroArt.attach(head, "brows", classe, H_NECK)
+	var eyes := _joint(head, "Eyes", Vector3(0, 1.87, 0.24), H_NECK)
+	ZimutHeroArt.attach(eyes, "eyes", classe, Vector3(0, 1.87, 0.24))
+	_joint(hips, "Cape", H_CAPE, H_HIPS)
+	_joint(chest, "Pack", H_PACK, H_CHEST)
+	for sgn: float in [-1.0, 1.0]:
+		var side := "L" if sgn < 0.0 else "R"
+		var sh := Vector3((H_SHOULDER.x - 0.025) * sgn, H_SHOULDER.y, H_SHOULDER.z)
+		var arm := _joint(chest, "Arm" + side, sh, H_CHEST)
+		ZimutHeroArt.attach(arm, "upper", classe, Vector3(0, sh.y, 0))
+		var el := sh + Vector3(0, -H_ELBOW_DROP, 0)
+		var fore := _joint(arm, "Forearm" + side, el, sh)
+		ZimutHeroArt.attach(fore, "fore", classe, Vector3(0, el.y, 0))
+		var hip := Vector3(H_HIP_X * sgn, H_HIPS.y, 0)
+		var leg := _joint(hips, "Leg" + side, hip, H_HIPS)
+		ZimutHeroArt.attach(leg, "leg", classe, Vector3(0, hip.y, 0))
+		var knee := Vector3(hip.x, H_KNEE_Y, 0)
+		var shin := _joint(leg, "Shin" + side, knee, hip)
+		ZimutHeroArt.attach(shin, "shin", classe, Vector3(0, knee.y, 0))
+	rig.setup()
 	return rig
 
 

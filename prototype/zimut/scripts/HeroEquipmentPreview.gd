@@ -18,14 +18,14 @@ func setup(classe: String, equipment: Dictionary) -> void:
 	vp.add_child(world)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 2.85
-	camera.position = Vector3(2.2, 1.98, 5.2)
+	camera.size = 2.95
+	camera.position = Vector3(1.35, 1.72, 5.2)
 	world.add_child(camera)
-	camera.transform = Transform3D(Basis.IDENTITY, camera.position).looking_at(Vector3(0, 1.08, 0))
+	camera.transform = Transform3D(Basis.IDENTITY, camera.position).looking_at(Vector3(0, 1.10, 0))
 	camera.current = true
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-38, -30, 0)
-	light.light_energy = 1.2
+	light.light_energy = 1.05
 	world.add_child(light)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-20, 140, 0)
@@ -38,7 +38,6 @@ func setup(classe: String, equipment: Dictionary) -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	world.add_child(we)
-	_figure = Adv3DHeroModel.make_hero(classe, true, false) as Adv3DHeroRig
+	_figure = HeroGearRig.build(classe, equipment, false)
 	world.add_child(_figure)
-	HeroGearRig.apply(_figure, equipment)
 	_figure.combat_pose("idle", 0.0)
