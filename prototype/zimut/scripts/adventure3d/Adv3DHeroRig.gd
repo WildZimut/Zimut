@@ -26,6 +26,15 @@ var arms: Array[Node3D] = []
 var fores: Array[Node3D] = []
 var legs: Array[Node3D] = []
 var shins: Array[Node3D] = []
+var sleeve_skeletons: Array[Skeleton3D] = []
+var trouser_skeletons: Array[Skeleton3D] = []
+var weapon_kind: String = ""
+
+func _sync_fabric() -> void:
+	for i in range(sleeve_skeletons.size()):
+		sleeve_skeletons[i].set_bone_pose_rotation(1,fores[i].quaternion)
+	for i in range(trouser_skeletons.size()):
+		trouser_skeletons[i].set_bone_pose_rotation(1,shins[i].quaternion)
 
 var _phase: float = 0.0
 var _stride_amp: float = 0.0
@@ -201,6 +210,7 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	cape.rotation = Vector3(_cape_a, 0.0, sin(_phase) * 0.05 * _w)
 	pack.position = Vector3(0.0, Adv3DHeroModel.H_PACK.y - Adv3DHeroModel.H_CHEST.y + _pack_y, Adv3DHeroModel.H_PACK.z)
 	pack.rotation.x = -_pack_y * 2.0
+	_sync_fabric()
 
 
 ## Courbe d'étirement 0 → 1 → 0 ; se déclenche après un long repos, puis toutes les 14-26 s d'immobilité.
@@ -256,31 +266,75 @@ func stride() -> float:
 func combat_pose(role: String, phase: float) -> void:
 	var p := clampf(phase, 0.0, 1.0)
 	var beat := sin(p * PI)
-	var step := sin(p * TAU) if role in ["walk", "run"] else 0.0
-	hips.position = Vector3(0, HIP_Y, 0)
-	hips.rotation = Vector3.ZERO
-	torso.rotation = Vector3.ZERO
-	chest.rotation = Vector3(0.03 * sin(p * TAU), 0, 0)
-	chest.scale = Vector3.ONE
-	head.rotation = Vector3.ZERO
+	var locomotion := role in ["walk","run"]
+	var step := sin(p * TAU) if locomotion else 0.0
+	var gait := 0.66 if role=="run" else 0.43
+	var breath := sin(p*TAU) if role=="idle" else 0.0
+	# Relaxed asymmetrical stance, bent elbows and knees, weight on one foot.
+	hips.position = Vector3(0.025, HIP_Y-0.025+0.009*breath, 0)
+	hips.rotation = Vector3(0.025,-0.05,0.045)
+	torso.rotation = Vector3(-0.02,0.035,-0.025)
+	chest.rotation = Vector3(-0.035+0.019*breath,0.035,-0.015)
+	chest.scale = Vector3(1+0.006*breath,1+0.009*breath,1+0.012*breath)
+	head.position = _head_base
+	head.rotation = Vector3(0.025,0.075+0.035*breath,-0.03)
+	eyes.scale = Vector3.ONE
+	cape.rotation = Vector3(0.04+0.03*breath,0,0)
 	for i in range(2):
 		var sign_i := -1.0 if i == 0 else 1.0
-		arms[i].rotation = Vector3(step * sign_i * 0.45, 0, sign_i * 0.10)
-		fores[i].rotation = Vector3(-0.2, 0, 0)
-		legs[i].rotation = Vector3(-step * sign_i * 0.45, 0, 0)
-		shins[i].rotation = Vector3(maxf(0.0, step * sign_i * 0.55), 0, 0)
+		arms[i].rotation = Vector3(-0.08+step*sign_i*gait,0.11*sign_i,sign_i*(0.14 if i==0 else 0.20))
+		fores[i].rotation = Vector3(-0.23-0.10*i-maxf(0.0,step*sign_i)*0.35,sign_i*0.12,0)
+		legs[i].rotation = Vector3(-0.07-step*sign_i*gait,0.04*sign_i,sign_i*0.04)
+		shins[i].rotation = Vector3(0.11+maxf(0.0,step*sign_i)*0.65,0,0)
+	if locomotion:
+		hips.position = Vector3(step*0.018,HIP_Y-0.04-absf(step)*0.08,0)
+		hips.rotation.y = step*0.10
+		chest.rotation.y = -step*0.14
+		torso.rotation.x = 0.12 if role=="run" else 0.04
+		head.rotation.y = 0
+		cape.rotation.x = 0.24 if role=="run" else 0.13
+	# Anticipation → release near the existing keyframe → follow-through.
+	var wind := smoothstep(0.0,0.24,p)*(1.0-smoothstep(0.24,0.49,p))
+	var release := smoothstep(0.25,0.49,p)*(1.0-smoothstep(0.58,1.0,p))
 	match role:
-		"attack", "volley":
-			chest.rotation.y = sin(p * TAU) * 0.48
-			arms[1].rotation.x = -beat * 1.8
-			fores[1].rotation.x = -beat * 0.65
-			arms[0].rotation.x = -beat * 0.75
+		"attack","volley","ranged":
+			hips.position.y -= 0.052*wind+0.025*release
+			chest.rotation.y += -0.34*wind+0.55*release
+			if weapon_kind=="bow":
+				# Bow hand reaches toward target, rear hand draws then releases.
+				arms[0].rotation = arms[0].rotation.lerp(Vector3(-1.32,-0.27,-0.18),maxf(wind,release))
+				fores[0].rotation.x = lerpf(-0.24,-0.10,maxf(wind,release))
+				arms[1].rotation = arms[1].rotation.lerp(Vector3(-0.82,0.45,0.55),maxf(wind,release))
+				fores[1].rotation.x = -0.30-1.42*wind-0.48*release
+			elif role in ["ranged","volley"]:
+				# No phantom bow: a projectile spell is cast from a free hand
+				# if the equipped weapon is a sword, or from the staff focus.
+				var use_left := weapon_kind not in ["staff","dual","bow"]
+				var idx := 0 if use_left else 1
+				arms[idx].rotation.x -= 0.70*wind+1.50*release
+				fores[idx].rotation.x -= 1.0*wind+0.20*release
+				arms[1-idx].rotation.x -= 0.24*release
+			else:
+				arms[1].rotation.x += 0.60*wind-1.75*release
+				arms[1].rotation.z += 0.40*wind-0.28*release
+				fores[1].rotation.x += -0.95*wind-0.36*release
+				arms[0].rotation.x -= (1.45 if weapon_kind=="dual" else 0.55)*release
+				fores[0].rotation.x -= 0.65*wind
+			torso.rotation.x += 0.12*release
 		"cast":
+			chest.rotation.x -= 0.16*wind
 			for i in range(2):
-				arms[i].rotation.x = -beat * 1.5
-				fores[i].rotation.x = -beat * 0.5
+				arms[i].rotation.x -= 0.65*wind+1.15*release
+				arms[i].rotation.z += (-1.0 if i==0 else 1.0)*0.24*wind
+				fores[i].rotation.x -= 0.62*wind+0.35*release
 		"hit":
-			chest.rotation.x = -beat * 0.28
+			chest.rotation.x -= beat*0.30
+			head.rotation.x -= beat*0.13
+			hips.position.y -= beat*0.10
+			for i in range(2):
+				shins[i].rotation.x += beat*0.22
+				arms[i].rotation.x += beat*0.30
 		"dead":
-			hips.position.y = HIP_Y * (1.0 - p * 0.75)
-			hips.rotation.z = p * 1.35
+			hips.position.y = HIP_Y*(1.0-p*0.78)
+			hips.rotation.z = p*1.35
+	_sync_fabric()

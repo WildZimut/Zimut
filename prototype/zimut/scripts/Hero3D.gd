@@ -784,6 +784,16 @@ func _snapshot() -> Array:
 
 ## Position (pixels de la texture, cellule × RES_K) du bout du bâton dans la pose affichée.
 func tip_px() -> Vector2:
+	if ready_ok and _model is Adv3DHeroRig:
+		var rig := _model as Adv3DHeroRig
+		# Actual visible hand / magic focus, not the centre of the board tile.
+		var ranged: bool = _last_key.begins_with("ranged|") or _last_key.begins_with("volley|")
+		var left: bool = rig.weapon_kind=="bow" or (ranged and rig.weapon_kind not in ["staff","dual","bow"])
+		var hand: Node3D = rig.fores[0 if left else 1]
+		var point := Vector3(0,-0.30,0.07)
+		if rig.weapon_kind=="staff":
+			point = Vector3(0,0.50,0.10)
+		return _cam.unproject_position(hand.to_global(point))
 	if not tip_ok or not ready_ok:
 		return Vector2(-1.0, -1.0)
 	var hand: int = _bone(String(_prof["tip_bone"]))

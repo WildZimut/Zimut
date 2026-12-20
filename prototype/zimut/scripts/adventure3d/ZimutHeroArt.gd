@@ -145,7 +145,7 @@ static func mesh(part: String, classe: String) -> Mesh:
 	Adv3DMeshes.smooth_mode = true
 	var r := RandomNumberGenerator.new()
 	r.seed = 932
-	var cloth := LINEN.lerp(accent, 0.46)
+	var cloth := LINEN.lerp(accent, 0.52)
 	match part:
 		"pelvis":
 			_blob(st,Vector3(0,0.94,0),Vector3(0.20*width,0.14,0.15),PANTS,r)
@@ -163,21 +163,23 @@ static func mesh(part: String, classe: String) -> Mesh:
 			_strand(st,[Vector3(0.10,1.54,0.115),Vector3(0.04,1.44,0.165),Vector3(0.0,1.38,0.172)],[0.017,0.014,0.006],accent)
 			for y in [1.32,1.22]:
 				_blob(st,Vector3(0.065,y,0.17),Vector3(0.012,0.012,0.007),LEATHER,r,6,4)
+			# Asymmetric fabric folds, baked in the same mesh (not extra equipment).
+			for sx in [-1.0,1.0]:
+				_strand(st,[Vector3(sx*0.17,1.42,0.118),Vector3(sx*0.14,1.35,0.153),Vector3(sx*0.095,1.32,0.169)],[0.013,0.011,0.002],cloth.darkened(0.10),8)
+				_strand(st,[Vector3(sx*0.12,1.22,0.145),Vector3(sx*0.07,1.19,0.168),Vector3(sx*0.025,1.18,0.173)],[0.008,0.009,0.002],cloth.lightened(0.08),8)
 			# Plain fabric stitching and a class-colored hem, not starting equipment.
 			_loft(st,[[1.10,0.184*width,0.15,0],[1.125,0.189*width,0.155,0]],cloth.darkened(0.18))
 		"upper":
 			_loft(st,[[1.18,0.058,0.06,0],[1.28,0.073,0.073,0],[1.40,0.097,0.10,0],[1.49,0.105,0.103,0],[1.54,0.086,0.080,0],[1.58,0.03,0.03,0]],cloth)
 			_blob(st,Vector3(0,1.20,0),Vector3(0.061,0.06,0.061),cloth,r)
 		"fore":
-			_loft(st,[[0.93,0.047,0.055,0],[1.00,0.054,0.062,0],[1.15,0.062,0.065,0],[1.22,0.059,0.06,0]],cloth)
 			_loft(st,[[0.94,0.055,0.061,0],[0.985,0.058,0.066,0]],accent)
-			_blob(st,Vector3(0,0.885,0.023),Vector3(0.057,0.085,0.052),skin,r)
-			_blob(st,Vector3(0,0.925,0.062),Vector3(0.027,0.047,0.025),skin,r,8,6)
+			_blob(st,Vector3(0,0.885,0.023),Vector3(0.059,0.079,0.050),skin,r)
+			_blob(st,Vector3(0.025,0.916,0.054),Vector3(0.024,0.037,0.022),skin,r,8,6)
 		"leg":
 			_loft(st,[[0.50,0.081,0.084,0],[0.62,0.087,0.09,0],[0.82,0.112,0.11,0],[0.97,0.105,0.10,0]],PANTS)
 			_blob(st,Vector3(0,0.54,0.0),Vector3(0.085,0.064,0.085),PANTS,r)
 		"shin":
-			_loft(st,[[0.19,0.088,0.09,0],[0.34,0.088,0.1,0],[0.49,0.087,0.089,0],[0.56,0.082,0.083,0]],PANTS)
 			_loft(st,[[0.065,0.103,0.112,0.025],[0.14,0.106,0.11,0.015],[0.27,0.113,0.116,0],[0.32,0.112,0.11,0]],LEATHER)
 			_blob(st,Vector3(0,0.088,0.075),Vector3(0.109,0.081,0.174),LEATHER,r)
 			_blob(st,Vector3(0,0.028,0.075),Vector3(0.115,0.029,0.179),SOLE,r)
@@ -202,10 +204,10 @@ static func mesh(part: String, classe: String) -> Mesh:
 		"eyes":
 			for sx in [-1.0,1.0]:
 				var c := Vector2(sx*0.105,1.875)
-				_eye_band(st,c,Vector2(0.052,0.034),Vector2(0.062,0.039),Color("#49302e"))
-				_eye_band(st,c,Vector2(0.030,0.030),Vector2(0.052,0.034),Color("#f8eee0"))
-				_eye_band(st,c,Vector2(0.017,0.022),Vector2(0.030,0.030),iris)
-				_eye_band(st,c,Vector2.ZERO,Vector2(0.017,0.022),Color("#25232c"))
+				_eye_band(st,c,Vector2(0.051,0.029),Vector2(0.060,0.034),Color("#49302e"))
+				_eye_band(st,c,Vector2(0.028,0.026),Vector2(0.051,0.029),Color("#f8eee0"))
+				_eye_band(st,c,Vector2(0.015,0.019),Vector2(0.028,0.026),iris)
+				_eye_band(st,c,Vector2.ZERO,Vector2(0.015,0.019),Color("#25232c"))
 				_eye_band(st,c+Vector2(-0.012,0.013),Vector2.ZERO,Vector2(0.008,0.009),Color.WHITE,0.016)
 		"brows":
 			for sx in [-1.0,1.0]:
@@ -246,3 +248,63 @@ static func attach(joint: Node3D, part: String, classe: String, pivot: Vector3, 
 	m.position = -pivot
 	joint.add_child(m)
 	return m
+
+## Continuous cloth with two-bone weighting. One cached geometry per class/type;
+## the sleeves and trousers bend at the elbow/knee instead of splitting into tubes.
+static func fabric_mesh(classe: String, sleeve: bool) -> ArrayMesh:
+	var key := classe + ("/soft_sleeve" if sleeve else "/soft_trousers")
+	if _cache.has(key):
+		return _cache[key]
+	var look: Array = LOOK.get(classe, LOOK["Sylvain"])
+	var col: Color = LINEN.lerp(_color(look[0]),0.52) if sleeve else PANTS
+	var joint: float = -0.30 if sleeve else -0.43
+	# Rings: y, radius x, radius z. Sleeves overlap the shoulder and wrist;
+	# trousers overlap the pelvis and boot, including at a bent knee.
+	var rings: Array = [[0.08,0.034,0.035],[0.035,0.095,0.093],[-0.06,0.108,0.107],[-0.16,0.087,0.087],[-0.23,0.075,0.080],[-0.30,0.073,0.078],[-0.37,0.072,0.072],[-0.46,0.062,0.064],[-0.54,0.055,0.060],[-0.565,0.051,0.057]] if sleeve else [[0.06,0.10,0.10],[-0.05,0.115,0.11],[-0.19,0.106,0.102],[-0.32,0.091,0.095],[-0.43,0.087,0.095],[-0.52,0.086,0.096],[-0.62,0.095,0.103],[-0.70,0.090,0.094]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SIDES := 16
+	for j in range(rings.size()-1):
+		for i in range(SIDES):
+			var pts: Array[Vector3] = []
+			var ns: Array[Vector3] = []
+			for ix in [0,1,1,0]:
+				var ring: Array = rings[j+ix]
+				var a: float = TAU*float(i+(1 if pts.size()>1 else 0))/SIDES
+				var wave: float = 1.0+0.035*cos(3.0*a+float(j+ix)*0.8)
+				pts.append(Vector3(cos(a)*float(ring[1])*wave,float(ring[0]),sin(a)*float(ring[2])*wave))
+				ns.append(Vector3(cos(a),0,sin(a)))
+			for ids in [[0,1,2],[0,2,3]]:
+				if (pts[ids[1]]-pts[ids[0]]).cross(pts[ids[2]]-pts[ids[0]]).dot(ns[ids[0]])>0:
+					ids.reverse()
+				for k in ids:
+					var v: Vector3 = pts[k]
+					var w: float = 1.0-smoothstep(joint-0.12,joint+0.12,v.y)
+					st.set_bones(PackedInt32Array([0,1,0,0]))
+					st.set_weights(PackedFloat32Array([1.0-w,w,0,0]))
+					st.set_color(col.lightened(0.05*cos(float(j)*0.9)).darkened(0.04*(1.0-ns[k].z)))
+					st.set_normal(ns[k])
+					st.add_vertex(v)
+	st.index()
+	var m := st.commit()
+	_cache[key] = m
+	return m
+
+static func attach_fabric(parent: Node3D, classe: String, sleeve: bool, joint_y: float) -> Skeleton3D:
+	var sk := Skeleton3D.new()
+	sk.name = "FabricSkeleton"
+	parent.add_child(sk)
+	sk.add_bone("upper")
+	sk.add_bone("lower")
+	sk.set_bone_parent(1,0)
+	sk.set_bone_rest(0,Transform3D.IDENTITY)
+	sk.set_bone_rest(1,Transform3D(Basis.IDENTITY,Vector3(0,joint_y,0)))
+	sk.reset_bone_poses()
+	var m := MeshInstance3D.new()
+	m.name = "ContinuousSleeve" if sleeve else "ContinuousTrousers"
+	m.mesh = fabric_mesh(classe,sleeve)
+	m.material_override = material()
+	m.skin = sk.create_skin_from_rest_transforms()
+	parent.add_child(m)
+	m.skeleton = m.get_path_to(sk)
+	return sk

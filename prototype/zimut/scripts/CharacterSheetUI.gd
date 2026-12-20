@@ -2271,8 +2271,8 @@ func _gear_ring(eq: Dictionary) -> Control:
 		hero.hide()
 		var preview := EQUIPMENT_PREVIEW.new()
 		preview.name = "EquipmentPreview"
-		preview.size = Vector2(236, 280)
-		preview.position = center - Vector2(118, 148)
+		preview.size = Vector2(250, 305)
+		preview.position = center - Vector2(125, 159)
 		ring.add_child(preview)
 		preview.setup(_classe, eq)
 
