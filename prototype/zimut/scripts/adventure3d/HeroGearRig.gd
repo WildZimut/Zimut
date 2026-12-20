@@ -77,7 +77,15 @@ static func _mesh(parent: Node3D, key: String, label: String, draw: Callable) ->
 	var m := MeshInstance3D.new()
 	m.name = label
 	m.mesh = _mesh_cache[key]
-	m.material_override = ZimutHeroArt.material()
+	# The custom GLB heroes use the same illustrated treatment on
+	# procedural equipment; older heroes keep their existing material.
+	var owner_node: Node = parent
+	while owner_node != null and not owner_node is Adv3DHeroRig:
+		owner_node = owner_node.get_parent()
+	if owner_node != null and owner_node.has_meta("glb_source"):
+		m.material_override = HeroGlb.cel(true)
+	else:
+		m.material_override = ZimutHeroArt.material()
 	parent.add_child(m)
 	return m
 

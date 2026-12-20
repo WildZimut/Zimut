@@ -5,6 +5,23 @@ extends RefCounted
 const FILES := {"Chasseur": "res://assets/heroes/Chasseur.glb", "Tank": "res://assets/heroes/Tank.glb"}
 static var _parts: Dictionary = {}
 static var _skins: Dictionary = {}
+static var _ink_materials: Dictionary = {}
+const INK_SHADER := preload("res://scripts/adventure3d/hero_ink.gdshader")
+
+## Cache one shared material per palette/ink variant. Geometry and skin stay
+## shared; equipment variants only select a different tint.
+static func cel(pigment_srgb: bool = false, tint: Color = Color.WHITE, use_pigment: bool = true, ink: float = 0.55) -> ShaderMaterial:
+	var key := [pigment_srgb, tint, use_pigment, ink]
+	if not _ink_materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = INK_SHADER
+		mat.set_shader_parameter("pigment_is_srgb", pigment_srgb)
+		mat.set_shader_parameter("tint_srgb", Vector3(tint.r, tint.g, tint.b))
+		mat.set_shader_parameter("use_pigment", use_pigment)
+		mat.set_shader_parameter("ink_strength", ink)
+		_ink_materials[key] = mat
+	return _ink_materials[key]
+
 
 static func parts(classe: String) -> Dictionary:
 	if not _parts.has(classe):
@@ -22,6 +39,7 @@ static func attach(parent: Node3D, source: Mesh, pivot: Vector3, label: String) 
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = source
+	node.material_override = cel(false,Color.WHITE,true,0.0 if label == "EyesMesh" else 0.55)
 	node.position = -pivot
 	parent.add_child(node)
 	return node
@@ -65,7 +83,7 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 	var hips := Adv3DHeroModel.H_HIPS
 	var chest := Adv3DHeroModel.H_CHEST
 	var neck := Adv3DHeroModel.H_NECK
-	var eyes := Vector3(0,1.83,0.24)
+	var eyes := Vector3(0,1.60+0.23*(0.94 if classe=="Chasseur" else 0.93),0.24*(0.90 if classe=="Chasseur" else 0.89))
 	var h := Adv3DHeroModel._joint(rig,"Hips",hips,Vector3.ZERO)
 	var t := Adv3DHeroModel._joint(h,"Torso",hips,hips)
 	var c := Adv3DHeroModel._joint(t,"Chest",chest,hips)
@@ -85,7 +103,7 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 		attach(head,p.Queue,neck,"Queue")
 	for sign_x: float in [-1.0,1.0]:
 		var suffix := "L" if sign_x < 0 else "R"
-		var shoulder := Vector3(sign_x*(0.247 if classe=="Chasseur" else 0.419),1.49,0)
+		var shoulder := Vector3(sign_x*(0.237 if classe=="Chasseur" else 0.377),1.49,0)
 		var elbow := shoulder + Vector3(0,-0.30,0)
 		var hip := Vector3(sign_x*(0.113 if classe=="Chasseur" else 0.166),0.95,0)
 		var knee := Vector3(hip.x,0.52,0)
@@ -121,12 +139,11 @@ static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
 		base.hide()
 		var item := HeroGearRig._slot(base.get_parent(),label)
 		var copy := attach(item,base.mesh,-base.position,label)
-		var material := base.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-		material.albedo_color = {"fer": Color("#bdcafa"),"cuir": Color("#ffcdab"),"tissu": Color("#d3f0d7")}.get(kind,Color.WHITE)
+		var tint: Color = {"fer": Color("#bdcafa"),"cuir": Color("#ffcdab"),"tissu": Color("#d3f0d7")}.get(kind,Color.WHITE)
 		if slot=="casque":
-			material.vertex_color_use_as_albedo = false
-			material.albedo_color = HeroGearRig._color(kind)
-		copy.material_override = material
+			copy.material_override = cel(false, HeroGearRig._color(kind), false)
+		else:
+			copy.material_override = cel(false, tint)
 	return true
 
 static func weapon(rig: Adv3DHeroRig, kind: String, shield: bool) -> bool:
@@ -134,14 +151,14 @@ static func weapon(rig: Adv3DHeroRig, kind: String, shield: bool) -> bool:
 	var p := parts(classe)
 	if classe=="Chasseur" and kind=="bow":
 		var bow := HeroGearRig._slot(rig.fores[0],"Bow")
-		attach(bow,p.Arc,Vector3(-0.247,1.19,0),"Arc")
-		attach(bow,p.Corde,Vector3(-0.247,1.19,0),"Corde")
+		attach(bow,p.Arc,Vector3(-0.237,1.19,0),"Arc")
+		attach(bow,p.Corde,Vector3(-0.237,1.19,0),"Corde")
 		attach(HeroGearRig._slot(rig.chest,"Quiver"),p.Carquois,Adv3DHeroModel.H_CHEST,"Carquois")
 		return true
 	if classe=="Tank":
 		if shield:
-			attach(HeroGearRig._slot(rig.fores[0],"Shield"),p.Bouclier,Vector3(-0.419,1.19,0),"Bouclier")
+			attach(HeroGearRig._slot(rig.fores[0],"Shield"),p.Bouclier,Vector3(-0.377,1.19,0),"Bouclier")
 		if kind=="mace":
-			attach(HeroGearRig._slot(rig.fores[1],"Heavy"),p.Marteau,Vector3(0.419,1.19,0),"Arme")
+			attach(HeroGearRig._slot(rig.fores[1],"Heavy"),p.Marteau,Vector3(0.377,1.19,0),"Arme")
 			return true
 	return false

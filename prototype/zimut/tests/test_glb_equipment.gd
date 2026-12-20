@@ -24,6 +24,16 @@ func run() -> void:
 		if c == "Chasseur":
 			check(rig.find_children("Corde","MeshInstance3D",true,false).size()==1,c+" string is a real attached mesh")
 		var parts := HeroGlb.parts(c)
+		var head_width := (parts.Visage as Mesh).get_aabb().size.x
+		var boot_width := (parts.BotteL as Mesh).get_aabb().size.x
+		check(head_width < (0.58 if c=="Chasseur" else 0.62), c+" finer head silhouette")
+		check(boot_width < (0.27 if c=="Chasseur" else 0.35), c+" tapered boot")
+		check(is_same(HeroGlb.cel(),HeroGlb.cel()), c+" shared cel material")
+		for n in rig.find_children("*","MeshInstance3D",true,false):
+			var mesh := n as MeshInstance3D
+			if mesh.is_visible_in_tree():
+				var paint := mesh.material_override as ShaderMaterial
+				check(paint != null and paint.shader == HeroGlb.INK_SHADER, c+" cel paint on "+String(mesh.name))
 		var bare_triangles := 0
 		for key: String in parts:
 			if key in ["Arc","Corde","Carquois","Marteau","Bouclier"]:
@@ -68,6 +78,12 @@ func run() -> void:
 		HeroGearRig.apply(rig,eq)
 		check(rig.find_children("Arc" if c=="Chasseur" else "Bouclier","MeshInstance3D",true,false).size()==1,c+" unique gear")
 		check(eq==before,c+" unchanged inventory")
+		HeroGearRig.apply(rig,{"arme":{"name":"Double épée"},"casque":{"name":"Chaperon en cuir"}})
+		var blades := rig.find_children("Lame","MeshInstance3D",true,false)
+		check(blades.size()==2,c+" alternative gear remains attached")
+		for blade: MeshInstance3D in blades:
+			var paint := blade.material_override as ShaderMaterial
+			check(paint != null and paint.shader == HeroGlb.INK_SHADER and paint.get_shader_parameter("pigment_is_srgb"),c+" alternative gear uses cel paint")
 		view.free()
 	print("ÉCHECS : ",fails)
 	quit(1 if fails else 0)
