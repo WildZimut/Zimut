@@ -66,7 +66,7 @@ func play(style: String, from: Vector2, to: Vector2, cells: Array, col: Color, c
 		"ice": await _rise(cells, "pique_glace", 80.0, Color(0.70, 0.92, 1.0), true)
 		"shield": await _shield(from, to)
 		"arrow", "volley": await _arrows(from, to, cells, style == "volley")
-		"slash": await _slash(to, col)
+		"slash": await _slash(to, col, from)
 		"poison": await _cloud(cells, "nuage_poison", Color(0.55, 0.95, 0.45))
 		"leaves": await _leaves(cells)
 		"shadow": await _shadow(cells)
@@ -379,40 +379,78 @@ func _shield(from: Vector2, to: Vector2) -> void:
 	await _wait(0.14)
 
 
-func _arrows(from: Vector2, to: Vector2, cells: Array, volley: bool) -> void:
-	if not volley and cells.size() <= 1:
-		_travel("fleche", from, to, 46.0, 0.16)
-		await _wait(0.16)
-		_impact(to, Color(1.0, 0.92, 0.70), 54.0)
+## Constant-speed visible arrows, with an unobtrusive directional trail.
+## The central target is a ground point; fly toward the upper body instead.
+static func arrow_duration(from: Vector2, to: Vector2) -> float:
+	return clampf(from.distance_to(to)/1100.0,0.16,0.32)
+
+func _arrow_flight(from: Vector2, to: Vector2, dur: float, px: float = 42.0) -> void:
+	var arrow := _spr("fleche",px,false)
+	if arrow == null:
 		return
-	_travel("fleche", from, from + Vector2(clampf((to.x - from.x) * 0.30, -120.0, 120.0), -180.0), 60.0, 0.14)
-	await _wait(0.14)
-	var i: int = 0
-	for c: Vector2 in cells:
-		if i >= 6:
-			break
-		_travel("fleche", c + Vector2(90, -430), c + Vector2(randf_range(-8.0, 8.0), 0), 52.0, 0.22)
-		await _wait(0.05)
-		i += 1
-	await _wait(0.2)
-	for c: Vector2 in cells:
-		_impact(c, Color(1.0, 0.92, 0.70), 50.0)
+	arrow.position = from
+	arrow.rotation = (to-from).angle()+PI*0.5
+	var trail := Line2D.new()
+	trail.width = 3.0 if GfxQuality.low() else 5.0
+	trail.antialiased = not GfxQuality.low()
+	trail.default_color = Color(1.0,0.82,0.40,0.72)
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(0.9,0.6,0.2,0),Color(1.0,0.91,0.68,0.8)])
+	trail.gradient = grad
+	add_child(trail)
+	arrow.z_index = 1
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		var front := from.lerp(to,t)
+		var rear := from.lerp(to,maxf(0.0,t-0.18))
+		arrow.position = front
+		trail.points = PackedVector2Array([rear,front]),0.0,1.0,dur)
+	tw.tween_callback(arrow.queue_free)
+	tw.tween_callback(trail.queue_free)
 
+func _arrows(from: Vector2, to: Vector2, cells: Array, volley: bool) -> void:
+	var gold := Color(1.0,0.91,0.65)
+	if not volley and cells.size()<=1:
+		var hit := to+Vector2(0,-37)
+		var dur := arrow_duration(from,hit)
+		_arrow_flight(from,hit,dur)
+		await _wait(dur)
+		_impact(hit,gold,37.0)
+		_pop("impact_coup",hit,43.0,0.14,Color(1.0,0.92,0.7,0.78))
+		return
+	_arrow_flight(from,from+Vector2(clampf((to.x-from.x)*0.30,-120,120),-175),0.17,42.0)
+	await _wait(0.17)
+	var count := mini(cells.size(),3 if GfxQuality.low() else 6)
+	# Each arrow's impact occurs at its own arrival, not a simultaneous flash.
+	for i in range(count):
+		var c: Vector2 = cells[i]
+		var hit := c+Vector2(0,-19)
+		_arrow_flight(hit+Vector2(65,-245),hit,0.23,39.0)
+		var arrival := get_tree().create_timer(0.23)
+		arrival.timeout.connect(func() -> void:
+			if is_inside_tree():
+				_impact(hit,gold,34.0))
+		await _wait(0.055)
+	await _wait(0.20)
 
-func _slash(to: Vector2, col: Color) -> void:
-	var s := _spr("arc_tranchant", 150.0, true, Color(1.0, 1.0, 1.0, 0.95))
+func _slash(to: Vector2, col: Color, from: Vector2 = Vector2.ZERO) -> void:
+	var hit := to+Vector2(0,-31)
+	var s := _spr("arc_tranchant",108.0,true,Color(1.0,1.0,1.0,0.84))
 	if s != null:
-		s.position = to
-		s.rotation = randf_range(-0.9, -0.2)
-		var full: Vector2 = s.scale
-		s.scale = full * 0.5
+		s.position = hit
+		var dir := (to-from).normalized()
+		s.rotation = -0.6 if dir.x>=0.0 else 0.6
+		s.flip_h = dir.x<0.0
+		var full := s.scale
+		s.scale = full*0.55
 		var tw := create_tween()
 		tw.set_parallel(true)
-		tw.tween_property(s, "scale", full * 1.15, 0.12)
-		tw.tween_property(s, "modulate:a", 0.0, 0.22)
+		tw.tween_property(s,"scale",full*1.10,0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(s,"position",hit+dir*12.0,0.16)
+		tw.tween_property(s,"modulate:a",0.0,0.23)
 		tw.chain().tween_callback(s.queue_free)
-	_pop("impact_coup", to, 90.0, 0.2, col.lightened(0.35))
-	_impact(to, col, 60.0)
+	_pop("impact_coup",hit,59.0,0.17,col.lightened(0.25))
+	_impact(hit,col,45.0)
 	await _wait(0.16)
 
 
@@ -591,10 +629,10 @@ func _dagger(from: Vector2, to: Vector2) -> void:
 
 func impact_mark(pos: Vector2, element: String, crit: bool) -> void:
 	var mark: Array = IsoSpellVfx.ELEM_IMPACT.get(element, IsoSpellVfx.ELEM_IMPACT["physical"])
-	_pop(mark[0], pos, 112.0 if crit else 78.0, SpellFx.impact_duration(crit), mark[1])
+	_pop(mark[0], pos, 96.0 if crit else 59.0, SpellFx.impact_duration(crit), mark[1])
 	# Thin high-contrast accent even if the elemental texture is missing.
 	if crit or not GfxQuality.low():
-		_ring(pos, SpellFx.impact_accent(element, crit), 132.0 if crit else 82.0, SpellFx.impact_duration(crit))
+		_ring(pos, SpellFx.impact_accent(element, crit), 114.0 if crit else 67.0, SpellFx.impact_duration(crit))
 
 
 func cast_fx(profile: String, caster: Node2D, height: float, release: float) -> void:

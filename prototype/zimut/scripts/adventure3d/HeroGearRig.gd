@@ -229,6 +229,7 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 		if not String(look[slot]).is_empty():
 			_armor(rig,slot,String(look[slot]))
 	var kind: String = look.weapon
+	rig.weapon_kind = kind
 	match kind:
 		"dual":
 			_blade(rig.fores[0],"sword")

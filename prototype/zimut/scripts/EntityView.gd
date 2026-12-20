@@ -518,7 +518,7 @@ func _try_clip_model() -> void:
 	var clips: Dictionary = Hero3D.profile(key).get("clips", {})
 	if modular:
 		clips = {"idle": {"dur": 1.8, "loop": true, "key": 0.0}, "walk": {"dur": 0.65, "loop": true, "key": 0.0},
-			"run": {"dur": 0.52, "loop": true, "key": 0.0}, "attack": {"dur": 0.60, "loop": false, "key": 0.48},
+			"run": {"dur": 0.52, "loop": true, "key": 0.0}, "attack": {"dur": 0.60, "loop": false, "key": 0.48}, "volley": {"dur": 0.60, "loop": false, "key": 0.48}, "ranged": {"dur": 0.60, "loop": false, "key": 0.48},
 			"cast": {"dur": 0.72, "loop": false, "key": 0.52}, "hit": {"dur": 0.35, "loop": false, "key": 0.25},
 			"dead": {"dur": 0.60, "loop": false, "key": 0.65}}
 	for an: String in clips.keys():
@@ -604,6 +604,9 @@ func _seq_tex_3d() -> Texture2D:
 	var ph2 := 0.0
 	if an == "walk":
 		ph2 = fposmod((_t - _walk_t0) / (_walk_step * 2.0), 1.0)
+	elif _modular_player():
+		var frames := 16.0 if GfxQuality.low() else 32.0
+		ph2 = floorf(fposmod(_t / 3.2,1.0)*frames)/frames
 	_h3d.show_pose(an, ph2, back, side)
 	_sq_tip = _h3d.tip_px()
 	return _h3d.texture()
@@ -1185,7 +1188,11 @@ func _foot_shift(sy: float) -> float:
 
 
 func has_volley() -> bool:
-	return uses_combat_sheet() and _sq.has("volley")
+	return (uses_combat_sheet() or uses_modular_renderer()) and _sq.has("volley")
+
+
+func uses_modular_renderer() -> bool:
+	return _modular_player() and _is3d()
 
 
 func uses_combat_sheet() -> bool:

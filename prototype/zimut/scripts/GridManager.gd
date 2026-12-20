@@ -1352,7 +1352,9 @@ func _play_cast(d: Dictionary) -> void:
 	if kind == "attack":
 		var phys: bool = String(d["dtype"]) == "phys"
 		if ranged and v != null:
-			var gesture := "cast" if not phys and v.uses_combat_sheet() else "attack"
+			var gesture := "cast" if not phys and (v.uses_combat_sheet() or v.uses_modular_renderer()) else "attack"
+			if v.uses_modular_renderer() and phys:
+				gesture = "ranged"
 			if (style == "volley" or (style == "arrow" and multi)) and v.has_volley():
 				gesture = "volley"
 			var t_hit: float = v.impact_delay(gesture)
@@ -1367,7 +1369,7 @@ func _play_cast(d: Dictionary) -> void:
 					_rise(v.position, col)
 			if not phys:
 				_rune(v.position, col)
-			v.tint_flash(col, 0.3, 0.35)
+			v.tint_flash(col, 0.24, 0.18 if v.uses_modular_renderer() else 0.35)
 			await _wait(0.12)
 			v.play_pose(gesture, 0.6, spell)
 			_trace_step("sound_request")
