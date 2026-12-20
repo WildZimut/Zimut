@@ -591,9 +591,10 @@ func _dagger(from: Vector2, to: Vector2) -> void:
 
 func impact_mark(pos: Vector2, element: String, crit: bool) -> void:
 	var mark: Array = IsoSpellVfx.ELEM_IMPACT.get(element, IsoSpellVfx.ELEM_IMPACT["physical"])
-	_pop(mark[0], pos, 100.0 if crit else 74.0, 0.21, mark[1])
-	if crit:
-		_ring(pos, Color.GOLD, 132.0, 0.31)
+	_pop(mark[0], pos, 112.0 if crit else 78.0, SpellFx.impact_duration(crit), mark[1])
+	# Thin high-contrast accent even if the elemental texture is missing.
+	if crit or not GfxQuality.low():
+		_ring(pos, SpellFx.impact_accent(element, crit), 132.0 if crit else 82.0, SpellFx.impact_duration(crit))
 
 
 func cast_fx(profile: String, caster: Node2D, height: float, release: float) -> void:

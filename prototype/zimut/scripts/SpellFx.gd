@@ -277,7 +277,18 @@ static func float_lane(slot: int) -> Vector2:
 	# La première ligne reste centrée. Ensuite, alterner droite et gauche par paire.
 	if slot == 0:
 		return Vector2.ZERO
-	return Vector2(1 if slot % 2 else -1, -ceilf(slot * 0.5))
+	# Three columns, compact rows rather than a single tall diagonal.
+	var col: int = slot % 3
+	return Vector2(1 if col == 1 else (-1 if col == 2 else 0), -floorf(float(slot) / 3.0))
+
+
+## Shared visual signature; criticals have a longer, brighter readable beat.
+static func impact_duration(critical: bool) -> float:
+	return 0.32 if critical else 0.23
+
+
+static func impact_accent(element: String, critical: bool) -> Color:
+	return Color(1.0, 0.82, 0.32) if critical else colors(element)[0].lerp(Color.WHITE, 0.35)
 
 
 ## Taille du nombre : de 28 (égratignure) à 44 (coup lourd), +10 en critique.
