@@ -21,6 +21,17 @@ func run() -> void:
 		await process_frame
 		var rig := view._figure
 		check(rig.get_meta("glb_source","") == "res://assets/heroes/"+c+".glb", c+" GLB")
+		if c == "Chasseur":
+			check(rig.find_children("Corde","MeshInstance3D",true,false).size()==1,c+" string is a real attached mesh")
+		var parts := HeroGlb.parts(c)
+		var bare_triangles := 0
+		for key: String in parts:
+			if key in ["Arc","Corde","Carquois","Marteau","Bouclier"]:
+				continue
+			var mesh: Mesh = parts[key]
+			var arrays := mesh.surface_get_arrays(0)
+			bare_triangles += arrays[Mesh.ARRAY_INDEX].size() / 3
+		check(bare_triangles >= 14000 and bare_triangles <= 18000,c+" smooth base triangle budget: "+str(bare_triangles))
 		check(rig.head.get_node("Meches").is_visible_in_tree(), c+" locks")
 		var visible := true
 		for i in range(60):
@@ -39,7 +50,7 @@ func run() -> void:
 			rig.combat_pose(action,0.5)
 		HeroGearRig.apply(rig,{})
 		check(rig.head.get_node("Hair").visible and rig.chest.get_node("Chest").visible,c+" undress")
-		check(rig.find_child("Arc",true,false)==null and rig.find_child("Bouclier",true,false)==null,c+" empty hands")
+		check(rig.find_child("Arc",true,false)==null and rig.find_child("Corde",true,false)==null and rig.find_child("Bouclier",true,false)==null,c+" empty hands")
 		HeroGearRig.apply(rig,eq)
 		check(rig.find_children("Arc" if c=="Chasseur" else "Bouclier","MeshInstance3D",true,false).size()==1,c+" unique gear")
 		check(eq==before,c+" unchanged inventory")

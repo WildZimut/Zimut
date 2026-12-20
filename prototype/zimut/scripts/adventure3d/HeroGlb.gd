@@ -133,7 +133,9 @@ static func weapon(rig: Adv3DHeroRig, kind: String, shield: bool) -> bool:
 	var classe := String(rig.get_meta("hero_class"))
 	var p := parts(classe)
 	if classe=="Chasseur" and kind=="bow":
-		attach(HeroGearRig._slot(rig.fores[0],"Bow"),p.Arc,Vector3(-0.247,1.19,0),"Arc")
+		var bow := HeroGearRig._slot(rig.fores[0],"Bow")
+		attach(bow,p.Arc,Vector3(-0.247,1.19,0),"Arc")
+		attach(bow,p.Corde,Vector3(-0.247,1.19,0),"Corde")
 		attach(HeroGearRig._slot(rig.chest,"Quiver"),p.Carquois,Adv3DHeroModel.H_CHEST,"Carquois")
 		return true
 	if classe=="Tank":

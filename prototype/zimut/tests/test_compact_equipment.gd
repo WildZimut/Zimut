@@ -68,7 +68,15 @@ func run() -> void:
 		if dialog != null:
 			dialog.queue_free()
 			await process_frame
-	(ui.find_child("GearPick_arme", true, false) as Button).pressed.emit()
+	var pick: Button = ui.find_child("GearPick_arme", true, false)
+	check(pick != null, "weapon cell is present")
+	if pick == null:
+		ui.queue_free()
+		await process_frame
+		pm.delete_save(4)
+		quit(1)
+		return
+	pick.pressed.emit()
 	await process_frame
 	check(ui.find_child("GearDetail", true, false) != null, "equipped slot still opens detail")
 	ui._gear_detail = ""

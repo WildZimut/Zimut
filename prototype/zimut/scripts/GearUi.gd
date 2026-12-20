@@ -14,7 +14,13 @@ const RARITY_LABEL := {"commun": "Commun", "rare": "Rare", "epique": "Épique", 
 
 
 static func slot_of(item: Dictionary) -> String:
-	return ProgressionManager.slot_for_type(String(item.get("type", "")))
+	# GearUi can be parsed by a SceneTree test before autoload identifiers
+	# are registered (Godot 4.7). Resolve the actual manager at runtime.
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return ""
+	var pm := tree.root.get_node_or_null("ProgressionManager")
+	return String(pm.slot_for_type(String(item.get("type", "")))) if pm != null else ""
 
 
 static func slot_label(slot: String) -> String:
