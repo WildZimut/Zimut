@@ -16,6 +16,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform float gain = 1.0;
 uniform vec3 tint = vec3(1.0);
 uniform float front_bias = 0.0;
+uniform bool use_vertex_color = false;
 """ + Hero3D.PAINT_LIGHT + """
 void vertex() {
 	// Toujours écrire POSITION, même hors des ponts sur mobile.
@@ -25,6 +26,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 c = texture(albedo_tex, UV, -0.5).rgb * gain * tint;
+	if (use_vertex_color) { c *= COLOR.rgb; }
 	ALBEDO = fighter_light(c, normalize(NORMAL), normalize(VIEW), 0.30);
 }
 """
@@ -40,6 +42,7 @@ const MOB_PATHS := {
 static var _packed: Dictionary = {}
 static var _iso_shader: Shader = null
 var _mat: ShaderMaterial = null
+var _gear_materials: Array[ShaderMaterial] = []
 var _bridge_lift: float = 0.0
 var _on_bridge: bool = false
 
@@ -96,6 +99,7 @@ static func player(classe: String, h: float = 1.9) -> AdvIsoActor:
 	a._inst = HeroGearRig.player(classe, false)
 	a._inst.scale = Vector3.ONE * h * ISO_ACTOR_SCALE / 2.15
 	a.add_child(a._inst)
+	a._apply_modular_materials()
 	return a
 
 
@@ -246,6 +250,36 @@ func _apply_material(tex: Texture2D, gain: float) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s: int in range(mi.mesh.get_surface_count()):
 			mi.set_surface_override_material(s, mat)
+
+
+## ISO uses one depth bias per actor, including all attached equipment.
+## Preserve painted vertex colors on the body and material colors on gear.
+func _apply_modular_materials() -> void:
+	if _iso_shader == null:
+		_iso_shader = Shader.new()
+		_iso_shader.code = ISO_SHADER
+	_mat = ShaderMaterial.new()
+	_mat.shader = _iso_shader
+	_mat.set_shader_parameter("use_vertex_color", true)
+	var by_color: Dictionary = {}
+	for mi: MeshInstance3D in _inst.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var src: Material = mi.material_override
+		if src == null and mi.mesh.get_surface_count() > 0:
+			src = mi.mesh.surface_get_material(0)
+		var mat: ShaderMaterial = _mat
+		if src is StandardMaterial3D:
+			var col: Color = (src as StandardMaterial3D).albedo_color
+			if not by_color.has(col):
+				var gear_mat := ShaderMaterial.new()
+				gear_mat.shader = _iso_shader
+				gear_mat.set_shader_parameter("tint", Vector3(col.r, col.g, col.b))
+				by_color[col] = gear_mat
+				_gear_materials.append(gear_mat)
+			mat = by_color[col]
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Hauteur ramenée à `height`, pieds en y = 0, centré sur l'axe.
@@ -487,3 +521,5 @@ func set_on_bridge(lift: float) -> void:
 	_bridge_lift = target
 	if _mat != null:
 		_mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
+	for mat in _gear_materials:
+		mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)

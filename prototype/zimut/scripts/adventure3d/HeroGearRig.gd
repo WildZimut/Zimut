@@ -2,13 +2,35 @@ class_name HeroGearRig
 extends RefCounted
 ## Physical attached gear on the articulated vagabond model. Never changes inventory.
 
+## Resolve autoloads at runtime: this class is also compiled by headless
+## tools before autoload identifiers are available.
+static func active_save() -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return {}
+	var gm := tree.root.get_node_or_null("GameManager")
+	if gm == null:
+		return {}
+	var save: Variant = gm.get("active_save")
+	return save if save is Dictionary else {}
+
+
 static func active() -> bool:
-	return HeroUnlock.limited_roster(GameManager.active_save)
+	return HeroUnlock.limited_roster(active_save())
+
+
+## Read only: inspecting a hero must not create or mutate save entries.
+static func equipment(save: Dictionary, classe: String) -> Dictionary:
+	for member: Dictionary in save.get("team", []):
+		if String(member.get("classe", "")) == classe:
+			return member.get("equipment", {})
+	var member: Dictionary = (save.get("roster", {}) as Dictionary).get(classe, {})
+	return member.get("equipment", {})
+
 
 static func player(classe: String, shadow: bool = true) -> Adv3DHeroRig:
 	var rig := Adv3DHeroModel.make_hero(classe, true, shadow) as Adv3DHeroRig
-	var eq: Dictionary = ProgressionManager.hero_equipment(GameManager.active_save, classe)
-	apply(rig, eq)
+	apply(rig, equipment(active_save(), classe))
 	return rig
 
 static func _piece(parent: Node3D, size: Vector3, pos: Vector3, color: Color, tilt: float = 0.0) -> MeshInstance3D:

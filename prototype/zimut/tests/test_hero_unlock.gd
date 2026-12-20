@@ -18,6 +18,8 @@ func _boot() -> void:
 	# Nouvelle progression : seule une nouvelle partie porte le marqueur.
 	var fresh: Dictionary = pm.new_game(4, "Zimut 2")
 	check(HeroUnlock.team_capacity(fresh) == 1, "nouvelle partie : une place")
+	check(HeroUnlock.limited_roster(fresh) and HeroUnlock.locked_pickable(fresh).size() == 6, "nouvelle partie : six classes proposées")
+	check(not HeroUnlock.eligible(fresh, "Druide"), "classe réservée hors sélection")
 	check(not HeroUnlock.pick_initial(fresh, ["Tank", "Mage"]), "deux choix refusés")
 	check(not HeroUnlock.pick_initial(fresh, ["Tank", "Tank"]), "doublon refusé")
 	check(HeroUnlock.pick_initial(fresh, ["Tank"]), "choix d'un héros")
@@ -39,10 +41,12 @@ func _boot() -> void:
 	pm.write_save(4, fresh)
 	var reopened: Dictionary = pm.load_save(4)
 	check(HeroUnlock.progressive_team(reopened) and reopened["team"].size() == 1, "nouvelle progression persistée")
+	check(HeroUnlock.limited_roster(reopened), "catalogue Zimut 2.0 persisté")
 	pm.delete_save(4)
 	# ── Nouvelle partie : rien de débloqué, 3 choix à faire
 	var d: Dictionary = pm.new_game(4, "Test")
 	d.erase("progressive_team")
+	d.erase("zimut2_roster")  # fixture historique : catalogue complet
 	check((d["heroes_unlocked"] as Array).is_empty() and HeroUnlock.needs_initial_picks(d), "nouvelle partie : choix initial requis")
 	check(HeroUnlock.player_level(d) == 1, "joueur niveau 1")
 	check(not HeroUnlock.pick_initial(d, ["Tank", "Mage"]), "2 héros refusés")
@@ -85,6 +89,8 @@ func _boot() -> void:
 	pm.delete_save(4)
 	# ── Migration d'une ancienne sauvegarde
 	var old: Dictionary = pm.new_game(4, "Vieux")
+	old.erase("progressive_team")
+	old.erase("zimut2_roster")
 	old.erase("heroes_unlocked")
 	old.erase("player")
 	old["roster"]["Mage"]["level"] = 17
@@ -99,6 +105,7 @@ func _boot() -> void:
 	# ── Écrans
 	var data: Dictionary = pm.new_game(4, "UI")
 	data.erase("progressive_team")
+	data.erase("zimut2_roster")  # écran de sélection historique à trois héros
 	var pick: HeroPickUI = HeroPickUI.open(root, data, true)
 	await create_timer(0.3).timeout
 	check(pick != null, "écran de choix ouvert")
