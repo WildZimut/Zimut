@@ -9,6 +9,7 @@ extends Label
 var _acc: Array[float] = []
 var _clock: float = 0.0
 var _win: float = 0.0
+var _last_frame: int = 0
 var _t0: int = 0
 var _t1: int = 0
 var _scene_max: float = 0.0
@@ -38,6 +39,11 @@ func _exit_tree() -> void:
 
 func _on_process_frame() -> void:
 	_t0 = Time.get_ticks_usec()
+	if _last_frame > 0:
+		_acc.append(float(_t0 - _last_frame) / 1000000.0)
+		if _acc.size() > 240:
+			_acc.pop_front()
+	_last_frame = _t0
 
 
 func _on_pre_draw() -> void:
@@ -58,14 +64,16 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	# Durée réelle de l'image (delta est ralenti par Engine.time_scale pendant les arrêts sur image)
-	_acc.append(delta / maxf(0.01, Engine.time_scale))
-	_clock += delta
+	_clock += delta / maxf(0.01, Engine.time_scale)
 	if _clock < 0.5:
 		return
 	_clock = 0.0
 	while _acc.size() > 240:
 		_acc.remove_at(0)
 	text = summary(_acc, _scene_max, _draw_max)
+	var cache := get_node_or_null("/root/AssetCache")
+	if cache != null:
+		text += "\ncache %s" % str(cache.call("diagnostics"))
 	# Déc. 2026 : vitesse du jeu (un ralenti resté bloqué se voit tout de suite)
 	text += "\nvitesse ×%.2f (fond ×%.2f · ralentis %d)" % [Engine.time_scale, SlowMo.base(), SlowMo.active_count()]
 	for k: String in Hero3D.diag.keys():      # V164 : cadrage des personnages 3D (aide au diagnostic sur téléphone)
@@ -75,6 +83,14 @@ func _process(delta: float) -> void:
 		_win = 0.0
 		_scene_max = 0.0
 		_draw_max = 0.0
+
+
+static func percentile(frames: Array[float], q: float) -> float:
+	if frames.is_empty():
+		return 0.0
+	var ordered := frames.duplicate()
+	ordered.sort()
+	return ordered[clampi(ceili(q * ordered.size()) - 1, 0, ordered.size() - 1)]
 
 
 ## Texte du compteur pour une série de durées d'image (s) — séparé pour être testable.
@@ -88,8 +104,8 @@ static func summary(frames: Array[float], scene_ms: float, draw_ms: float) -> St
 		if v > 1.0 / 40.0:
 			slow += 1
 	var avg: float = tot / maxf(1.0, float(frames.size()))
-	return "%d i/s · %.0f ms · pire %.0f ms · saccades %d\nscène %.0f · rendu %.0f ms (max)\ndessins %d · objets %d · triangles %d k · vram %d Mo · nœuds %d" % [
-		roundi(1.0 / maxf(avg, 0.0001)), avg * 1000.0, worst * 1000.0, slow, scene_ms, draw_ms,
+	return "%d i/s · %.0f ms · p95 %.0f · p99 %.0f · pire %.0f ms · saccades %d\nscène %.0f · rendu %.0f ms (max)\ndessins %d · objets %d · triangles %d k · vram %d Mo · nœuds %d" % [
+		roundi(1.0 / maxf(avg, 0.0001)), avg * 1000.0, percentile(frames, 0.95) * 1000.0, percentile(frames, 0.99) * 1000.0, worst * 1000.0, slow, scene_ms, draw_ms,
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0),

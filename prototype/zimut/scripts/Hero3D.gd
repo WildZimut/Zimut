@@ -354,7 +354,7 @@ func setup(classe: String, px_scale: float = 0.0) -> bool:
 	vp.size = Vector2i(side, side)
 	vp.transparent_bg = true
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_4X
+	vp.msaa_3d = Viewport.MSAA_DISABLED if GfxQuality.low() else (Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
 	var env := Environment.new()

@@ -426,6 +426,11 @@ jobs:
           cat SHA256SUMS.txt
           ls -la Zimut-*.apk Zimut-*.exe
 
+      - name: Mesure réelle de la taille des APK
+        run: |
+          python3 prototype/zimut/tools/apk_size_report.py prototype/zimut/export/Zimut-*.apk | tee prototype/zimut/export/APK_SIZE.md
+          cat prototype/zimut/export/APK_SIZE.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Zimut Debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -433,6 +438,7 @@ jobs:
           path: |
             prototype/zimut/export/Zimut-debug-*.apk
             prototype/zimut/export/SHA256SUMS.txt
+            prototype/zimut/export/APK_SIZE.md
           retention-days: 2
           if-no-files-found: error
           compression-level: 0
@@ -457,6 +463,7 @@ jobs:
             prototype/zimut/export/Zimut-release-*.apk
             prototype/zimut/export/Zimut-release-pc-*.exe
             prototype/zimut/export/SHA256SUMS.txt
+            prototype/zimut/export/APK_SIZE.md
           retention-days: 2
           if-no-files-found: error
           compression-level: 0
