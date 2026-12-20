@@ -606,7 +606,7 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 	_detail_box.add_child(diff_hint)
 	_detail_box.add_child(_section_separator())
 
-	# Les quatre modes utilisent la même sauvegarde : roster, XP, caractéristiques,
+	# Les cinq modes utilisent la même sauvegarde : roster, XP, caractéristiques,
 	# sorts, équipement et inventaire ne sont jamais dupliqués par mode.
 	var mode_lbl := Label.new()
 	mode_lbl.text = "CHOISIR UN MODE DE JEU"
@@ -630,22 +630,17 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 	modes_row.add_child(tac_btn)
 	var adv_ok: bool = ProgressionManager.mode_unlocked(data, "adventure")
 	var con_ok: bool = ProgressionManager.mode_unlocked(data, "conquest")
-	modes_row.add_child(_mode_button("2D",
-		"Explorez Zimut sur la carte illustrée en deux dimensions", "res://assets/ui/modes/mode_aventure.png",
-		Color(0.22, 0.48, 0.31), adv_ok, func() -> void:
-			_current["adventure_view"] = "map"
-			_launch_campaign_mode("adventure", "res://scenes/AdventureMap.tscn", slot), "adventure"))
+	# Vue isométrique façon Wakfu (bêta) : même monde, même sauvegarde, modèles 3D des héros et monstres.
+	modes_row.add_child(_mode_button("Aventure ISO",
+		"Explorez le monde en vue isométrique et combattez sur la carte", "res://assets/ui/modes/mode_iso.png",
+		Color(0.55, 0.62, 0.22), adv_ok, func() -> void:
+			_current["adventure_view"] = "iso"
+			_launch_campaign_mode("adventure", "res://scenes/AdventureIso.tscn", slot), "adventure"))
 	modes_row.add_child(_mode_button("3D",
 		"Explorez Zimut en monde 3D libre, façon RPG", "res://assets/ui/modes/mode_monde3d.png",
 		Color(0.20, 0.52, 0.58), adv_ok, func() -> void:
 			_current["adventure_view"] = "open3d"
 			_launch_campaign_mode("adventure", "res://scenes/AdventureOpen3D.tscn", slot), "adventure"))
-	# Vue isométrique façon Wakfu (bêta) : même monde, même sauvegarde, modèles 3D des héros et monstres.
-	modes_row.add_child(_mode_button("Iso (bêta)",
-		"Explorez Zimut en vue isométrique façon Wakfu, avec les héros en 3D", "res://assets/ui/modes/mode_iso.png",
-		Color(0.55, 0.62, 0.22), adv_ok, func() -> void:
-			_current["adventure_view"] = "iso"
-			_launch_campaign_mode("adventure", "res://scenes/AdventureIso.tscn", slot), "adventure"))
 	modes_row.add_child(_mode_button("Conquête",
 		"Conquérez les cités par les armes", "res://assets/ui/modes/mode_conquete.png",
 		Color(0.62, 0.25, 0.20), con_ok, func() -> void:
@@ -660,7 +655,7 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 	times_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	times_row.add_theme_constant_override("separation", 10)
 	_detail_box.add_child(times_row)
-	for entry: Array in [["tactique", "Tactique"], ["adventure", "2D"], ["openworld", "3D"], ["conquest", "Conquête"], ["cards", "Cartes"]]:
+	for entry: Array in [["tactique", "Tactique"], ["adventure", "ISO"], ["openworld", "3D"], ["conquest", "Conquête"], ["cards", "Cartes"]]:
 		var mode: String = String(entry[0])
 		var t := Label.new()
 		t.name = "Playtime_%s" % mode
