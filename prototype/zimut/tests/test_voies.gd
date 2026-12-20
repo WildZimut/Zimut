@@ -77,10 +77,14 @@ func _boot() -> void:
 	check(int(st0["force"]) == int(row["force"]), "sans voie, rendement ×1")
 
 	print("Rangs et conversions :")
+	check(V.hero_mastery_label(d, "Tank") == "Vagabond", "rang initial Vagabond")
 	var free0: int = V.points_free(d, "Tank")
 	check(free0 == V.points_for_level(30), "aucun point dépensé au départ")
 	for i: int in range(4):
 		check(V.raise(d, "Tank", "rempart"), "Rempart rang %d acheté" % (i + 1))
+		if i == 0:
+			check(V.hero_mastery_label(d, "Tank") == "Adepte", "premier rang : Adepte")
+	check(V.hero_mastery_label(d, "Tank") == "Maître", "Maîtrise acquise au rang 4")
 	check(V.points_free(d, "Tank") == free0 - 8, "8 points pour atteindre la Maîtrise")
 	var s_m: Dictionary = pm.member_stats(d, {"classe": "Tank", "equipment": {}})
 	var def_m: int = int(s_m["defense"])
@@ -113,6 +117,7 @@ func _boot() -> void:
 	d2["gold"] = 10
 	check(V.choose_block(d2, "Mage", "pyro") != "", "refusé sans assez d'or")
 	V.reset(d2, "Mage")
+	check(V.hero_mastery_label(d2, "Mage") == "Maître", "titre acquis conservé après reset")
 	check(V.points_spent(d2, "Mage") == 0 and V.main(d2, "Mage") == "givre", "remise à zéro gratuite, voie gardée")
 
 	print("Répartition automatique :")

@@ -383,6 +383,35 @@ static func ensure(data: Dictionary, classe: String) -> void:
 		st["adv"] = ""
 	st["adv"] = String(st.get("adv", ""))
 	st["adv_rank"] = clampi(int(st.get("adv_rank", 0)), 0, ADV_MAX_RANK if st["adv"] != "" else 0)
+	record_hero_mastery(data, classe)
+
+
+## Rang de compagnie du héros : distinct du build et de ses bonus.
+## Le rang 4 de la voie reste la condition de Maîtrise existante. Héros est réservé.
+const HERO_MASTERY_LABELS := ["Vagabond", "Adepte", "Maître"]
+
+
+static func hero_mastery(data: Dictionary, classe: String) -> int:
+	var ent := _entry(data, classe)
+	var highest := clampi(int(ent.get("hero_mastery", 0)), 0, 2)
+	var state: Dictionary = ent.get("voie", {})
+	var ranks: Dictionary = state.get("ranks", {})
+	for v in ranks:
+		if def(classe, String(v)).is_empty():
+			continue
+		var r := int(ranks[v])
+		highest = maxi(highest, 2 if r >= MASTERY_RANK else (1 if r > 0 else 0))
+	return highest
+
+
+static func hero_mastery_label(data: Dictionary, classe: String) -> String:
+	return HERO_MASTERY_LABELS[hero_mastery(data, classe)]
+
+
+static func record_hero_mastery(data: Dictionary, classe: String) -> void:
+	var ent := _entry(data, classe)
+	if not ent.is_empty():
+		ent["hero_mastery"] = hero_mastery(data, classe)
 
 
 static func level_of(data: Dictionary, classe: String) -> int:
@@ -520,6 +549,7 @@ static func raise(data: Dictionary, classe: String, voie: String) -> bool:
 		return false
 	var st: Dictionary = _state(data, classe)
 	st["ranks"][voie] = rank(data, classe, voie) + 1
+	record_hero_mastery(data, classe)
 	return true
 
 
@@ -531,6 +561,7 @@ static func lower(data: Dictionary, classe: String, voie: String) -> bool:
 	# Une classe avancée exige la Maîtrise de la voie principale : on ne descend pas en dessous.
 	if voie == main(data, classe) and adv(data, classe) != "" and r <= MASTERY_RANK:
 		return false
+	record_hero_mastery(data, classe)
 	_state(data, classe)["ranks"][voie] = r - 1
 	return true
 
@@ -539,6 +570,7 @@ static func lower(data: Dictionary, classe: String, voie: String) -> bool:
 static func reset(data: Dictionary, classe: String) -> void:
 	var st: Dictionary = _state(data, classe)
 	if not st.is_empty():
+		record_hero_mastery(data, classe)
 		st["ranks"] = {}
 		st["adv_rank"] = 0
 
