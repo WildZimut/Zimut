@@ -16,6 +16,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform float gain = 1.0;
 uniform vec3 tint = vec3(1.0);
 uniform float front_bias = 0.0;
+uniform bool use_vertex_color = false;
 """ + Hero3D.PAINT_LIGHT + """
 void vertex() {
 	// Toujours écrire POSITION, même hors des ponts sur mobile.
@@ -25,6 +26,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 c = texture(albedo_tex, UV, -0.5).rgb * gain * tint;
+	if (use_vertex_color) { c *= COLOR.rgb; }
 	ALBEDO = fighter_light(c, normalize(NORMAL), normalize(VIEW), 0.30);
 }
 """
@@ -40,6 +42,7 @@ const MOB_PATHS := {
 static var _packed: Dictionary = {}
 static var _iso_shader: Shader = null
 var _mat: ShaderMaterial = null
+var _gear_materials: Array[ShaderMaterial] = []
 var _bridge_lift: float = 0.0
 var _on_bridge: bool = false
 
@@ -72,6 +75,8 @@ var _ranges: Dictionary = {}         # rôle -> [t0, t1] : portion du clip à jo
 const BLEND := 0.18                  # fondu entre clips (s)
 var _freeze_gen: int = 0             # annule un gel de pose programmé si l'animation a changé entre-temps
 var _idle_pose: float = -1.0         # >= 0 : repos = pose figée à cet instant du clip (ex. Tank : Axe_Stance à 5,6 s)
+var _modular_role := ""
+var _modular_time := 0.0
 var _hold: bool = false              # clip ponctuel en cours (marche / repos suspendus)
 
 
@@ -82,6 +87,19 @@ static func hero(key_or_class: String, h: float = 1.9) -> AdvIsoActor:
 	var key: String = String(Hero3D.CLASS_MODEL.get(key_or_class, key_or_class))
 	if not a._load_hero(key):
 		a._load_zimut()
+	return a
+
+
+static func player(classe: String, h: float = 1.9) -> AdvIsoActor:
+	if not HeroGearRig.active():
+		return hero(classe, h)
+	var a := AdvIsoActor.new()
+	a.height = h
+	a.model_key = classe
+	a._inst = HeroGearRig.player(classe, false)
+	a._inst.scale = Vector3.ONE * h * ISO_ACTOR_SCALE / 2.15
+	a.add_child(a._inst)
+	a._apply_modular_materials()
 	return a
 
 
@@ -234,6 +252,36 @@ func _apply_material(tex: Texture2D, gain: float) -> void:
 			mi.set_surface_override_material(s, mat)
 
 
+## ISO uses one depth bias per actor, including all attached equipment.
+## Preserve painted vertex colors on the body and material colors on gear.
+func _apply_modular_materials() -> void:
+	if _iso_shader == null:
+		_iso_shader = Shader.new()
+		_iso_shader.code = ISO_SHADER
+	_mat = ShaderMaterial.new()
+	_mat.shader = _iso_shader
+	_mat.set_shader_parameter("use_vertex_color", true)
+	var by_color: Dictionary = {}
+	for mi: MeshInstance3D in _inst.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var src: Material = mi.material_override
+		if src == null and mi.mesh.get_surface_count() > 0:
+			src = mi.mesh.surface_get_material(0)
+		var mat: ShaderMaterial = _mat
+		if src is StandardMaterial3D:
+			var col: Color = (src as StandardMaterial3D).albedo_color
+			if not by_color.has(col):
+				var gear_mat := ShaderMaterial.new()
+				gear_mat.shader = _iso_shader
+				gear_mat.set_shader_parameter("tint", Vector3(col.r, col.g, col.b))
+				by_color[col] = gear_mat
+				_gear_materials.append(gear_mat)
+			mat = by_color[col]
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 ## Hauteur ramenée à `height`, pieds en y = 0, centré sur l'axe.
 func _normalize() -> void:
 	var lo := Vector3(1e9, 1e9, 1e9)
@@ -311,6 +359,10 @@ func play_role(role: String) -> float:
 	if _inst == null:
 		return 0.0
 	_end_gesture()
+	if _inst is Adv3DHeroRig:
+		_modular_role = role
+		_modular_time = 0.0
+		return 0.60
 	if is_static or _ap == null or not _clips.has(role) or not _ap.has_animation(String(_clips[role])):
 		_pose_gesture(role)
 		return 0.3
@@ -423,6 +475,16 @@ func _ground_feet() -> void:
 func _process(delta: float) -> void:
 	if _inst == null:
 		return
+	if _inst is Adv3DHeroRig:
+		var rig := _inst as Adv3DHeroRig
+		if _modular_role != "":
+			_modular_time += delta
+			rig.combat_pose(_modular_role, minf(_modular_time / 0.60, 1.0))
+			if _modular_time >= 0.60 and _modular_role != "dead":
+				_modular_role = ""
+		else:
+			rig.animate(delta, _moving * 4.0, 0.0)
+		return
 	if not is_static:
 		# Héros figés sur une pose de repos : légère respiration (le corps ne reste jamais pétrifié).
 		if not _combat_idle and _idle_pose >= 0.0 and not _hold and _moving <= 0.08:
@@ -459,3 +521,5 @@ func set_on_bridge(lift: float) -> void:
 	_bridge_lift = target
 	if _mat != null:
 		_mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
+	for mat in _gear_materials:
+		mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)

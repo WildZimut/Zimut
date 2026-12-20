@@ -266,11 +266,17 @@ static func make_player(classe: String = "") -> Node3D:
 	return make_hero(classe)
 
 
-static func make_hero(classe: String = "") -> Node3D:
+static func make_hero(classe: String = "", vagabond: bool = false, shadow: bool = true) -> Node3D:
 	_set_class(classe)
+	if vagabond:
+		_cls += "_vagabond"
+		_pal["acc"] = ""
+		_pal["tun_d"] = Color(0.35, 0.29, 0.20).lerp(_pal["tun_d"], 0.24)
+		_pal["tun_l"] = Color(0.73, 0.64, 0.47).lerp(_pal["tun_l"], 0.24)
 	var rig := Adv3DHeroRig.new()
 	rig.name = "Hero3D"
-	Adv3DActors.add_shadow(rig, 0.6)
+	if shadow:
+		Adv3DActors.add_shadow(rig, 0.6)
 	var hips := _joint(rig, "Hips", H_HIPS, Vector3.ZERO)
 	_part(hips, _cached("h_pelvis", _pelvis), H_HIPS)
 	var torso := _joint(hips, "Torso", H_HIPS, H_HIPS)              # ventre / taille
@@ -301,6 +307,9 @@ static func make_hero(classe: String = "") -> Node3D:
 		var shin := _joint(leg, "Shin" + side, knee, hip)
 		_part(shin, _cached("h_shin_" + side, func() -> Mesh: return _shin(sgn)), knee)
 	rig.setup()
+	if vagabond:
+		cape.hide()
+		pack.hide()
 	return rig
 
 

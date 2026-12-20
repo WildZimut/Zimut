@@ -841,6 +841,7 @@ func _fresh_save() -> Dictionary:
 		"roster": {},         # { classe: { level, xp, invested{}, unspent, auto, spell_levels{} } }
 		"player": {"level": 1, "xp": 0},   # V47 : niveau du joueur (plafond du niveau des héros)
 		"heroes_unlocked": [],             # choix initial puis déblocages
+		"zimut2_roster": true,
 		"progressive_team": true,          # Zimut 2.0 : places 1/2/3 aux niveaux 1/10/20
 		"balance_v": BALANCE_VERSION,
 		"difficulty": 1,      # difficulté des mobs propre à la partie (0 Facile … 3 Enfer)

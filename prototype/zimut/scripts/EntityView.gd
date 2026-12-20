@@ -299,7 +299,14 @@ static func combat_sheet_base(e: Dictionary, biome: String) -> String:
 	return base if FileAccess.file_exists(base + "_seq.txt") else ""
 
 
+func _modular_player() -> bool:
+	return String(entity.get("team", "")) == "player" and HeroGearRig.active() and HeroUnlock.ACTIVE_CLASSES.has(String(entity.get("classe", "")))
+
+
 func _load_poses() -> void:
+	if _modular_player():
+		_try_clip_model()
+		return
 	if not _has_tex or sprite.texture == null:
 		return
 	_idle_tex = sprite.texture
@@ -480,17 +487,18 @@ func _try_hero_3d() -> void:
 ## lire dans un _seq.txt. Le modèle 3D les fournit (Hero3D.MODELS[..]["clips"]) : on fabrique les mêmes tables que _load_seq,
 ## dès que le rendu 3D est prêt. D'ici là (ou en cas d'échec), l'ancien sprite 2D reste affiché.
 func _try_clip_model() -> void:
+	var modular := _modular_player()
 	var gs: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameSettings")
-	if gs == null or not bool(gs.get("hero_3d_direct")):
+	if not modular and (gs == null or not bool(gs.get("hero_3d_direct"))):
 		return
-	var key: String = Hero3D.model_key(entity, _current_biome())
-	if key == "" or not Hero3D.is_clip_model(key):
+	var key: String = String(entity.get("classe", "")) if modular else Hero3D.model_key(entity, _current_biome())
+	if not modular and (key == "" or not Hero3D.is_clip_model(key)):
 		return
 	if not is_inside_tree():
 		await tree_entered
 	var h := Hero3D.new()
 	add_child(h)
-	if not h.setup(key, _target_height() / (float(Hero3D.CELL) * Hero3D.CHAR_FRAC) * _screen_px_scale()):
+	if not h.setup(key, _target_height() / (float(Hero3D.CELL) * Hero3D.CHAR_FRAC) * _screen_px_scale(), modular):
 		h.queue_free()
 		return
 	await h.framed
@@ -498,7 +506,12 @@ func _try_clip_model() -> void:
 		return
 	_h3d = h
 	var n: int = Hero3D.CLIP_FRAMES
-	var clips: Dictionary = Hero3D.profile(key)["clips"]
+	var clips: Dictionary = Hero3D.profile(key).get("clips", {})
+	if modular:
+		clips = {"idle": {"dur": 1.8, "loop": true, "key": 0.0}, "walk": {"dur": 0.65, "loop": true, "key": 0.0},
+			"run": {"dur": 0.52, "loop": true, "key": 0.0}, "attack": {"dur": 0.60, "loop": false, "key": 0.48},
+			"cast": {"dur": 0.72, "loop": false, "key": 0.52}, "hit": {"dur": 0.35, "loop": false, "key": 0.25},
+			"dead": {"dur": 0.60, "loop": false, "key": 0.65}}
 	for an: String in clips.keys():
 		var m: Dictionary = clips[an]
 		var fr: Array = []

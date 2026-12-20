@@ -44,7 +44,7 @@ static func open(parent: Node, data: Dictionary, initial: bool, on_done: Callabl
 	ui._need = HeroUnlock.initial_picks(data) if initial else 1
 	if initial:
 		for c in ClassRules.CLASSES.keys():
-			if HeroUnlock.gated_level(String(c)) <= 0:   # V561 : héros « à niveau » exclus du choix
+			if HeroUnlock.eligible(data, String(c)) and HeroUnlock.gated_level(String(c)) <= 0:   # V561 : héros « à niveau » exclus du choix
 				ui._candidates.append(String(c))
 		# ordre d'affichage voulu
 		var order: Array[String] = ["Tank", "Assassin", "Chasseur", "Mage", "Druide", "Heal", "Invocateur", "Sylvain", "Géomancien", "Artificier", "Champion", "Magnétiseur"]

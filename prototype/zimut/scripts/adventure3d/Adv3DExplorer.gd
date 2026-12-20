@@ -49,7 +49,7 @@ var _step_bucket: int = 0
 
 func _ready() -> void:
 	if Adv3DHeroModel.enabled():
-		_rig = Adv3DHeroModel.make_player(hero_class) as Adv3DHeroRig
+		_rig = HeroGearRig.player(hero_class) if HeroGearRig.active() else Adv3DHeroModel.make_player(hero_class) as Adv3DHeroRig
 		_model = _rig                            # vrai modèle low-poly (ombre incluse)
 		add_child(_model)
 		var dust3: CPUParticles3D = Adv3DActors.make_dust()

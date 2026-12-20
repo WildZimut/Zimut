@@ -250,3 +250,37 @@ func _update_look(delta: float) -> void:
 ## Pour les tests : amplitude actuelle du pas (radians).
 func stride() -> float:
 	return _stride_amp * 2.0
+
+
+## Deterministic action poses for the shared modular combat renderer.
+func combat_pose(role: String, phase: float) -> void:
+	var p := clampf(phase, 0.0, 1.0)
+	var beat := sin(p * PI)
+	var step := sin(p * TAU) if role in ["walk", "run"] else 0.0
+	hips.position = Vector3(0, HIP_Y, 0)
+	hips.rotation = Vector3.ZERO
+	torso.rotation = Vector3.ZERO
+	chest.rotation = Vector3(0.03 * sin(p * TAU), 0, 0)
+	chest.scale = Vector3.ONE
+	head.rotation = Vector3.ZERO
+	for i in range(2):
+		var sign_i := -1.0 if i == 0 else 1.0
+		arms[i].rotation = Vector3(step * sign_i * 0.45, 0, sign_i * 0.10)
+		fores[i].rotation = Vector3(-0.2, 0, 0)
+		legs[i].rotation = Vector3(-step * sign_i * 0.45, 0, 0)
+		shins[i].rotation = Vector3(maxf(0.0, step * sign_i * 0.55), 0, 0)
+	match role:
+		"attack", "volley":
+			chest.rotation.y = sin(p * TAU) * 0.48
+			arms[1].rotation.x = -beat * 1.8
+			fores[1].rotation.x = -beat * 0.65
+			arms[0].rotation.x = -beat * 0.75
+		"cast":
+			for i in range(2):
+				arms[i].rotation.x = -beat * 1.5
+				fores[i].rotation.x = -beat * 0.5
+		"hit":
+			chest.rotation.x = -beat * 0.28
+		"dead":
+			hips.position.y = HIP_Y * (1.0 - p * 0.75)
+			hips.rotation.z = p * 1.35

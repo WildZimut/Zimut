@@ -48,7 +48,7 @@ func _ready() -> void:
 	_pivot = Node3D.new()
 	_pivot.name = "Pivot"
 	add_child(_pivot)
-	actor = AdvIsoActor.hero(hero_class, HERO_HEIGHT)
+	actor = AdvIsoActor.player(hero_class, HERO_HEIGHT)
 	actor.rotation.y = MODEL_YAW
 	_pivot.add_child(actor)
 	_shadow = AdvIsoWorld.make_shadows([Vector3(0.0, 0.0, 0.55)])
