@@ -60,22 +60,36 @@ func _run() -> void:
 	check(MasteryProgression.choices("Tank", pm.roster_entry(roundtrip, "Tank")).get("voie") == "briseur", "choix actif persistant")
 	pm.ensure_roster(legacy)
 	check(not MasteryCombat.enabled(legacy, "Tank"), "migration ne change pas le mode")
-	# Fiche réelle, quatre onglets, choix et protection pendant la consultation combat.
+	# Fiche réelle, cinq onglets, choix et protection pendant la consultation combat.
 	var ui: CanvasLayer = (load("res://scripts/CharacterSheetUI.gd") as GDScript).new()
 	root.add_child(ui)
 	ui._gear_preview_enabled = false # le test vérifie les contrôles, pas le chargement du modèle
 	ui.open(d, -1, "Tank")
 	await process_frame
 	await process_frame
-	check(ui._tab == "gear", "équipements en premier")
-	check(ui._tabs_row.get_child_count() == 4, "quatre onglets")
-	for n: String in ["GearTab", "StatsTab", "MasteryTab", "SpellsTab", "ModernBuilds"]:
+	check(ui._tab == "hero", "vue d'ensemble Héros en premier")
+	check(ui._tabs_row.get_child_count() == 5, "cinq onglets")
+	var expected_tabs := ["HeroTab", "GearTab", "StatsTab", "MasteryTab", "SpellsTab"]
+	for n: String in expected_tabs:
 		check(ui.find_child(n, true, false) != null, n)
+	for i in range(ui._tabs_row.get_child_count()):
+		check(String(ui._tabs_row.get_child(i).name) == expected_tabs[i], "ordre onglet %d" % i)
+	check(ui.find_child("HeroOverview", true, false) != null, "vue d'ensemble conservée")
+	check(ui.find_child("TalentsTab", true, false) == null and ui.find_child("BuildsTab", true, false) == null, "anciens onglets Voies et Builds regroupés")
+	var strip: HBoxContainer = ui.find_child("HeroStrip", true, false)
+	check(strip != null and strip.get_child_count() == 6, "six classes, y compris les cinq verrouillées")
+	for classe in HeroUnlock.ACTIVE_CLASSES:
+		var selector: Button = ui.find_child("HeroSelect_" + classe, true, false)
+		check(selector != null and selector.disabled == (classe != "Tank"), "sélection : " + classe)
+		if selector != null and classe != "Tank":
+			selector.pressed.emit()
+			check(ui._classe == "Tank", "sélection verrouillée même par signal : " + classe)
 	var tab: Button = ui.find_child("MasteryTab", true, false)
 	if tab != null:
 		tab.pressed.emit()
 	await process_frame
 	check(ui._tab == "mastery", "onglet de maîtrise")
+	check(ui.find_child("HeroStrip", true, false) == strip, "bandeau visible sans changer de structure")
 	for stage in range(4):
 		check(ui.find_child("MasteryStage_%d" % stage, true, false) != null, "palier visible")
 	var option: Button = ui.find_child("MasteryChoice_2_percussion", true, false)
@@ -91,6 +105,85 @@ func _run() -> void:
 	check(option != null and option.disabled, "choix désactivé pendant combat")
 	ui._choose_mastery(2, "elan")
 	check(MasteryProgression.choices("Tank", hero).get("technique") == "percussion", "appel direct bloqué en combat")
+	# Régression réelle : partie 2.0 créée AVANT la phase 5.4 (marqueur absent).
+	legacy["heroes_unlocked"] = ["Tank", "Chasseur"]
+	legacy["team"] = [{"classe": "Tank", "equipment": {}}]
+	legacy["gold"] = 777
+	var old_hero: Dictionary = pm.roster_entry(legacy, "Tank")
+	old_hero["level"] = 12
+	old_hero["spell_levels"] = {"Lancer de bouclier": 2}
+	old_hero["auto"] = false
+	old_hero["invested"] = {"intelligence": 22} # trop cher avec les affinités de base
+	old_hero["unspent"] = 0
+	var old_spells: Dictionary = old_hero["spell_levels"].duplicate(true)
+	var old_voie: Dictionary = (old_hero.get("voie", {}) as Dictionary).duplicate(true)
+	ui.open(legacy, -1, "Tank")
+	await process_frame
+	await process_frame
+	check(ui._tabs_row.get_child_count() == 5, "ancienne sauvegarde : cinq onglets aussi")
+	check(String(ui._tabs_row.get_child(0).name) == "HeroTab", "Héros à gauche aussi sur ancienne sauvegarde")
+	check(ui.find_child("HeroOverview", true, false) != null, "ancienne sauvegarde : vue d'ensemble")
+	check(not legacy.has(MasteryCombat.SAVE_KEY), "ouvrir la fiche ne modifie pas les règles")
+	var hunter: Button = ui.find_child("HeroSelect_Chasseur", true, false)
+	check(hunter != null and not hunter.disabled, "chasseur déjà acquis sélectionnable")
+	if hunter != null:
+		hunter.pressed.emit()
+	check(ui._classe == "Chasseur", "changement de héros")
+	var tank: Button = ui.find_child("HeroSelect_Tank", true, false)
+	if tank != null:
+		tank.pressed.emit()
+	var gear_tab: Button = ui.find_child("GearTab", true, false)
+	gear_tab.pressed.emit()
+	await process_frame
+	check(ui.find_child("GearRing", true, false) != null, "équipement détaillé accessible")
+	check(ui.find_child("ModernBuilds", true, false) != null, "builds accessibles depuis Équipements")
+	var overview: Button = ui.find_child("HeroTab", true, false)
+	if overview != null:
+		overview.pressed.emit()
+	await process_frame
+	check(ui._tab == "hero" and ui.find_child("HeroOverview", true, false) != null, "retour direct à Héros")
+	var stats_tab: Button = ui.find_child("StatsTab", true, false)
+	stats_tab.pressed.emit()
+	await process_frame
+	check(ui.find_child("StatGrid", true, false) != null, "caractéristiques accessibles")
+	var spell_tab: Button = ui.find_child("SpellsTab", true, false)
+	spell_tab.pressed.emit()
+	await process_frame
+	check(ui.find_child("SpellFilter_active", true, false) != null, "filtre des sorts équipés accessible")
+	var active: Button = ui.find_child("SpellFilter_active", true, false)
+	if active != null:
+		active.pressed.emit()
+	check(ui._spell_filter == "active", "filtre actif")
+	tab = ui.find_child("MasteryTab", true, false)
+	tab.pressed.emit()
+	await process_frame
+	check(ui.find_child("MasteryStage_3", true, false) != null, "quatre paliers en aperçu")
+	var activate: Button = ui.find_child("ActivateModernMastery", true, false)
+	check(activate != null and not activate.disabled, "conversion explicite proposée")
+	var preview: Button = ui.find_child("MasteryChoice_0_percee", true, false)
+	check(preview != null and preview.disabled, "aucun choix moderne avant activation")
+	check(not pm.activate_modern_mastery(legacy, true), "activation interdite en combat")
+	if activate != null:
+		activate.pressed.emit()
+		await process_frame
+		var confirmation: ConfirmationDialog = ui.find_child("ConfirmModernMastery", true, false)
+		check(confirmation != null and not legacy.has(MasteryCombat.SAVE_KEY), "confirmation requise")
+		if confirmation != null:
+			confirmation.confirmed.emit()
+		await process_frame
+	check(MasteryCombat.enabled(legacy, "Tank"), "activation effective depuis la fiche")
+	check(legacy["gold"] == 777 and old_hero["level"] == 12 and old_hero["spell_levels"] == old_spells and old_hero.get("voie", {}) == old_voie, "aucune perte d'or, niveau, sorts ou voies historiques")
+	check(old_hero["invested"].is_empty() and old_hero["unspent"] == ClassRules.total_points_for_level(12), "capital rendu si l'ancienne distribution n'est plus payable")
+	check(not pm.activate_modern_mastery(legacy), "conversion non répétable")
+	var converted: Dictionary = JSON.parse_string(JSON.stringify(legacy))
+	pm.ensure_roster(converted)
+	check(MasteryCombat.enabled(converted, "Tank"), "activation persistante après JSON")
+	var historical: Dictionary = pm.new_game(-1, "V1")
+	historical.erase("zimut2_roster")
+	check(not pm.can_activate_modern_mastery(historical) and not pm.activate_modern_mastery(historical), "pas de conversion d'une ancienne partie à roster complet")
+	historical["zimut2_roster"] = true
+	historical[MasteryCombat.SAVE_KEY] = 99
+	check(not pm.activate_modern_mastery(historical) and historical[MasteryCombat.SAVE_KEY] == 99, "ne jamais écraser une version future")
 	ui.queue_free()
 	print("Phase 5.4 moderne : %d contrôles, %d échecs" % [checks, failures])
 	quit(1 if failures else 0)

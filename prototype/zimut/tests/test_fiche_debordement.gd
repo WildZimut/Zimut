@@ -41,9 +41,9 @@ func _boot() -> void:
 		Builds.on_level_up(d, c, 1, 45)
 	var ui: CanvasLayer = (load("res://scripts/CharacterSheetUI.gd") as GDScript).new()
 	root.add_child(ui)
-	for c: String in classes:
+	for c: String in HeroUnlock.ACTIVE_CLASSES:
 		ui.open(d, 4, c)
-		for tab: String in ["hero", "stats", "spells", "gear", "talents", "builds"]:
+		for tab: String in ["hero", "stats", "spells", "gear", "mastery", "talents", "builds"]:
 			ui._tab = tab
 			for tv: String in (["voies", "adv", "tronc"] if tab == "talents" else [""]):
 				if tv != "": ui._talent_view = tv

@@ -1,13 +1,8 @@
 extends CanvasLayer
-## CharacterSheetUI.gd — Fiche des personnages (refonte V4).
-##
-## Colonne de gauche : les 8 classes (portrait, niveau, XP, points à dépenser).
-## Panneau principal : en-tête (portrait, rôle, XP, PV/PA/PM) puis deux onglets :
-##   • CARACTÉRISTIQUES : 6 cartes avec barre de composition (base / points / objets),
-##     coût du prochain point, boutons − / +, répartition auto, réinitialisation.
-##   • SORTS : une carte par sort (pastilles PA / PM / Portée, description, valeur
-##     actuelle → prochain niveau, 10 crans de niveau, coût d'amélioration).
-## API inchangée : open(save, slot, classe) et signal closed.
+## Fiche Zimut 2.0 : bandeau Héros persistant (y compris les héros verrouillés)
+## et cinq onglets, indépendants de la version des règles de progression.
+## Héros est la vue d'ensemble et Équipements contient la poupée 3D et les builds.
+## Les talents communs et les anciennes voies sont accessibles dans Maîtrise.
 
 signal closed
 
@@ -36,10 +31,10 @@ var _save: Dictionary = {}
 var _slot: int = -1
 var _classe: String = "Tank"
 var _tab: String = "hero"
-var _list_box: VBoxContainer
-var _left_panel: Control
+var _list_box: HBoxContainer
 var _head_box: HBoxContainer
 var _tabs_row: HBoxContainer
+var _gear_nav: HBoxContainer
 var _content: VBoxContainer
 var _res_label: Label
 var _gear_pick: String = ""     # emplacement dont on choisit l'objet ("" = vue d'ensemble)
@@ -53,6 +48,7 @@ var _voie_msg: String = ""
 var _mastery_msg := ""
 var _mastery_msg_good := false
 var _mastery_read_only := false
+var _spell_filter := "all"
 var _stone_pick: int = -1       # emplacement Pierre (0 ou 1) dont on choisit la Pierre (-1 = aucun)
 
 
@@ -124,8 +120,15 @@ func open(save_data: Dictionary, slot: int, start_class: String = "", in_combat:
 		_classe = start_class
 	elif not names.is_empty():
 		_classe = names[0]
+	else:
+		_classe = ""
 	_mastery_read_only = in_combat
-	_tab = "gear" if _modern_mastery() else "hero"
+	_tab = "hero"
+	_ov_side = "stats"
+	_spell_filter = "all"
+	_gear_pick = ""
+	_gear_detail = ""
+	_stone_pick = -1
 	_build()
 	refresh()
 
@@ -179,6 +182,10 @@ static func _mastery_color(rank: int) -> Color:
 
 func _modern_mastery() -> bool:
 	return MasteryCombat.enabled(_save, _classe)
+
+
+func _can_activate_mastery() -> bool:
+	return not _mastery_read_only and ProgressionManager.can_activate_modern_mastery(_save)
 
 
 func _mastery_pending(classe: String, ent: Dictionary) -> int:
@@ -322,6 +329,7 @@ func _member_for(classe: String) -> Dictionary:
 
 func _build() -> void:
 	if _root != null and is_instance_valid(_root):
+		remove_child(_root)
 		_root.queue_free()
 	_root = Control.new()
 	add_child(_root)
@@ -344,7 +352,7 @@ func _build() -> void:
 	margin.add_theme_constant_override("margin_bottom", 26)
 	_root.add_child(margin)
 	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 16)
+	page.add_theme_constant_override("separation", 10)
 	margin.add_child(page)
 
 	# Barre du haut : titre, ressources, fermer
@@ -355,56 +363,48 @@ func _build() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(sp)
-	if _modern_mastery():
-		var builds_btn := _btn("BUILDS", C_BORDER, 18, Vector2(0, 52))
-		builds_btn.name = "ModernBuilds"
-		builds_btn.disabled = _mastery_read_only
-		builds_btn.pressed.connect(func() -> void:
-			_tab = "builds"
-			refresh())
-		top.add_child(builds_btn)
 	_res_label = _lbl("", 24, C_TXT)
 	top.add_child(_res_label)
 	var close := _btn("✕  FERMER", Color(0.95, 0.75, 0.30), 24, Vector2(200, 56))
 	close.pressed.connect(func() -> void: closed.emit())
 	top.add_child(close)
 
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 22)
-	page.add_child(body)
-
-	# Colonne des classes
-	var left := PanelContainer.new()
-	_left_panel = left
-	left.custom_minimum_size = Vector2(340, 0)
-	left.add_theme_stylebox_override("panel", _box(C_PANEL, C_BORDER, 18, 2, 12))
-	body.add_child(left)
-	var lscroll := ScrollContainer.new()
-	TouchScroll.install(lscroll)
-	lscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left.add_child(lscroll)
-	_list_box = VBoxContainer.new()
+	# Bandeau unique et stable sur tous les onglets. Six héros tient dans la
+	# largeur de référence ; une ancienne partie à 12 classes peut défiler.
+	var roster_scroll := ScrollContainer.new()
+	roster_scroll.name = "HeroRosterScroll"
+	roster_scroll.custom_minimum_size = Vector2(0, 80)
+	roster_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	roster_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.install(roster_scroll)
+	page.add_child(roster_scroll)
+	_list_box = HBoxContainer.new()
+	_list_box.name = "HeroStrip"
 	_list_box.add_theme_constant_override("separation", 8)
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lscroll.add_child(_list_box)
+	roster_scroll.add_child(_list_box)
 
-	# Panneau principal
+	# Panneau principal, toute la largeur sur les cinq onglets.
 	var right := PanelContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.custom_minimum_size = Vector2(0, 0)
 	right.clip_contents = true
 	right.add_theme_stylebox_override("panel", _box(C_PANEL, C_BORDER, 18, 2, 18))
-	body.add_child(right)
+	page.add_child(right)
 	var rbox := VBoxContainer.new()
-	rbox.add_theme_constant_override("separation", 12)
+	rbox.add_theme_constant_override("separation", 8)
 	right.add_child(rbox)
-	_head_box = HBoxContainer.new()
-	_head_box.add_theme_constant_override("separation", 18)
-	rbox.add_child(_head_box)
 	_tabs_row = HBoxContainer.new()
 	_tabs_row.add_theme_constant_override("separation", 10)
 	rbox.add_child(_tabs_row)
+	_head_box = HBoxContainer.new()
+	_head_box.add_theme_constant_override("separation", 14)
+	rbox.add_child(_head_box)
+	_gear_nav = HBoxContainer.new()
+	_gear_nav.name = "EquipmentViews"
+	_gear_nav.add_theme_constant_override("separation", 8)
+	rbox.add_child(_gear_nav)
 	var cscroll := ScrollContainer.new()
 	cscroll.name = "SheetContentScroll"
 	TouchScroll.install(cscroll)
@@ -418,26 +418,32 @@ func _build() -> void:
 
 
 func refresh() -> void:
+	var unlocked := ProgressionManager.unlocked_class_names(_save)
+	if not unlocked.has(_classe):
+		_classe = unlocked[0] if not unlocked.is_empty() else ""
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL if _tab == "gear" and _gear_detail == "" and _gear_pick == "" and _stone_pick < 0 else Control.SIZE_FILL
-	if _left_panel != null:
-		_left_panel.visible = _tab != "hero"      # vue d'ensemble : bandeau de héros en haut à la place
 	_refresh_resources()
 	_refresh_list()
 	_refresh_head()
 	_refresh_tabs()
+	_refresh_gear_nav()
 	for c in _content.get_children():
 		_content.remove_child(c)   # retrait immédiat : les nouveaux nœuds gardent leurs noms (tests, tutoriel)
 		c.queue_free()
+	if _classe.is_empty():
+		_content.add_child(_note("Choisis d'abord ton premier héros dans la gestion de l'équipe.", 24, C_DIM))
+		return
 	if _tab == "hero":
 		_build_overview()
 	elif _tab == "stats":
 		_build_stats()
 	elif _tab == "gear":
 		_build_gear()
-	elif _tab == "mastery" and _modern_mastery():
+	elif _tab == "mastery":
 		_build_mastery()
 	elif _tab == "talents":
 		if _modern_mastery():
+			_build_mastery_return()
 			_build_talents_tree()
 		else:
 			_build_talents()
@@ -452,92 +458,137 @@ func _refresh_resources() -> void:
 	_res_label.text = "🪙 %d    ✦ Magie %d" % [ProgressionManager.gold(_save), int(res.get("Magie", 0))]
 
 
+## Ne jamais sélectionner un héros verrouillé, même via un signal émis par code.
+func _select_hero(classe: String) -> void:
+	if not HeroUnlock.is_unlocked(_save, classe) or not ProgressionManager.class_names().has(classe):
+		return
+	if classe == _classe:
+		return
+	_classe = classe
+	_mastery_msg = ""
+	_talent_sel = ""
+	_stone_pick = -1
+	_gear_pick = ""
+	_gear_detail = ""
+	_gear_msg = ""
+	_spell_filter = "all"
+	if _tab == "talents":
+		_tab = "mastery"
+	refresh()
+
+
 func _refresh_list() -> void:
 	for c in _list_box.get_children():
+		_list_box.remove_child(c)
 		c.queue_free()
-	var team: Array[String] = _team_classes()
-	for classe: String in ProgressionManager.unlocked_class_names(_save):
-		var ent: Dictionary = ProgressionManager.roster_entry(_save, classe)
-		var level: int = int(ent.get("level", 1))
-		var selected: bool = classe == _classe
+	var team := _team_classes()
+	var pending_recruits := HeroUnlock.pending_unlocks(_save)
+	for classe: String in ProgressionManager.class_names():
+		if not HeroUnlock.eligible(_save, classe):
+			continue
+		var unlocked := HeroUnlock.is_unlocked(_save, classe)
+		var selected := unlocked and classe == _classe
 		var accent: Color = GameManager.COLORS.get(classe, C_GOLD)
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 84)
+		btn.name = "HeroSelect_" + classe
+		btn.custom_minimum_size = Vector2(188, 74)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_stylebox_override("normal", _box(C_CARD_HI if selected else C_CARD, accent if selected else C_BORDER, 14, 3 if selected else 2, 10))
-		btn.add_theme_stylebox_override("hover", _box(C_CARD_HI, accent.lightened(0.2), 14, 3, 10))
-		btn.add_theme_stylebox_override("pressed", _box(C_CARD_HI, accent, 14, 3, 10))
-		btn.pressed.connect(func() -> void:
-			_classe = classe
-			_mastery_msg = ""
-			if _tab == "mastery" and not _modern_mastery():
-				_tab = "talents"
-			_talent_sel = ""
-			_stone_pick = -1
-			_gear_pick = ""
-			_gear_detail = ""
-			refresh())
+		btn.disabled = not unlocked
+		btn.add_theme_stylebox_override("normal", _box(C_CARD_HI if selected else C_CARD, C_GOLD if selected else C_BORDER, 12, 3 if selected else 2, 4))
+		btn.add_theme_stylebox_override("hover", _box(C_CARD_HI, accent.lightened(0.2), 12, 3, 4))
+		btn.add_theme_stylebox_override("pressed", _box(C_CARD_HI, accent, 12, 3, 4))
+		btn.add_theme_stylebox_override("disabled", _box(Color(0.09, 0.11, 0.15), C_BORDER.darkened(0.32), 12, 1, 4))
+		btn.pressed.connect(_select_hero.bind(classe))
 		_list_box.add_child(btn)
+
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 12)
-		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		row.offset_left = 10
-		row.offset_right = -10
-		row.offset_top = 6
-		row.offset_bottom = -6
+		row.add_theme_constant_override("separation", 6)
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
 		btn.add_child(row)
-		var pic := _portrait(classe, 64.0)
+		var pic := _portrait(classe, 56.0)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if not unlocked:
+			pic.modulate = Color(0.45, 0.49, 0.57)
 		row.add_child(pic)
 		var col := VBoxContainer.new()
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 2)
 		row.add_child(col)
-		var name_l := _lbl(("★ " if team.has(classe) else "") + classe, 24, C_GOLD if team.has(classe) else C_TXT)
+		var name_l := _lbl(("★ " if team.has(classe) and unlocked else "") + classe, 19, C_GOLD if selected else (C_TXT if unlocked else C_DIM))
+		name_l.clip_text = true
 		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(name_l)
-		var cur: int = ProgressionManager.xp_for_level(level)
-		var nxt: int = ProgressionManager.xp_for_level(mini(Edition.max_level(), level + 1))
+		if not unlocked:
+			var need := HeroUnlock.unlock_level_for(_save, classe)
+			var can_pick := HeroUnlock.gated_level(classe) <= 0 and (pending_recruits > 0 or HeroUnlock.needs_initial_picks(_save))
+			var hint := "À recruter" if can_pick else "Joueur niv. %d" % need
+			if HeroUnlock.needs_initial_picks(_save) and can_pick:
+				hint = "Choix initial"
+			var lock := _lbl("Verrouillé", 14, C_DIM)
+			lock.name = "HeroLocked_" + classe
+			lock.clip_text = true
+			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(lock)
+			var requirement := _lbl(hint, 13, C_DIM)
+			requirement.clip_text = true
+			requirement.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(requirement)
+			btn.tooltip_text = classe + " — " + lock.text + " · " + hint + ". À débloquer dans la gestion de l'équipe."
+			continue
+		var ent := ProgressionManager.roster_entry(_save, classe)
+		var level := int(ent.get("level", 1))
+		var pend := _pending_points(classe)
+		var lv := _lbl("Niv. %d" % level + ("  ·  ✦" if int(pend["stats"]) + int(pend["spells"]) + int(pend["talents"]) > 0 else ""), 15, C_TXT)
+		lv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(lv)
+		var cur := ProgressionManager.xp_for_level(level)
+		var nxt := ProgressionManager.xp_for_level(mini(Edition.max_level(), level + 1))
 		var xb := ProgressBar.new()
-		xb.custom_minimum_size = Vector2(0, 10)
+		xb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		xb.custom_minimum_size = Vector2(0, 7)
 		xb.show_percentage = false
 		xb.max_value = float(maxi(1, nxt - cur))
 		xb.value = float(int(ent.get("xp", 0)) - cur) if level < Edition.max_level() else xb.max_value
-		xb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_style_bar(xb, accent)
 		col.add_child(xb)
-		var right_col := VBoxContainer.new()
-		right_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		right_col.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_child(right_col)
-		var lv := _lbl("Niv %d" % level, 24, C_TXT)
-		lv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		right_col.add_child(lv)
-		var pend: Dictionary = _pending_points(classe)
-		var badges := HBoxContainer.new()
-		badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badges.add_theme_constant_override("separation", 4)
-		badges.alignment = BoxContainer.ALIGNMENT_BEGIN
-		for k: Array in [["stats", "✦", C_PT_STAT], ["spells", "⚔", C_PT_SPELL], ["talents", "★", C_PT_TALENT]]:
-			if int(pend[k[0]]) > 0:
-				badges.add_child(_badge("%s%d" % [k[1], int(pend[k[0]])], k[2], 15))
-		if badges.get_child_count() > 0:
-			col.add_child(badges)
-	var note := _lbl("★ = dans l'équipe · les autres classes gagnent %d %% de l'XP" % roundi(ClassRules.BENCH_XP_RATIO * 100.0), 15, C_DIM)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(320, 0)
-	_list_box.add_child(note)
+		btn.tooltip_text = "%s — niveau %d%s" % [classe, level, " · dans l'équipe" if team.has(classe) else ""]
+
+
+## Les builds restent rattachés au seul onglet Équipements.
+func _refresh_gear_nav() -> void:
+	for child in _gear_nav.get_children():
+		_gear_nav.remove_child(child)
+		child.queue_free()
+	_gear_nav.visible = _tab in ["gear", "builds"] and not _classe.is_empty()
+	if not _gear_nav.visible:
+		return
+	for entry: Array in [["gear", "ÉQUIPEMENT / 3D", "GearDetailButton"], ["builds", "BUILDS", "ModernBuilds"]]:
+		var target := String(entry[0])
+		var b := _btn(String(entry[1]), C_GOLD if _tab == target else C_BORDER, 17, Vector2(0, 38))
+		b.name = String(entry[2])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = target == "builds" and _mastery_read_only
+		b.pressed.connect(func() -> void:
+			_tab = target
+			_gear_pick = ""
+			_gear_detail = ""
+			_stone_pick = -1
+			_gear_msg = ""
+			refresh())
+		_gear_nav.add_child(b)
 
 
 func _refresh_head() -> void:
 	for c in _head_box.get_children():
 		_head_box.remove_child(c)
 		c.queue_free()
-	_head_box.visible = _tab != "hero"      # la vue d'ensemble montre déjà le héros en grand
-	if _tab == "hero":
+	_head_box.visible = _tab not in ["hero", "gear"] and not _classe.is_empty()
+	if not _head_box.visible:
 		return
 	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
 	if ent.is_empty():
@@ -548,7 +599,7 @@ func _refresh_head() -> void:
 	var st: Dictionary = ProgressionManager.member_stats(_save, member)
 	var pic_panel := PanelContainer.new()
 	pic_panel.add_theme_stylebox_override("panel", _box(accent.darkened(0.6), accent, 16, 3, 6))
-	pic_panel.add_child(_portrait(_classe, 110.0))
+	pic_panel.add_child(_portrait(_classe, 68.0))
 	_head_box.add_child(pic_panel)
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -557,8 +608,8 @@ func _refresh_head() -> void:
 	var title := HBoxContainer.new()
 	title.add_theme_constant_override("separation", 14)
 	mid.add_child(title)
-	title.add_child(_lbl(_classe, 40, C_TXT, true))
-	title.add_child(_chip("NIVEAU %d" % level, accent, 22))
+	title.add_child(_lbl(_classe, 30, C_TXT, true))
+	title.add_child(_chip("NIV. %d" % level, accent, 18))
 	var rank := MasteryProgression.unlocked_stage(_classe, ent) if _modern_mastery() else Voies.hero_mastery(_save, _classe)
 	var mastery := _chip(Voies.hero_mastery_label(_save, _classe), _mastery_color(rank), 18)
 	mastery.name = "HeroMastery"
@@ -566,11 +617,10 @@ func _refresh_head() -> void:
 	title.add_child(mastery)
 	if _team_classes().has(_classe):
 		title.add_child(_chip("★ DANS L'ÉQUIPE", C_GOLD, 16))
-	mid.add_child(_lbl(String(ClassRules.rules(_classe).get("role", "")), 18, C_DIM))
 	var cur: int = ProgressionManager.xp_for_level(level)
 	var nxt: int = ProgressionManager.xp_for_level(mini(Edition.max_level(), level + 1))
 	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(0, 22)
+	bar.custom_minimum_size = Vector2(0, 12)
 	bar.show_percentage = false
 	bar.max_value = float(maxi(1, nxt - cur))
 	bar.value = float(int(ent["xp"]) - cur) if level < Edition.max_level() else bar.max_value
@@ -580,54 +630,49 @@ func _refresh_head() -> void:
 	var ns: Dictionary = ProgressionManager.next_spell(_classe, level, _save)
 	if not ns.is_empty():
 		xp_txt += "   ·   prochain sort : %s (niv. %d)" % [ns["name"], int(ns["level"])]
-	mid.add_child(_lbl(xp_txt, 17, C_DIM))
+	var xp_label := _lbl(xp_txt, 15, C_DIM)
+	xp_label.clip_text = true
+	xp_label.tooltip_text = xp_txt
+	mid.add_child(xp_label)
 	# Pastilles PV / PA / PM
 	var orbs := HBoxContainer.new()
 	orbs.add_theme_constant_override("separation", 12)
 	_head_box.add_child(orbs)
 	if not st.is_empty():
-		orbs.add_child(_orb(str(int(st["max_pv"])), "PV", Color(0.30, 0.72, 0.38), 62.0))
-		orbs.add_child(_orb(str(int(st["pa"])), "PA", Color(0.16, 0.50, 0.95), 62.0))
-		orbs.add_child(_orb(str(int(st["pm"])), "PM", Color(0.14, 0.64, 0.32), 62.0))
+		orbs.add_child(_orb(str(int(st["max_pv"])), "PV", Color(0.30, 0.72, 0.38), 48.0))
+		orbs.add_child(_orb(str(int(st["pa"])), "PA", Color(0.16, 0.50, 0.95), 48.0))
+		orbs.add_child(_orb(str(int(st["pm"])), "PM", Color(0.14, 0.64, 0.32), 48.0))
 
 
 func _refresh_tabs() -> void:
 	for c in _tabs_row.get_children():
 		_tabs_row.remove_child(c)
 		c.queue_free()
-	var pend: Dictionary = _pending_points(_classe)
+	var pend: Dictionary = {"stats": 0, "spells": 0, "talents": 0} if _classe.is_empty() else _pending_points(_classe)
 	var pts: int = int(pend["stats"])
 	var spts: int = int(pend["spells"])
-	var rec_n: int = _gear_total_rec()
+	var rec_n: int = 0 if _classe.is_empty() else _gear_total_rec()
 	var tpts: int = int(pend["talents"])
-	var n_b: int = Builds.build_count(_save, _classe)
 	# id, libellé, nom du nœud (tests / tutoriel), poids de largeur
 	var defs: Array = [
-		["hero", "HÉROS", "HeroTab", 1.6],
-		["stats", "CARACTÉRISTIQUES", "StatsTab", 3.0],
-		["spells", "SORTS", "SpellsTab", 1.6],
-		["gear", "ÉQUIPEMENT" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 2.2],
-		["talents", "VOIES/TALENTS", "TalentsTab", 2.4],
-		["builds", "BUILDS" + ("  ×%d" % n_b if n_b > 0 else ""), "BuildsTab", 1.8],
+		["hero", "HÉROS", "HeroTab", 0.8],
+		["gear", "ÉQUIPEMENTS" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 1.1],
+		["stats", "CARACTÉRISTIQUES", "StatsTab", 1.3],
+		["mastery", "MAÎTRISE", "MasteryTab", 1.0],
+		["spells", "SORTS", "SpellsTab", 1.0]
 	]
-	if _modern_mastery():
-		defs = [
-			["gear", "ÉQUIPEMENTS" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 1.0],
-			["stats", "CARACTÉRISTIQUES", "StatsTab", 1.0],
-			["mastery", "MAÎTRISE", "MasteryTab", 1.0],
-			["spells", "SORTS", "SpellsTab", 1.0]
-		]
 	for d: Array in defs:
 		var tab_id: String = String(d[0])
-		var selected_tab := _tab == tab_id or (_modern_mastery() and ((_tab == "talents" and tab_id == "mastery") or (_tab == "builds" and tab_id == "gear")))
+		var selected_tab := _tab == tab_id or (_tab == "talents" and tab_id == "mastery") or (_tab == "builds" and tab_id == "gear")
 		var b := _btn(String(d[1]), C_GOLD if selected_tab else C_BORDER, 20, Vector2(0, 54))
 		b.name = String(d[2])
+		b.disabled = _classe.is_empty()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_stretch_ratio = float(d[3])
 		b.clip_text = true
 		b.pressed.connect(func() -> void:
 			_tab = tab_id
-			if tab_id == "gear":
+			if tab_id in ["hero", "gear"]:
 				_gear_pick = ""
 				_gear_detail = ""
 				_stone_pick = -1
@@ -699,36 +744,6 @@ func _build_overview() -> void:
 	var member: Dictionary = _member_for(_classe)
 	var st: Dictionary = ProgressionManager.member_stats(_save, member)
 	var unspent: int = int(ent["unspent"])
-	# bandeau des héros (choisir celui qu'on regarde)
-	var strip := HBoxContainer.new()
-	strip.name = "HeroStrip"
-	strip.add_theme_constant_override("separation", 8)
-	_content.add_child(strip)
-	var team: Array[String] = _team_classes()
-	for classe: String in ProgressionManager.unlocked_class_names(_save):
-		var acc: Color = GameManager.COLORS.get(classe, C_GOLD)
-		var hb := Button.new()
-		hb.focus_mode = Control.FOCUS_NONE
-		hb.custom_minimum_size = Vector2(74, 74)
-		hb.tooltip_text = classe
-		var on: bool = classe == _classe
-		hb.add_theme_stylebox_override("normal", _box(C_CARD_HI if on else C_CARD, acc if on else (C_GOLD.darkened(0.3) if team.has(classe) else C_BORDER), 12, 4 if on else 2, 4))
-		hb.add_theme_stylebox_override("hover", _box(C_CARD_HI, acc, 12, 3, 4))
-		hb.add_theme_stylebox_override("pressed", _box(C_CARD_HI, acc, 12, 3, 4))
-		var ptex := _portrait(classe, 62.0)
-		ptex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ptex.position = Vector2(6, 6)
-		hb.add_child(ptex)
-		var pend: int = int(_pending_points(classe)["stats"])
-		if pend > 0:
-			var bd := _badge("%d" % pend, C_PT_STAT, 14)
-			bd.position = Vector2(46, -6)
-			bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			hb.add_child(bd)
-		hb.pressed.connect(func() -> void:
-			_classe = classe
-			refresh())
-		strip.add_child(hb)
 	var row := HBoxContainer.new()
 	row.name = "HeroOverview"
 	row.add_theme_constant_override("separation", 16)
@@ -756,9 +771,10 @@ func _build_overview() -> void:
 	role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c1.add_child(role)
-	var mastery := _lbl(Voies.hero_mastery_label(_save, _classe), 20, _mastery_color(Voies.hero_mastery(_save, _classe)).lightened(0.35), true)
+	var rank := MasteryProgression.unlocked_stage(_classe, ent) if _modern_mastery() else Voies.hero_mastery(_save, _classe)
+	var mastery := _lbl(Voies.hero_mastery_label(_save, _classe), 20, _mastery_color(rank).lightened(0.35), true)
 	mastery.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mastery.tooltip_text = "Adepte : premier rang de voie. Maître : Maîtrise d’une voie (rang 4). Rang acquis conservé lors des changements de build."
+	mastery.tooltip_text = "Maîtrise individuelle : consulter les paliers dans l’onglet MAÎTRISE."
 	c1.add_child(mastery)
 	var cur: int = ProgressionManager.xp_for_level(level)
 	var nxt: int = ProgressionManager.xp_for_level(mini(Edition.max_level(), level + 1))
@@ -799,12 +815,6 @@ func _build_overview() -> void:
 	c2.add_child(grid)
 	for slot: String in OVERVIEW_SLOTS:
 		var t: Control = _gear_tile(slot, eq)
-		var b: Button = t.get_node_or_null("GearPick_" + slot)
-		if b != null:
-			b.name = "OvGear_" + slot
-			b.pressed.connect(func() -> void:
-				_tab = "gear"
-				refresh())
 		grid.add_child(t)
 	var agg: Dictionary = ItemRules.aggregate(eq)
 	for line: String in agg["sets"]:
@@ -953,6 +963,7 @@ func _ov_builds(parent: VBoxContainer, level: int) -> void:
 		var label: String = "Libre" if i < 0 else Builds.display_name(_save, _classe, i)
 		var b := _btn(("⭐ " if on else "") + label, C_GOLD if on else Color(0.55, 0.75, 0.95), 17, Vector2(140, 50))
 		b.name = "OvBuild_%d" % i
+		b.disabled = _mastery_read_only
 		b.tooltip_text = "Build actif" if on else "Activer ce build"
 		if on:
 			b.add_theme_stylebox_override("normal", _box(C_CARD_HI, C_GOLD, 12, 4, 8))
@@ -970,6 +981,7 @@ func _ov_builds(parent: VBoxContainer, level: int) -> void:
 	if n < Builds.MAX_BUILDS:
 		var mk := _btn("+ NOUVEAU", Color(0.45, 0.80, 0.50), 17, Vector2(130, 50))
 		mk.name = "OvBuildNew"
+		mk.disabled = _mastery_read_only
 		mk.pressed.connect(func() -> void:
 			if Builds.create_build(_save, _classe) >= 0:
 				_persist()
@@ -1161,6 +1173,14 @@ func _ov_talents(c3: VBoxContainer, level: int) -> void:
 
 ## Vue HÉROS, panneau talents : résumé de la voie (nom, rangs) avec accès à l'onglet VOIES.
 func _ov_voie_line(c3: VBoxContainer) -> void:
+	if _modern_mastery():
+		var mastery := _btn("MAÎTRISE · " + Voies.hero_mastery_label(_save, _classe), C_BORDER, 18, Vector2(0, 50))
+		mastery.name = "HeroVoieLine"
+		mastery.pressed.connect(func() -> void:
+			_tab = "mastery"
+			refresh())
+		c3.add_child(mastery)
+		return
 	var b := _btn("", C_BORDER, 18, Vector2(0, 50))
 	b.name = "HeroVoieLine"
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1440,36 +1460,107 @@ func _choose_mastery(stage: int, choice: String) -> void:
 	refresh()
 
 
+func _confirm_mastery_activation() -> void:
+	if not _can_activate_mastery():
+		return
+	var dialog := ConfirmationDialog.new()
+	dialog.name = "ConfirmModernMastery"
+	dialog.title = "Activer les maîtrises Zimut 2.0"
+	dialog.dialog_autowrap = true
+	dialog.dialog_text = "Cette partie utilisera les quatre nouveaux paliers pour les six héros. Les anciennes voies, styles et bonus de classe avancée ne seront plus appliqués ; les sorts exclusifs suivent les nouvelles vocations. Les niveaux, objets, sorts appris, talents et builds restent enregistrés. Le capital est recalculé (rendu si une répartition n'est plus payable). Cette activation est définitive pour cette partie."
+	dialog.ok_button_text = "Activer"
+	dialog.cancel_button_text = "Conserver mes règles"
+	add_child(dialog)
+	dialog.confirmed.connect(func() -> void:
+		_activate_mastery()
+		dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(700, 330))
+
+
+func _activate_mastery() -> void:
+	if not _can_activate_mastery():
+		return
+	var before := _save.duplicate(true)
+	if not ProgressionManager.activate_modern_mastery(_save, _mastery_read_only):
+		return
+	if _slot >= 0 and not ProgressionManager.write_save(_slot, _save):
+		_save.clear()
+		_save.merge(before, true)
+		_mastery_msg = "Impossible d'enregistrer : les anciennes règles sont conservées."
+		_mastery_msg_good = false
+	else:
+		_mastery_msg = "Maîtrises 2.0 activées pour cette partie. Choisis la spécialisation de chaque héros."
+		_mastery_msg_good = true
+		ProgressionManager.progression_changed.emit()
+	_tab = "mastery"
+	refresh()
+
+
+func _build_mastery_return() -> void:
+	var back := _btn("←  MAÎTRISE", C_BORDER, 18, Vector2(0, 42))
+	back.name = "BackToMastery"
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back.pressed.connect(func() -> void:
+		_tab = "mastery"
+		refresh())
+	_content.add_child(back)
+
+
 func _build_mastery() -> void:
 	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
+	var modern := _modern_mastery()
+	var supported := MasteryProgression.supports(_classe)
 	var current := MasteryProgression.choices(_classe, ent)
 	var unlocked := MasteryProgression.unlocked_stage(_classe, ent)
 	var intro := HBoxContainer.new()
 	intro.add_theme_constant_override("separation", 10)
 	_content.add_child(intro)
-	var info := _note("Maîtrise individuelle · choix du build actif, gratuits hors combat. Les niveaux de sort restent indépendants.", 18)
+	var info := _note("Maîtrise individuelle · choix du build actif, gratuits hors combat." if modern else "Progression 2.0 — aperçu. Cette partie utilise encore ses règles historiques.", 18)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	intro.add_child(info)
 	var common := _btn("TALENTS COMMUNS", C_BORDER, 17, Vector2(0, 48))
 	common.name = "ModernCommonTalents"
 	common.pressed.connect(func() -> void:
 		_tab = "talents"
+		_talent_view = "tronc"
 		refresh())
 	intro.add_child(common)
 	var reset := _btn("RÉINITIALISER", C_BORDER, 17, Vector2(0, 48))
 	reset.name = "MasteryReset"
-	reset.disabled = current.is_empty() or _mastery_read_only
+	reset.disabled = not modern or current.is_empty() or _mastery_read_only
 	reset.pressed.connect(func() -> void:
 		if ProgressionManager.reset_mastery(_save, _classe, _mastery_read_only):
 			_mastery_msg = "Choix réinitialisés. Équipement, sorts et talents conservés."
 			_mastery_msg_good = true
 			_persist()
 		refresh())
-	intro.add_child(reset)
+	if modern:
+		intro.add_child(reset)
+	else:
+		reset.queue_free()
+		var legacy := _btn("VOIES ACTUELLES", C_BORDER, 17, Vector2(0, 48))
+		legacy.name = "MasteryLegacyRules"
+		legacy.pressed.connect(func() -> void:
+			_tab = "talents"
+			_talent_view = "voies"
+			refresh())
+		intro.add_child(legacy)
+		if ProgressionManager.can_activate_modern_mastery(_save):
+			var activate := _btn("ACTIVER LES MAÎTRISES 2.0", C_GOLD, 18, Vector2(0, 48))
+			activate.name = "ActivateModernMastery"
+			activate.disabled = _mastery_read_only
+			activate.pressed.connect(_confirm_mastery_activation)
+			_content.add_child(activate)
+		else:
+			_content.add_child(_note("Les règles actuelles sont conservées pour cette sauvegarde.", 16))
 	if not _mastery_msg.is_empty():
 		_content.add_child(_note(_mastery_msg, 17, C_GOOD if _mastery_msg_good else C_BAD))
 	if _mastery_read_only:
 		_content.add_child(_note("Consultation uniquement pendant le combat.", 18, C_BAD))
+	if not supported:
+		_content.add_child(_note("Ce héros historique ne possède pas de parcours 2.0. Ses voies et talents restent accessibles ci-dessus.", 19))
+		return
 	var way := String(current.get("voie", ""))
 	for stage in range(MasteryProgression.LEVELS.size()):
 		var panel := PanelContainer.new()
@@ -1504,7 +1595,7 @@ func _build_mastery() -> void:
 			choices.add_child(col)
 			var b := _btn(("✔ " if selected else "") + String(option["label"]), accent if selected else C_BORDER, 19, Vector2(0, 52))
 			b.name = "MasteryChoice_%d_%s" % [stage, id]
-			b.disabled = _mastery_read_only or selected
+			b.disabled = not modern or _mastery_read_only or selected
 			b.clip_text = true
 			b.pressed.connect(func() -> void: _choose_mastery(stage, id))
 			col.add_child(b)
@@ -1556,11 +1647,24 @@ func _voie_stat_line(voie: String, conv: Dictionary) -> Control:
 	fl.name = "VoieStatLine"
 	fl.add_theme_constant_override("h_separation", 8)
 	fl.add_theme_constant_override("v_separation", 6)
+	if _modern_mastery():
+		var rank := Voies.hero_mastery_label(_save, _classe)
+		var b := _btn("MAÎTRISE · " + rank, C_BORDER, 16, Vector2(0, 40))
+		b.pressed.connect(func() -> void:
+			_tab = "mastery"
+			refresh())
+		fl.add_child(b)
+		fl.add_child(_note("Les effets tactiques des maîtrises ne modifient pas le coût du capital.", 15))
+		return fl
 	if voie == "":
-		var msg: String = "Voies de spécialisation dès le niveau %d : elles changent ce que rapporte chaque caractéristique." % Voies.UNLOCK_LEVEL
+		var msg: String = "Règles historiques : voies dès le niveau %d." % Voies.UNLOCK_LEVEL
 		if Voies.is_unlocked(_save, _classe):
-			msg = "Choisissez une voie (onglet VOIES/TALENTS) : elle change ce que rapporte chaque caractéristique."
-		fl.add_child(_chip(msg, C_DIM, 15))
+			msg = "Règles historiques : choisis ta voie dans MAÎTRISE."
+		var legacy := _btn(msg, C_BORDER, 15, Vector2(0, 40))
+		legacy.pressed.connect(func() -> void:
+			_tab = "mastery"
+			refresh())
+		fl.add_child(legacy)
 		return fl
 	var d: Dictionary = Voies.def(_classe, voie)
 	var col: Color = d.get("color", C_GOLD)
@@ -2000,12 +2104,10 @@ func _build_spells() -> void:
 	var info := HBoxContainer.new()
 	info.add_theme_constant_override("separation", 14)
 	_content.add_child(info)
-	var intro := _lbl("%d points de sort par niveau. Monter un sort du niveau n au niveau n+1 coûte n points (+%d %% d'efficacité par niveau, maximum %d). Impossible de tout maximiser : choisis tes sorts ! Remise à zéro gratuite." % [
-		ClassRules.SPELL_POINTS_PER_LEVEL, roundi(ProgressionManager.SPELL_LEVEL_BONUS_PCT), ProgressionManager.SPELL_LEVEL_MAX], 17, C_DIM)
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(intro)
-	info.add_child(_chip("✦ Points de sort %d / %d" % [free_pts, total_pts], Color(0.65, 0.55, 0.95) if free_pts > 0 else C_DIM, 22))
+	var points := _chip("✦ Points de sort %d / %d" % [free_pts, total_pts], Color(0.65, 0.55, 0.95) if free_pts > 0 else C_DIM, 22)
+	points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	points.tooltip_text = "%d points par niveau ; +%d %% par rang, maximum %d. Le rang n → n+1 coûte n points." % [ClassRules.SPELL_POINTS_PER_LEVEL, roundi(ProgressionManager.SPELL_LEVEL_BONUS_PCT), ProgressionManager.SPELL_LEVEL_MAX]
+	info.add_child(points)
 	var auto_b := _btn("RÉPARTITION AUTO", Color(0.40, 0.75, 0.45), 18, Vector2(210, 48))
 	auto_b.tooltip_text = "Monte automatiquement les sorts de dégâts et de soin ; les points gagnés plus tard seront aussi répartis."
 	auto_b.pressed.connect(func() -> void:
@@ -2034,6 +2136,19 @@ func _build_spells() -> void:
 	act_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	act_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act_row.add_child(act_hint)
+	var filters := HBoxContainer.new()
+	filters.name = "SpellFilters"
+	filters.add_theme_constant_override("separation", 8)
+	_content.add_child(filters)
+	for pair: Array in [["all", "TOUS"], ["unlocked", "DÉBLOQUÉS"], ["active", "ÉQUIPÉS"]]:
+		var key := String(pair[0])
+		var filter := _btn(String(pair[1]), C_GOLD if _spell_filter == key else C_BORDER, 17, Vector2(0, 40))
+		filter.name = "SpellFilter_" + key
+		filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		filter.pressed.connect(func() -> void:
+			_spell_filter = key
+			refresh())
+		filters.add_child(filter)
 	if not _modern_mastery():
 		_content.add_child(_playstyle_bar(func() -> void: refresh()))
 	_content.add_child(_passives_bar())
@@ -2050,8 +2165,18 @@ func _build_spells() -> void:
 	_content.add_child(grid)
 	var spells: Array = ProgressionManager.spells_of(_classe).duplicate()
 	spells.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["level"]) < int(b["level"]))
+	var active_names := Builds.active_spells(_save, _classe)
+	var visible_count := 0
 	for s: Dictionary in spells:
+		var sn := String(s["name"])
+		if _spell_filter == "unlocked" and (int(s["level"]) > char_level or not Voies.spell_allowed(_save, _classe, sn)):
+			continue
+		if _spell_filter == "active" and not active_names.has(sn):
+			continue
 		_spell_card(grid, s, char_level, free_pts)
+		visible_count += 1
+	if visible_count == 0:
+		_content.add_child(_note("Aucun sort dans cette sélection.", 19))
 
 
 ## Barre des styles de jeu (déc. 2026) : profil du jeu de sorts actif et un bouton par style de la
@@ -2495,6 +2620,7 @@ func _gear_tile(slot: String, eq: Dictionary) -> Control:
 	b.tooltip_text = ItemRules.describe(it) if not it.is_empty() else "%s (vide)" % GearUi.slot_label(slot)
 	b.pressed.connect(func() -> void:
 		# Objet porté : on consulte d'abord ses caractéristiques ; emplacement vide : on choisit directement.
+		_tab = "gear"
 		if it.is_empty():
 			_gear_pick = slot
 		else:

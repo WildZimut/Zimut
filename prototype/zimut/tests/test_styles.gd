@@ -77,6 +77,9 @@ func _boot() -> void:
 func _builds_and_ui(pm: Node) -> void:
 	print("=== Builds et fiche")
 	var d: Dictionary = pm.new_game(5, "Styles")
+	# Sauvegarde de haut niveau : héros recrutés et places d’équipe disponibles.
+	d["heroes_unlocked"] = ["Tank", "Heal", "Mage"]
+	d["player"] = {"level": 40, "xp": pm.xp_for_level(40)}
 	pm.rebuild_team(d, ["Tank", "Heal", "Mage"])
 	var e: Dictionary = pm.roster_entry(d, "Tank")
 	e["level"] = 40
@@ -112,20 +115,31 @@ func _builds_and_ui(pm: Node) -> void:
 	var ui: CanvasLayer = (load("res://scripts/CharacterSheetUI.gd") as GDScript).new()
 	root.add_child(ui)
 	ui.open(d, 5, "Tank")
-	ui._tab = "spells"
-	ui.refresh()
+	check(ui._classe == "Tank", "Tank recruté et sélectionné")
+	var spells_tab: Button = ui.find_child("SpellsTab", true, false)
+	check(spells_tab != null and not spells_tab.disabled, "onglet Sorts accessible")
+	if spells_tab != null and not spells_tab.disabled:
+		spells_tab.pressed.emit()
+	await process_frame
 	await process_frame
 	var btn: Button = ui.find_child("Style_provocateur", true, false)
-	check(btn != null, "fiche SORTS : bouton du style Provocateur")
-	if btn != null:
+	check(btn != null and not btn.disabled, "fiche SORTS : bouton du style Provocateur")
+	if btn != null and not btn.disabled:
 		btn.pressed.emit()
 		await process_frame
 	var act: Array = Builds.active_spells(d, "Tank")
 	var expect: Array = Styles.suggest("Tank", "provocateur", Builds.unlocked_spell_names(d, "Tank"), pm.spells_of("Tank"), Builds.MAX_ACTIVE_SPELLS)
 	check(act.size() == 10 and act == expect, "le bouton remplit le build avec les sorts du style")
 	check(String(e.get("play_style", "")) == "provocateur", "le style choisi est mémorisé")
-	ui._tab = "builds"
-	ui.refresh()
+	var gear_tab: Button = ui.find_child("GearTab", true, false)
+	check(gear_tab != null and not gear_tab.disabled, "onglet Équipements accessible")
+	if gear_tab != null and not gear_tab.disabled:
+		gear_tab.pressed.emit()
 	await process_frame
-	check(true, "onglet BUILDS affiché")
+	var builds_tab: Button = ui.find_child("ModernBuilds", true, false)
+	check(builds_tab != null and not builds_tab.disabled, "bouton Builds dans Équipements")
+	if builds_tab != null and not builds_tab.disabled:
+		builds_tab.pressed.emit()
+	await process_frame
+	check(ui._tab == "builds" and Builds.build_count(d, "Tank") == 2, "vue BUILDS accessible, les deux builds conservés")
 	pm.delete_save(5)

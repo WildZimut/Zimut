@@ -19,7 +19,11 @@ func _init() -> void:
 
 func _save(pm: Node, classe: String, level: int) -> Dictionary:
 	var d: Dictionary = pm.new_game(5, "Avancees")
-	pm.rebuild_team(d, [classe, "Heal", "Mage"] if classe != "Heal" else [classe, "Tank", "Mage"])
+	# Une équipe de test avancée doit aussi avoir recruté ses héros.
+	var team := [classe, "Heal", "Mage"] if classe != "Heal" else [classe, "Tank", "Mage"]
+	d["heroes_unlocked"] = team.duplicate()
+	d["player"] = {"level": level, "xp": pm.xp_for_level(level)}
+	pm.rebuild_team(d, team)
 	var e: Dictionary = pm.roster_entry(d, classe)
 	e["level"] = level
 	e["xp"] = pm.xp_for_level(level)
@@ -126,26 +130,34 @@ func _boot() -> void:
 	var ui: CanvasLayer = (load("res://scripts/CharacterSheetUI.gd") as GDScript).new()
 	root.add_child(ui)
 	ui.open(d3, 5, "Tank")
-	ui._tab = "talents"
-	ui._talent_view = "avancee"
-	ui.refresh()
-	await process_frame
-	await process_frame
+	check(ui._classe == "Tank", "Tank recruté et sélectionné")
+	await _press(ui, "MasteryTab")
+	await _press(ui, "MasteryLegacyRules")
+	await _press(ui, "AdvView")
 	check(ui.find_child("AdvColumns", true, false) != null, "deux colonnes de classes avancées")
 	var cb: Button = ui.find_child("AdvChoose_sentinelle", true, false)
 	check(cb != null and not cb.disabled, "bouton DEVENIR SENTINELLE actif")
-	cb.pressed.emit()
+	if cb != null and not cb.disabled:
+		cb.pressed.emit()
 	await process_frame
 	await process_frame
 	check(Voies.adv(d3, "Tank") == "sentinelle", "Sentinelle choisie depuis la fiche")
 	var up: Button = ui.find_child("AdvRaise", true, false)
 	check(up != null and not up.disabled, "bouton + du rang 1")
 	var cols: Control = ui.find_child("AdvColumns", true, false)
-	check(cols.get_global_rect().end.y <= ui.get_viewport().get_visible_rect().size.y + 1.0, "la vue tient à l'écran (bas %.0f)" % cols.get_global_rect().end.y)
-	ui._tab = "spells"
-	ui.refresh()
-	await process_frame
-	check(true, "onglet SORTS affiché avec les sorts exclusifs")
+	check(cols != null and cols.get_global_rect().end.y <= ui.get_viewport().get_visible_rect().size.y + 1.0, "la vue tient à l'écran")
+	await _press(ui, "SpellsTab")
+	check(ui._tab == "spells" and ui.find_child("SpellFilters", true, false) != null, "onglet SORTS affiché")
+	check(Builds.unlocked_spell_names(d3, "Tank").has("Défi collectif") and not Builds.unlocked_spell_names(d3, "Tank").has("Bouclier béni"), "sorts exclusifs de la Sentinelle")
 	pm.delete_save(5)
 	print("ÉCHECS : %d" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+func _press(ui: CanvasLayer, node_name: String) -> void:
+	var button: Button = ui.find_child(node_name, true, false)
+	check(button != null and not button.disabled, "navigation : " + node_name)
+	if button != null and not button.disabled:
+		button.pressed.emit()
+	await process_frame
+	await process_frame

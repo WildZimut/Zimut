@@ -2201,6 +2201,43 @@ func auto_points(data: Dictionary, classe: String) -> void:
 	e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], int(e["unspent"]), Voies.main(data, classe))
 	e["auto"] = true
 
+## Le choix de présentation de la fiche ne dépend pas de ce marqueur. Seules
+## les parties déjà 2.0 (roster limité) peuvent adopter les règles sur demande.
+## Ne jamais écraser une version future ni convertir une partie V1 à 12 classes.
+func can_activate_modern_mastery(data: Dictionary) -> bool:
+	return not data.is_empty() and HeroUnlock.limited_roster(data) and int(data.get(MasteryCombat.SAVE_KEY, 0)) == 0
+
+
+func activate_modern_mastery(data: Dictionary, in_combat: bool = false) -> bool:
+	if in_combat or not can_activate_modern_mastery(data):
+		return false
+	# Les paliers et choix historiques ont été préparés par ensure_roster ;
+	# conserver ces données ainsi que les builds, sorts, objets et talents.
+	data[MasteryCombat.SAVE_KEY] = MasteryCombat.VERSION
+	for classe: String in HeroUnlock.ACTIVE_CLASSES:
+		var ent := roster_entry(data, classe)
+		if ent.is_empty():
+			continue
+		MasteryProgression.ensure_entry(classe, ent)
+		# La voie V1 changeait le prix des points investis. Recalculer le
+		# budget sans voie et restituer le capital si l'ancienne répartition
+		# dépasse le budget. Les builds inactifs seront refités à l'activation.
+		var total := ClassRules.total_points_for_level(int(ent.get("level", 1)))
+		var inv: Dictionary = ent.get("invested", {})
+		var spent := 0
+		for stat: String in ClassRules.STATS + ClassRules.BONUS_STATS:
+			spent += ClassRules.cost_between(classe, stat, 0, int(inv.get(stat, 0)))
+		if spent > total:
+			ent["invested"] = {}
+			spent = 0
+		ent["unspent"] = total - spent
+		# Ne pas auto-dépenser d'anciens points de voie lors de la conversion.
+		# Une répartition automatique reste automatique sous les nouvelles règles.
+		if bool(ent.get("auto", true)):
+			ent["unspent"] = ClassRules.auto_allocate(classe, ent["invested"], int(ent["unspent"]))
+	return true
+
+
 ## Configuration moderne : aucun coût, aucun changement de rang ou de niveau de sort.
 ## Il s'agit du héros / build actif, et non du niveau du joueur.
 func choose_mastery(data: Dictionary, classe: String, stage: int, id: String, in_combat: bool) -> String:

@@ -48,24 +48,30 @@ func _boot() -> void:
 	# ── vue : résultats et règles dans l'onglet ──
 	var pm: Node = root.get_node("ProgressionManager")
 	var d: Dictionary = pm.new_game(4, "StatFx")
-	pm.rebuild_team(d, ["Tank", "Mage", "Heal"])
+	# Nouvelle partie 2.0 : recruter le premier héros avant d’ouvrir sa fiche.
+	check(HeroUnlock.pick_initial(d, ["Tank"]), "Tank recruté")
+	pm.rebuild_team(d, ["Tank"])
 	pm.write_save(4, d)
 	var ui: CanvasLayer = (load("res://scripts/CharacterSheetUI.gd") as GDScript).new()
 	ui.layer = 10
 	root.add_child(ui)
 	ui.open(d, 4, "Tank")
-	ui._tab = "stats"
-	ui.refresh()
+	check(ui._classe == "Tank", "Tank sélectionné")
+	var stats_tab: Button = ui.find_child("StatsTab", true, false)
+	check(stats_tab != null and not stats_tab.disabled, "onglet Caractéristiques accessible")
+	if stats_tab != null and not stats_tab.disabled:
+		stats_tab.pressed.emit()
 	await process_frame
 	await process_frame
 	check(ui.find_child("StatResults", true, false) != null, "section « Résultats en combat » affichée")
 	check(ui.find_child("Result_phys", true, false) != null and ui.find_child("Result_phys_res", true, false) != null and ui.find_child("Result_crit", true, false) != null, "cartes dégâts / résistance / critique")
 	var rules_node: Node = ui.find_child("StatRules", true, false)
 	check(rules_node != null, "section « Règles de calcul » affichée")
-	var content: Node = ui.find_child("StatRules", true, false).get_parent()
-	check(content.get_child(content.get_child_count() - 1).name == "StatRules", "les règles sont tout à la fin de l'onglet")
+	var content: Node = rules_node.get_parent() if rules_node != null else null
+	check(content != null and content.get_child(content.get_child_count() - 1).name == "StatRules", "les règles sont tout à la fin de l'onglet")
 	var tank: Dictionary = pm.member_stats(d, d["team"][0])
-	var shown: Label = ui.find_child("Result_pv", true, false).find_child("ResultValue", true, false) as Label
+	var pv_card: Node = ui.find_child("Result_pv", true, false)
+	var shown: Label = pv_card.find_child("ResultValue", true, false) as Label if pv_card != null else null
 	check(shown != null and shown.text == str(int(tank["max_pv"])), "PV affichés = PV du héros (%s)" % (shown.text if shown else "?"))
 	pm.delete_save(4)
 	print("ÉCHECS : %d" % fails)
