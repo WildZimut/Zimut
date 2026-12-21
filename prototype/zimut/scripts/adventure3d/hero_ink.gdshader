@@ -7,6 +7,8 @@ uniform bool pigment_is_srgb = false;
 uniform bool use_pigment = true;
 uniform vec3 tint_srgb = vec3(1.0);
 uniform float ink_strength : hint_range(0.0, 1.0) = 0.55;
+// ISO bridge depth override; zero in every other view.
+uniform float front_bias = 0.0;
 
 vec3 to_srgb(vec3 rgb) {
 	return mix(12.92 * rgb, 1.055 * pow(max(rgb, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055,
@@ -16,6 +18,13 @@ vec3 to_srgb(vec3 rgb) {
 vec3 to_linear(vec3 rgb) {
 	return mix(rgb / 12.92, pow((rgb + 0.055) / 1.055, vec3(2.4)),
 		step(vec3(0.04045), rgb));
+}
+
+void vertex() {
+	// Always write POSITION (including at rest) for mobile compatibility.
+	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vp.z += front_bias;
+	POSITION = PROJECTION_MATRIX * vp;
 }
 
 void fragment() {

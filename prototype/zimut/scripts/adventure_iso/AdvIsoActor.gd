@@ -253,15 +253,27 @@ func _apply_material(tex: Texture2D, gain: float) -> void:
 
 
 ## ISO uses one depth bias per actor, including all attached equipment.
-## Preserve painted vertex colors on the body and material colors on gear.
+## Keep the illustrated GLB shader and its pigment/tint variants. Clone once
+## per unique source material: bridge depth must never change shared materials
+## in another actor, the equipment preview, or the 3D combat/exploration rig.
+## Older procedural heroes keep their original ISO materials.
 func _apply_modular_materials() -> void:
 	if _iso_shader == null:
 		_iso_shader = Shader.new()
 		_iso_shader.code = ISO_SHADER
-	_mat = ShaderMaterial.new()
-	_mat.shader = _iso_shader
-	_mat.set_shader_parameter("use_vertex_color", true)
+	var by_source: Dictionary = {}
 	var by_color: Dictionary = {}
+	_gear_materials.clear()
+	if _inst.has_meta("glb_source"):
+		var body := HeroGlb.cel()
+		_mat = body.duplicate() as ShaderMaterial
+		_mat.set_shader_parameter("front_bias", 0.0)
+		by_source[body] = _mat
+	else:
+		_mat = ShaderMaterial.new()
+		_mat.shader = _iso_shader
+		_mat.set_shader_parameter("use_vertex_color", true)
+		_mat.set_shader_parameter("front_bias", 0.0)
 	for mi: MeshInstance3D in _inst.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
@@ -269,12 +281,20 @@ func _apply_modular_materials() -> void:
 		if src == null and mi.mesh.get_surface_count() > 0:
 			src = mi.mesh.surface_get_material(0)
 		var mat: ShaderMaterial = _mat
-		if src is StandardMaterial3D:
+		if src is ShaderMaterial and (src as ShaderMaterial).shader == HeroGlb.INK_SHADER:
+			if not by_source.has(src):
+				var painted := src.duplicate() as ShaderMaterial
+				painted.set_shader_parameter("front_bias", 0.0)
+				by_source[src] = painted
+				_gear_materials.append(painted)
+			mat = by_source[src]
+		elif src is StandardMaterial3D:
 			var col: Color = (src as StandardMaterial3D).albedo_color
 			if not by_color.has(col):
 				var gear_mat := ShaderMaterial.new()
 				gear_mat.shader = _iso_shader
 				gear_mat.set_shader_parameter("tint", Vector3(col.r, col.g, col.b))
+				gear_mat.set_shader_parameter("front_bias", 0.0)
 				by_color[col] = gear_mat
 				_gear_materials.append(gear_mat)
 			mat = by_color[col]
@@ -523,3 +543,4 @@ func set_on_bridge(lift: float) -> void:
 		_mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
 	for mat in _gear_materials:
 		mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
+

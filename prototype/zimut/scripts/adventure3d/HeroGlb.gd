@@ -19,6 +19,7 @@ static func cel(pigment_srgb: bool = false, tint: Color = Color.WHITE, use_pigme
 		mat.set_shader_parameter("tint_srgb", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("use_pigment", use_pigment)
 		mat.set_shader_parameter("ink_strength", ink)
+		mat.set_shader_parameter("front_bias", 0.0)
 		_ink_materials[key] = mat
 	return _ink_materials[key]
 
