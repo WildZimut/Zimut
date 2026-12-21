@@ -1860,6 +1860,8 @@ func ensure_roster(data: Dictionary) -> void:
 		Builds.ensure(data, classe)
 		# Déc. 2026 : voies de spécialisation (voie principale + rangs)
 		Voies.ensure(data, classe)
+		# Phase 5 : stockage de maîtrise additif, sans remplacer le build historique.
+		MasteryProgression.ensure_entry(classe, ent)
 	data["roster"] = roster
 	data["balance_v"] = BALANCE_VERSION
 	_migrate_xp_curve(data)
@@ -2308,6 +2310,7 @@ func award_xp(data: Dictionary, raw_xp: int, ratio: float = 1.0, fight_level: in
 				Voies.auto_spend(data, classe)
 			if bool(e.get("spell_auto", false)):
 				auto_spells(data, classe)
+			MasteryProgression.ensure_entry(classe, e)
 		report[classe] = {"gain": g, "from_level": from_lvl, "to_level": to_lvl, "points": pts,
 			"voie_points": Voies.points_for_level(to_lvl) - Voies.points_for_level(from_lvl),
 			"voie_unlocked": from_lvl < Voies.UNLOCK_LEVEL and to_lvl >= Voies.UNLOCK_LEVEL,

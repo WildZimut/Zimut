@@ -1,0 +1,37 @@
+Classe,Stade,Voie,Id,Nom
+Tank,0,,garde_proximite,Garde de proximité
+Tank,0,,percee,Percée
+Tank,2,rempart,interception,Interception
+Tank,2,rempart,ancrage,Ancrage
+Tank,2,briseur,percussion,Percussion
+Tank,2,briseur,elan,Élan
+Chasseur,0,,tir_pose,Tir posé
+Chasseur,0,,tir_mobile,Tir mobile
+Chasseur,2,faucon,visee,Visée
+Chasseur,2,faucon,tir_couverture,Tir de couverture
+Chasseur,2,trappeur,piege_reactif,Piège réactif
+Chasseur,2,trappeur,reseau_balises,Réseau de balises
+Assassin,0,,furtif,Furtif
+Assassin,0,,opportuniste,Opportuniste
+Assassin,2,lame,repli,Repli
+Assassin,2,lame,enchainement,Enchaînement
+Assassin,2,venin,propagation,Propagation
+Assassin,2,venin,catalyse,Catalyse
+Heal,0,,prevention,Prévention
+Heal,0,,secours,Secours
+Heal,2,sanctuaire,relais,Relais
+Heal,2,sanctuaire,preservation,Préservation
+Heal,2,inquisiteur,sentence,Sentence
+Heal,2,inquisiteur,ferveur,Ferveur
+Mage,0,,focalisation,Focalisation
+Mage,0,,diffusion,Diffusion
+Mage,2,pyro,propagation,Propagation
+Mage,2,pyro,combustion,Combustion
+Mage,2,givre,terrain_gele,Terrain gelé
+Mage,2,givre,retardement,Retardement
+Sylvain,0,,compagnon,Compagnon
+Sylvain,0,,enracinement,Enracinement
+Sylvain,2,gardien,bosquet_protecteur,Bosquet protecteur
+Sylvain,2,gardien,symbiose,Symbiose
+Sylvain,2,ronces,propagation,Propagation
+Sylvain,2,ronces,germination,Germination
