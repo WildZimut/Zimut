@@ -94,6 +94,7 @@ static func create_build(data: Dictionary, classe: String, name: String = "", sn
 			b["talents"] = (snapshot["talents"] as Dictionary).duplicate(true)
 			if name == "":
 				b["name"] = String(snapshot.get("name", b["name"]))
+	MasteryProgression.initialize_build(classe, ent0, b, snapshot)
 	arr.append(b)
 	var ent: Dictionary = _entry(data, classe)
 	ent["builds"] = arr
@@ -111,8 +112,10 @@ static func delete_build(data: Dictionary, classe: String, index: int) -> void:
 	var arr: Array = _builds(data, classe)
 	if index < 0 or index >= arr.size():
 		return
-	arr.remove_at(index)
 	var ent: Dictionary = _entry(data, classe)
+	if active_index(data, classe) == index:
+		MasteryProgression.preserve_free_choices(classe, ent)
+	arr.remove_at(index)
 	ent["builds"] = arr
 	if active_index(data, classe) == index:
 		ent["build_index"] = -1
@@ -389,6 +392,7 @@ static func deactivate(data: Dictionary, classe: String) -> void:
 	var ent: Dictionary = _entry(data, classe)
 	if ent.is_empty():
 		return
+	MasteryProgression.preserve_free_choices(classe, ent)
 	ent["build_index"] = -1
 
 
