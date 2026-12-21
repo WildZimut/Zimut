@@ -1433,6 +1433,8 @@ func _begin_turn(e: Dictionary) -> void:
 	e["_garde"] = false
 	e["_ferveur_used"] = false
 	e["_start_pos"] = pos_of(e)
+	e["_mastery_hit_used"] = false
+	e["_mastery_heal_used"] = false
 	if String(e["team"]) == "enemy" and turn_count > ENRAGE_AFTER_TURN:
 		Combat.add_status(e, "dmg_up", 2, 10.0 * float(turn_count - ENRAGE_AFTER_TURN))
 
@@ -1998,6 +2000,15 @@ func _refresh_board_markers() -> void:
 				if beacon_owner >= 0 and not beacon_owners.has(beacon_owner):
 					beacon_owners.append(beacon_owner)
 		t["_mastery_beacon_owners"] = beacon_owners
+		var summon_owners: Array[int] = []
+		for summoned: Dictionary in summons:
+			if summoned == t or bool(summoned.get("beacon", false)) or not is_alive(summoned):
+				continue
+			if Combat.manhattan(tp, pos_of(summoned)) <= 2:
+				var summon_owner := int(summoned.get("owner", -1))
+				if summon_owner >= 0 and not summon_owners.has(summon_owner):
+					summon_owners.append(summon_owner)
+		t["_mastery_summon_owners"] = summon_owners
 
 
 ## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
@@ -2634,6 +2645,12 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 			Combat.remove_status(caster, "mark")
 	if int(t["current_pv"]) <= 0:
 		return dealt
+	# Ne pas consommer sur une esquive, un tir ami ou une cible déjà neutralisée.
+	if dealt > 0:
+		var control := MasteryCombat.hit_control(caster, t, String(p["dtype"]))
+		if not control.is_empty():
+			caster["_mastery_hit_used"] = true
+			_apply_status(caster, t, String(control["id"]), int(control["turns"]), float(control["value"]))
 	if int(p["stun_turns"]) > 0 and _rng.randf() * 100.0 < float(p["stun_chance"]):
 		_apply_status(caster, t, "stun", int(p["stun_turns"]), 1.0)
 	for d: Dictionary in p["dots"]:
@@ -2888,7 +2905,12 @@ func _resolve_heal(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: V
 	var names: Array[String] = []
 	for t: Dictionary in targets:
 		var amt: int = _heal_amount(caster, p, t)
-		total += _do_heal(caster, t, amt)
+		var guard_pct := MasteryCombat.heal_guard(caster, t)
+		var healed := _do_heal(caster, t, amt)
+		total += healed
+		if healed > 0 and guard_pct > 0.0:
+			caster["_mastery_heal_used"] = true
+			_apply_status(caster, t, "def_up", 1, guard_pct)
 		names.append(String(t["name"]))
 		if p["cure"]:
 			if Combat.cure_negative(t) > 0:
@@ -2972,8 +2994,9 @@ func _resolve_summon(caster: Dictionary, _spell: Dictionary, p: Dictionary, cell
 		int(caster["level"]), cell)
 	var scale: float = (0.7 + float(caster["level"]) / 400.0) * (1.0 + float(caster.get("intelligence", 0)) / 400.0) * float(p.get("summon_mult", 1.0)) \
 			* _fx_mult(caster, "summon_pct")   # Déc. 2026 : voies (Meneur de meute, Gardien, Bâtisseur…)
+	var summon_pv := MasteryCombat.summon_hp(caster, int(float(info["pv"]) * scale))
 	s.merge({
-		"max_pv": int(float(info["pv"]) * scale), "current_pv": int(float(info["pv"]) * scale),
+		"max_pv": summon_pv, "current_pv": summon_pv,
 		"force": int(float(info["force"]) * scale), "intelligence": int(float(info["force"]) * scale),
 		"agility": info["agility"], "wisdom": 20, "defense": info["defense"],
 		"max_pa": info["pa"], "current_pa": 0, "max_pm": info["pm"], "current_pm": 0,

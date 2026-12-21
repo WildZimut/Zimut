@@ -34,6 +34,62 @@ const RULES := {
 		"rodeur": ["attack", "bonded_target", 15, "Sur une cible au contact d'un de ses alliés : +15 %."],
 		"piegeur": ["field", "always", 15, "Pièges et glyphes offensifs : +15 %."],
 		"traqueur": ["attack", "controlled", 15, "Sur une cible entravée : +15 %."]
+	},
+	"Assassin": {
+		"furtif": ["attack", "back", 10, "Attaque dans le dos : +10 %."],
+		"opportuniste": ["attack", "marked", 10, "Sur une cible sous altération : +10 %."],
+		"lame": ["attack", "melee", 8, "Au contact : +8 %."],
+		"venin": ["attack", "poisoned", 10, "Sur une cible empoisonnée : +10 %."],
+		"repli": ["taken", "moved", -12, "Après déplacement, subit 12 % de dégâts en moins."],
+		"enchainement": ["hit_weaken", "back", 10, "Premier coup direct de dos par tour : affaiblit de 10 % (1 tour)."],
+		"propagation": ["hit_slow", "poisoned", 1, "Premier coup direct sur cible empoisonnée par tour : −1 PM (1 tour)."],
+		"catalyse": ["attack", "poisoned", 12, "Sur une cible empoisonnée : +12 %."],
+		"duelliste": ["attack", "isolated_target", 15, "Au contact d'un adversaire isolé : +15 %."],
+		"shinobi": ["attack", "back", 15, "Dans le dos : +15 %."],
+		"alchimiste": ["field", "always", 15, "Pièges et glyphes offensifs : +15 %."],
+		"faucheur": ["attack", "critical_hp", 15, "Sur une cible sous 40 % de PV : +15 %."]
+	},
+	"Heal": {
+		"prevention": ["heal_guard", "healthy_target", 10, "Premier soin effectif sur un allié au-dessus de 60 % PV : +10 % Défense (1 tour)."],
+		"secours": ["heal", "critical_hp", 15, "Sur un allié sous 40 % de PV : +15 % de soins directs."],
+		"sanctuaire": ["heal", "bonded_target", 8, "Soin direct sur un allié adjacent à un autre allié : +8 %."],
+		"inquisiteur": ["attack", "mag_controlled", 10, "Dégâts magiques sur cible entravée : +10 %."],
+		"relais": ["heal", "bonded_target", 12, "Soin direct sur un allié adjacent à un autre allié : +12 %."],
+		"preservation": ["heal_guard", "always", 15, "Premier soin effectif par tour : +15 % Défense (1 tour)."],
+		"sentence": ["hit_weaken", "controlled", 12, "Premier coup direct sur cible entravée par tour : −12 % dégâts (1 tour)."],
+		"ferveur": ["attack", "low_self", 12, "Sous 40 % de PV : +12 % de dégâts directs."],
+		"pretre": ["heal", "critical_hp", 15, "Soin direct d'urgence sous 40 % PV : +15 %."],
+		"bastion": ["heal_guard", "always", 18, "Premier soin effectif par tour : +18 % Défense (1 tour)."],
+		"exorciste": ["attack", "marked", 15, "Sur une cible sous altération : +15 %."],
+		"croise": ["attack", "melee", 15, "Au contact : +15 %."]
+	},
+	"Mage": {
+		"focalisation": ["attack", "stationary_magic", 10, "Sort offensif magique sans déplacement : +10 %."],
+		"diffusion": ["attack", "mag_grouped", 10, "Magie sur une cible adjacente à un autre ennemi : +10 %."],
+		"pyro": ["attack", "burning", 10, "Sur une cible en feu : +10 %."],
+		"givre": ["attack", "controlled", 10, "Sur une cible entravée : +10 %."],
+		"propagation": ["field", "always", 12, "Glyphes offensifs : +12 %."],
+		"combustion": ["attack", "burning", 12, "Sur une cible en feu : +12 %."],
+		"terrain_gele": ["hit_slow", "ice_tile", 1, "Premier coup direct sur glace par tour : −1 PM (1 tour)."],
+		"retardement": ["hit_slow", "mag_far", 1, "Premier coup magique direct à trois cases ou plus : −1 PM (1 tour)."],
+		"archimage": ["attack", "mag_grouped", 15, "Magie sur une cible adjacente à un autre ennemi : +15 %."],
+		"demoniste": ["attack", "burning", 15, "Sur une cible en feu : +15 %."],
+		"seigneur_hiver": ["attack", "controlled", 15, "Sur une cible entravée : +15 %."],
+		"chronomancien": ["hit_weaken", "mag_far", 15, "Premier coup magique direct à trois cases ou plus : −15 % dégâts (1 tour)."]
+	},
+	"Sylvain": {
+		"compagnon": ["summon_health", "always", 10, "Invocations : +10 % PV à la création."],
+		"enracinement": ["taken", "stationary", -10, "Sans déplacement depuis le début de son tour, subit 10 % de dégâts en moins."],
+		"gardien": ["heal", "near_owned_summon", 10, "Soin direct près d'une de ses invocations : +10 %."],
+		"ronces": ["attack", "marked", 10, "Sur une cible sous altération : +10 %."],
+		"bosquet_protecteur": ["heal_guard", "near_owned_summon", 15, "Premier soin effectif près de sa propre invocation : +15 % Défense (1 tour)."],
+		"symbiose": ["summon_health", "always", 12, "Invocations : +12 % PV à la création."],
+		"propagation": ["field", "always", 12, "Glyphes offensifs : +12 %."],
+		"germination": ["hit_slow", "near_owned_summon", 1, "Premier coup direct près de sa propre invocation : −1 PM (1 tour)."],
+		"ancien": ["heal", "near_owned_summon", 15, "Soin direct près de sa propre invocation : +15 %."],
+		"esprit_bois": ["summon_health", "always", 15, "Invocations : +15 % PV à la création."],
+		"rose_noire": ["attack", "poisoned", 15, "Sur une cible empoisonnée : +15 %."],
+		"mycologue": ["field", "always", 15, "Glyphes offensifs : +15 %."]
 	}
 }
 const MAX_BOOST := 30.0
@@ -71,7 +127,7 @@ static func _status(e: Dictionary, ids: Array) -> bool:
 			return true
 	return false
 
-static func _condition(id: String, source: Dictionary, target: Dictionary, _dtype: String) -> bool:
+static func _condition(id: String, source: Dictionary, target: Dictionary, dtype: String) -> bool:
 	var distance := _distance(source, target)
 	var controlled := _status(target, ["slow", "root", "stun", "taunted", "curse"])
 	match id:
@@ -91,6 +147,18 @@ static func _condition(id: String, source: Dictionary, target: Dictionary, _dtyp
 		"moved_ranged": return _moved(source) and distance >= 2
 		"critical_hp": return _hp(target) < 0.4
 		"low_self": return _hp(source) < 0.4
+		"moved": return _moved(source)
+		"back": return CombatGeometry.is_behind(_pos(source), _pos(target), target.get("facing", Vector2i.ZERO))
+		"poisoned": return _status(target, ["poison"])
+		"burning": return _status(target, ["burn"])
+		"isolated_target": return distance == 1 and not bool(target.get("bond", false))
+		"healthy_target": return _hp(target) > 0.6
+		"stationary_magic": return dtype == "mag" and _stationary(source)
+		"mag_controlled": return dtype == "mag" and controlled
+		"mag_grouped": return dtype == "mag" and bool(target.get("bond", false))
+		"mag_far": return dtype == "mag" and distance >= 3
+		"ice_tile": return String(target.get("tile", "")) == "glace"
+		"near_owned_summon": return (target.get("_mastery_summon_owners", []) as Array).has(int(source.get("uid", -1)))
 	return false
 
 static func _distance_from_start(e: Dictionary) -> int:
@@ -138,3 +206,33 @@ static func trap_damage(source: Dictionary, amount: int) -> int:
 
 static func trap_slow(source: Dictionary) -> int:
 	return clampi(int(_pct("trap_slow", source, {})), 0, 1)
+
+
+## Contrôle additionnel : une seule application par tour du lanceur, aucune
+## mutation dans l'aperçu. Le moteur consomme le droit uniquement à la résolution.
+static func hit_control(source: Dictionary, target: Dictionary, dtype: String) -> Dictionary:
+	if bool(source.get("_mastery_hit_used", false)) or not bool(source.get("is_active", false)):
+		return {}
+	if source.get("team", "") == target.get("team", "") or bool(target.get("terrain", false)) or bool(target.get("beacon", false)):
+		return {}
+	if _status(target, ["immune", "immune_neg"]):
+		return {}
+	var slow := clampi(int(_pct("hit_slow", source, target, dtype)), 0, 1)
+	if slow > 0 and not _status(target, ["slow"]):
+		return {"id": "slow", "turns": 1, "value": float(slow)}
+	var weaken := clampf(_pct("hit_weaken", source, target, dtype), 0.0, 18.0)
+	if weaken > 0.0 and not _status(target, ["weaken"]):
+		return {"id": "weaken", "turns": 1, "value": weaken}
+	return {}
+
+## Soin protecteur : première guérison effective éligible par tour, pas de cumul
+## avec une défense déjà active ; l'appelant vérifie les PV réellement restaurés.
+static func heal_guard(source: Dictionary, target: Dictionary) -> float:
+	if bool(source.get("_mastery_heal_used", false)) or not bool(source.get("is_active", false)):
+		return 0.0
+	if source.get("team", "") != target.get("team", "") or _hp(target) >= 1.0 or _status(target, ["def_up"]):
+		return 0.0
+	return clampf(_pct("heal_guard", source, target), 0.0, 20.0)
+
+static func summon_hp(source: Dictionary, amount: int) -> int:
+	return roundi(float(amount) * (1.0 + clampf(_pct("summon_health", source, {}), 0.0, MAX_BOOST) / 100.0))
