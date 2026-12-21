@@ -18,14 +18,14 @@ const GEAR_FILES := {
 	"Sylvain": "res://assets/heroes/SylvainGear.glb",
 }
 ## Widths of the meshes at the shared shoulder and hip joint heights.
-## Keep in sync with docs/zimut2/generate_heroes_phase4.py.
+## Keep in sync with docs/zimut2/generate_heroes_v4.py and docs/zimut2/generate_heroes_duo_v4.py.
 const WIDTHS := {
-	"Chasseur": Vector2(0.237, 0.113),
-	"Tank": Vector2(0.377, 0.166),
-	"Assassin": Vector2(0.276, 0.122),
+	"Chasseur": Vector2(0.233, 0.113),
+	"Tank": Vector2(0.402, 0.166),
+	"Assassin": Vector2(0.252, 0.114),
 	"Heal": Vector2(0.237, 0.126),
-	"Mage": Vector2(0.302, 0.143),
-	"Sylvain": Vector2(0.286, 0.134),
+	"Mage": Vector2(0.294, 0.136),
+	"Sylvain": Vector2(0.282, 0.128),
 }
 static var _parts: Dictionary = {}
 static var _skins: Dictionary = {}

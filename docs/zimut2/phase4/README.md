@@ -1,36 +1,82 @@
-# Zimut 2.0 · Phase 4 — les six classes en tenue de départ
+# Zimut 2.0 · Phase 4 — les six classes en tenue de départ (variante B retenue)
 
 ![Tank, Assassin, Heal, Mage, Sylvain et Chasseur, de gauche à droite](Equipe.png)
 
-Les images proviennent des GLB réimportés dans Blender avec une caméra orthographique, les mêmes lumières et la même échelle. Les armes et le carquois du duo de référence sont masqués pour la comparaison. Les fichiers du Tank et du Chasseur restent inchangés. Chaque PNG individuel montre le personnage de face, de trois quarts et de dos. Le rendu du shader Godot peut différer.
+Itération 4 de la phase 4 : la **variante « B · fantastique » est retenue pour les six
+classes** (choix validé sur la planche comparative), avec un **affinage géométrique** :
+modelé plus lisse (profils 3 pas, lofts ×2), mèches de cheveux supplémentaires, plis de
+tissu renforcés, barbe du Tank en touffes, queue de cheval du Chasseur allongée.
 
-| Classe | Silhouette et tenue | Triangles de base | Avec équipement de test | Fichiers |
-|---|---|---:|---:|---|
-| Assassin | Frange oblique, cicatrice, veste croisée et foulard grenat | 21 376 | 17 604 | [GLB](../../../prototype/zimut/assets/heroes/Assassin.glb) · [BLEND](Assassin.blend) · [PNG](Assassin.png) |
-| Heal | Tresse blonde sur le côté, manches bouffantes et tunique turquoise | 24 440 | 20 388 | [GLB](../../../prototype/zimut/assets/heroes/Heal.glb) · [BLEND](Heal.blend) · [PNG](Heal.png) |
-| Mage | Mèches argentées, barbiche, col haut et pans violets | 24 110 | 20 080 | [GLB](../../../prototype/zimut/assets/heroes/Mage.glb) · [BLEND](Mage.blend) · [PNG](Mage.png) |
-| Sylvain | Oreilles pointues, queue haute, tunique safran et pantalon vert ample | 21 014 | 18 064 | [GLB](../../../prototype/zimut/assets/heroes/Sylvain.glb) · [BLEND](Sylvain.blend) · [PNG](Sylvain.png) |
+Identités retenues : Tank « pierre vécue » (peau grisée, cheveux cendrés) · Chasseur du
+Brasier (peau cuivrée, cornes de suie, pupille ambrée) · Assassin de l'Ombre (peau
+gris-violet, iris sans reflet, marque de ronce) · Heal des Marées (oreilles-palmes nacrées,
+peau perlée, iris turquoise) · Mage cristallin (couronne de cristaux, peau translucide) ·
+Sylvain des Vents (oreilles longues, bois de branche, peau dorée-olive).
 
-Les nombres indiquent les triangles visibles mesurés dans Godot. Le jeu de test comprend deux épées, une cape, un casque, une armure, des bottes et des gants. Le casque remplace le volume supérieur des cheveux et le plastron remplace le pourpoint. Ces substitutions expliquent les totaux inférieurs après habillage. Le plafond de 30 000 s’applique aux quatre nouveaux héros. Le test conserve le seuil historique de 18 000 pour le duo de base.
+Deux **traitements d'épaule** sont répartis entre les classes (dictionnaire `SHOULDERS` du
+générateur) : *dôme* (Tank, Heal, Sylvain — calotte deltoïde haute et arrondie) et *pente*
+(Chasseur, Assassin, Mage — calotte plus basse, la ligne cou→épaule descend du cou).
+
+Les images proviennent des GLB réimportés dans Blender avec une caméra orthographique, les
+mêmes lumières et la même échelle (`render_comparative.py`, `render_vues.py`). Chaque PNG
+individuel montre le personnage de face, de trois quarts, de profil et de dos
+(`<Classe>.png`), avec un gros plan du visage (`<Classe>_visage.png`) et une version équipée
+(`<Classe>_equipe.png`, casque + armure des fichiers Gear pour les quatre classes V4 ; armes
+d'origine pour le duo). Le rendu du shader Godot peut différer.
+
+## Budgets de triangles (comptés dans les GLB, tenue de départ)
+
+| Classe | Triangles B | Équipé (test CI) | Fichiers |
+|---|---:|---:|---|
+| Tank | 25 388 | mesuré en CI | [GLB](../../../prototype/zimut/assets/heroes/Tank.glb) · [BLEND](Tank.blend) · [PNG](Tank.png) |
+| Chasseur | 24 202 | mesuré en CI | [GLB](../../../prototype/zimut/assets/heroes/Chasseur.glb) · [BLEND](Chasseur.blend) · [PNG](Chasseur.png) |
+| Assassin | 30 312 | mesuré en CI | [GLB](../../../prototype/zimut/assets/heroes/Assassin.glb) · [BLEND](Assassin.blend) · [PNG](Assassin.png) |
+| Heal | 33 584 | mesuré en CI | [GLB](../../../prototype/zimut/assets/heroes/Heal.glb) · [BLEND](Heal.blend) · [PNG](Heal.png) |
+| Mage | 33 182 | mesuré en CI | [GLB](../../../prototype/zimut/assets/heroes/Mage.glb) · [BLEND](Mage.blend) · [PNG](Mage.png) |
+| Sylvain | 29 546 | mesuré en CI | [GLB](../../../prototype/zimut/assets/heroes/Sylvain.glb) · [BLEND](Sylvain.blend) · [PNG](Sylvain.png) |
+
+Le plafond du test (`test_zimut_hero_art.gd`) est porté à **36 000** pour les six classes
+(avant : 18 000 pour le duo, 30 000 pour les quatre autres), avec l'accord de la direction
+artistique. Les planches comparatives avant/après sont dans
+[planche_comparative_phase4.png](planche_comparative_phase4.png).
 
 ## Intégration
 
-Les quatre fichiers de base contiennent seulement la tenue de départ et le corps. Chaque fichier compagnon `*Gear.glb` contient uniquement `ArmureOption` et `CasqueOption`. HeroGlb charge ce dernier à la demande puis partage les maillages entre instances. Les pièces optionnelles sont masquées à l’ouverture des sources Blender. Les autres emplacements utilisent HeroGearRig et les objets de la sauvegarde. Gants et bottes utilisent les volumes de base avec une teinte de matériau.
+Les quatre fichiers de base V4 contiennent seulement la tenue de départ et le corps. Chaque
+fichier compagnon `*Gear.glb` contient uniquement `ArmureOption` et `CasqueOption`. HeroGlb
+charge ce dernier à la demande puis partage les maillages entre instances. Le duo
+Tank/Chasseur garde ses armes (marteau, bouclier, arc, carquois) dans son GLB de base, comme
+avant. Les pièces optionnelles sont masquées à l'ouverture des sources Blender.
 
-Le jeu assemble les maillages en couleurs de sommets à l’exécution, avec les axes +Y vers le haut et +Z vers l’avant dans Godot. La hauteur minimale des semelles est de 0,001 unité. Les largeurs d’épaules et de hanches sont propres à chaque silhouette. Adv3DHeroRig pilote les animations et les quatre squelettes de tissu à deux os. Les exports GLB ne contiennent donc pas d’animations autonomes. Les BLEND et les PNG restent hors du projet Godot et de l’APK.
+Le jeu assemble les maillages en couleurs de sommets à l'exécution, avec les axes +Y vers le
+haut et +Z vers l'avant dans Godot. La hauteur minimale des semelles est de 0,001 unité.
+`HeroGlb.WIDTHS` est synchronisé avec les nouvelles largeurs d'épaules et de hanches
+(générateurs `generate_heroes_v4.py` / `generate_heroes_duo_v4.py`). Adv3DHeroRig pilote les
+animations et les quatre squelettes de tissu à deux os. Les exports GLB ne contiennent donc
+pas d'animations autonomes. Les BLEND et les PNG restent hors du projet Godot et de l'APK.
 
 ## Reproduction depuis la racine du dépôt
 
 ```bash
-blender -b --python-exit-code 1 --python docs/zimut2/generate_heroes_phase4.py -- \
-  --output prototype/zimut/assets/heroes --blend-output docs/zimut2/phase4
-blender -b --python-exit-code 1 --python docs/zimut2/phase4/render.py -- \
+blender -b --python-exit-code 1 --python docs/zimut2/generate_heroes_v4.py -- \
+  --output prototype/zimut/assets/heroes --variant B --blend-output docs/zimut2/phase4
+blender -b --python-exit-code 1 --python docs/zimut2/generate_heroes_duo_v4.py -- \
+  --output prototype/zimut/assets/heroes --variant B --blend-output docs/zimut2/phase4
+blender -b --python-exit-code 1 --python docs/zimut2/phase4/render_comparative.py -- \
+  prototype/zimut/assets/heroes prototype/zimut/assets/heroes prototype/zimut/assets/heroes docs/zimut2/phase4
+blender -b --python-exit-code 1 --python docs/zimut2/phase4/render_vues.py -- \
+  prototype/zimut/assets/heroes docs/zimut2/phase4
+blender -b --python-exit-code 1 --python docs/zimut2/phase4/render_equipped.py -- \
   prototype/zimut/assets/heroes docs/zimut2/phase4
 godot --headless --editor --path prototype/zimut --import
 godot --headless --path prototype/zimut -s tests/test_zimut_hero_art.gd
 godot --headless --path prototype/zimut -s tests/test_modular_hero_bridge.gd
 ```
 
-Génération avec Blender 4.3.2. Les contrôles locaux isolés sous Godot 4.8 couvrent la géométrie, les pivots, les squelettes, les poses, la réversibilité des équipements, la fiche Personnage, le combat tactique, l’explorateur 3D et les acteurs ISO. Le test de pont vérifie les pigments du shader des six GLB et l’indépendance des matériaux entre personnages. La CI du dépôt exécute les tests dans le projet complet sous Godot 4.7.2.
+Génération avec Blender 4.3.2. Les variantes disponibles sont `base` (état antérieur),
+`A` (modérée) et `B` (fantastique, retenue) ; le filtre `--only Classe1,Classe2` limite la
+régénération. La CI du dépôt exécute les tests dans le projet complet sous Godot 4.7.2.
 
-Avant fusion, valider l’aspect en jeu, les intersections en mouvement, le cadrage et la fluidité sur appareil Android. Les comptages de triangles ne mesurent pas la fréquence d’affichage.
+Avant fusion, valider l'aspect en jeu, les intersections en mouvement, le cadrage et la
+fluidité sur appareil Android. Les comptages de triangles ci-dessus proviennent des GLB ;
+les totaux « équipé » sont mesurés par la CI.
