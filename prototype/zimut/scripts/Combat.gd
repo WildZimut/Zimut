@@ -300,7 +300,8 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	# Déc. 2026 : passifs (conditionnels) de l'attaquant et de la cible
 	mult *= Passives.dealt_mult(att, tgt, dtype)
 	mult *= Passives.taken_mult(tgt)
-	mult *= MasteryCombat.damage_multiplier(att, tgt, dtype, mastery_kind)
+	var mastery_mult := MasteryCombat.damage_multiplier(att, tgt, dtype, mastery_kind)
+	mult *= mastery_mult
 	var crit_chance: float = StatEffects.crit_chance(float(att.get("agility", 0)), float(afx.get("crit", 0)), float(afx.get("talent_crit_pct", 0.0)))
 	# V503 : « [crit +8%] » — le sort lui-même ajoute des chances de coup critique, plafonnées comme le reste.
 	if crit_bonus > 0.0:
@@ -329,7 +330,10 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 		var low: float = 1.0 - StatEffects.DMG_VARIANCE
 		var high: float = 1.0 + StatEffects.DMG_VARIANCE
 		dmg *= rng.randf_range(low, high) if rng != null else randf_range(low, high)
-	return {"dmg": maxi(1, roundi(dmg)), "crit": crit, "back": back}
+	var result := {"dmg": maxi(1, roundi(dmg)), "crit": crit, "back": back}
+	if not is_equal_approx(mastery_mult, 1.0):
+		result["mastery_mult"] = mastery_mult
+	return result
 
 
 # ═══════════════════════════════════════════════════════════════════════════

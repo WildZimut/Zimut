@@ -344,7 +344,7 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					else:
 						gs -= 10.0
 				elif not foes_fx.is_empty():
-					gs += float(foes_fx["dmg"]) * 1.4
+					gs += float(foes_fx["dmg"]) * 1.4 * MasteryCombat.damage_multiplier(e, x, String(foes_fx["dtype"]), "field")
 					for dt: Dictionary in foes_fx["dots"]:
 						gs += float(dt["value"]) * float(dt["turns"]) * 0.7
 					gs += 14.0 * float(foes_fx["debuffs"].size())
@@ -371,7 +371,11 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 			for tr: Dictionary in gm.traps:
 				if int(tr["owner"]) == int(e["uid"]):
 					nt += 1
-			return 30.0 if nt < 3 and _foes_near(e, c, 3) > 0 else 0.0
+			if nt >= 3 or _foes_near(e, c, 3) <= 0:
+				return 0.0
+			var base_trap := int(p.get("trap", 0))
+			var trap_mult := float(MasteryCombat.trap_damage(e, base_trap)) / float(base_trap) if base_trap > 0 else 1.0
+			return 30.0 * trap_mult + 6.0 * MasteryCombat.trap_slow(e)
 		"revive":
 			return 140.0 if not gm.graveyard.is_empty() else 0.0
 	return 0.0

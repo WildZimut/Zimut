@@ -236,3 +236,53 @@ static func heal_guard(source: Dictionary, target: Dictionary) -> float:
 
 static func summon_hp(source: Dictionary, amount: int) -> int:
 	return roundi(float(amount) * (1.0 + clampf(_pct("summon_health", source, {}), 0.0, MAX_BOOST) / 100.0))
+
+## Index de proximité partagé : seules les invocations d'un héros ayant une
+## règle de proximité active sont indexées. Au plus 13 cellules par invocation.
+## Aucune recherche par entité × invocation pour les sauvegardes historiques.
+static func proximity_index(entities: Array, summons: Array) -> Dictionary:
+	var interests := {}
+	for e: Dictionary in entities:
+		var selection: Variant = e.get(SNAP, {})
+		if not selection is Dictionary or selection.is_empty():
+			continue
+		var ids: Array = selection.values()
+		var classe := String(e.get("classe", ""))
+		if classe == "Chasseur" and ids.has("reseau_balises"):
+			interests[int(e.get("uid", -1))] = "beacon"
+		elif classe == "Sylvain" and (ids.has("gardien") or ids.has("bosquet_protecteur") or ids.has("germination") or ids.has("ancien")):
+			interests[int(e.get("uid", -1))] = "summon"
+	var index := {}
+	if interests.is_empty():
+		return index
+	for s: Dictionary in summons:
+		var owner := int(s.get("owner", -1))
+		if owner < 0 or int(s.get("current_pv", 0)) <= 0 or bool(s.get("dead", false)):
+			continue
+		var kind := "beacon" if bool(s.get("beacon", false)) else "summon"
+		if interests.get(owner, "") != kind:
+			continue
+		var mark := {"owner": owner, "uid": int(s.get("uid", -1)), "kind": kind}
+		var pos := _pos(s)
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				if absi(dx) + absi(dy) > 2:
+					continue
+				var cell := pos + Vector2i(dx, dy)
+				if not index.has(cell):
+					index[cell] = []
+				index[cell].append(mark)
+	return index
+
+
+static func nearby_owners(index: Dictionary, target: Dictionary) -> Dictionary:
+	var beacons: Array[int] = []
+	var summons: Array[int] = []
+	for mark: Dictionary in index.get(_pos(target), []):
+		var owner := int(mark["owner"])
+		if mark["kind"] == "beacon":
+			if not beacons.has(owner):
+				beacons.append(owner)
+		elif int(mark["uid"]) != int(target.get("uid", -1)) and not summons.has(owner):
+			summons.append(owner)
+	return {"beacons": beacons, "summons": summons}
