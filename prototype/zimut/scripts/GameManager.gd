@@ -548,6 +548,8 @@ func init_entities() -> void:
 			"color": st["color"], "fx": pfx,
 		}, true)
 		player["spells"] = _build_spells(classe, plevel)
+		if MasteryCombat.enabled(active_save, classe):
+			player[MasteryCombat.SNAP] = MasteryCombat.snapshot(active_save, classe, ProgressionManager.roster_entry(active_save, classe))
 		# Déc. 2026 : passifs choisis (emplacements ouverts aux niveaux 10, 15 et 20)
 		player["passives"] = Passives.combat_set(active_save, classe) if not active_save.is_empty() else {}
 		# V42 : seuls les sorts ACTIFS du build courant sont disponibles en combat
@@ -1095,7 +1097,7 @@ func _glyph_apply(g: Dictionary, e: Dictionary) -> void:
 	var owner: Dictionary = _entity_by_uid(int(g["owner"]))
 	var src: Dictionary = owner if not owner.is_empty() else {}
 	if int(fx_def["dmg"]) > 0:
-		var r: Dictionary = Combat.calc_damage(g["snap"], e, float(fx_def["dmg"]), String(fx_def["dtype"]), 0.0, false, false, 0.0, _rng)
+		var r: Dictionary = Combat.calc_damage(g["snap"], e, float(fx_def["dmg"]), String(fx_def["dtype"]), 0.0, false, false, 0.0, _rng, "field")
 		_apply_damage(src, e, int(r["dmg"]), String(fx_def["dtype"]), bool(r["crit"]), false, true)
 	if int(fx_def.get("heal", 0)) > 0:
 		_do_heal(src, e, int(fx_def["heal"]))
@@ -1931,6 +1933,8 @@ func _check_traps(e: Dictionary) -> void:
 			_apply_damage({}, e, int(t["dmg"]), "phys", false, false, true)
 			if is_alive(e):
 				var owner: Dictionary = _entity_by_uid(int(t.get("owner", -1)))
+				if int(t.get("mastery_slow", 0)) > 0:
+					_apply_status(owner, e, "slow", 1, float(t["mastery_slow"]))
 				for d: Dictionary in t.get("dots", []):
 					_apply_status(owner, e, String(d["id"]), int(d["turns"]), float(d["value"]))
 				for db: Dictionary in t.get("debuffs", []):
@@ -1956,6 +1960,7 @@ func _refresh_board_markers() -> void:
 		var sides: int = 0
 		var allies_adj: int = 0
 		var protege: bool = false
+		var mastery_cover := 0.0
 		for d: Vector2i in Combat.DIRS:
 			var c: Vector2i = tp + d
 			if not _in_bounds(c):
@@ -1967,6 +1972,7 @@ func _refresh_board_markers() -> void:
 				# V484 : une construction (mur, pilier) n'est pas un camarade de ligne.
 				if not bool(n.get("terrain", false)) and not bool(n.get("beacon", false)):
 					allies_adj += 1
+					mastery_cover = maxf(mastery_cover, MasteryCombat.cover_pct(n))
 					if Passives.has(n, "protecteur"):
 						protege = true   # passif Protecteur d'un allié au contact
 				continue
@@ -1984,6 +1990,14 @@ func _refresh_board_markers() -> void:
 		t["bond"] = creature and allies_adj > 0
 		t["lonely"] = creature and allies_adj == 0
 		t["_protege"] = protege
+		t["_mastery_cover"] = mastery_cover
+		var beacon_owners: Array[int] = []
+		for beacon: Dictionary in summons:
+			if bool(beacon.get("beacon", false)) and is_alive(beacon) and Combat.manhattan(tp, pos_of(beacon)) <= 2:
+				var beacon_owner := int(beacon.get("owner", -1))
+				if beacon_owner >= 0 and not beacon_owners.has(beacon_owner):
+					beacon_owners.append(beacon_owner)
+		t["_mastery_beacon_owners"] = beacon_owners
 
 
 ## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
@@ -2321,7 +2335,7 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 		"teleport":
 			summary = _resolve_teleport(caster, spell, p, cell)
 		"trap":
-			traps.append({"pos": cell, "dmg": int(p["trap"]), "team": caster["team"], "owner": caster["uid"], "mine": bool(p.get("mine", false)),
+			traps.append({"pos": cell, "dmg": MasteryCombat.trap_damage(caster, int(p["trap"])), "mastery_slow": MasteryCombat.trap_slow(caster), "team": caster["team"], "owner": caster["uid"], "mine": bool(p.get("mine", false)),
 				"dots": (p["dots"] as Array).duplicate(true), "debuffs": (p["debuffs"] as Array).duplicate(true),
 				"sprite": trap_sprite(String(spell["name"]), bool(p.get("mine", false)))})
 			fx.emit("trap_set", {"cell": cell})
@@ -2842,7 +2856,7 @@ func _heal_amount(caster: Dictionary, p: Dictionary, t: Dictionary) -> int:
 		amt = roundi(float(amt) * (1.0 + Passives.SECOURS_PCT / 100.0))
 	if Passives.has(caster, "concentration") and bool(caster.get("_concentre", false)):
 		amt = roundi(float(amt) * (1.0 + Passives.CONCENTRATION_PCT / 100.0))
-	return amt
+	return roundi(float(amt) * MasteryCombat.heal_multiplier(caster, t))
 
 
 ## Arbres de soin vivants d'un Sylvain.

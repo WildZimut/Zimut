@@ -277,6 +277,8 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 				var amt: float = float(p["heal"]) * (1.0 + float(e.get("intelligence", 0)) / 300.0)
 				if int(p["heal_pct"]) > 0:
 					amt = float(t2["max_pv"]) * float(p["heal_pct"]) / 100.0
+				if not e.get(MasteryCombat.SNAP, {}).is_empty():
+					amt = float(gm._heal_amount(e, p, t2))
 				if int(p["regen"]) > 0:
 					amt = maxf(amt, float(p["regen"]) * float(p["regen_turns"]) * 0.6)
 				if missing > 0.0:
@@ -922,3 +924,4 @@ func _cell_score(e: Dictionary, c: Vector2i, tpos: Vector2i, dmap: Dictionary, d
 				in_contact += 1
 		sc -= flee * float(in_contact)
 	return sc
+

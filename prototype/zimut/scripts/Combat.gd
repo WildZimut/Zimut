@@ -245,7 +245,7 @@ static func elan_bonus(att: Dictionary) -> float:
 
 
 static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: String,
-		ignore_def: float, force_crit: bool, simulate: bool, crit_bonus: float = 0.0, rng: RandomNumberGenerator = null) -> Dictionary:
+		ignore_def: float, force_crit: bool, simulate: bool, crit_bonus: float = 0.0, rng: RandomNumberGenerator = null, mastery_kind: String = "direct") -> Dictionary:
 	var stat: float = float(att.get("force", 0)) if dtype == "phys" else float(att.get("intelligence", 0))
 	var mult: float = StatEffects.damage_stat_mult(stat)
 	mult *= 1.0 + status_value(att, "dmg_up") / 100.0
@@ -300,6 +300,7 @@ static func calc_damage(att: Dictionary, tgt: Dictionary, base: float, dtype: St
 	# Déc. 2026 : passifs (conditionnels) de l'attaquant et de la cible
 	mult *= Passives.dealt_mult(att, tgt, dtype)
 	mult *= Passives.taken_mult(tgt)
+	mult *= MasteryCombat.damage_multiplier(att, tgt, dtype, mastery_kind)
 	var crit_chance: float = StatEffects.crit_chance(float(att.get("agility", 0)), float(afx.get("crit", 0)), float(afx.get("talent_crit_pct", 0.0)))
 	# V503 : « [crit +8%] » — le sort lui-même ajoute des chances de coup critique, plafonnées comme le reste.
 	if crit_bonus > 0.0:
@@ -1498,3 +1499,4 @@ static func summon_spells(sname: String) -> Array:
 	elif eff.begins_with("+"):
 		stype = "Buff"
 	return [_mk(str(sp[0]), int(sp[1]), int(sp[2]), eff, stype)]
+
