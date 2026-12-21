@@ -63,6 +63,12 @@ func _run() -> void:
 		check(world.find_children("Lame","MeshInstance3D",true,false).size()==2 and not world.head.get_node("Hair").visible,c+" dual blades + helmet")
 		check(not world.chest.get_node("Chest").visible,c+" armour replaces tunic surface")
 		if c not in ["Tank","Chasseur"]:
+			for i in range(2):
+				var hand := world.fores[i] as Node3D
+				var grip := hand.get_node("Gear_Weapon") as Node3D
+				var palm := (hand.get_node("Fore") as MeshInstance3D)
+				var palm_x := palm.position.x + palm.get_aabb().get_center().x
+				check(absf(grip.position.x - palm_x) < 0.02,c+" grip aligned with hand")
 			var armour := world.find_child("Armure",true,false) as MeshInstance3D
 			var helmet := world.find_child("Casque",true,false) as MeshInstance3D
 			check(armour != null and helmet != null,c+" armour and helmet attached")

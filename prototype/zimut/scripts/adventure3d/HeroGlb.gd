@@ -138,6 +138,10 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 		var knee := Vector3(hip.x,0.52,0)
 		var arm := Adv3DHeroModel._joint(c,"Arm"+suffix,shoulder,chest)
 		var fore := Adv3DHeroModel._joint(arm,"Forearm"+suffix,elbow,shoulder)
+		# The resting forearm flares outwards by 0.06 at the palm.
+		# The two reference heroes already bake this into their GLB weapons.
+		if GEAR_FILES.has(classe):
+			fore.set_meta("grip_offset", Vector3(sign_x * 0.06, 0, 0))
 		var leg := Adv3DHeroModel._joint(h,"Leg"+suffix,hip,hips)
 		var shin := Adv3DHeroModel._joint(leg,"Shin"+suffix,knee,hip)
 		rig.sleeve_skeletons.append(cloth(arm,p["Manche"+suffix],shoulder,-0.30,true))
