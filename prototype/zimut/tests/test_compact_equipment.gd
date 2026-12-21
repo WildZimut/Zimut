@@ -41,6 +41,8 @@ func run() -> void:
 	var preview: HeroEquipmentPreview = ui.find_child("EquipmentPreview", true, false)
 	check(preview != null and preview._camera.size >= 2.45, "preview camera fitted")
 	if preview != null:
+		check(preview._figure.get_meta("glb_source","") == "res://assets/heroes/Chasseur.glb", "actual hunter GLB")
+		check(preview._figure.head.get_node("Queue").is_visible_in_tree() and preview._figure.head.get_node("Meches").is_visible_in_tree(), "helmet preserves hunter locks")
 		var inv := preview._camera.global_transform.affine_inverse()
 		var aspect := preview.size.x / preview.size.y
 		var fitted := true
@@ -66,7 +68,15 @@ func run() -> void:
 		if dialog != null:
 			dialog.queue_free()
 			await process_frame
-	(ui.find_child("GearPick_arme", true, false) as Button).pressed.emit()
+	var pick: Button = ui.find_child("GearPick_arme", true, false)
+	check(pick != null, "weapon cell is present")
+	if pick == null:
+		ui.queue_free()
+		await process_frame
+		pm.delete_save(4)
+		quit(1)
+		return
+	pick.pressed.emit()
 	await process_frame
 	check(ui.find_child("GearDetail", true, false) != null, "equipped slot still opens detail")
 	ui._gear_detail = ""
@@ -107,6 +117,10 @@ func verify(ui: CanvasLayer, tag: String) -> void:
 		if button == null:
 			continue
 		var b := button.get_global_rect()
+		var cap := ui.find_child("GearCaption_" + slot, true, false) as Label
+		check(cap != null and cap.clip_text and b.grow(1).encloses(cap.get_global_rect()), tag + " bounded caption " + slot)
+		if cap != null:
+			check(cap.text == ("Boucle" if slot=="boucle_oreille" else GearUi.slot_label(slot)), tag + " stable slot label " + slot)
 		check(rect.grow(1).encloses(b), tag + " visible " + slot)
 		for p in prior:
 			check(not b.intersects(p), tag + " no overlap " + slot)

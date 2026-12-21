@@ -77,7 +77,15 @@ static func _mesh(parent: Node3D, key: String, label: String, draw: Callable) ->
 	var m := MeshInstance3D.new()
 	m.name = label
 	m.mesh = _mesh_cache[key]
-	m.material_override = ZimutHeroArt.material()
+	# The custom GLB heroes use the same illustrated treatment on
+	# procedural equipment; older heroes keep their existing material.
+	var owner_node: Node = parent
+	while owner_node != null and not owner_node is Adv3DHeroRig:
+		owner_node = owner_node.get_parent()
+	if owner_node != null and owner_node.has_meta("glb_source"):
+		m.material_override = HeroGlb.cel(true)
+	else:
+		m.material_override = ZimutHeroArt.material()
 	parent.add_child(m)
 	return m
 
@@ -224,12 +232,21 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 	if hair != null: hair.show()
 	var tunic := rig.chest.get_node_or_null("Chest") as MeshInstance3D
 	if tunic != null: tunic.show()
+	var imported := rig.has_meta("glb_source")
+	if imported:
+		for i in range(2):
+			rig.fores[i].get_node("Fore").show()
+			rig.shins[i].get_node("Shin").show()
 	var look := EquipmentLook.describe(eq)
 	for slot in EquipmentLook.ARMOR_SLOTS:
 		if not String(look[slot]).is_empty():
+			if imported and HeroGlb.dress(rig,slot,String(look[slot])):
+				continue
 			_armor(rig,slot,String(look[slot]))
 	var kind: String = look.weapon
 	rig.weapon_kind = kind
+	if imported and HeroGlb.weapon(rig,kind,look.shield):
+		return
 	match kind:
 		"dual":
 			_blade(rig.fores[0],"sword")
@@ -238,5 +255,5 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 		"staff": _staff(rig.fores[1],kind)
 		"axe","mace": _heavy(rig.fores[1],kind)
 		"dagger","sword","greatsword": _blade(rig.fores[1],kind)
-	if look.shield:
+	if look.shield and not (imported and rig.get_meta("hero_class")=="Tank"):
 		_shield(rig.fores[0],EquipmentLook.material_kind(eq.get("bouclier",{})))

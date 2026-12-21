@@ -155,7 +155,7 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 		var support: float = maxf(0.0, -st * sgn_l)
 		legs[i].rotation = Vector3(-s * leg_amp - 0.06 - free * 0.1, sgn_l * free * 0.04, -hips.rotation.z - sgn_l * (support * 0.035 - 0.012))
 		var knee: float = 0.07 + _w * (0.08 + maxf(0.0, c) * (0.75 + 0.5 * _r) + _r * 0.12) + free * 0.2
-		shins[i].rotation.x = knee
+		shins[i].rotation = Vector3(knee, 0, 0)
 
 	# ── bras : opposés aux jambes, coudes toujours un peu pliés, mains légèrement vers l'avant
 	for i: int in range(2):
@@ -210,6 +210,7 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	cape.rotation = Vector3(_cape_a, 0.0, sin(_phase) * 0.05 * _w)
 	pack.position = Vector3(0.0, Adv3DHeroModel.H_PACK.y - Adv3DHeroModel.H_CHEST.y + _pack_y, Adv3DHeroModel.H_PACK.z)
 	pack.rotation.x = -_pack_y * 2.0
+	_rest_guard(still * (1.0 - fid), breath, cos(_t * 1.9))
 	_sync_fabric()
 
 
@@ -262,7 +263,39 @@ func stride() -> float:
 	return _stride_amp * 2.0
 
 
-## Deterministic action poses for the shared modular combat renderer.
+## Les deux modèles GLB partagent les articulations, chacun a sa garde.
+## La pose est recalculée après la base et avant la synchronisation du tissu.
+func _rest_guard(amount: float, breath: float, sway: float) -> void:
+	if amount <= 0.0 or not has_meta("glb_source"):
+		return
+	var hunter: bool = get_meta("hero_class", "") == "Chasseur"
+	var shift := 0.065 if hunter else -0.035
+	var turn := 0.13 if hunter else 0.19
+	hips.position = hips.position.lerp(Vector3(shift, HIP_Y - (0.009 if hunter else 0.011), 0), amount)
+	hips.rotation = hips.rotation.lerp(Vector3(0, turn, 0), amount)
+	torso.rotation = torso.rotation.lerp(Vector3(0.035, -turn * 0.55, -shift), amount)
+	chest.rotation = chest.rotation.lerp(Vector3((-0.06 if hunter else 0.035) + 0.018 * breath, -turn * 1.15 + 0.025 * sway, 0.035 if hunter else -0.055), amount)
+	head.rotation += Vector3(-0.035, turn * 0.55 + 0.035 * sway, -0.08 if hunter else 0.065) * amount
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		var forward := 0.23 if i == 0 else -0.18
+		var spread := (0.14 if i == 0 else -0.025) if hunter else 0.105
+		var thigh := Vector3(-forward, side * 0.16, side * spread)
+		legs[i].rotation = legs[i].rotation.lerp(thigh, amount)
+		# La botte est solidaire du tibia. Compenser le roulis de la cuisse.
+		var shin := Basis.from_euler(thigh).transposed() * Basis(Vector3.UP, side * 0.21)
+		shins[i].quaternion = shins[i].quaternion.slerp(shin.get_rotation_quaternion(), amount)
+		var upper := Vector3(0.07, -0.20, -0.37) if i == 0 else Vector3(0.29, -0.22, 0.42)
+		var lower := Vector3(-0.43, -0.22, 0.20) if i == 0 else Vector3(-0.89, -0.28, -0.39)
+		if not hunter:
+			upper = Vector3(0.04, 0.22, -0.19) if i == 0 else Vector3(0.18, -0.10, 0.24)
+			lower = Vector3(-0.67, -0.05, 0.08) if i == 0 else Vector3(-0.50, 0.16, 0.045)
+		upper.x += 0.035 * sway * side
+		lower.x += 0.035 * breath
+		arms[i].rotation = arms[i].rotation.lerp(upper, amount)
+		fores[i].rotation = fores[i].rotation.lerp(lower, amount)
+
+
 func combat_pose(role: String, phase: float) -> void:
 	var p := clampf(phase, 0.0, 1.0)
 	var beat := sin(p * PI)
@@ -337,4 +370,9 @@ func combat_pose(role: String, phase: float) -> void:
 		"dead":
 			hips.position.y = HIP_Y*(1.0-p*0.78)
 			hips.rotation.z = p*1.35
+	# Appliquer la garde après les clés de tir qui imposent les angles du coude.
+	if not locomotion:
+		var edge := p if role == "dead" else minf(p, 1.0 - p)
+		var guard := 1.0 if role == "idle" else 1.0 - smoothstep(0.0, 0.22, edge)
+		_rest_guard(guard, breath, cos(p * TAU))
 	_sync_fabric()
