@@ -8,8 +8,8 @@ signature compatible ; le quatrième argument active explicitement la nouvelle
 règle. Aucune sauvegarde existante n'est convertie automatiquement (même après
 chargement, import ou migration additive). Les anciens bonus acquis, voies,
 styles et builds restent disponibles pour ces sauvegardes. Une conversion
-volontaire avec traitement des gains historiques nécessitera sa propre
-validation de migration avant d'être proposée aux joueurs.
+volontaire est proposée dans la fiche revue après les tests du 21/12 :
+voir « Correctif interface et compatibilité » ci-dessous.
 
 Dans le parcours moderne :
 - quatre onglets Équipements, Caractéristiques, Maîtrise, Sorts. La fiche
@@ -40,3 +40,34 @@ build actif, compatibilité et navigation dans la fiche. Les tests historiques
 continuent à utiliser leur parcours de compatibilité explicite ou par défaut.
 Le test de l'interface désactive uniquement la prévisualisation 3D pour
 isoler les contrôles. Vérification visuelle et Android à réaliser au lot 5.5.
+
+## Correctif interface et compatibilité
+
+Retour utilisateur : une partie 2.0 créée avant la phase 5.4 n'avait pas le
+marqueur des nouvelles règles et affichait encore six onglets V1. La
+présentation n'est plus conditionnée par ce marqueur : quatre onglets dans
+toutes les sauvegardes. Le bandeau Héros présente toutes les classes éligibles
+à la partie, dont les cinq héros encore verrouillés lors d'une nouvelle partie
+2.0. Les classes verrouillées ne peuvent pas être sélectionnées, ni par clic
+ni par appel direct à la sélection. Les anciennes classes réservées aux
+parties V1 ne reviennent pas dans le roster 2.0.
+
+Équipements contient la vue d'ensemble d'origine, la poupée d'équipement 3D
+et les builds. Les caractéristiques et les sorts utilisent la largeur complète,
+la même navigation et la même sélection de héros. Sorts : filtres Tous,
+Débloqués, Équipés. Maîtrise : quatre paliers, talents communs et, si nécessaire,
+accès aux voies historiques. L'onglet n'affiche plus les paliers des voies V1
+comme s'ils s'appliquaient aux règles modernes.
+
+Les sauvegardes 2.0 antérieures à la phase 5.4 peuvent activer les nouvelles
+règles via Maîtrise, après confirmation et hors combat. Ce choix est volontaire :
+les bonus/rangs/styles historiques ne s'appliquent ensuite plus ; les sorts
+exclusifs suivent la vocation. Les niveaux de sorts, anciens choix, équipement,
+talents, or et builds sont conservés dans la sauvegarde. Le budget de capital
+est recalculé aux coûts de base ; si l'ancienne distribution est trop coûteuse,
+les points sont rendus (répartis à nouveau si l'auto était active). Une version
+inconnue ou une sauvegarde V1 à roster non limité n'est jamais convertie.
+
+Le test CI de phase 5.4 vérifie désormais également la sauvegarde sans marqueur,
+les six cartes du roster, l'impossibilité de sélectionner un héros verrouillé
+et la confirmation de la conversion suivie de sa persistance JSON.
