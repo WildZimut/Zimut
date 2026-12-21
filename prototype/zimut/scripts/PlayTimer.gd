@@ -8,9 +8,9 @@ extends Node
 ## ("playtime_modes"), affichés dans « Mes Parties ».
 ##
 ## Le mode suivi est déduit de la scène courante (pas besoin de le régler à la
-## main) : Main.tscn + TeamSelection.tscn → "tactique", AdventureMap.tscn +
-## Adventure3D.tscn → "adventure", AdventureOpen3D.tscn → "openworld",
-## ConquestMap.tscn → "conquest", CardDuel.tscn → "cards".
+## main). L'exploration ISO et ses combats partagent "adventure" ; les combats
+## communs (Main/TeamSelection) suivent la campagne active. Les onglets ISO
+## et Monde ouvert 3D conservent leurs compteurs distincts.
 
 signal playtime_updated(mode: String, seconds: float)
 
@@ -32,7 +32,9 @@ var _since_save: float = 0.0     # secondes depuis le dernier flush disque
 
 
 func _ready() -> void:
-	get_tree().node_added.connect(_on_node_added)
+	# node_added arrive parfois avant l'affectation de current_scene. Le signal
+	# scene_changed est émis une fois la nouvelle scène effectivement installée.
+	get_tree().scene_changed.connect(_check_scene)
 	# La scène de démarrage peut être déjà chargée quand l'autoload s'initialise.
 	_check_scene.call_deferred()
 
@@ -69,29 +71,36 @@ func _exit_tree() -> void:
 	_flush()
 
 
+## Attribution des durées à la même clé que l'écran Mes Parties.
+func mode_for_scene(path: String, save: Dictionary = {}) -> String:
+	if path.ends_with("/AdventureIso.tscn") or path.ends_with("/IsoCombat.tscn"):
+		return "adventure"
+	if path.ends_with("/AdventureMap.tscn") or path.ends_with("/Adventure3D.tscn"):
+		return "adventure"
+	if path.ends_with("/AdventureOpen3D.tscn"):
+		return "openworld"
+	if path.ends_with("/ConquestMap.tscn"):
+		return "conquest"
+	if path.ends_with("/CardDuel.tscn"):
+		return "cards"
+	if path.ends_with("/Main.tscn") or path.ends_with("/TeamSelection.tscn"):
+		match String(save.get("campaign_mode", "")):
+			"adventure":
+				return "openworld" if String(save.get("adventure_view", "")) == "open3d" else "adventure"
+			"conquest":
+				return "conquest"
+		return "tactique"
+	return ""
+
+
 ## Scène changée : le timer démarre ou se met en pause selon la nouvelle scène.
-func _on_node_added(node: Node) -> void:
-	if node == get_tree().current_scene:
-		_check_scene()
-
-
 func _check_scene() -> void:
 	var scene: Node = get_tree().current_scene
-	if scene == null:
-		return
-	var path: String = scene.scene_file_path
-	if path.ends_with("/Main.tscn") or path.ends_with("/IsoCombat.tscn") or path.ends_with("/TeamSelection.tscn"):
-		_start("tactique")
-	elif path.ends_with("/AdventureMap.tscn") or path.ends_with("/Adventure3D.tscn"):
-		_start("adventure")
-	elif path.ends_with("/AdventureOpen3D.tscn") or path.ends_with("/AdventureIso.tscn"):
-		_start("openworld")
-	elif path.ends_with("/ConquestMap.tscn"):
-		_start("conquest")
-	elif path.ends_with("/CardDuel.tscn"):
-		_start("cards")
-	else:
+	var mode := mode_for_scene(scene.scene_file_path, GameManager.active_save) if scene != null else ""
+	if mode.is_empty():
 		_pause()
+	else:
+		_start(mode)
 
 
 ## Démarre le compteur pour `mode` (bascule de mode incluse : le temps déjà

@@ -68,6 +68,34 @@ func _run() -> void:
 	var r3: Dictionary = pm.load_save(3)
 	ck(pm.playtime_total(r3) == 3783, "sans partie active : le temps n'est pas écrit")
 
+	# Routage de l'exploration et du combat dans le même compteur, distinct de la 3D.
+	var iso_save := {"campaign_mode": "adventure", "adventure_view": "iso"}
+	var world_save := {"campaign_mode": "adventure", "adventure_view": "open3d"}
+	ck(pt.mode_for_scene("res://scenes/AdventureIso.tscn", iso_save) == "adventure", "exploration ISO → Aventure")
+	ck(pt.mode_for_scene("res://scenes/IsoCombat.tscn", iso_save) == "adventure", "combat ISO → Aventure")
+	ck(pt.mode_for_scene("res://scenes/AdventureOpen3D.tscn", world_save) == "openworld", "exploration 3D → Monde ouvert")
+	ck(pt.mode_for_scene("res://scenes/Main.tscn", world_save) == "openworld", "combat 3D → Monde ouvert")
+	ck(pt.mode_for_scene("res://scenes/Main.tscn", {}) == "tactique", "combat tactique indépendant")
+	ck(pt.mode_for_scene("res://scenes/Main.tscn", {"campaign_mode": "conquest"}) == "conquest", "combat conquête → Conquête")
+	ck(pt.mode_for_scene("res://scenes/SaveSlots.tscn", iso_save) == "", "menu sans compteur")
+	var routed: Dictionary = pm.new_game(4, "Temps ISO")
+	gm.active_slot = 4
+	gm.active_save = routed
+	pt._pause()
+	pt._start(pt.mode_for_scene("res://scenes/AdventureIso.tscn", iso_save))
+	pt.set("_elapsed", 12.0)
+	pt._start(pt.mode_for_scene("res://scenes/IsoCombat.tscn", iso_save))
+	ck(float(pt.get("_elapsed")) == 12.0, "transition exploration-combat sans perdre la durée")
+	pt.set("_elapsed", 23.0)
+	pt._start(pt.mode_for_scene("res://scenes/AdventureOpen3D.tscn", world_save))
+	pt.set("_elapsed", 7.0)
+	pt._pause()
+	var timed: Dictionary = pm.load_save(4)
+	ck(pm.playtime_mode(timed, "adventure") == 23 and pm.playtime_mode(timed, "openworld") == 7, "durées ISO et 3D persistées séparément")
+	ck(pm.playtime_mode(timed, "tactique") == 0 and pm.playtime_total(timed) == 30, "total fidèle sans attribution tactique")
+	gm.active_save = {}
+	gm.active_slot = -1
+
 	# Formatage des durées
 	ck(pm.format_playtime(0) == "0 s", "format 0 s")
 	ck(pm.format_playtime(45) == "45 s", "format 45 s")

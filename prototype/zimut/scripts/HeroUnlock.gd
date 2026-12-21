@@ -25,6 +25,8 @@ const SECOND_SLOT_LEVEL := 10
 const THIRD_SLOT_LEVEL := 20
 const FIRST_UNLOCK_LEVEL := 4
 const UNLOCK_EVERY := 3
+## Zimut 2.0 : cinq recrutements régulièrement espacés, sans toucher aux places d'équipe.
+const ZIMUT2_RECRUIT_LEVELS: Array[int] = [6, 12, 18, 24, 30]
 ## Le joueur gagne l'XP du combat au meilleur multiplicateur de classe (1,10) : il n'est jamais
 ## en retard sur un héros d'équipe, le plafond ne gêne donc que les héros qui rattrapent leur retard.
 const PLAYER_XP_MULT := 1.10
@@ -50,9 +52,15 @@ static func slot_level(slot: int) -> int:
 	return THIRD_SLOT_LEVEL if slot == 3 else (SECOND_SLOT_LEVEL if slot == 2 else 1)
 
 
-## Les deux anciens choix de départ arrivent aux niveaux 2 et 3 : le dernier héros
-## reste disponible au même niveau qu'avant, y compris pour le déblocage du JCC.
+## La nouvelle cadence ne concerne que les parties à un héros de Zimut 2.0.
+## Les parties historiques conservent leurs règles et tous les héros déjà acquis.
+static func zimut2_recruitment(data: Dictionary) -> bool:
+	return progressive_team(data) and limited_roster(data)
+
+
 static func pick_level(data: Dictionary, n: int) -> int:
+	if zimut2_recruitment(data):
+		return ZIMUT2_RECRUIT_LEVELS[clampi(n - 1, 0, ZIMUT2_RECRUIT_LEVELS.size() - 1)]
 	if progressive_team(data):
 		if n <= 2:
 			return n + 1
@@ -61,6 +69,12 @@ static func pick_level(data: Dictionary, n: int) -> int:
 
 
 static func earned_for(data: Dictionary, level: int) -> int:
+	if zimut2_recruitment(data):
+		var earned := 0
+		for threshold: int in ZIMUT2_RECRUIT_LEVELS:
+			if level >= threshold:
+				earned += 1
+		return earned
 	var extra := 0
 	if progressive_team(data):
 		extra = 2 if level >= 3 else (1 if level >= 2 else 0)
@@ -217,8 +231,12 @@ static func level_for_unlock(n: int) -> int:
 	return FIRST_UNLOCK_LEVEL + (n - 1) * UNLOCK_EVERY
 
 
-## Niveau du joueur auquel TOUS les héros sont débloqués (22 avec 10 classes).
-static func all_unlocked_level() -> int:
+## Niveau affiché auquel tous les héros sont disponibles.
+static func all_unlocked_level(data: Dictionary = {}) -> int:
+	if zimut2_recruitment(data):
+		# Les anciennes parties déjà complètes gardent le palier historique des Cartes.
+		if not locked(data).is_empty() or bonus_unlocked(data) <= earned_for(data, player_level(data)):
+			return ZIMUT2_RECRUIT_LEVELS[-1]
 	var top: int = level_for_unlock(maxi(1, _pick_classes().size() - LEGACY_START_PICKS))
 	for c: String in _all_classes():
 		top = maxi(top, gated_level(c))
@@ -226,8 +244,11 @@ static func all_unlocked_level() -> int:
 
 
 ## Tous les héros sont-ils débloqués ? (condition du mode Cartes)
+## Ne pas reverrouiller les Cartes pour une partie 2.0 qui avait déjà recruté
+## tous les héros sous l'ancienne cadence au niveau 25 ou plus. Une partie neuve
+## ne peut réunir les six héros qu'au dernier palier, niveau 30.
 static func all_unlocked(data: Dictionary) -> bool:
-	return locked(data).is_empty() and (not limited_roster(data) or player_level(data) >= all_unlocked_level())
+	return locked(data).is_empty() and (not limited_roster(data) or player_level(data) >= all_unlocked_level(data))
 
 
 ## Nombre de héros bonus gagnés au niveau `level`.
@@ -285,6 +306,7 @@ static func unlock(data: Dictionary, classe: String) -> bool:
 
 ## Ajoute de l'XP au joueur. Retourne { from, to, gain, xp, xp_cur, xp_next, new_unlocks }.
 static func add_xp(data: Dictionary, gain: int, xp_for_level: Callable, level_for_xp: Callable) -> Dictionary:
+	var pending_before := pending_unlocks(data)
 	var p: Dictionary = data.get("player", {"level": 1, "xp": 0})
 	var from_lvl: int = int(p.get("level", 1))
 	p["xp"] = int(p.get("xp", 0)) + maxi(0, gain)
@@ -295,6 +317,8 @@ static func add_xp(data: Dictionary, gain: int, xp_for_level: Callable, level_fo
 		p["xp"] = mini(int(p["xp"]), int(xp_for_level.call(Edition.max_level())))
 	data["player"] = p
 	var new_unlocks: int = maxi(0, earned_for(data, int(p["level"])) - earned_for(data, from_lvl))
+	if zimut2_recruitment(data):
+		new_unlocks = maxi(0, pending_unlocks(data) - pending_before)
 	var lvl: int = int(p["level"])
 	var auto: Array[String] = apply_level_unlocks(data)
 	return {"from": from_lvl, "to": lvl, "gain": gain, "xp": int(p["xp"]),
@@ -303,4 +327,3 @@ static func add_xp(data: Dictionary, gain: int, xp_for_level: Callable, level_fo
 		"demo_capped": Edition.is_demo() and lvl >= Edition.max_level(),
 		"new_unlocks": new_unlocks if not locked_pickable(data).is_empty() else 0,
 		"auto_unlocked": auto}
-

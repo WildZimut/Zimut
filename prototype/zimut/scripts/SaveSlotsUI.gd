@@ -1147,7 +1147,7 @@ func _mode_button(title_txt: String, desc: String, art_path: String, accent: Col
 		var lock_txt: String = "🔒\nNiveau %d requis" % need
 		b.tooltip_text = "%s — verrouillé : atteignez le niveau %d (niveau du joueur ou d'un de vos héros)." % [title_txt, need]
 		if umode == "cartes":
-			need = HeroUnlock.all_unlocked_level()
+			need = HeroUnlock.all_unlocked_level(_current)
 			lock_txt = "🔒\nTous les héros\n(niveau %d)" % need
 			b.tooltip_text = "Cartes — verrouillé : débloquez tous les héros (niveau joueur %d)." % need
 		var lock := Label.new()

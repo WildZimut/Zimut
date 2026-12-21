@@ -2388,19 +2388,16 @@ func _play_cast(d: Dictionary) -> void:
 	var to_c: Vector2i = d.get("to", Vector2i(-1, -1))
 	var to_w: Vector3 = cell_world(to_c) if _valid(to_c) else (v.position if v != null else center_world())
 	var col: Color = _kind_color(String(d.get("kind", "attack")), String(d.get("dtype", "phys")))
-	var elem: String = SpellFx.element_for(String(d.get("spell", "")), String(d.get("dtype", "phys")), String(d.get("kind", "attack")))
-	var col2: Color = Color.WHITE
-	if SpellFx.ELEMENTS.has(elem):
-		col = SpellFx.ELEMENTS[elem]["col"]
-		col2 = SpellFx.ELEMENTS[elem]["col2"]
-	var profile := SpellFx.cast_profile(caster, String(d.get("spell", "")), String(d.get("kind", "attack")))
-	var ranged := bool(d.get("ranged", false)) or profile in ["flames", "levitate"]
+	var recipe := IsoSpellVfx.cast_recipe(d)
+	var elem: String = recipe.element
+	var palette := SpellFx.colors(elem)
+	col = palette[0]
+	var col2: Color = palette[1]
+	var profile: String = recipe.profile
+	var ranged: bool = recipe.ranged
 	var floating: Node3D = null
-	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), String(d.get("kind", "attack")), String(d.get("dtype", "phys")), ranged, String(caster.get("classe", "")))
-	ranged = ranged or style == "volley"
+	var style: String = recipe.style
 	_last_elem[int(caster.get("uid", -1))] = elem
-	if not IsoSpellVfx.can_play_style(style):
-		style = ""
 	var from_w: Vector3 = to_w + Vector3(0.0, 1.0, 0.0)
 	if v != null:
 		from_w = v.position + Vector3(0.0, float(v.get_meta("height", 2.0)) * 0.6, 0.0)
@@ -2471,11 +2468,7 @@ func _play_cast(d: Dictionary) -> void:
 		var cw: Array = []
 		for c: Vector2i in cells:
 			cw.append(cell_world(c))
-		if _valid(to_c) and not cw.has(to_w):
-			cw.push_front(to_w)
-		elif cw.has(to_w):
-			cw.erase(to_w)
-			cw.push_front(to_w)
+		cw = IsoSpellVfx.ordered_cells(cw, to_w if _valid(to_c) else null)
 		_trace_step("vfx_attempt", style)
 		played = await vfx.play(style, from_w, to_w, cw, col, col2, String(d.get("spell", "")))
 	if is_instance_valid(floating):
@@ -3055,4 +3048,3 @@ func _process(delta: float) -> void:
 func _order_text(e: Dictionary) -> String:
 	var o: int = int(e.get("ord", 0))
 	return str(o) if o > 0 else ""
-

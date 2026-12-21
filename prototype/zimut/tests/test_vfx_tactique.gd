@@ -74,9 +74,32 @@ func _boot() -> void:
 			bad.append("%s → « %s » (attendu « %s »)" % [String(c[0]), st, String(c[5])])
 	check(bad.is_empty(), "les familles d'effet des sorts sont reconnues et jouables %s" % str(bad))
 
+	# Même classification, texture et paramètres de vol sur les deux plateaux.
+	var recipe: Dictionary = Iso.cast_recipe({"caster": {"classe": "Chasseur", "team": "player", "entity_type": "Player"}, "spell": "Tir précis", "kind": "attack", "dtype": "phys", "ranged": true})
+	check(recipe["style"] == "arrow" and recipe["ranged"], "recette commune du tir précis")
+	check(Vfx.tex("fleche") == Iso.tex("fleche"), "texture et cache communs aux deux vues")
+	check(is_zero_approx(Vfx.projectile_angle(Vector2.ZERO, Vector2.RIGHT)), "flèche orientée vers la droite, pas perpendiculaire")
+	check(is_equal_approx(Vfx.arrow_duration(Vector2.ZERO, Vector2(180, 0)), Iso.arrow_flight_duration(3.0)), "durée de vol commune")
+	var ordered: Array = Iso.ordered_cells([Vector2(80, 40), Vector2(40, 20)], Vector2(40, 20))
+	check(ordered[0] == Vector2(40, 20) and ordered.size() == 2, "cible primaire prioritaire sans doublon")
+
 	# ── 3. Les familles se jouent sans erreur sur un nœud nu ────────────────────────
-	var node: Node2D = (Vfx as GDScript).new()
+	var node = (Vfx as GDScript).new()
 	root.add_child(node)
+	node.play("arrow", Vector2(0, -66), Vector2(120, 0), [Vector2(120, 0)], Color.ORANGE, Color.WHITE, "Tir précis")
+	var flight_found := false
+	for sprite: Node in node.get_children():
+		if sprite is Sprite2D and sprite.texture == Vfx.tex("fleche"):
+			flight_found = is_zero_approx(sprite.rotation)
+	check(flight_found, "flèche dessinée correctement orientée dès le départ")
+	await create_timer(0.7).timeout
+	node.play("fireball", Vector2(0, -66), Vector2(120, 0), [Vector2(120, 0)], Color.ORANGE, Color.WHITE, "Boule de feu")
+	var fire_found := false
+	for sprite: Node in node.get_children():
+		if sprite is Sprite2D and sprite.texture == Vfx.tex("explosion_feu"):
+			fire_found = true
+	check(fire_found, "boule de feu dessinée en vol, pas un projectile générique")
+	await create_timer(1.0).timeout
 	var all_styles: Array = ["rock", "fireball", "magnet", "meteor", "explosion", "quake", "lightning", "plant", "roots", "crystal",
 		"ice", "shield", "arrow", "slash", "poison", "leaves", "shadow", "holy", "wave", "heal", "bubble",
 		"glyph", "hammer", "tornado", "dagger", "orb", "angel", "bullet", "shock", "trap", "banner"]

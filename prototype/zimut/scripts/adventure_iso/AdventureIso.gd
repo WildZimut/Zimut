@@ -1778,3 +1778,8 @@ func _dress_dungeon(key: String, poi: Dictionary) -> void:
 			shadows.append(Vector3(sprig.position.x, sprig.position.z, width * 0.10))
 			node.add_child(sprig)
 	node.add_child(AdvIsoWorld.make_shadows(shadows))
+
+
+## Le compteur d’Aventure ISO est indépendant du Monde ouvert 3D.
+func _playtime_mode() -> String:
+	return "adventure"

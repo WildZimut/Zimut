@@ -229,6 +229,8 @@ func _build_layers() -> void:
 	vfx = SpellVfx2D.new()
 	vfx.name = "SpellVfx"
 	vfx.host = self
+	# Les sprites des sorts passent devant les entités et le décor, mais sous les nombres de combat.
+	vfx.z_index = _fx_layer.z_index - 1
 	add_child(vfx)
 	# V61 : décor de contour un cran plus sombre → le plateau jouable ressort.
 	if _scenery != null:
@@ -1283,6 +1285,17 @@ func _play_beacon(d: Dictionary) -> void:
 			_burst(grid_to_screen(c2.x, c2.y), Color(1.0, 0.70, 0.20), 10, 130.0, 0.4, 4.0)
 		await _wait(0.18)
 		return
+	var caster: Dictionary = d.get("caster", {})
+	var style := IsoSpellVfx.style_for(String(d.get("spell", "")), String(d.get("kind", "attack")),
+		String(d.get("dtype", "phys")), true, String(caster.get("classe", "")))
+	if vfx != null and IsoSpellVfx.can_play_style(style) and _valid(from_c):
+		var target := grid_to_screen(from_c.x, from_c.y)
+		var points := _fx_cells(cells, from_c)
+		vfx.telegraph(points, cols[0])
+		_trace_step("vfx_attempt", style)
+		var played := await vfx.play(style, target + Vector2(60.0, -360.0), target, points, cols[0], cols[1], String(d["spell"]))
+		if played:
+			return
 	var phys: bool = String(d.get("dtype", "phys")) == "phys"
 	var i: int = 0
 	for c3: Vector2i in cells:
@@ -1303,10 +1316,10 @@ func _rain_drop(start: Vector2, end: Vector2, elem: String, phys: bool, col2: Co
 
 
 ## V506 : cases d'une zone, en coordonnées écran, pour les effets dessinés (SpellVfx2D).
-func _fx_cells(cells: Array) -> Array:
+func _fx_cells(cells: Array, target: Variant = null) -> Array:
 	var out: Array = []
-	for c: Vector2i in cells:
-		out.append(grid_to_screen(c.x, c.y) + Vector2(0, -14))
+	for c: Vector2i in IsoSpellVfx.ordered_cells(cells, target):
+		out.append(grid_to_screen(c.x, c.y))
 	return out
 
 
@@ -1319,20 +1332,16 @@ func _play_cast(d: Dictionary) -> void:
 	var to: Vector2i = d["to"]
 	var kind: String = String(d["kind"])
 	var spell := String(d.get("spell", ""))
-	var profile := SpellFx.cast_profile(caster, spell, kind)
-	# Même à une case, le Mage lance son sort depuis le bâton.
-	var ranged := bool(d["ranged"]) or profile in ["flames", "levitate"]
-	var elem: String = SpellFx.element_for(spell, String(d["dtype"]), kind)
+	var recipe := IsoSpellVfx.cast_recipe(d)
+	var profile: String = recipe.profile
+	var ranged: bool = recipe.ranged
+	var elem: String = recipe.element
 	_cur_element = elem
 	var cols: Array = SpellFx.colors(elem)
 	var col: Color = cols[0]
 	var to_pos: Vector2 = grid_to_screen(to.x, to.y) + Vector2(0, -26)
-	# V506 : famille d'effet du sort (la même que le combat d'Aventure) ; vide = effets génériques.
-	var style: String = IsoSpellVfx.style_for(String(d.get("spell", "")), kind, String(d["dtype"]),
-		ranged, String(caster.get("classe", "")))
-	ranged = ranged or style == "volley"
-	if not SpellVfx2D.supports(style) or vfx == null:
-		style = ""
+	var style: String = recipe.style if vfx != null else ""
+	var fx_cells := _fx_cells(d["cells"], to)
 	if v != null:
 		v.face_screen_dx(to_pos.x - v.position.x)
 	# Zone d'effet : flash des cases
@@ -1343,6 +1352,8 @@ func _play_cast(d: Dictionary) -> void:
 			cn.refresh()
 	var multi: bool = (d["cells"] as Array).size() > 1
 	var boss := bool(caster.get("boss", false))
+	if vfx != null and kind == "attack" and (boss or multi or style in ["rock", "meteor", "hammer", "holy", "lightning"]):
+		vfx.telegraph(fx_cells, col)
 	if v != null and kind == "attack":
 		if boss or style in IsoSpellVfx.BIG_STYLES or d["cells"].size() >= 5:
 			_frame_spell(v.position.lerp(to_pos, 0.55), boss)
@@ -1386,9 +1397,9 @@ func _play_cast(d: Dictionary) -> void:
 				await _projectile_el(start, to_pos, "lightning", false)
 			if style != "":
 				_trace_step("vfx_attempt", style)
-				played = await vfx.play(style, start, to_pos + Vector2(0, 26), _fx_cells(d["cells"]), col, cols[1],
+				played = await vfx.play(style, start, to_pos + Vector2(0, 26), fx_cells, col, cols[1],
 					String(d.get("spell", "")))
-			if not played and multi and style == "arrow":
+			if not played and multi and recipe.raw_style in ["arrow", "volley"]:
 				# Volée / pluie de flèches : tir vers le ciel, puis les flèches retombent sur toute la zone
 				_trace_step("projectile")
 				await _projectile_el(start, start + Vector2(40.0, -260.0), elem, phys)
@@ -1416,7 +1427,7 @@ func _play_cast(d: Dictionary) -> void:
 			if style != "":
 				var tip: Vector2 = v.tip_position(v.position + Vector2(0, -50))
 				_trace_step("vfx_attempt", style)
-				melee_played = await vfx.play(style, tip, to_pos + Vector2(0, 26), _fx_cells(d["cells"]), col,
+				melee_played = await vfx.play(style, tip, to_pos + Vector2(0, 26), fx_cells, col,
 					cols[1], String(d.get("spell", "")))
 			if not melee_played:
 				_slash(to_pos, col)
@@ -1445,7 +1456,7 @@ func _play_cast(d: Dictionary) -> void:
 				await _support_wisp(v.tip_position(v.position + Vector2(0, -50)), to_pos, col, cols[1])
 			if style != "":
 				_trace_step("vfx_attempt", style)
-				await vfx.play(style, v.position + Vector2(0, -40), to_pos + Vector2(0, 26), _fx_cells(d["cells"]),
+				await vfx.play(style, v.position + Vector2(0, -40), to_pos + Vector2(0, 26), fx_cells,
 					col, cols[1], String(d.get("spell", "")))
 		if multi:
 			_aoe_ripple(d["cells"], to, col, elem)

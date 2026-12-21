@@ -460,7 +460,7 @@ func set_moving(amount: float) -> void:
 
 
 func _ready() -> void:
-	if not is_static:
+	if not is_static and not _inst is Adv3DHeroRig:
 		# l'AABB des maillages à squelette est celle de la pose de liaison : une fois l'animation lancée, on
 		# recale les pieds sur le sol (sinon certains héros ont les jambes sous terre)
 		get_tree().create_timer(0.25).timeout.connect(_ground_feet)
@@ -468,7 +468,10 @@ func _ready() -> void:
 
 ## Pose les pieds au sol : l'os de pied le plus bas (pose d'attente) à FOOT_Y au-dessus de y = 0.
 func _ground_feet() -> void:
-	if _inst == null or not is_inside_tree():
+	# Les rigs modulaires sont construits pieds à y = 0. Leurs petits
+	# Skeleton3D ne déforment QUE les manches et pantalons : les prendre
+	# pour le squelette du corps enfonçait le personnage dans le terrain.
+	if _inst == null or _inst is Adv3DHeroRig or not is_inside_tree():
 		return
 	var sks: Array = _inst.find_children("*", "Skeleton3D", true, false)
 	if sks.is_empty():
@@ -543,4 +546,3 @@ func set_on_bridge(lift: float) -> void:
 		_mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
 	for mat in _gear_materials:
 		mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
-

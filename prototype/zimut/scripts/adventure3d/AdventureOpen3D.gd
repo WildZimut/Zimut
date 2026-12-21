@@ -1057,13 +1057,18 @@ func _build_hud() -> void:
 	tbox.add_child(_toast)
 
 
+## Surchargé par la vue ISO, qui compte dans le mode Aventure.
+func _playtime_mode() -> String:
+	return "openworld"
+
+
 ## Ligne commune aux modes : biome, niveau de zone, difficulté de la partie, temps de jeu du mode.
 func _refresh_info() -> void:
 	if _info_label == null or manager == null:
 		return
 	var save: Dictionary = GameManager.active_save
 	var diff: String = GameSettings.save_difficulty_label(save) if not save.is_empty() else GameSettings.difficulty_label()
-	var t: int = ProgressionManager.playtime_mode(save, "openworld") if not save.is_empty() else 0
+	var t: int = ProgressionManager.playtime_mode(save, _playtime_mode()) if not save.is_empty() else 0
 	_info_label.text = "%s · niv %d · ⚔ %s · ⏱ %s" % [
 		ProgressionManager.biome_label(manager.zone_biome()),
 		ProgressionManager.adventure_zone_level(zone_id),
@@ -1080,7 +1085,7 @@ func _refresh_info() -> void:
 
 
 func _on_playtime_updated(mode: String, _seconds: float) -> void:
-	if mode == "openworld":
+	if mode == _playtime_mode():
 		_refresh_info()
 
 
