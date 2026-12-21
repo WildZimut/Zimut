@@ -10,15 +10,22 @@ const FILES := {
 	"Mage": "res://assets/heroes/Mage.glb",
 	"Sylvain": "res://assets/heroes/Sylvain.glb",
 }
+## Separate optional items, loaded only when dressing a hero.
+const GEAR_FILES := {
+	"Assassin": "res://assets/heroes/AssassinGear.glb",
+	"Heal": "res://assets/heroes/HealGear.glb",
+	"Mage": "res://assets/heroes/MageGear.glb",
+	"Sylvain": "res://assets/heroes/SylvainGear.glb",
+}
 ## Widths of the meshes at the shared shoulder and hip joint heights.
 ## Keep in sync with docs/zimut2/generate_heroes_phase4.py.
 const WIDTHS := {
 	"Chasseur": Vector2(0.237, 0.113),
 	"Tank": Vector2(0.377, 0.166),
-	"Assassin": Vector2(0.248, 0.120),
-	"Heal": Vector2(0.240, 0.132),
-	"Mage": Vector2(0.274, 0.137),
-	"Sylvain": Vector2(0.295, 0.145),
+	"Assassin": Vector2(0.276, 0.122),
+	"Heal": Vector2(0.237, 0.126),
+	"Mage": Vector2(0.302, 0.143),
+	"Sylvain": Vector2(0.286, 0.134),
 }
 static var _parts: Dictionary = {}
 static var _skins: Dictionary = {}
@@ -42,16 +49,19 @@ static func cel(pigment_srgb: bool = false, tint: Color = Color.WHITE, use_pigme
 
 
 static func parts(classe: String) -> Dictionary:
-	if not _parts.has(classe):
-		var scene := load(FILES[classe]) as PackedScene
+	return _meshes(FILES[classe])
+
+static func _meshes(path: String) -> Dictionary:
+	if not _parts.has(path):
+		var scene := load(path) as PackedScene
 		var model := scene.instantiate()
 		var meshes := {}
 		for child in model.get_children():
 			if child is MeshInstance3D:
 				meshes[String(child.name)] = child.mesh
 		model.free()
-		_parts[classe] = meshes
-	return _parts[classe]
+		_parts[path] = meshes
+	return _parts[path]
 
 static func attach(parent: Node3D, source: Mesh, pivot: Vector3, label: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -136,7 +146,7 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 		attach(shin,p["Botte"+suffix],knee,"Shin")
 	rig.setup()
 
-## Use the tailored garment as the equipped silhouette. Never obscure bangs,
+## Use the tailored garment as the equipped silhouette. Preserve the nape,
 ## ponytail, beard or scarf. A removed item restores the unmodified base mesh.
 static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
 	var nodes: Array[Node] = []
@@ -153,12 +163,15 @@ static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
 				nodes.append(joint.get_node("Fore" if slot=="gants" else "Shin"))
 			label = "Gant" if slot=="gants" else "Botte"
 		_: return false
+	var classe := String(rig.get_meta("hero_class"))
+	var class_parts := {}
+	if slot in ["casque", "armure"] and GEAR_FILES.has(classe):
+		class_parts = _meshes(GEAR_FILES[classe])
 	for node in nodes:
 		var base := node as MeshInstance3D
 		base.hide()
 		var item := HeroGearRig._slot(base.get_parent(),label)
 		var replacement: Mesh = base.mesh
-		var class_parts := parts(String(rig.get_meta("hero_class")))
 		if slot == "casque" and class_parts.has("CasqueOption"):
 			replacement = class_parts["CasqueOption"]
 		elif slot == "armure" and class_parts.has("ArmureOption"):

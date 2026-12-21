@@ -1,5 +1,5 @@
 # Blender 4.3+; generate the exact assets used by the game. Run from repository root:
-# blender -b --python docs/zimut2/generate_heroes_v3.py -- --output prototype/zimut/assets/heroes
+# blender -b --python docs/zimut2/generate_heroes_phase4.py -- --output prototype/zimut/assets/heroes
 # Optional --blend-output <directory> saves the editable Blender source files.
 import bpy,bmesh,math,os,sys,argparse
 from pathlib import Path
@@ -95,191 +95,368 @@ def buckle(x,y,z,w,h):
  for s in [-1,1]:
   box(gold,x+s*w,y,z,.009,h,.012,.004);box(gold,x,y+s*h,z,w,.009,.012,.004)
  box(gold,x+w*.55,y,z+.01,w*.65,.006,.007,.003)
-# V3 geometry primitives above are kept identical to the validated pair.
-# The new designs use the same local coordinates, surface colours, and split
-# meshes. The runtime binds them to the shared HeroGlb articulated skeleton.
-# Widths correspond to the explicit HeroGlb pivot table; keep them in sync.
-designs = {
- 'Assassin': dict(shoulder=.248,hip=.120, torso=.211, limb=.92, head=.85, skin='BC8972', shadow='975D52', hair='382C40', dark='221D2F', hi='514056', eye='D5A34A', cloth='654259', trim='9D6975', linen='54485A', pants='363143', leather='533C40', gold='B99465', style='sweep'),
- 'Heal': dict(shoulder=.240,hip=.132,torso=.204,limb=.94,head=.88,skin='EFBCA0',shadow='C77E68',hair='E8D19B',dark='A98154',hi='FFF0C7',eye='5BA597',cloth='568B90',trim='84C0B5',linen='E4D8BD',pants='3C6268',leather='785542',gold='DDBA79',style='braid'),
- 'Mage': dict(shoulder=.274,hip=.137,torso=.243,limb=1.02,head=.87,skin='D6AC94',shadow='AC7460',hair='9B98BA',dark='55566F',hi='BFC1D5',eye='8D91D7',cloth='62568F',trim='A191CB',linen='C4B8D3',pants='454263',leather='544350',gold='CBA76C',style='mage'),
- 'Sylvain': dict(shoulder=.295,hip=.145,torso=.264,limb=1.11,head=.88,skin='C59A73',shadow='945E48',hair='755137',dark='49372C',hi='926943',eye='80AB63',cloth='617B46',trim='A5A66D',linen='C3B78F',pants='465947',leather='654830',gold='C8A56E',style='wild'),
+
+# All dimensions are in the same character space as the V3 pair.
+# shoulder, hip, head width, arm bulk, chest width, torso depth
+sizes = {
+ 'Assassin':(.276,.122,.935,1.04,.256,.175),
+ 'Heal':(.237,.126,.936,.92,.212,.158),
+ 'Mage':(.302,.143,.980,1.10,.284,.194),
+ 'Sylvain':(.286,.134,.953,1.13,.263,.18)
 }
-sole='351F25'
-def head(d):
- global gold
- skin,shadow,hair,dark,hi,eye=[d[k] for k in ('skin','shadow','hair','dark','hi','eye')]
- style=d['style']; gold=d['gold']
- # Deliberately different jaws, profiles, eye shapes and noses.
- jaw={'sweep':.132,'braid':.163,'mage':.147,'wild':.190}[style]
- brow={'sweep':1.866,'braid':1.874,'mage':1.856,'wild':1.850}[style]
- rows=profile([(1.605,.039,.061,.127),(1.643,jaw*.80,.132,.080),(1.695,jaw,.184,.055),(1.765,.218,.221,.028),(1.85,.252,.232,.006),(1.967,.253,.241,-.004),(2.065,.219,.205,-.015),(2.14,.118,.123,-.019),(2.162,.035,.042,-.015)],3)
- part('Visage');loft(skin,rows,0,36,False)
+# skin, ear, nose, hair shade, midtone, lit planes, top light, iris, iris glow
+pigments = {
+ 'Assassin':'D79168 B15843 C2694D 1D1A30 332B49 514265 795A78 F47A2A FFC654',
+ 'Heal':'FFCAA6 DE7958 EF9071 9C522C D98938 FBBE55 FFE39B 13867A 60EDC1',
+ 'Mage':'EBAC86 BF6049 D37854 615A7C A4A2BE DCD7E5 FFF3DF 5055C9 9CCBFD',
+ 'Sylvain':'D98C54 A94932 BF603C 48212A 773529 A44B29 E07432 63952B C7F145'
+}
+gold='E5A55D'
+leather='693425'
+def mix(a,b,f):
+ return ''.join(f'{round(int(a[i:i+2],16)*(1-f)+int(b[i:i+2],16)*f):02x}' for i in (0,2,4))
+
+def lock(c,path,thickness=.64,axis=(0,0,1),ridge=True):
+ # Each lock has a tapered diamond section, a curved centre line and two
+ # broad highlight planes. Knots are (x, height, forward, half-width).
+ pts=[]
+ for i in range(len(path)-1):
+  a,b,m,d=[path[max(0,min(i+j,len(path)-1))] for j in (-1,0,1,2)]
+  for t in (0,.333,.667):
+   pts.append([curve_value(*v,t) for v in zip(a,b,m,d)])
+ pts.append(path[-1])
+ rings=[]
+ for i,p in enumerate(pts):
+  center=V(p[:3]); w=max(.001,p[3])
+  along=(V(pts[min(i+1,len(pts)-1)][:3])-V(pts[max(0,i-1)][:3])).normalized()
+  u=along.cross(V(axis)).normalized()
+  normal=u.cross(along)
+  rings.append([center+w*(x*u+z*thickness*normal) for x,z in
+   [(-1,0),(-.78,.53),(-.28,.97),(.1,1.03),(.74,.59),(1,0),(.68,-.68),(0,-.96),(-.71,-.63)]])
+ start=len(fs);solid(rings,c,True)
+ if ridge:
+  for i in range(len(rings)-1):
+   for j,f in ((0,.45),(1,.19),(2,.04),(4,-.17),(5,-.4),(7,-.32)):
+    col=mix(c,light if f>0 else dark,abs(f))
+    cs[start+i*9+j]=rgb(col)+(1,)
+
+def face():
+ part('Visage')
+ w=[.197,.188,.215,.209][idx]
+ rows=profile([(1.588,.041,.046,.129),(1.618,.115,.118,.089),(1.687,w,.183,.062),(1.765,.254,.224,.028),(1.857,.274,.240,.006),(1.96,.28,.242,-.003),(2.061,.233,.216,-.008),(2.14,.135,.126,-.013),(2.164,.036,.035,-.01)],3)
+ loft(skin,rows,0,40,False)
  def z(x,y):
   for a,b in zip(rows,rows[1:]):
    if a[0]<=y<=b[0]:
-    f=(y-a[0])/(b[0]-a[0]);w,dep,cz=[a[k]+(b[k]-a[k])*f for k in range(1,4)]
-    return cz+dep*sqrt(max(.01,1-(x/w)**2))
-  return .20
- for s in [-1,1]:
-  part('Visage');ball(skin,(s*.237,1.79,-.014),(.056,.076,.047))
-  ball(shadow,(s*.255,1.79,.019),(.028,.044,.020),8,4)
-  if style=='braid':ball(gold,(s*.253,1.721,.024),(.014,.019,.012),8,4)
-  def line(c,xy,r,l=.009):
-   sweep(c,[(s*x,y,z(x,y)+l) for x,y in xy],r,.58,6)
-  part('Regard')
-  outer=1.852 if style!='sweep' else 1.865
-  top=[(.043,1.812),(.079,brow-.018),(.123,brow),(.169,brow-.003),(.203,outer)]
-  bot=[(.043,1.812),(.079,1.800),(.123,1.789 if style=='braid' else 1.797),(.169,1.804),(.203,outer)]
-  for i in range(4):plate('F5E9D7',[(s*x,y,z(x,y)+.007) for x,y in [top[i],top[i+1],bot[i+1],bot[i]]],.005)
-  for col,dx,dy,w,h,depth in [('493A3D',0,0,.039,.034,.014),(eye,0,-.002,.032,.029,.019),('231F2E',0,.003,.018,.024,.025),('FFF0D7',-.011*s,.014,.009,.009,.033)]:
-   cx=.121+dx;cy=1.829+dy
-   plate(col,[(s*(cx+w*cos(k*pi/8)),cy+h*sin(k*pi/8),z(cx+w*cos(k*pi/8),cy+h*sin(k*pi/8))+depth) for k in range(16)],.004)
-  line(dark,top+[(.225,outer+.013)],[.002,.006,.009,.011,.010,.001],.029)
-  line(shadow,bot,[.001,.002,.003,.004,.006],.011)
+    f=(y-a[0])/(b[0]-a[0]);w,d,o=[a[k]+(b[k]-a[k])*f for k in range(1,4)]
+    return o+d*sqrt(max(.02,1-(x/w)**2))
+  return .21
+ def line(c,points,width,depth=.009):
+  sweep(c,[(x,y,z(x,y)+depth) for x,y in points],width,.57,8)
+ for s in (-1,1):
   part('Visage')
-  line(dark if style!='mage' else hair,[(.040,brow+.023),(.090,brow+.044),(.156,brow+.046),(.216,brow+.014)],[.003,.015,.013,.002],.025)
-  if style=='wild':
-   for tx,ty in [(.09,1.758),(.128,1.75),(.162,1.765)]:ball(shadow,(tx*s,ty,z(tx,ty)+.004),(.003,.004,.003),6,3)
-  if style=='mage':line(shadow,[(.163,1.78),(.184,1.755),(.19,1.725)],[.002,.004,.001])
- width={'sweep':.031,'braid':.023,'mage':.039,'wild':.044}[style]
- sweep(shadow,[(0,1.855,.232),(0,1.777,.251),(0,1.752,.268),(0,1.741,.249)],[.007,width*.8,width,width*.45],1,7)
- sweep('8B4E49',[(x,y,z(x,y)+.008) for x,y in [(-.073,1.704),(-.035,1.696),(0,1.694),(.035,1.696),(.073,1.710 if style=='braid' else 1.702)]],[.001,.004,.006,.004,.001],.65,7)
- if style=='mage':
-  # Fine goatee makes him mature without repeating the Tank's full beard.
-  for s in [-1,1]:sweep(hair,[(s*.066,1.68,.183),(s*.039,1.632,.205),(0,1.575,.163)],[.016,.031,.001],.72)
- if style=='wild':
-  for s in [-1,1]:sweep(dark,[(s*.182,1.749,.096),(s*.189,1.684,.084),(s*.11,1.65,.133)],[.023,.033,.001],.68)
- part('Chevelure');loft(dark,[(1.755,.214,.139,-.132),(1.906,.271,.237,-.043),(2.019,.280,.259,-.019),(2.134,.222,.205,-.02),(2.184,.084,.105,-.027)],0,16)
+  if forest:
+   lock(skin,[(s*.219,1.775,0,.056),(s*.302,1.8,-.012,.079),(s*.389,1.842,-.03,.057),(s*.479,1.904,-.075,.001)],.62,ridge=False)
+   lock(ear,[(s*.267,1.771,.04,.019),(s*.319,1.802,.036,.036),(s*.412,1.863,-.007,.001)],.25,ridge=False)
+  else:
+   ball(skin,(s*.266,1.792,-.008),(.066,.09,.056),14,9)
+   ball(ear,(s*.282,1.789,.018),(.039,.057,.032),10,7)
+   sweep(skin,[(s*.287,1.812,.049),(s*.271,1.794,.054),(s*.285,1.764,.048)],[.006,.012,.002],.68)
+  part('Regard')
+  # Different lid angles, corners and iris sizes. Ink and whites follow the face.
+  a,b,c,d,lo,cy,rad=[
+   (1.806,1.850,1.864,1.863,1.784,1.820,.036),
+   (1.811,1.872,1.878,1.847,1.781,1.830,.046),
+   (1.808,1.857,1.864,1.85,1.784,1.823,.039),
+   (1.805,1.863,1.876,1.86,1.776,1.823,.044)][idx]
+  top=[(.044,a),(.079,b-.012),(.124,b),(.172,c),(.21,d)]
+  bot=[(.044,a),(.077,lo+.01),(.124,lo),(.17,lo+.012),(.21,d)]
+  for j in range(4):
+   plate('FFF3DC',[(s*x,y,z(x,y)+.007) for x,y in (top[j],top[j+1],bot[j+1],bot[j])],.004)
+  for color,dx,dy,r,h,dz in [('451D26',0,0,1,.99,.013),(iris,0,-.002,.86,.87,.018),(glow,0,-rad*.49,.66,.37,.022),('241727',0,.006,.47,.70,.026),('FFFEF6',-.012*s,rad*.34,.26,.25,.033),('FFEBAC',.013*s,-rad*.44,.119,.119,.035)]:
+   points=[]
+   for j in range(20):
+    t=j*pi/10;x=.121+dx+rad*r*cos(t);y=min(b-.002,cy+dy+rad*h*sin(t))
+    points.append((s*x,y,z(x,y)+dz))
+   plate(color,points,.002)
+  line('331520',[(s*x,y) for x,y in top+[(.246,d+(.026 if heal else .015))]],[.003,.009,.012,.016,.013,.001],.034)
+  line('732F2A',[(s*x,y) for x,y in bot],[.001,.002,.003,.005,.009],.013)
+  if heal:line('47202D',[(s*.174,1.864),(s*.216,1.862),(s*.239,1.884)],[.006,.009,.001],.032)
+  part('Visage')
+  brow=[[(.033,1.867),(.099,1.895),(.188,1.927),(.23,1.913)],
+        [(.045,1.919),(.116,1.944),(.167,1.946),(.21,1.922)],
+        [(.026,1.887),(.102,1.915),(.191,1.939),(.253,1.912)],
+        [(.032,1.88),(.1,1.916),(.176,1.935),(.226,1.909)]][idx]
+  sizes_b=[.009,.02,.014,.001] if not mage else [.012,.032,.029,.001]
+  lock(hi if mage else (dark if not heal else '894028'),[(s*x,y+(.014 if rogue and s<0 else 0),z(x,y)+.035,r) for (x,y),r in zip(brow,sizes_b)],.58,ridge=False)
+  if heal or forest:
+   for x,y in [(.104,1.748),(.143,1.742),(.168,1.76),(.196,1.748),(.122,1.763)]:
+    ball('C26B48' if heal else '8D462A',(s*x,y,z(x,y)+.004),(.0045,.004,.004),6,3)
+  if mage:
+   line(ear,[(s*.154,1.786),(s*.185,1.775),(s*.222,1.785)],[.001,.004,.0005],.006)
+  if rogue and s==1:
+   line('943D34',[(.189,1.797),(.159,1.748),(.147,1.706)],[.001,.008,.001])
+ nose_w=[.039,.024,.052,.033][idx]
+ sweep(nose,[(0,1.856,.234),(0,1.77,.25),(0,1.745,.271),(0,1.733,.249)],[.007,nose_w*.68,nose_w,nose_w*.46],1,9)
+ h=[1.698,1.707,1.677,1.715][idx]
+ line('802D27',[(-.082,h),(-.039,1.693),(.016,1.69),(.062,1.697),(.093,h+.012 if rogue else h)],[.001,.005,.007,.005,.001],.011)
+ if mage:
+  for s in (-1,1):
+   lock(hair,[(s*.21,1.78,.115,.022),(s*.216,1.69,.13,.052),(s*.157,1.609,.17,.052),(s*.082,1.53,.174,.001)])
+   lock(hi,[(s*.018,1.72,.24,.011),(s*.075,1.715,.241,.031),(s*.144,1.675,.218,.026),(s*.194,1.655,.177,.001)])
+   lock(hair,[(s*.091,1.667,.188,.022),(s*.086,1.583,.197,.061),(s*.067,1.499,.176,.044),(s*.097,1.427,.16,.001)])
+  lock(hi,[(0,1.659,.206,.041),(-.006,1.572,.23,.076),(.023,1.452,.198,.047),(-.034,1.36,.174,.001)],.62)
+
+def hairdo():
+ part('Chevelure')
+ loft(dark,[(1.732,.204,.128,-.139),(1.866,.271,.185,-.092),(1.967,.302,.250,-.033),(2.05,.286,.255,-.026),(2.164,.211,.205,-.035),(2.211,.107,.099,-.039),(2.222,.015,.022,-.042)],0,20)
  part('Meches')
- # Swept front locks follow the head, not the equipment sockets.
- if style=='sweep':
-  for j in range(5):
-   x=-.19+j*.073
-   sweep(hair if j%2 else hi,[(x-.055,2.158-j*.012,.09),(x+.004,2.13-j*.012,.19),(x+.054,2.05-j*.006,.248),(x+.078,1.994-j*.018,.239),(x+.15,1.95-j*.02,.175)],[.017,.053,.064,.043,.001],.64)
-  for s in [-1,1]:
-   sweep(dark,[(s*.226,2.023,.048),(s*.264,1.922,.054),(s*.23,1.793,.06)],[.048,.058,.001],.75)
- elif style=='braid':
-  for s in [-1,1]:
-   sweep(hair,[(0,2.154,.154),(s*.127,2.122,.234),(s*.214,2.011,.233),(s*.242,1.88,.159),(s*.258,1.767,.087)],[.024,.08,.063,.042,.001],.7)
-   sweep(hi,[(s*.046,2.144,.205),(s*.147,2.101,.269),(s*.214,2.007,.267)],[.003,.014,.001],.5)
+ # Layered nape and temples. Vary length and contour on both sides.
+ for i in range(-3,4):
+  x=i*.061
+  bend=[-.085,.126,.028*sin(i*1.6),-.062][idx]
+  end=[1.696,1.699,1.492,1.661][idx]+.007*i*i+.034*sin(4*i+idx)
+  lock(hair if i%2 else mix(hair,dark,.24),[(x*.42,2.127,-.149,.045),(x,2.004,-.255+.005*i*i,.09),(x*1.24,1.85,-.252+.007*i*i,.084),(x*1.37+bend*.42,end+.077,-.226,.051),(x*1.5+bend,end,-.268,.001)],.72,(0,0,-1))
+ part('Chevelure')
+ for i in range(-2,3):
+  x=i*.082
+  swing=[-.106,.114,.057,-.054][idx]
+  lock(mix(hair,hi,.18) if i%2 else hair,[(x*.37,2.18,-.037,.048),(x*.74,2.131,-.19+.016*i*i,.095),(x,2.025,-.278+.012*i*i,.092),(x*1.19+swing*.49,1.944+.023*sin(i*2),-.298+.017*i*i,.067),(x*1.35+swing,1.834+.047*sin(i*2),-.34+.023*i*i,.001)],.82,(0,0,-1))
+ part('Meches')
+ for s in (-1,1):
+  for i in range(2):
+   part('Chevelure' if not i else 'Meches')
+   lock(hair if not i else dark,[(s*.12,2.152,-.06-i*.065,.071),(s*.247,2.052-i*.052,-.057-i*.08,.108),(s*.286,1.943-i*.06,-.044-i*.08,.066),(s*.36,1.90-i*.07,-.04-i*.079,.032),(s*.417,1.938-i*.077,-.054-i*.075,.001)],.82)
+  lock(hair,[(s*.199,2.06,.118,.049),(s*.251,1.944,.095,.063),(s*.24,1.825,.105,.034),(s*.229,1.753,.116,.001)],.75)
+ if rogue:
+  part('Chevelure')
+  # Strong diagonal crest, one lock falling to the outer eye.
+  lock(hair,[(.205,2.063,.004,.039),(.134,2.195,.021,.113),(-.035,2.26,.012,.097),(-.239,2.231,.04,.055),(-.357,2.275,.017,.001)],1.08)
+  lock(hi,[(.175,2.047,.106,.045),(.111,2.155,.162,.09),(-.06,2.203,.163,.093),(-.234,2.155,.15,.046),(-.354,2.187,.089,.001)],.88)
+  lock(hair,[(.184,2.03,.102,.018),(.117,2.125,.205,.083),(-.023,2.142,.255,.086),(-.21,2.075,.23,.069),(-.327,2.05,.162,.047),(-.437,2.112,.097,.001)],.85)
+  lock(hi,[(.135,2.08,.208,.022),(.08,2.103,.253,.061),(-.031,2.044,.28,.071),(-.164,1.988,.266,.054),(-.266,1.964,.193,.036),(-.371,1.998,.132,.001)],.68)
+  lock(hair,[(-.025,2.064,.263,.036),(-.141,2.01,.248,.055),(-.218,1.94,.229,.042),(-.226,1.824,.191,.001)])
+  lock(hair,[(.124,2.118,.149,.046),(.213,2.077,.156,.064),(.283,2.002,.097,.046),(.379,2.009,.025,.001)])
+  lock(hi,[(.138,2.098,.193,.016),(.19,2.042,.193,.048),(.235,1.983,.146,.039),(.294,1.959,.12,.001)])
+  lock(light,[(.051,2.163,.223,.001),(-.079,2.167,.229,.012),(-.219,2.111,.222,.001)])
+ elif heal:
+  # S-wave fringe and a loose low side plait, tied with cloth.
+  for s in (-1,1):
+   part('Chevelure')
+   lock(hi,[(s*.116,2.172,.023,.068),(s*.22,2.122,.082,.099),(s*.29,2.013,.051,.081),(s*.303,1.936,.065,.037),(s*.35,1.918,.069,.001)],.93)
+   part('Meches')
+   lock(hair,[(s*.208,2.02,.101,.047),(s*.26,1.926,.124,.045),(s*.245,1.813,.139,.028),(s*.271,1.712,.136,.021),(s*.237,1.649,.171,.001)])
+   lock(hi,[(s*.218,1.861,-.097,.057),(s*.285,1.757,-.083,.076),(s*.316,1.682,-.04,.046),(s*.387,1.702,-.01,.001)])
+  part('Chevelure')
+  lock(hi,[(-.159,2.099,.084,.039),(-.068,2.203,.097,.092),(.097,2.22,.107,.087),(.236,2.146,.092,.057),(.317,2.165,.037,.001)],1)
+  lock(hair,[(-.12,2.05,.201,.026),(-.01,2.144,.202,.086),(.15,2.124,.197,.082),(.248,2.042,.166,.054),(.337,2.04,.088,.001)])
+  lock(hi,[(-.124,2.063,.216,.026),(-.035,2.099,.253,.069),(.088,2.035,.271,.066),(.205,1.99,.209,.052),(.318,2.025,.167,.001)],.75)
+  lock(light,[(-.112,2.112,.242,.001),(.014,2.14,.271,.013),(.163,2.054,.253,.001)])
+  lock(hi,[(-.105,2.107,.194,.028),(-.181,2.057,.207,.061),(-.237,1.976,.19,.054),(-.345,1.944,.114,.023),(-.402,1.985,.057,.001)])
+  lock(hair,[(-.093,2.105,.206,.042),(-.112,2.043,.242,.046),(-.077,1.968,.263,.033),(-.098,1.914,.254,.001)])
   part('Queue')
-  for j in range(8):
-   y=1.94-j*.064;x=.21+.022*sin(j*.8);zz=-.145+.032*j
-   ball(hair if j%2 else d['hi'],(x+(.023 if j%2 else -.023),y,zz),(.057,.053,.049),9,5)
-  sweep(gold,[(.2,1.464,.093),(.20,1.443,.093)],.048,1,10)
-  sweep(hair,[(.20,1.44,.093),(.228,1.364,.13),(.263,1.314,.14)],[.041,.039,.001],.75)
-  part('Meches')
- elif style=='mage':
+  lock(hair,[(.1,1.889,-.187,.056),(.249,1.815,-.147,.107),(.368,1.732,-.079,.112),(.407,1.643,.017,.091),(.422,1.562,.061,.064)],.96)
   for j in range(5):
-   x=-.14+j*.06
-   sweep(hair if j%2 else hi,[(x+.025,2.035+.016*j,.218),(x-.032,2.133,.192),(x-.071,2.199,.035),(x-.083,2.13,-.121),(x-.062,2.045,-.207)],[.001,.046,.06,.038,.001],.69)
-  for s in [-1,1]:
-   sweep(hair,[(s*.19,2.078,.109),(s*.261,1.964,.088),(s*.251,1.81,.049),(s*.209,1.731,.054)],[.042,.061,.035,.001],.8)
-  part('Queue')
-  ball(dark,(0,1.99,-.249),(.108,.105,.1),12,7)
-  sweep(hi,[(0,2.049,-.27),(.066,2.002,-.32),(.023,1.939,-.32)],[.014,.016,.001],.65)
-  part('Meches')
- else:
-  for j in range(5):
-   x=-.19+j*.085
-   sweep(hair if j%2 else hi,[(x+.045,2.145-j*.012,.11),(x+.065,2.124-j*.008,.209),(x+.043,2.036,.257),(x-.032,1.974+.011*j,.249),(x-.118,1.936+j*.011,.193)],[.013,.065,.063,.039,.001],.69)
-  for s in [-1,1]:
+   x=.418+.031*sin(j*1.18);y=1.69-.085*j;r=.084-.007*j;q=1-2*(j%2)
+   lock(hi if j%2 else hair,[(x+q*.016,y+.077,.021,.04),(x+q*.047,y,.055+j*.018,r),(x-q*.014,y-.068,.072+j*.018,r*.79),(x-q*.045,y-.11,.084+j*.018,.006)],.99)
+  loft('187C7A',[(1.204,.049,.048,.161),(1.239,.055,.05,.16),(1.262,.048,.046,.16)],.39,12)
+  lock(hi,[(.391,1.221,.161,.037),(.413,1.152,.184,.061),(.462,1.106,.198,.024),(.514,1.117,.18,.001)])
+ elif mage:
+  # A high swept-back widow's peak with long, flaring temple locks.
+  for s in (-1,1):
    for j in range(2):
-    sweep(hair if j else dark,[(s*.17,2.09,.075-j*.083),(s*.253,1.968,.067-j*.09),(s*.285,1.821,.015-j*.09),(s*.265,1.677,.035-j*.08),(s*.313,1.619,.07-j*.08)],[.041,.065,.057,.037,.001],.72)
- for j in range(-3,4):
-  x=j*.057
-  sweep(hair if j%2 else dark,[(x*.6,2.135,-.145),(x,2.009,-.248+.044*abs(j)/3),(x*1.14,1.871,-.263+.038*abs(j)/3),(x*1.2,1.759,-.23),(x*1.36,1.69+.02*abs(j),-.21)],[.037,.067,.067,.036,.001],.67)
+    part('Chevelure')
+    lock(hair if j else hi,[(s*.036,2.052,.212-j*.1,.046),(s*.123,2.139+j*.038,.165-j*.12,.092),(s*.235,2.148,.109-j*.139,.078),(s*.347,2.122-j*.047,.06-j*.155,.048),(s*.402,2.196-j*.065,.028-j*.152,.001)],.94)
+    part('Meches')
+    lock(hi if j else hair,[(s*.25,1.991,.002-j*.10,.047),(s*.29,1.85,-.019-j*.11,.068),(s*.29,1.704,-.025-j*.126,.07),(s*.342,1.608-j*.052,-.015-j*.12,.059),(s*.426,1.603-j*.063,.001-j*.107,.001)],.85)
+   part('Chevelure')
+   lock(hi,[(s*.112,2.046,.205,.038),(s*.212,2.053,.168,.069),(s*.284,2.012,.108,.042),(s*.365,2.041,.081,.001)])
+  part('Chevelure')
+  lock(hair,[(-.11,2.071,.153,.016),(-.08,2.24,.084,.106),(.052,2.313,.041,.105),(.191,2.302,.02,.061),(.263,2.351,-.025,.001)],1.06)
+  lock(hi,[(-.033,1.956,.254,.001),(-.068,2.065,.233,.075),(-.034,2.195,.177,.09),(.092,2.249,.134,.072),(.223,2.218,.108,.026),(.301,2.259,.041,.001)],.93)
+  lock(light,[(-.041,2.012,.294,.001),(-.085,2.136,.249,.018),(-.017,2.235,.202,.023),(.056,2.272,.174,.001)])
+ else:
+  part('Chevelure')
+  # Wide organic tufts plus a high tied plume behind the crown.
+  lock(hair,[(-.139,2.141,.163,.046),(-.018,2.15,.202,.101),(.109,2.093,.234,.095),(.204,1.982,.219,.061),(.257,1.899,.163,.001)],.78)
+  lock(hi,[(-.105,2.126,.177,.021),(.009,2.09,.255,.069),(.048,2.013,.278,.055),(.019,1.913,.276,.001)])
+  lock(hair,[(-.009,2.174,.121,.046),(-.14,2.109,.192,.094),(-.216,2.001,.18,.062),(-.287,1.944,.139,.046),(-.371,1.961,.066,.001)])
+  lock(hi,[(-.029,2.117,.194,.039),(-.105,2.07,.248,.064),(-.159,1.994,.239,.045),(-.218,1.959,.211,.001)])
+  lock(hi,[(.087,2.171,.119,.044),(.212,2.117,.138,.07),(.316,2.003,.094,.048),(.363,1.944,.088,.001)])
+  part('Queue')
+  lock(hair,[(.081,2.071,-.149,.066),(.057,2.21,-.202,.117),(-.035,2.328,-.211,.094),(-.19,2.399,-.166,.06)],.98)
+  for j,path in enumerate([
+    [(-.081,2.342,-.17,.071),(-.229,2.45,-.151,.123),(-.411,2.478,-.135,.098),(-.588,2.42,-.104,.001)],
+    [(-.09,2.33,-.177,.062),(-.267,2.385,-.17,.117),(-.428,2.298,-.158,.085),(-.54,2.179,-.166,.049),(-.604,2.157,-.187,.001)],
+    [(-.095,2.335,-.14,.052),(-.197,2.334,-.099,.089),(-.319,2.219,-.101,.054),(-.363,2.114,-.142,.001)],
+    [(-.088,2.343,-.193,.046),(-.118,2.481,-.173,.086),(-.24,2.584,-.189,.05),(-.383,2.623,-.15,.001)]]):
+   lock([hi,hair,hi,hair][j],path,.93)
+  sweep('33563C',[(.034,2.238,-.191),(-.055,2.343,-.18)],.117,1,16)
+  sweep('B6B851',[(.012,2.267,-.19),(-.005,2.288,-.185)],.123,1,16)
 
-def outfit(d):
- global gold
- shoulder,hip,t,k=d['shoulder'],d['hip'],d['torso'],d['limb']
- skin,cloth,trim,linen,pants,leather,gold=[d[q] for q in ('skin','cloth','trim','linen','pants','leather','gold')]
- style=d['style']
- part('Bassin');loft(pants,[(.817,hip*1.32,.100,0),(.901,hip*1.5,.117,0),(1.02,hip*1.34,.106,0)])
+def outfit():
+ part('Bassin')
+ loft(pants,[(.815,hip*1.35,.094,0),(.90,hip*1.65,.123,0),(1.04,hip*1.3,.105,0)])
  part('Pourpoint')
- hem={'sweep':.91,'braid':.78,'mage':.75,'wild':.84}[style]
- waist=t*({'sweep':.74,'braid':.73,'mage':.84,'wild':.83}[style])
- dep=.147*k
- loft(cloth,[(hem,t*1.25,dep*1.28,0),(.945,t*1.12,dep*1.18,0),(1.08,waist,dep*.96,0),(1.205,waist*1.04,dep,0),(1.37,t,dep*1.14,.006),(1.48,t,dep*.96,0),(1.55,.125,.11,0)],0,16,fold=.012,hem=.027)
- # Design-specific folded seams and hems, in the same V3 bevelled fabric.
- for s in [-1,1]:
-  plate(trim,[(s*.107,1.533,.117),(s*t*.88,1.468,dep*.86),(s*.13,1.337,dep*1.13),(s*.023,1.207,dep*1.06)],.015)
-  if style in ('mage','braid'):
-   plate(trim,[(s*.035,1.015,dep*1.10),(s*t*.26,1.013,dep*1.10),(s*t*.55,hem+.015,dep*1.13),(s*.042,hem+.012,dep*1.18)],.012)
-  if style=='wild':
-   for j in range(2):
-    yy=1.345-j*.125
-    plate(trim,[(s*.015,yy-.075,dep*1.19),(s*.105,yy,dep*1.06),(s*.142,yy+.045,dep*.88),(s*.047,yy+.025,dep*1.17)],.019)
- part('Col');loft(skin,[(1.46,.102,.098,0),(1.57,.083,.086,0),(1.714,.094,.1,.015)])
- if style=='sweep':
-  loft(trim,[(1.465,.139,.136,0),(1.535,.158,.15,0),(1.585,.112,.12,0)],0,16,fold=.008)
-  plate(cloth,[(-.13,1.54,.12),(.12,1.54,.12),(.06,1.36,.18),(-.035,1.31,.17)],.019)
- elif style=='mage':
-  loft( trim,[(1.485,.142,.139,0),(1.556,.155,.145,0),(1.61,.113,.11,0)],0,16,fold=.005)
- elif style=='braid':
-  sweep(trim,[(-.13,1.535,.075),(-.074,1.494,.147),(0,1.47,.172),(.08,1.494,.145),(.13,1.535,.075)],.025,.6)
-  ball(gold,(0,1.455,.171),(.033,.035,.013),10,5)
- else:
+ waist=t*[.76,.72,.84,.77][idx];hem=[.87,.82,.795,.885][idx]
+ width=max(t*1.10,hip*2.08)
+ rows=[(hem,width,dep*1.13,0),(.94,width*.94,dep*1.09,0),(1.025,waist*1.055,dep*.94,0),(1.113,waist,dep*.90,0),(1.213,waist*1.045,dep*.936,0),(1.372,t*.975,dep*1.04,.008),(1.471,t,dep*.96,0),(1.53,t*.79,dep*.78,0),(1.558,.12,.099,0)]
+ loft(cloth,rows,0,20,fold=.008,hem=.021)
+ def front(x,y,offset=.01):
+  for a,b in zip(rows,rows[1:]):
+   if y<=b[0]:
+    f=max(0,(y-a[0])/(b[0]-a[0]))
+    w,d,o=[a[k]+(b[k]-a[k])*f for k in range(1,4)]
+    return o+d*sqrt(max(.02,1-(x/w)**2))+offset
+  return .11
+ def flap(c,pts,off=.015):
+  # Tailored strip, front and reverse bent to fit the underlying coat.
+  rings=[]
+  for l,r,y in pts:
+   a=[(l+(r-l)*i/6,y,front(l+(r-l)*i/6,y,off)) for i in range(7)]
+   rings.append(a+[(x,y,z-.016) for x,y,z in a[::-1]])
+  solid(rings,c,False)
+ def piping(c,xy,r=.008,off=.026):
+  sweep(c,[(x,y,front(x,y,off)) for x,y in xy],r,.72,8)
+ part('Col')
+ loft(skin,[(1.45,.111,.094,0),(1.57,.087,.088,0),(1.701,.107,.099,.009)])
+ if rogue:
+  # Narrow layered cross-over jacket with a wine-coloured folded collar.
+  loft('812239',[(1.438,.142,.15,0),(1.519,.223,.181,0),(1.595,.178,.161,0),(1.62,.109,.114,0)],0,19,False,fold=.012,hem=.028)
+  part('Pourpoint')
+  flap('A4263C',[(-.154,.128,1.52),(-.132,.159,1.46),(-.07,.139,1.41),(.017,.108,1.34),(.079,.081,1.294)],.037)
+  sweep('CB3C47',[(-.206,1.544,.073),(-.124,1.498,.159),(.015,1.483,.202),(.161,1.513,.133),(.199,1.556,.07)],[.01,.035,.038,.03,.008],.49)
+  part('Pourpoint')
+  flap('503658',[(.137,.186,1.49),(.086,.181,1.415),(.018,.111,1.331),(-.091,.02,1.23),(-.182,-.104,1.1)])
+  piping('AA6267',[(.177,1.47),(.164,1.408),(.087,1.306),(-.02,1.2),(-.131,1.1)])
+  for i in range(3):
+   x=.027-i*.039;y=1.301-i*.041
+   piping(gold,[(x-.022,y+.023),(x+.015,y-.013)],.008,.038)
+  flap('4D3453',[(-.03,.187,1.02),(.004,.218,.939),(.061,.191,.859),(.152,.155,.765)])
+ elif heal:
+  part('Pourpoint')
+  flap('FCE1AC',[(-.143,.143,1.529),(-.099,.098,1.44),(-.074,.074,1.366),(-.004,.005,1.236)])
+  for s in (-1,1):
+   flap('49BBA8',[(s*.11,s*.15,1.525),(s*.074,s*.163,1.458),(s*.044,s*.116,1.37),(0,s*.034,1.231),(0,s*.005,1.201)],.027)
+   piping('FFE3A0',[(s*.117,1.524),(s*.071,1.45),(s*.045,1.368),(0,1.241)],.008,.037)
+   flap('22837A',[(s*.045,s*.185,1.004),(s*.068,s*.211,.919),(s*.106,s*.224,.831),(s*.169,s*.174,.742)])
+  for y in [1.207,1.147]:ball(gold,(.003,y,front(0,y,.024)),(.017,.017,.01),9,5)
+  part('Pourpoint')
+  flap('F9DDA1',[(-.038,.033,1.01),(-.072,.061,.927),(-.102,.089,.836),(-.098,.094,.788)])
+  piping('C48448',[(-.093,.817),(-.057,.81),(.01,.806),(.086,.818)],.005,.028)
+ elif mage:
+  loft('392962',[(1.473,.151,.134,0),(1.578,.175,.162,0),(1.62,.189,.16,-.023)],0,18,False,hem=.025)
+  part('Pourpoint')
+  for s in (-1,1):
+   flap('443477',[(s*.113,s*.193,1.518),(s*.102,s*.233,1.421),(s*.071,s*.148,1.319),(.0,s*.052,1.18),(0,s*.017,1.1)],.021)
+   piping(gold,[(s*.186,1.511),(s*.211,1.441),(s*.176,1.376),(s*.124,1.311),(s*.032,1.184)],.008,.032)
+  part('Pourpoint')
   for s in [-1,1]:
-   plate(linen,[(s*.105,1.54,.11),(s*.171,1.485,.137),(s*.075,1.384,.169),(s*.023,1.483,.17)],.014)
+   flap('493779',[(s*.003,s*.146,1.01),(s*.017,s*.182,.93),(s*.032,s*.224,.819),(s*.049,s*.197,.737),(s*.084,s*.089,.651)])
+   piping('C6844C',[(s*.02,.98),(s*.025,.928),(s*.041,.838),(s*.06,.727),(s*.084,.676)],.008,.026)
+  for s in (-1,1):
+   piping(gold,[(s*.052,1.28),(-s*.052,1.195)],.009,.035)
+ else:
+  part('Pourpoint')
+  flap(skin,[(-.129,.119,1.54),(-.071,.09,1.432),(-.018,.032,1.337),(-.011,-.008,1.31)])
+  flap('A64C1D',[(.105,.149,1.533),(.065,.127,1.447),(-.016,.057,1.326),(-.115,-.047,1.215),(-.202,-.158,1.115)],.023)
+  piping('FDC451',[(.136,1.523),(.092,1.435),(.019,1.327),(-.086,1.209),(-.178,1.11)],.008,.035)
+  part('Pourpoint')
+  flap('E99626',[(-.063,.161,1.007),(-.07,.183,.925),(-.065,.149,.821),(-.029,.11,.744),(.079,.081,.701)])
+  for i in (0,1):
+   h=.813+i*.051;piping('AD5227',[(-.049,h),(.039,h-.038),(.129,h+.007)],.007,.03)
  part('Ceinture')
- w=waist*1.08; dd=dep*1.11
- loft(leather,[(.986,w,dd,0),(1.006,w+.01,dd+.01,0),(1.085,w,dd,0),(1.104,w-.012,dd-.009,0)],0,16)
- buckle(.018,1.049,dd+.013,.055,.039)
- if style in ('braid','wild'):
-  box(leather,-w*.82,.921,dd*.82,.065,.073,.043,.015)
-  box(trim,-w*.82,.959,dd*.98,.066,.030,.018,.006)
- if style=='sweep':
-  for s in [-1,1]:sweep(leather,[(s*.148,1.482,.086),(s*.11,1.362,.151),(s*.065,1.207,.168),(s*.018,1.105,.167)],.018,.5)
- for s in [-1,1]:
-  side='L' if s<0 else 'R'
-  x=s*shoulder
-  part('Manche'+side)
-  def limb(c,rs,scale=k,fold=0.,hem=0.):
-   loft(c,[(y,w*scale,dep*scale,z) for y,w,dep,z in rs],x,10,fold=fold,hem=hem)
-  # Sleeves span the elbow for the exact existing two-bone weight gradient.
-  limb(skin,[(1.057,.055,.057,0),(1.183,.067,.068,0),(1.311,.075,.077,0)])
-  slim=.90 if style=='sweep' else (1.05 if style=='mage' else 1.0)
-  limb(linen,[(1.23,.088,.092,0),(1.30,.096*slim,.10,0),(1.42,.101*slim,.1,0),(1.485,.107*slim,.104,0),(1.524,.090*slim,.09,0),(1.555,.06,.061,0),(1.57,.025,.026,0)],fold=.007,hem=.007)
-  limb(trim,[(1.232,.091,.092,0),(1.248,.109,.112,0),(1.308,.106,.106,0),(1.326,.095,.096,0)],fold=.004,hem=.009)
-  part('Poignet'+side)
-  limb(skin,[(.897,.052,.059,.039),(1.023,.053,.057,.005),(1.13,.067,.068,0)])
-  limb(leather,[(.943,.069,.073,.022),(1.037,.066,.071,0),(1.08,.082,.081,0)])
-  for y in [.965,1.053]:limb(trim,[(y,.076,.079,.014),(y+.021,.079,.081,.013)])
-  ball(skin,(x,.913,.055),(.064*k,.085*k,.075*k))
-  for j in range(4):ball(skin,(x+(j-1.5)*.032*k,.887+.006*abs(j-1.5),.099*k),(.018*k,.041*k,.033*k),7,4)
-  ball(skin,(x-s*.048*k,.95,.111*k),(.026*k,.047*k,.032*k),8,4)
-  x=s*hip
-  part('Jambe'+side)
-  limb(pants,[(.401,.062,.07,0),(.511,.079,.081,0),(.591,.079,.09,0),(.781,.101,.114,0),(.91,.082,.090,0),(.966,.064,.073,0)],fold=.008)
-  part('Botte'+side)
-  limb(leather,[(.074,.095,.123,.02),(.185,.083,.101,0),(.247,.081,.084,0),(.36,.101,.107,0),(.406,.115,.114,0)])
-  limb(trim,[(.32,.107,.116,0),(.406,.115,.121,0),(.423,.102,.11,0)])
-  limb(sole,[(.001,.113,.182,.067),(.012,.124,.194,.067),(.058,.123,.19,.067)])
-  limb(leather,[(.054,.116,.185,.065),(.119,.109,.177,.064),(.166,.098,.129,.034),(.193,.082,.099,.009)])
-  limb(d['dark'],[(.184,.095,.127,.016),(.222,.098,.116,.009)])
+ w=waist*1.12;d=dep*1.048
+ loft(leather,[(.986,w,d,0),(1.001,w+.01,d+.01,0),(1.082,w-.003,d,0),(1.1,w-.014,d-.009,0)],0,20)
+ buckle(-.039,1.048,d+.009,.064,.044)
+ box('934827',.081,1.048,d-.002,.014,.051,.016,.005)
+ for x in [.118,.149]:ball(gold,(x,1.045,d*sqrt(1-(x/w)**2)+.009),(.008,.008,.009),7,4)
+ if forest or heal:
+  box('683122',-.183,.949,.16,.075,.084,.043,.018)
+  box('994321',-.183,.986,.204,.077,.045,.018,.012)
+  box(gold,-.183,.95,.226,.012,.023,.006,.003)
+ for s in (-1,1):limbs(s)
 
+def limbs(s):
+ side='L' if s<0 else 'R'
+ x=s*shoulder
+ def section(col,rows,n=12,fold=.0,hem=.0,scale=k):
+  loft(col,[(y,w*scale,d*scale,z) for y,w,d,z in rows],x,n,fold=fold,hem=hem)
+ part('Manche'+side)
+ # The soft transition is centred on the elbow shared with V3.
+ section(skin,[(1.056,.054,.059,0),(1.124,.069,.07,0),(1.19,.068,.071,0),(1.265,.082,.084,.004),(1.345,.09,.092,0),(1.458,.098,.097,0),(1.514,.089,.09,0),(1.545,.043,.044,0)])
+ if forest:
+  section('DF8421',[(1.415,.103,.106,0),(1.475,.122,.115,0),(1.532,.096,.095,0),(1.557,.051,.062,0)],14,.009,.035)
+  section('FFBD4B',[(1.402,.104,.104,0),(1.43,.123,.119,0),(1.459,.114,.11,0)],12,.004,.034)
+ else:
+  low=[1.298,1.245,1.18,1.38][idx]
+  section(linen,[(low,.091,.092,0),(low+.058,.114,.114,0),(1.4,.109,.11,0),(1.475,.119,.114,0),(1.525,.101,.101,0),(1.563,.063,.071,0),(1.573,.018,.023,0)],14,.01,.014)
+  section(trim,[(low-.019,.095,.096,0),(low-.005,.122,.124,0),(low+.045,.118,.116,0),(low+.069,.103,.105,0)],14,.004,.014)
+  if mage or rogue:section(gold,[(low-.004,.124,.127,0),(low+.008,.125,.129,0)],14,0,.01)
+ part('Poignet'+side)
+ section(skin,[(.89,.054,.055,.034),(.989,.055,.055,.023),(1.039,.061,.061,.009),(1.11,.073,.072,0),(1.16,.068,.07,0),(1.19,.044,.049,0)])
+ # Narrow linen turn-back at the wrist. Glove geometry is separate.
+ if not forest:
+  section(trim,[(.959,.062,.064,.025),(.976,.069,.067,.021),(1.011,.068,.067,.013),(1.02,.064,.064,.012)],12,.003,.006)
+ # Empty hands with folded fingers, distinct thumbs and knuckles.
+ ball(skin,(x,.912,.056),(.068*k,.084*k,.071*k),14,9)
+ for j in range(4):
+  ox=x+s*(j-1.48)*.031*k;y=.879+(j-1.0)**2*.006
+  sweep(skin,[(ox,y+.059,.098*k),(ox+s*.003,y+.016,.116*k),(ox,y-.022,.104*k),(ox-s*.006,y-.031,.07*k)],[.013*k,.021*k,.02*k,.009*k],1.22,10)
+ sweep(skin,[(x-s*.035*k,.95,.082*k),(x-s*.061*k,.924,.118*k),(x-s*.045*k,.892,.138*k)],[.028*k,.029*k,.018*k],1.03,12)
+ part('Jambe'+side);x=s*hip
+ baggy=1.37 if forest else (1.14 if mage else 1)
+ section(pants,[(.356,.068,.069,0),(.42,.075,.085,0),(.469,.083*baggy,.092*baggy,.005),(.529,.076*baggy,.095*baggy,.014),(.582,.079*baggy,.091*baggy,0),(.756,.109,.113,0),(.899,.097,.103,0),(.958,.071,.074,0)],14,.01,.008)
+ if forest:
+  section('304D41',[(.397,.092,.098,0),(.437,.115,.118,.005),(.501,.122,.128,.006)],12,.007,.013)
+ part('Botte'+side)
+ leather2='893D21' if not rogue else '572638'
+ section('54262A',[(.076,.097,.136,.035),(.179,.092,.099,0),(.243,.081,.081,0),(.324,.103,.109,0),(.402,.107,.114,0)])
+ section(leather2,[(.301,.116,.122,0),(.38,.13,.134,0),(.417,.109,.115,0)],14,.005,.024)
+ plate(leather2,[(x-.104*k,.372,.088*k),(x+.087*k,.402,.102*k),(x+s*.021,.257,.142*k)],.034)
+ section('381B21',[(.001,.113,.181,.067),(.012,.123,.194,.067),(.052,.124,.191,.067),(.063,.116,.181,.067)],18)
+ section(leather2,[(.052,.122,.19,.066),(.097,.119,.185,.064),(.132,.107,.161,.054),(.163,.093,.132,.029),(.19,.084,.102,.008)],18)
+ section('462123',[(.17,.102,.132,.024),(.198,.102,.122,.015),(.218,.097,.116,.009)],14)
 def equipment(d):
  # The armour is a replacement garment, not just colour over the same mesh.
- # Copy the tunic for complete coverage and add the shaped vest over it.
- import copy
- parts['ArmureOption']=copy.deepcopy(parts['Pourpoint'])
+ # Retain only the skirt below the belt. The brigandine covers the torso.
+ body,faces,colors,shading=parts['Pourpoint']
  part('ArmureOption')
- t=d['torso']; dep=.147*d['limb']
- loft('777583',[(1.100,t*.79,dep*1.10,0),(1.18,t*.87,dep*1.16,0),(1.36,t*1.04,dep*1.26,.006),(1.48,t*1.01,dep*1.14,0),(1.53,.143,.126,0)],0,16,False)
+ remap={}
+ for f,c,sm in zip(faces,colors,shading):
+  if min(body[i][2] for i in f)>1.108:continue
+  for i in f:
+   if i not in remap:
+    remap[i]=len(vs);vs.append(body[i])
+  fs.append(tuple(remap[i] for i in f));cs.append(c);ss.append(sm)
+ t=d['torso']; dep=d['depth']
+ width=t*[.76,.72,.84,.77][idx]
+ rows=[(1.075,width*.99,dep*.98,0),(1.112,width*1.065,dep*1.04,0),(1.18,t*.91,dep*1.16,0),(1.36,t*1.04,dep*1.26,.006),(1.48,t*1.01,dep*1.14,0),(1.535,t*.76,dep*.89,0),(1.566,.113,.108,0)]
+ loft('777583',rows,0,20,False)
  for sign in (-1,1):
-  sweep(d['gold'],[(sign*.105,1.51,.115),(sign*t*.72,1.40,dep*1.16),(sign*t*.55,1.23,dep*1.22),(sign*.05,1.13,dep*1.18)],[.008,.013,.012,.008],.72,7)
-  ball(d['gold'],(sign*t*.53,1.4,dep*1.16),(.019,.019,.011),8,4)
- # Discrete cap for a helmet: bangs and personal hairstyle still remain.
+  edge=[]
+  for row,r in zip(rows[1:6],[.21,.405,.57,.60,.48]):
+   y,w,z,o=row
+   edge.append((sign*w*r,y,o+z*sqrt(1-r*r)+.004))
+  sweep(d['gold'],edge,[.008,.011,.012,.013,.008],.72,7)
+  ball(d['gold'],edge[2],(.021,.021,.015),8,4)
+ # Discrete cap for a helmet: temples, nape and tails remain visible.
  part('CasqueOption')
- loft('A1A0AC',[(1.968,.280,.259,-.021),(2.020,.290,.274,-.018),(2.11,.250,.241,-.019),(2.175,.166,.167,-.019),(2.211,.065,.069,-.021)],0,20,False)
- loft('6E6372',[(1.965,.285,.264,-.018),(1.991,.292,.269,-.018)],0,20,False)
+ loft('A1A0AC',[(1.958,.299,.285,-.021),(2.020,.312,.299,-.018),(2.11,.278,.268,-.019),(2.175,.166,.167,-.019),(2.211,.065,.069,-.021)],0,20,False)
+ loft('6E6372',[(1.948,.307,.297,-.018),(1.998,.316,.305,-.018)],0,20,False)
  for sign in (-1,1):
-  ball(d['gold'],(sign*.25,1.988,.099),(.022,.023,.013),8,4)
+  ball(d['gold'],(sign*.214,1.977,.209),(.022,.023,.013),8,4)
 
-for name,d in designs.items():
- parts={};head(d);outfit(d);equipment(d)
+
+for idx,(name,dimensions) in enumerate(sizes.items()):
+ shoulder,hip,head_w,k,t,dep=dimensions
+ rogue,heal,mage,forest=[i==idx for i in range(4)]
+ skin,ear,nose,dark,hair,hi,light,iris,glow=pigments[name].split()
+ cloth,linen,trim,pants=[
+  '332C46 574155 87364C 242138','187E7D FBE3B0 F5C373 224555',
+  '61478C CCB5CB 4D396F 38314C','E39425 FCE0A9 FFBD47 395E4D'][idx].split()
+ d=dict(head=head_w,torso=t,depth=dep,gold=gold)
+ parts={};face();hairdo();outfit();equipment(d)
  bpy.ops.object.select_all(action='DESELECT')
  count=0
  for key,(vs,fs,cs,ss) in parts.items():
@@ -298,12 +475,16 @@ for name,d in designs.items():
   m.materials.append(mat);o=bpy.data.objects.new(key,m);S.collection.objects.link(o);o.select_set(True)
   count+=sum(len(p.vertices)-2 for p in m.polygons)
  print(name,count)
+ def export_group(path,options):
+  for o in S.objects:
+   o.select_set(o.name.endswith('Option')==options)
+  bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_yup=True,export_vertex_color='ACTIVE',export_animations=False)
+ export_group(output/(name+'Gear.glb'),True)
+ export_group(output/(name+'.glb'),False)
  if blend_dir:
-  for n in ('ArmureOption','CasqueOption'):bpy.data.objects[n].hide_set(True);bpy.data.objects[n].hide_render=True
-  S.objects['Visage'].select_set(True)
-  bpy.ops.wm.save_as_mainfile(filepath=str(blend_dir/(name+'.blend')))
-  for n in ('ArmureOption','CasqueOption'):bpy.data.objects[n].hide_set(False);bpy.data.objects[n].hide_render=False;bpy.data.objects[n].select_set(True)
- bpy.ops.export_scene.gltf(filepath=str(output/(name+'.glb')),export_format='GLB',use_selection=True,export_yup=True,export_vertex_color='ACTIVE',export_animations=False)
+  for n in ('ArmureOption','CasqueOption'):
+   bpy.data.objects[n].hide_set(True);bpy.data.objects[n].hide_render=True
+  bpy.ops.wm.save_as_mainfile(filepath=str(blend_dir/(name+'.blend')),compress=True)
  for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)
  for mesh in list(bpy.data.meshes):
   if mesh.users==0:bpy.data.meshes.remove(mesh)

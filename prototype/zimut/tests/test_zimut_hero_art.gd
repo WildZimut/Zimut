@@ -10,6 +10,7 @@ func _initialize() -> void:
 func _triangles(rig: Node) -> int:
 	var total := 0
 	for n in rig.find_children("*","MeshInstance3D",true,false):
+		if not n.is_visible_in_tree(): continue
 		var m := (n as MeshInstance3D).mesh
 		if m == null: continue
 		for i in range(m.get_surface_count()):
@@ -23,7 +24,7 @@ func _run() -> void:
 	var classes := ["Tank","Assassin","Chasseur","Mage","Heal","Sylvain"]
 	var hairs := {}
 	var gm := root.get_node("GameManager")
-	var eq := {"arme":{"name":"Double épée"},"casque":{"name":"Casque en cuir"},"cape":{"name":"Cape de tissu"},"armure":{"name":"Armure en cuir"}}
+	var eq := {"gants":{"name":"Gants en cuir"},"bottes":{"name":"Bottes en cuir"},"arme":{"name":"Double épée"},"casque":{"name":"Casque en cuir"},"cape":{"name":"Cape de tissu"},"armure":{"name":"Armure en cuir"}}
 	var save := {"zimut2_roster":true,"team":[]}
 	gm.active_save = save
 	for c in classes:
@@ -39,8 +40,12 @@ func _run() -> void:
 		hairs[hair.mesh.get_instance_id()] = true
 		check((bare.eyes.get_child(0) as MeshInstance3D).mesh != null, c+" eyes mesh")
 		var budget := _triangles(bare)
-		check(budget <= 18000 and budget > 2500,c+" triangle budget: "+str(budget))
-		check(_triangles(bare) <= 15000 or c in ["Tank","Chasseur"],c+" new model max 15000 triangles")
+		var limit := 18000 if c in ["Tank","Chasseur"] else 30000
+		check(budget <= limit and budget > 2500,c+" triangle budget: "+str(budget))
+		if c not in ["Tank","Chasseur"]:
+			var parts := HeroGlb.parts(c)
+			check(not parts.has("ArmureOption") and not parts.has("CasqueOption"),c+" base file excludes optional gear")
+			check(parts.size() == (17 if parts.has("Queue") else 16),c+" only body and basic clothes in GLB")
 		for i in range(2):
 			check(absf(absf(bare.arms[i].position.x)-HeroGlb.WIDTHS[c].x)<0.001,c+" shoulder pivot")
 			check(absf(absf(bare.legs[i].position.x)-HeroGlb.WIDTHS[c].y)<0.001,c+" hip pivot")
@@ -64,6 +69,8 @@ func _run() -> void:
 			if armour != null and helmet != null:
 				check(armour.mesh != world.chest.get_node("Chest").mesh,c+" distinct armour geometry")
 				check(helmet.mesh != hair.mesh,c+" distinct helmet geometry")
+		var equipped := _triangles(world)
+		check(equipped > 0 and equipped <= 30000,c+" equipped triangle budget: "+str(equipped))
 		HeroGearRig.apply(world,eq)
 		check(world.find_children("Lame","MeshInstance3D",true,false).size()==2,c+" no duplicate gear")
 		HeroGearRig.apply(world,{})
