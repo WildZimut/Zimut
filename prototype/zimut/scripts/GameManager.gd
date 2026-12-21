@@ -1337,6 +1337,10 @@ func start_battle() -> void:
 	_last_banner_round = 0
 	_turn_index = -1
 	active_entity = {}
+	# ISO peut déplacer les équipes après init_entities() (placement manuel
+	# et automatique). Le même recalcul garantit des conditions fiables
+	# dès le tout premier tour dans les deux présentations.
+	_refresh_board_markers()
 	turn_order = all_entities()
 	for e: Dictionary in turn_order:
 		# V478 : l'initiative vient de la Sagesse (tempo) et de la moitié de l'Agilité.
@@ -1439,6 +1443,7 @@ func _begin_turn(e: Dictionary) -> void:
 	e["_start_pos"] = pos_of(e)
 	e["_mastery_hit_used"] = false
 	e["_mastery_heal_used"] = false
+	e["_mastery_feedback_chain"] = -1
 	if String(e["team"]) == "enemy" and turn_count > ENRAGE_AFTER_TURN:
 		Combat.add_status(e, "dmg_up", 2, 10.0 * float(turn_count - ENRAGE_AFTER_TURN))
 
@@ -1896,6 +1901,8 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 	e["facing"] = cell - prev_cell
 	fx.emit("move", {"entity": e, "path": path, "from": start})
 	entity_moved.emit(e, start, cell)
+	if _mastery_combat_active():
+		_refresh_board_markers()
 	# V63 : traverser un glyphe (allié ou ennemi) déclenche son effet, comme s'y arrêter
 	_glyphs_on_path(e, path)
 	_barriers_on_path(e, path)
@@ -1949,17 +1956,26 @@ func _check_traps(e: Dictionary) -> void:
 
 ## Entretien des marqueurs de plateau lus par Combat.calc_damage : encerclement (nombre de côtés
 ## occupés par un adversaire) et terrain de la case (« eau » / « herbe »). O(unités × 4).
+func _mastery_combat_active() -> bool:
+	for player: Dictionary in players:
+		if not player.get(MasteryCombat.SNAP, {}).is_empty():
+			return true
+	return false
+
+
 func _refresh_board_markers() -> void:
+	var entities := all_entities()
+	var proximity := MasteryCombat.proximity_index(entities, summons)
 	# V479 : positions des chefs (aura) par camp.
 	var chiefs: Dictionary = {}
-	for ch: Dictionary in all_entities():
+	for ch: Dictionary in entities:
 		if not is_alive(ch) or not Combat.has_status(ch, "chief"):
 			continue
 		var team_key: String = String(ch["team"])
 		if not chiefs.has(team_key):
 			chiefs[team_key] = []
 		(chiefs[team_key] as Array).append(pos_of(ch))
-	for t: Dictionary in all_entities():
+	for t: Dictionary in entities:
 		if not is_alive(t):
 			continue
 		var tp: Vector2i = pos_of(t)
@@ -1997,22 +2013,13 @@ func _refresh_board_markers() -> void:
 		t["lonely"] = creature and allies_adj == 0
 		t["_protege"] = protege
 		t["_mastery_cover"] = mastery_cover
-		var beacon_owners: Array[int] = []
-		for beacon: Dictionary in summons:
-			if bool(beacon.get("beacon", false)) and is_alive(beacon) and Combat.manhattan(tp, pos_of(beacon)) <= 2:
-				var beacon_owner := int(beacon.get("owner", -1))
-				if beacon_owner >= 0 and not beacon_owners.has(beacon_owner):
-					beacon_owners.append(beacon_owner)
-		t["_mastery_beacon_owners"] = beacon_owners
-		var summon_owners: Array[int] = []
-		for summoned: Dictionary in summons:
-			if summoned == t or bool(summoned.get("beacon", false)) or not is_alive(summoned):
-				continue
-			if Combat.manhattan(tp, pos_of(summoned)) <= 2:
-				var summon_owner := int(summoned.get("owner", -1))
-				if summon_owner >= 0 and not summon_owners.has(summon_owner):
-					summon_owners.append(summon_owner)
-		t["_mastery_summon_owners"] = summon_owners
+		if proximity.is_empty():
+			t.erase("_mastery_beacon_owners")
+			t.erase("_mastery_summon_owners")
+		else:
+			var near := MasteryCombat.nearby_owners(proximity, t)
+			t["_mastery_beacon_owners"] = near["beacons"]
+			t["_mastery_summon_owners"] = near["summons"]
 
 
 ## [guet] : une unité en garde frappe le premier adversaire qui vient à son contact (une fois).
@@ -2642,6 +2649,11 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 				dmg_out = maxi(1, roundi(float(dmg_out) * (1.0 - Passives.SECONDE_PEAU_PCT / 100.0)))
 				fx.emit("status", {"target": t, "text": "Seconde peau", "color": Color(0.50, 0.70, 0.98), "good": true})
 			dealt = _apply_damage(caster, t, dmg_out, String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
+			if dealt > 0 and r.has("mastery_mult") and int(caster.get("_mastery_feedback_chain", -1)) != int(caster.get("chain", 0)):
+				caster["_mastery_feedback_chain"] = int(caster.get("chain", 0))
+				var pct := roundi((float(r["mastery_mult"]) - 1.0) * 100.0)
+				if pct != 0:
+					fx.emit("status", {"target": t, "text": "Maîtrise " + ("+" if pct > 0 else "") + str(pct) + "%", "color": Color("#aab7fa"), "good": pct < 0})
 			_chip_construction(caster, t, dmg_out)
 			_register_focus(caster, t)
 			_passives_on_hit(caster, t, dealt)
@@ -3497,6 +3509,8 @@ func _dash_toward(caster: Dictionary, cell: Vector2i) -> int:
 	caster["elan"] = int(caster.get("elan", 0)) + path.size() - 1
 	fx.emit("move", {"entity": caster, "path": path, "from": start})
 	entity_moved.emit(caster, start, cur)
+	if _mastery_combat_active():
+		_refresh_board_markers()
 	_glyphs_on_path(caster, path)
 	_barriers_on_path(caster, path)
 	_check_traps(caster)
@@ -3695,6 +3709,8 @@ func _teleport_entity(e: Dictionary, to: Vector2i) -> void:
 	e["y"] = to.y
 	fx.emit("teleport", {"entity": e, "from": from, "to": to})
 	entity_moved.emit(e, from, to)
+	if _mastery_combat_active():
+		_refresh_board_markers()
 	_check_traps(e)
 	_refresh_board_markers()
 
@@ -3959,6 +3975,8 @@ func _push(caster: Dictionary, tgt: Dictionary, n: int, pull: bool = false) -> v
 		grid[dest.y][dest.x] = tgt
 		tgt["x"] = dest.x
 		tgt["y"] = dest.y
+		if _mastery_combat_active():
+			_refresh_board_markers()
 	if not path.is_empty() or collided:
 		fx.emit("push", {"entity": tgt, "path": path, "from": from, "collided": collided, "dir": dir})
 	if collided and coll_dmg > 0:
