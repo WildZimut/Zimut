@@ -13,21 +13,18 @@ extends Node2D
 ## L'hôte (GridManager) fournit la position écran des cases et les secousses :
 ##   host.grid_to_screen(x, y), host._shake(amp), host._hit_stop(sec), host._burst(...)
 
-const DIR := "res://assets/vfx_combat/"
-const MAX_CELLS := 9
-## Styles qu'on ne joue pas quand la qualité est « Économie » (trop de sprites d'un coup).
-const HEAVY := ["meteor", "quake", "hammer", "tornado", "explosion"]
-
-static var _tex_cache: Dictionary = {}
+const DIR := IsoSpellVfx.DIR
+const MAX_CELLS := IsoSpellVfx.MAX_CELLS
+const HEAVY := IsoSpellVfx.ECONOMY_DISABLED_STYLES
+## Projection du plateau 128×64 : côté 1,5 m, diagonale 128 px.
+const PX_PER_M := 60.0
+const ISO_FX_SCALE := IsoSpellVfx.FX_SCALE
 
 var host: Node = null          # GridManager
 
 
 static func tex(name: String) -> Texture2D:
-	if not _tex_cache.has(name):
-		var path: String = DIR + name + ".png"
-		_tex_cache[name] = load(path) if ResourceLoader.exists(path) else null
-	return _tex_cache[name]
+	return IsoSpellVfx.tex(name)
 
 
 ## Le style demandé a-t-il des images ici ? (sinon l'effet générique de GridManager reste joué)
@@ -36,7 +33,7 @@ static func supports(style: String) -> bool:
 
 
 static func can_play_style(style: String) -> bool:
-	return supports(style) and not (GfxQuality.low() and style in HEAVY)
+	return IsoSpellVfx.can_play_style(style)
 
 
 ## Joue l'effet d'un sort. Renvoie true si le style a été pris en charge.
@@ -47,17 +44,16 @@ func play(style: String, from: Vector2, to: Vector2, cells: Array, col: Color, c
 		return false
 	if not is_inside_tree():
 		return false
-	if cells.is_empty():
-		cells = [to]
+	cells = IsoSpellVfx.ordered_cells(cells, to)
 	if cells.size() > MAX_CELLS:
 		cells = _pick(cells, to)
 	_sfx(String(IsoSpellVfx.STYLE_SFX.get(style, "")))
 	match style:
 		"rock": await _rock(cells)
-		"fireball": await _fireball(from, to, col, col2)
+		"fireball": await _orb(from, to, cells, col, true)
 		"magnet": await _magnet(from, to)
 		"meteor": await _meteor(to, cells)
-		"explosion": await _explosion(cells)
+		"explosion": await _explosion_at(from, cells, spell_name)
 		"quake": await _quake(cells)
 		"lightning": await _lightning(cells)
 		"plant": await _plant(to, cells)
@@ -73,16 +69,19 @@ func play(style: String, from: Vector2, to: Vector2, cells: Array, col: Color, c
 		"holy": await _holy(to, cells)
 		"wave": await _wave(from, to)
 		"heal": await _heal(cells)
-		"bubble": await _bubble(to)
+		"bubble": await _bubble(cells)
 		"glyph": await _glyph(cells, col)
 		"hammer": await _hammer(to, cells)
-		"tornado": await _tornado(to)
+		"tornado": await _tornado(cells)
 		"dagger": await _dagger(from, to)
 		"orb": await _orb(from, to, cells, col)
 		"angel": await _angel(cells)
 		"bullet": await _bullet(from, to, cells)
 		"shock": await _shock(cells, col)
-		"trap": await _trap(to)
+		"trap":
+			for c: Vector2 in cells:
+				_trap(c)
+			await _wait(0.15)
 		"banner": await _banner(to)
 		_: return false
 	return true
@@ -220,6 +219,23 @@ func _wait(sec: float) -> void:
 		await get_tree().create_timer(sec).timeout
 
 
+## Même annonce de zone que dans le combat ISO, projetée sur les losanges 2D.
+func telegraph(cells: Array, col: Color) -> void:
+	for c: Vector2 in cells.slice(0, MAX_CELLS):
+		var mark := _spr("zone_menace", 60.0, true, Color(col.r, col.g, col.b, 0.15))
+		if mark == null:
+			continue
+		mark.position = c
+		mark.z_as_relative = false
+		mark.z_index = 0
+		var tw := create_tween()
+		for k in range(2):
+			tw.tween_property(mark, "modulate:a", 0.9, 0.14)
+			tw.tween_property(mark, "modulate:a", 0.3, 0.14)
+		tw.tween_property(mark, "modulate:a", 0.0, 0.15)
+		tw.tween_callback(mark.queue_free)
+
+
 ## Garde le centre de la zone et une sélection répartie de ses cases.
 func _pick(cells: Array, center: Vector2) -> Array:
 	var out: Array = [center]
@@ -282,6 +298,27 @@ func _explosion(cells: Array) -> void:
 	_shake(9.0)
 	_stop(0.06)
 	await _wait(0.30)
+
+
+func _explosion_at(from: Vector2, cells: Array, spell_name: String) -> void:
+	var to: Vector2 = cells[0]
+	var dist := from.distance_to(to) / PX_PER_M
+	if dist > 2.5:
+		var shell := false
+		var normalized := IsoSpellVfx.norm(spell_name)
+		for word: String in IsoSpellVfx.SHELL_WORDS:
+			shell = shell or normalized.contains(word)
+		shell = shell and tex("obus") != null
+		await _flight("obus" if shell else "bombe", from, to + Vector2.UP * (0.4 * PX_PER_M),
+			clampf(dist / (18.0 if shell else 12.0), 0.2, 0.5),
+			minf(1.2 if shell else 3.0, dist * (0.12 if shell else 0.35)) * PX_PER_M,
+			(0.55 if shell else 0.8) * PX_PER_M * ISO_FX_SCALE, Color.WHITE, 0.0 if shell else -8.0)
+	_boom(to, 150.0 if cells.size() > 1 else 120.0, 0.0)
+	for i in range(1, cells.size()):
+		_boom(cells[i], 85.0, 0.05 * i)
+	_shake(9.0)
+	_stop(0.08)
+	await _wait(0.1)
 
 
 func _boom(p: Vector2, px: float, delay: float) -> void:
@@ -379,59 +416,85 @@ func _shield(from: Vector2, to: Vector2) -> void:
 	await _wait(0.14)
 
 
-## Constant-speed visible arrows, with an unobtrusive directional trail.
-## The central target is a ground point; fly toward the upper body instead.
-static func arrow_duration(from: Vector2, to: Vector2) -> float:
-	return clampf(from.distance_to(to)/1100.0,0.16,0.32)
+## Les textures de flèche et d'obus pointent vers la droite. L'ancien +PI/2
+## rendait les flèches perpendiculaires au trajet dans la vue tactique.
+static func projectile_angle(from: Vector2, to: Vector2) -> float:
+	return (to - from).angle()
 
-func _arrow_flight(from: Vector2, to: Vector2, dur: float, px: float = 42.0) -> void:
-	var arrow := _spr("fleche",px,false)
-	if arrow == null:
+static func arrow_duration(from: Vector2, to: Vector2) -> float:
+	return IsoSpellVfx.arrow_flight_duration(from.distance_to(to) / PX_PER_M)
+
+
+## Projection en 2D de la même trajectoire en cloche et de la même traînée
+## dessinée que dans IsoSpellVfx. Pas de viewport supplémentaire sur Android.
+func _flight(name: String, from: Vector2, to: Vector2, dur: float, lift: float,
+		px: float, col: Color, spin: float = 0.0, trail_col: Color = Color.TRANSPARENT,
+		add: bool = false, angle_offset: float = 0.0, delay: float = 0.0) -> void:
+	if delay > 0.0:
+		await _wait(delay)
+	if not is_inside_tree():
 		return
-	arrow.position = from
-	arrow.rotation = (to-from).angle()+PI*0.5
-	var trail := Line2D.new()
-	trail.width = 3.0 if GfxQuality.low() else 5.0
-	trail.antialiased = not GfxQuality.low()
-	trail.default_color = Color(1.0,0.82,0.40,0.72)
-	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(0.9,0.6,0.2,0),Color(1.0,0.91,0.68,0.8)])
-	trail.gradient = grad
-	add_child(trail)
-	arrow.z_index = 1
+	var shot := _spr(name, px, add, col)
+	if shot == null:
+		await _wait(dur)
+		return
+	shot.position = from
+	shot.rotation = projectile_angle(from, to) + angle_offset if spin == 0.0 else 0.0
+	shot.z_index = 1
+	var tail: Sprite2D = null
+	if trail_col.a > 0.0 and not GfxQuality.low():
+		tail = _spr("trainee", 1.3 * PX_PER_M * ISO_FX_SCALE, true, trail_col)
+		if tail != null:
+			tail.position = from
+			tail.visible = false
+	var previous := [from]
 	var tw := create_tween()
 	tw.tween_method(func(t: float) -> void:
-		var front := from.lerp(to,t)
-		var rear := from.lerp(to,maxf(0.0,t-0.18))
-		arrow.position = front
-		trail.points = PackedVector2Array([rear,front]),0.0,1.0,dur)
-	tw.tween_callback(arrow.queue_free)
-	tw.tween_callback(trail.queue_free)
+		var point := from.lerp(to, t) + Vector2.UP * sin(t * PI) * lift
+		var direction: Vector2 = point - previous[0]
+		if direction.length_squared() > 0.0001:
+			var angle := direction.angle()
+			if spin == 0.0:
+				shot.rotation = angle + angle_offset
+			if is_instance_valid(tail):
+				tail.visible = t > 0.03
+				tail.rotation = angle + PI + PI * 0.25
+				tail.position = point - direction.normalized() * 0.45 * PX_PER_M * ISO_FX_SCALE
+		if spin != 0.0:
+			shot.rotation = spin * t
+		shot.position = point
+		previous[0] = point, 0.0, 1.0, dur)
+	await tw.finished
+	shot.queue_free()
+	if is_instance_valid(tail):
+		_fade(tail, 0.10)
+
+
+func _arrow_flight(from: Vector2, hit: Vector2, arc: bool, delay: float = 0.0) -> void:
+	var lift := IsoSpellVfx.arrow_flight_lift(from.distance_to(hit) / PX_PER_M) * PX_PER_M if arc else 0.0
+	await _flight("fleche", from, hit, arrow_duration(from, hit), lift,
+		0.42 * PX_PER_M * ISO_FX_SCALE, Color.WHITE, 0.0,
+		Color(1.0, 0.79, 0.36, 0.85) if arc else Color.TRANSPARENT, false, 0.0, delay)
+	if is_inside_tree():
+		_impact(hit, Color(1.0, 0.95, 0.7), 45.0)
+		_pop("impact_coup", hit, 1.6 * PX_PER_M, 0.19, Color(1.0, 0.95, 0.7))
+
 
 func _arrows(from: Vector2, to: Vector2, cells: Array, volley: bool) -> void:
-	var gold := Color(1.0,0.91,0.65)
-	if not volley and cells.size()<=1:
-		var hit := to+Vector2(0,-37)
-		var dur := arrow_duration(from,hit)
-		_arrow_flight(from,hit,dur)
-		await _wait(dur)
-		_impact(hit,gold,37.0)
-		_pop("impact_coup",hit,43.0,0.14,Color(1.0,0.92,0.7,0.78))
+	if not volley and cells.size() <= 1:
+		await _arrow_flight(from, to + Vector2.UP * (1.1 * PX_PER_M), true)
 		return
-	_arrow_flight(from,from+Vector2(clampf((to.x-from.x)*0.30,-120,120),-175),0.17,42.0)
-	await _wait(0.17)
-	var count := mini(cells.size(),3 if GfxQuality.low() else 6)
-	# Each arrow's impact occurs at its own arrival, not a simultaneous flash.
+	var sky := from + Vector2(clampf((to.x-from.x)*0.30,-132.0,132.0), -3.2 * PX_PER_M)
+	await _flight("fleche", from, sky, IsoSpellVfx.ARROW_LAUNCH_TIME, 0.0,
+		0.52 * PX_PER_M * ISO_FX_SCALE, Color.WHITE, 0.0, Color(1.0, 0.74, 0.29, 0.85))
+	var count := mini(cells.size(), MAX_CELLS)
 	for i in range(count):
 		var c: Vector2 = cells[i]
-		var hit := c+Vector2(0,-19)
-		_arrow_flight(hit+Vector2(65,-245),hit,0.23,39.0)
-		var arrival := get_tree().create_timer(0.23)
-		arrival.timeout.connect(func() -> void:
-			if is_inside_tree():
-				_impact(hit,gold,34.0))
-		await _wait(0.055)
-	await _wait(0.20)
+		var hit := c + Vector2(randf_range(-10, 10), -0.6 * PX_PER_M)
+		_arrow_flight(hit + Vector2(0.8, -6.0) * PX_PER_M, hit, false, IsoSpellVfx.ARROW_RAIN_DELAY * i)
+	await _wait(IsoSpellVfx.ARROW_RAIN_TIME + IsoSpellVfx.ARROW_RAIN_DELAY * count)
+	_shake(4.0)
+
 
 func _slash(to: Vector2, col: Color, from: Vector2 = Vector2.ZERO) -> void:
 	var hit := to+Vector2(0,-31)
@@ -505,21 +568,24 @@ func _shadow(cells: Array) -> void:
 	await _wait(0.28)
 
 
-func _holy(to: Vector2, cells: Array) -> void:
-	var beam := _spr("rayon_sacre", 260.0, true, Color(1.0, 0.95, 0.70))
-	if beam != null:
-		beam.position = to + Vector2(0, -40)
-		var full: Vector2 = beam.scale
-		beam.scale = Vector2(full.x * 0.8, 0.1)
-		var tw := create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(beam, "scale", full, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(beam, "modulate:a", 0.0, 0.42).set_delay(0.15)
-		tw.chain().tween_callback(beam.queue_free)
+func _holy(_to: Vector2, cells: Array) -> void:
 	for c: Vector2 in cells:
+		var beam := _spr("rayon_sacre", 8.0 * PX_PER_M * ISO_FX_SCALE, true, Color.WHITE)
+		if beam != null:
+			beam.position = c - Vector2(0, 4.0 * PX_PER_M * ISO_FX_SCALE)
+			var full := beam.scale
+			beam.scale = full * Vector2(0.05, 1.0)
+			var tw := create_tween()
+			tw.tween_property(beam, "scale", full, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_interval(0.18)
+			tw.tween_property(beam, "scale", full * Vector2(0.05, 1.0), 0.25)
+			tw.tween_callback(beam.queue_free)
+		_pop("glyphe_magique", c, 1.9 * PX_PER_M, 0.6, Color(1.0, 0.85, 0.4))
 		_ring(c, Color(1.0, 0.92, 0.60), 110.0, 0.34)
 		_pop("etincelle", c + Vector2(randf_range(-24.0, 24.0), 0), 40.0, 0.3, Color(1.0, 0.95, 0.75))
-	await _wait(0.34)
+	await _wait(0.12)
+	_stop(0.06)
+	_shake(4.0)
 
 
 func _wave(from: Vector2, to: Vector2) -> void:
@@ -554,19 +620,18 @@ func _heal(cells: Array) -> void:
 	await _wait(0.44)
 
 
-func _bubble(to: Vector2) -> void:
-	_ring(to, Color(0.47, 0.86, 1.0), 122.0, 0.32)
-	var s := _spr("bulle_protection", 158.0, true, Color(0.80, 0.92, 1.0, 0.9))
-	if s != null:
-		s.position = to + Vector2.UP * 48.0
-		var full: Vector2 = s.scale
-		s.scale = full * 0.4
-		var tw := create_tween()
-		tw.tween_property(s, "scale", full, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_interval(0.25)
-		tw.tween_property(s, "modulate:a", 0.0, 0.25)
-		tw.tween_callback(s.queue_free)
-	await _wait(0.7)
+func _bubble(cells: Array) -> void:
+	for to: Vector2 in cells:
+		_ring(to, Color(0.47, 0.86, 1.0), 122.0, 0.32)
+		var b := _spr("bulle_protection", 2.7 * PX_PER_M * ISO_FX_SCALE, true, Color(1, 1, 1, 0.55))
+		if b != null:
+			b.position = to + Vector2.UP * 65.0
+			var full := b.scale
+			b.scale = full * 0.2
+			var tw := create_tween()
+			tw.tween_property(b, "scale", full, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_fade(b, 0.4, 0.5)
+	await _wait(0.2)
 
 
 func _glyph(cells: Array, col: Color) -> void:
@@ -603,28 +668,35 @@ func _hammer(to: Vector2, cells: Array) -> void:
 	await _wait(0.24)
 
 
-func _tornado(to: Vector2) -> void:
-	var s := _spr("tornade", 180.0, false, Color(0.85, 0.92, 1.0, 0.9))
-	if s == null:
-		return
-	s.position = to + Vector2(0, 16)
-	var full: Vector2 = s.scale
-	s.scale = full * 0.4
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(s, "scale", full, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(s, "position", to + Vector2(0, -30), 0.34)
-	tw.tween_property(s, "modulate:a", 0.0, 0.36).set_delay(0.16)
-	tw.chain().tween_callback(s.queue_free)
+func _tornado(cells: Array) -> void:
+	for i in range(cells.size()):
+		var to: Vector2 = cells[i]
+		var t := _spr("tornade", (2.6 if i == 0 else 1.8) * PX_PER_M * ISO_FX_SCALE, false, Color(1, 1, 1, 0.85))
+		if t == null:
+			continue
+		t.position = to + Vector2.UP * 50.0
+		var full := t.scale
+		t.scale = full * Vector2(0.3, 0.2)
+		var tw := create_tween()
+		tw.tween_property(t, "scale", full, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_method(func(k: float) -> void:
+			t.flip_h = int(k * 14.0) % 2 != 0, 0.0, 1.0, 0.5)
+		tw.tween_property(t, "scale", full * Vector2(0.2, 1.2), 0.2)
+		tw.tween_callback(t.queue_free)
 	_shake(5.0)
-	await _wait(0.4)
+	await _wait(0.3)
 
 
 func _dagger(from: Vector2, to: Vector2) -> void:
-	_travel("dague", from, to, 56.0, 0.14, Color.WHITE, TAU)
-	await _wait(0.14)
-	_pop("impact_griffe", to, 80.0, 0.22, Color(1, 1, 1, 0.95))
-	_impact(to, Color(0.90, 0.85, 0.80), 60.0)
+	var hit := to + Vector2.UP * (1.1 * PX_PER_M)
+	var dur := clampf(from.distance_to(hit) / PX_PER_M / 22.0, 0.1, 0.25)
+	for k in range(2):
+		var off := Vector2.UP * (0.15 * PX_PER_M * k)
+		_flight("dague", from + off, hit + off, dur, 0.0, 0.6 * PX_PER_M * ISO_FX_SCALE,
+			Color.WHITE, 0.0, Color.TRANSPARENT, false, IsoSpellVfx.DAGGER_TILT, 0.07 * k)
+	await _wait(dur + 0.07)
+	_pop("impact_coup", hit, 80.0, 0.22, Color(0.85, 0.7, 1.0))
+	_impact(hit, Color(0.85, 0.7, 1.0), 60.0)
 
 
 func impact_mark(pos: Vector2, element: String, crit: bool) -> void:
@@ -654,24 +726,6 @@ func cast_fx(profile: String, caster: Node2D, height: float, release: float) -> 
 		s.rotation = mote.spin
 		s.scale = base * mote.size
 		s.modulate = mote.tint)
-
-
-func _fireball(from: Vector2, to: Vector2, col: Color, core: Color) -> void:
-	var hit := to + Vector2.UP * 44.0
-	var dur := clampf(from.distance_to(hit) / 900.0, 0.15, 0.42)
-	var shot := SpellFx.Missile.new()
-	shot.kind = "flame"
-	shot.col = col
-	shot.col2 = core
-	shot.rotation = (hit - from).angle()
-	shot.position = from
-	shot.scale = Vector2.ONE * 1.35
-	add_child(shot)
-	var tw := create_tween()
-	tw.tween_property(shot, "position", hit, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tw.finished
-	shot.queue_free()
-	_fire_burst(hit)
 
 
 func _fire_burst(hit: Vector2) -> void:
@@ -722,13 +776,21 @@ func _magnet(from: Vector2, to: Vector2) -> void:
 	_ring(to, south, 82.0, 0.26)
 
 
-func _orb(from: Vector2, to: Vector2, cells: Array, col: Color) -> void:
-	_travel("orbe_arcane", from, to, 70.0, 0.24, col.lightened(0.2), TAU * 0.5, true)
-	await _wait(0.24)
-	_ring(to, col, 110.0)
+func _orb(from: Vector2, to: Vector2, cells: Array, col: Color, fire: bool = false) -> void:
+	var hit := to + Vector2.UP * PX_PER_M
+	var dist := from.distance_to(hit) / PX_PER_M
+	await _flight("explosion_feu" if fire else "orbe_arcane", from, hit,
+		IsoSpellVfx.orb_flight_duration(dist), IsoSpellVfx.orb_flight_lift(dist, fire) * PX_PER_M,
+		(1.15 if fire else 0.9) * PX_PER_M * ISO_FX_SCALE, Color.WHITE.lerp(col, 0.35),
+		-9.0, Color.WHITE.lerp(col, 0.4), true)
+	if fire:
+		_fire_burst(hit)
+		return
 	for c: Vector2 in cells:
-		_pop("etincelle", c + Vector2(randf_range(-20.0, 20.0), -6), 40.0, 0.28, col.lightened(0.3))
-	await _wait(0.16)
+		var impact := c + Vector2.UP * PX_PER_M
+		_pop("impact_runes", impact, 1.6 * PX_PER_M * ISO_FX_SCALE, 0.35, col.lightened(0.3))
+		_ring(impact, col, 100.0)
+	await _wait(0.12)
 
 
 func _angel(cells: Array) -> void:

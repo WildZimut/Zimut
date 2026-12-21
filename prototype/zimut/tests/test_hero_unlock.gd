@@ -24,8 +24,10 @@ func _boot() -> void:
 	check(not HeroUnlock.pick_initial(fresh, ["Tank", "Tank"]), "doublon refusé")
 	check(HeroUnlock.pick_initial(fresh, ["Tank"]), "choix d'un héros")
 	check(fresh["team"].size() == 1 and fresh["team"][0]["classe"] == "Tank", "premier héros dans l'équipe")
-	check(HeroUnlock.next_unlock_level(fresh) == 2, "premier compagnon niveau 2")
-	fresh["player"]["level"] = 2
+	check(HeroUnlock.next_unlock_level(fresh) == 6, "premier compagnon niveau 6")
+	fresh["player"]["level"] = 3
+	check(HeroUnlock.pending_unlocks(fresh) == 0, "niveau 3 : aucun recrutement anticipé")
+	fresh["player"]["level"] = 6
 	check(HeroUnlock.unlock(fresh, "Mage"), "Mage rejoint la collection")
 	check(HeroUnlock.team_capacity(fresh) == 1, "collection distincte des places")
 	fresh["player"]["level"] = 9

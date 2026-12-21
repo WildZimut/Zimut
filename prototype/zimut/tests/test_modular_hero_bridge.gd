@@ -59,7 +59,13 @@ func _run() -> void:
 			ck(not actor._mat.shader.code.contains("if (front_bias"), classe + " profondeur sans branche mobile")
 		else:
 			ck(actor._mat.get_shader_parameter("use_vertex_color"), classe + " couleurs du corps historique préservées")
+		# La calibration des anciens squelettes ne doit jamais utiliser les os du tissu.
+		var grounded_origin := actor._inst.position
+		actor._ground_feet()
+		ck(actor._inst.position.is_equal_approx(grounded_origin), classe + " origine du rig conservée au sol")
 		actor.set_on_bridge(0.35)
+		actor._ground_feet()
+		ck(actor._inst.position.is_equal_approx(grounded_origin), classe + " origine conservée sur le pont")
 		ck(is_equal_approx(actor.position.y, 0.35), classe + " surélévation")
 		ck(_depth_is(actor, AdvIsoActor.BRIDGE_FRONT_BIAS), classe + " toutes les pièces devant le pont")
 		ck(_depth_is(other, 0.0), classe + " autre acteur inchangé")

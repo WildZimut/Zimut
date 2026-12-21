@@ -99,6 +99,51 @@ static func style_for(spell_name: String, kind: String, dtype: String, ranged: b
 	return st
 
 
+## Une seule recette pour les événements émis par GameManager, quel que soit
+## le plateau : même préparation, classification, palette et repli Économie.
+static func cast_recipe(event: Dictionary) -> Dictionary:
+	var caster: Dictionary = event.get("caster", {})
+	var spell := String(event.get("spell", ""))
+	var kind := String(event.get("kind", "attack"))
+	var dtype := String(event.get("dtype", "phys"))
+	var profile := SpellFx.cast_profile(caster, spell, kind)
+	var ranged := bool(event.get("ranged", false)) or profile in ["flames", "levitate"]
+	var style := style_for(spell, kind, dtype, ranged, String(caster.get("classe", "")))
+	ranged = ranged or style == "volley"
+	var element := SpellFx.element_for(spell, dtype, kind)
+	return {"profile": profile, "ranged": ranged, "style": style if can_play_style(style) else "", "raw_style": style, "element": element}
+
+
+## Priorité à la vraie case visée, pas à l'ordre de parcours de la zone.
+static func ordered_cells(cells: Array, target: Variant = null) -> Array:
+	var result: Array = []
+	if target != null:
+		result.append(target)
+	for cell: Variant in cells:
+		if not result.has(cell):
+			result.append(cell)
+	return result
+
+
+## Paramètres communs des projectiles (en mètres de jeu). Le plateau 2D
+## convertit les distances/hauteurs projetées en pixels.
+const ARROW_LAUNCH_TIME := 0.14
+const ARROW_RAIN_DELAY := 0.03
+const ARROW_RAIN_TIME := 0.30
+
+static func arrow_flight_duration(distance_m: float) -> float:
+	return clampf(distance_m / 20.0, 0.12, 0.32)
+
+static func arrow_flight_lift(distance_m: float) -> float:
+	return minf(1.2, distance_m * 0.12)
+
+static func orb_flight_duration(distance_m: float) -> float:
+	return clampf(distance_m / 14.0, 0.15, 0.45)
+
+static func orb_flight_lift(distance_m: float, fire: bool) -> float:
+	return minf(0.65 if fire else 1.4, distance_m * 0.15)
+
+
 static func _style(spell_name: String, kind: String, dtype: String, ranged: bool) -> String:
 	var n: String = norm(spell_name)
 	for w: String in ANGEL_WORDS:
@@ -718,21 +763,21 @@ func _arrows(from: Vector3, to: Vector3, cells: Array, volley: bool) -> void:
 		lead.position = from
 		_p(lead, "spin", _screen_angle(from, sky))
 		var launch := lead.create_tween()
-		launch.tween_property(lead, "position", sky, 0.14)
+		launch.tween_property(lead, "position", sky, ARROW_LAUNCH_TIME)
 		if not GfxQuality.low():
 			var tail := _trail(Color(1.0, 0.74, 0.29))
 			if tail != null:
 				_trail_follow(weakref(tail), from, sky)
 				var offset := tail.position - sky
 				tail.position = from + offset
-				launch.parallel().tween_property(tail, "position", sky + offset, 0.14)
+				launch.parallel().tween_property(tail, "position", sky + offset, ARROW_LAUNCH_TIME)
 				_fade_free(tail, 0.09, 0.10, Color(1.0, 0.90, 0.72))
 		await launch.finished
 		lead.queue_free()
 		for i: int in range(cells.size()):
 			var p: Vector3 = cells[i] + Vector3(randf_range(-0.3, 0.3), 0.6, randf_range(-0.3, 0.3))
-			_arrow(p + Vector3(0.8, 6.0, -0.8), p, 0.03 * i, false)
-		await _wait(0.3 + 0.03 * cells.size())
+			_arrow(p + Vector3(0.8, 6.0, -0.8), p, ARROW_RAIN_DELAY * i, false)
+		await _wait(ARROW_RAIN_TIME + ARROW_RAIN_DELAY * cells.size())
 		shake(0.15, 0.15)
 		return
 	var hit: Vector3 = to + Vector3(0, 1.1, 0)
@@ -744,8 +789,8 @@ func _arrow(from: Vector3, hit: Vector3, delay: float, arc: bool) -> void:
 	a.position = from
 	a.visible = delay <= 0.0
 	var dist: float = from.distance_to(hit)
-	var dur: float = clampf(dist / 20.0, 0.12, 0.32)
-	var lift: float = minf(1.2, dist * 0.12) if arc else 0.0
+	var dur: float = arrow_flight_duration(dist)
+	var lift: float = arrow_flight_lift(dist) if arc else 0.0
 	var tw: Tween = create_tween()
 	tw.tween_interval(delay)
 	tw.tween_callback(func() -> void: a.visible = true)
@@ -1248,7 +1293,7 @@ func _orb(from: Vector3, to: Vector3, cells: Array, col: Color, fire: bool = fal
 	o.position = from
 	var hit: Vector3 = to + Vector3(0, 1.0, 0)
 	var dist: float = from.distance_to(hit)
-	var dur: float = clampf(dist / 14.0, 0.15, 0.45)
+	var dur: float = orb_flight_duration(dist)
 	var wr: WeakRef = weakref(o)
 	var trail: MeshInstance3D = null if GfxQuality.low() else _trail(col)
 	if trail != null:
@@ -1259,7 +1304,7 @@ func _orb(from: Vector3, to: Vector3, cells: Array, col: Color, fire: bool = fal
 	tw.tween_method(func(t: float) -> void:
 		var ob: Object = wr.get_ref()
 		if ob != null:
-			var p: Vector3 = from.lerp(hit, t) + Vector3(0, sin(t * PI) * minf(0.65 if fire else 1.4, dist * 0.15), 0)
+			var p: Vector3 = from.lerp(hit, t) + Vector3(0, sin(t * PI) * orb_flight_lift(dist, fire), 0)
 			(ob as Node3D).position = p
 			_p(ob as MeshInstance3D, "spin", t * 9.0)
 			_trail_follow(wt, prev[0], p)
@@ -1489,4 +1534,3 @@ func sfx(name: String, db: float = 0.0) -> void:
 	var s: Node = get_node_or_null("/root/Sfx")
 	if s != null:
 		s.call("play", name, db)
-
