@@ -480,7 +480,7 @@ func _gender_picker(sel: Array) -> Control:
 func _create_game(slot: int, pseudo: String, gender: String = "m") -> void:
 	# Toute nouvelle partie relance le tutoriel de Gultur, même si une autre partie existe déjà.
 	GameSettings.restart_tutorial()
-	_current = ProgressionManager.new_game(slot, pseudo, gender)
+	_current = ProgressionManager.new_game(slot, pseudo, gender, true)
 	GameManager.active_save = _current
 	GameManager.active_slot = slot
 	_current_slot = slot

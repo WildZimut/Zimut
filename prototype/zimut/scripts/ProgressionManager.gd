@@ -821,8 +821,12 @@ func save_exists(slot: int) -> bool:
 func _path(slot: int) -> String:
 	return "%s/partie_%d.json" % [SAVE_DIR, slot]
 
-func new_game(slot: int, game_name: String = "", gender: String = "m") -> Dictionary:
+## Les appels historiques (tests, outils) restent compatibles ; l'écran de création
+## transmet explicitement modern_mastery pour les nouvelles parties du joueur.
+func new_game(slot: int, game_name: String = "", gender: String = "m", modern_mastery: bool = false) -> Dictionary:
 	var data := _fresh_save()
+	if modern_mastery:
+		data[MasteryCombat.SAVE_KEY] = MasteryCombat.VERSION
 	data["gender"] = "f" if gender == "f" else "m"   # V63 : accords des textes de Gultur
 	data["name"] = game_name if game_name != "" else "Partie %d" % (slot + 1)
 	ensure_roster(data)
@@ -1668,6 +1672,8 @@ func spell_preview(classe: String, spell_name: String, level: int) -> Dictionary
 
 ## Améliore un sort d'un niveau (coûte `niveau actuel` points de sort). "" si OK, sinon la raison.
 func upgrade_spell(data: Dictionary, classe: String, spell_name: String) -> String:
+	if MasteryCombat.enabled(data, classe) and not Voies.spell_allowed(data, classe, spell_name):
+		return "Sort réservé à une vocation héroïque."
 	var cost: Dictionary = spell_upgrade_cost(data, classe, spell_name)
 	if cost.is_empty():
 		return "Niveau maximum atteint."
@@ -1721,6 +1727,8 @@ func auto_spells(data: Dictionary, classe: String) -> int:
 	var cands: Array = []
 	for row: Dictionary in spells_of(classe):
 		if int(row["level"]) > lvl:
+			continue
+		if MasteryCombat.enabled(data, classe) and not Voies.spell_allowed(data, classe, String(row["name"])):
 			continue
 		var pv: Dictionary = spell_preview(classe, String(row["name"]), 1)
 		var main: bool = String(pv.get("kind", "")) in ["attack", "heal", "trap", "glyph"] and int(pv.get("base_value", 0)) > 0
@@ -2193,6 +2201,28 @@ func auto_points(data: Dictionary, classe: String) -> void:
 	e["unspent"] = ClassRules.auto_allocate(classe, e["invested"], int(e["unspent"]), Voies.main(data, classe))
 	e["auto"] = true
 
+## Configuration moderne : aucun coût, aucun changement de rang ou de niveau de sort.
+## Il s'agit du héros / build actif, et non du niveau du joueur.
+func choose_mastery(data: Dictionary, classe: String, stage: int, id: String, in_combat: bool) -> String:
+	if in_combat:
+		return "Choix impossible en combat."
+	if not MasteryCombat.enabled(data, classe) or not HeroUnlock.is_unlocked(data, classe):
+		return "Maîtrise moderne non disponible."
+	var reason := MasteryProgression.choose(classe, roster_entry(data, classe), stage, id, false)
+	if reason.is_empty():
+		progression_changed.emit()
+	return reason
+
+
+func reset_mastery(data: Dictionary, classe: String, in_combat: bool) -> bool:
+	if in_combat or not MasteryCombat.enabled(data, classe) or not HeroUnlock.is_unlocked(data, classe):
+		return false
+	var ok := MasteryProgression.reset_choices(classe, roster_entry(data, classe), false)
+	if ok:
+		progression_changed.emit()
+	return ok
+
+
 ## Déc. 2026 : choisit (ou change) la voie principale d'un héros. Les coûts du capital changent avec la
 ## voie : en répartition auto, tout le capital est re-réparti selon la nouvelle recette ; en manuel, la
 ## répartition est gardée si elle reste payable, sinon le capital est rendu. Retourne "" si réussi.
@@ -2311,11 +2341,16 @@ func award_xp(data: Dictionary, raw_xp: int, ratio: float = 1.0, fight_level: in
 			if bool(e.get("spell_auto", false)):
 				auto_spells(data, classe)
 			MasteryProgression.ensure_entry(classe, e)
+		var modern := MasteryCombat.enabled(data, classe)
+		var fresh_spells: Array = spells_unlocked_between(classe, from_lvl, to_lvl)
+		if modern:
+			fresh_spells = fresh_spells.filter(func(n: Variant) -> bool: return Voies.spell_allowed(data, classe, String(n)))
 		report[classe] = {"gain": g, "from_level": from_lvl, "to_level": to_lvl, "points": pts,
-			"voie_points": Voies.points_for_level(to_lvl) - Voies.points_for_level(from_lvl),
-			"voie_unlocked": from_lvl < Voies.UNLOCK_LEVEL and to_lvl >= Voies.UNLOCK_LEVEL,
-			"adv_unlocked": from_lvl < Voies.ADV_LEVEL and to_lvl >= Voies.ADV_LEVEL,
-			"spells": spells_unlocked_between(classe, from_lvl, to_lvl), "in_team": in_team,
+			"voie_points": 0 if modern else Voies.points_for_level(to_lvl) - Voies.points_for_level(from_lvl),
+			"voie_unlocked": not modern and from_lvl < Voies.UNLOCK_LEVEL and to_lvl >= Voies.UNLOCK_LEVEL,
+			"adv_unlocked": not modern and from_lvl < Voies.ADV_LEVEL and to_lvl >= Voies.ADV_LEVEL,
+			"mastery_stage_unlocked": MasteryProgression.stage_for_level(to_lvl) > MasteryProgression.stage_for_level(from_lvl) if modern else false,
+			"spells": fresh_spells, "in_team": in_team,
 			"xp": int(e["xp"]), "xp_next": xp_for_level(mini(Edition.max_level(), to_lvl + 1)),
 			"xp_cur": xp_for_level(to_lvl)}
 	return report
