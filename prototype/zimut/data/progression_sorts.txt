@@ -15,15 +15,16 @@ Tank,28,Balayage
 Tank,32,Coup de tête
 Tank,35,Mur de pierre
 Tank,36,Intimidation
+Tank,40,Bouclier béni;Défi collectif;Frénésie sanglante;Onde de fracas;Glyphe de ralliement
 Tank,44,Brise-garde
 Tank,48,Mêlée furieuse
 Tank,50,Tremblement de terre
-Tank,55,Égide
+Tank,55,Égide;Jugement du paladin;Mur vivant;Tourbillon d'acier;Brise-armure
 Tank,58,Marteau du colosse
 Tank,62,Volonté de fer
 Tank,65,Colère
 Tank,70,Sentence
-Tank,75,Ruée dévastatrice
+Tank,75,Ruée dévastatrice;Aura de dévotion;Ancrage;Coup fatal;Charge du titan
 Tank,80,Coup écrasant
 Tank,85,Bastion vivant
 Tank,90,Écrasement tellurique
@@ -44,15 +45,14 @@ Assassin,28,Fil d'acier
 Assassin,32,Hémorragie
 Assassin,35,Glyphe de venin
 Assassin,38,Lame jumelle
-Assassin,40,Soif de sang
+Assassin,40,Soif de sang;Botte secrète;Voile d'ombre;Fiole toxique;Lame paralysante
 Assassin,44,Frappe sournoise
-Assassin,48,Danse des lames
 Assassin,50,Éviscération
-Assassin,55,Exécution
+Assassin,55,Exécution;Danse des lames;Shuriken;Acide corrosif;Toile mortelle
 Assassin,62,Voile mortel
 Assassin,65,Glyphe d'ombre
 Assassin,70,Rafale de lames
-Assassin,75,Venin foudroyant
+Assassin,75,Venin foudroyant;Coup de maître;Marque fatale;Pandémie;Fauchage
 Assassin,80,Lame de l'ombre
 Assassin,90,Ombre mortelle
 Assassin,95,Danse macabre
@@ -74,18 +74,18 @@ Chasseur,32,Flèche-grappin
 Chasseur,34,Flèche enflammée
 Chasseur,35,Rappel de balise
 Chasseur,38,Tir du chasseur
+Chasseur,40,Tir chargé;Salve;Piège à mâchoires;Lasso renforcé
 Chasseur,42,Pluie de flèches
 Chasseur,45,Tir ciblé
 Chasseur,48,Gerbe de glace
 Chasseur,50,Glyphe de flammes
 Chasseur,52,Tir de dispersion
-Chasseur,55,Tir d'estoc
+Chasseur,55,Tir d'estoc;Balle perforante;Flèches incendiaires;Collet empoisonné;Flèche de traque
 Chasseur,58,Œil de faucon
 Chasseur,62,Flèche de glace
 Chasseur,65,Tir de recul
 Chasseur,68,Averse ardente
-Chasseur,70,Tir mortel
-Chasseur,75,Salve
+Chasseur,75,Tir mortel;Déluge;Glyphe de capture;Filet d'acier
 Chasseur,80,Tir légendaire
 Chasseur,85,Tir de grâce
 Chasseur,90,Flèche du destin
@@ -103,18 +103,16 @@ Mage,20,Téléportation
 Mage,24,Concentration
 Mage,28,Nova de givre
 Mage,32,Dissipation
-Mage,35,Météore
 Mage,38,Rayon ardent
-Mage,40,Téléportation de groupe
+Mage,40,Téléportation de groupe;Météore;Malédiction ardente;Prison de glace;Accélération
 Mage,42,Lance de glace
 Mage,45,Maléfice
 Mage,50,Gel
-Mage,55,Tempête de feu
+Mage,55,Tempête de feu;Nova arcanique;Pacte infernal;Blizzard;Distorsion
 Mage,58,Éclair en chaîne
 Mage,62,Brise-esprit
 Mage,65,Chaîne de foudre
-Mage,70,Blizzard
-Mage,75,Colère des éléments
+Mage,75,Colère des éléments;Apocalypse ardente;Siphon d'âme;Zéro absolu;Arrêt du temps
 Mage,80,Désintégration
 Mage,85,Foudroiement
 Mage,90,Sphère d'annihilation
@@ -134,15 +132,16 @@ Druide,25,Épines
 Druide,30,Chant de vie
 Druide,35,Soin de groupe
 Druide,38,Sceau de lumière
+Druide,40,Floraison sacrée;Hymne de guerre;Tempête d'épines;Forme d'ours
 Druide,42,Harmonie
 Druide,45,Frappe de l'aube
 Druide,50,Renaissance
-Druide,55,Rayon solaire
+Druide,55,Rayon solaire;Rosée de l'aube;Don de vitalité;Foudre sauvage;Griffes sauvages
 Druide,58,Étreinte de vie
 Druide,62,Bénédiction des anciens
 Druide,65,Attaque divine
 Druide,70,Colère divine
-Druide,75,Éveil de la forêt
+Druide,75,Éveil de la forêt;Renouveau;Prophétie;Courroux de Gaïa;Rugissement
 Druide,80,Résurrection
 Druide,85,Foudre céleste
 Druide,90,Grâce suprême
@@ -163,14 +162,16 @@ Heal,28,Prière rapide
 Heal,32,Voile de lumière
 Heal,35,Éclat de lumière
 Heal,38,Sceau d'espoir
+Heal,40,Prière de guérison;Égide divine;Bûcher sacré;Marteau de foi
 Heal,42,Rayon purificateur
-Heal,45,Sanctuaire
+Heal,45,Sanctuaire;Cercle de sève
 Heal,50,Soin supérieur
-Heal,55,Intervention divine
+Heal,55,Intervention divine;Main de lumière;Dôme de lumière;Sentence divine;Ferveur du croisé
 Heal,58,Pluie de lumière
 Heal,62,Renaissance sacrée
 Heal,65,Soin de groupe supérieur
 Heal,70,Colère céleste
+Heal,75,Rayonnement;Sacrifice;Lumière aveuglante;Châtiment final
 Heal,80,Protection vitale
 Heal,85,Étreinte éternelle
 Heal,90,Nova sacrée
@@ -179,7 +180,8 @@ Heal,100,Soin ultime
 Invocateur,1,Frappe spectrale;Invoquer Golem de Pierre;Symbiose
 Invocateur,3,Lien d'âme
 Invocateur,5,Invoquer Archer Sylvestre
-Invocateur,8,Trait spectral;Rappel d'invocation
+Invocateur,6,Rappel d'invocation
+Invocateur,8,Trait spectral
 Invocateur,10,Invoquer Loup Spectral
 Invocateur,12,Rayon spectral
 Invocateur,15,Exorcisme
@@ -191,15 +193,16 @@ Invocateur,28,Drain d'âme
 Invocateur,32,Tempête spectrale
 Invocateur,35,Invoquer Requin des Marées
 Invocateur,38,Coup de l'invocation
+Invocateur,40,Sauvagerie;Moisson d'âmes;Possession;Pas spectral
 Invocateur,42,Pacte de sang
-Invocateur,45,Chaîne d'âmes
+Invocateur,45,Chaîne d'âmes;Cercle d'élan
 Invocateur,50,Buff de l'invocation
-Invocateur,55,Appel du néant
+Invocateur,55,Appel du néant;Carapace;Peste noire;Vague spectrale;Toucher glacé
 Invocateur,58,Explosion d'âme
 Invocateur,62,Invoquer Ent de Combat
 Invocateur,65,Invoquer Élémentaire de Cristal
 Invocateur,70,Bénédiction du lien
-Invocateur,75,Déferlement spectral
+Invocateur,75,Déferlement spectral;Assaut de la meute;Sceau de la mort;Tempête d'âmes;Forme spectrale
 Invocateur,80,Invoquer Ombre
 Invocateur,90,Fusion d'âmes
 Invocateur,95,Légion des ombres
@@ -219,15 +222,15 @@ Sylvain,30,Étreinte végétale
 Sylvain,32,Invoquer Loup Spectral
 Sylvain,35,Racine
 Sylvain,36,Sève bienfaitrice
-Sylvain,40,Sève purifiante
+Sylvain,40,Sève purifiante;Bénédiction de la sève;Bosquet;Épines vénéneuses;Spores soporifiques
 Sylvain,45,Racines étrangleuses
 Sylvain,48,Invoquer Sarriette
 Sylvain,50,Soin de sève
-Sylvain,55,Floraison
+Sylvain,55,Floraison;Racines protectrices;Lianes étrangleuses;Saignée florale;Champignon explosif
 Sylvain,60,Rage de la forêt
 Sylvain,65,Invoquer Ent de Combat
 Sylvain,70,Ronces mortelles
-Sylvain,75,Tempête de feuilles
+Sylvain,75,Tempête de feuilles;Cœur de chêne;Colère des anciens;Jardin mortel;Nuage pourrissant
 Sylvain,80,Pluie de graines
 Sylvain,88,Invoquer Tronc
 Sylvain,95,Souffle de vie
@@ -247,15 +250,16 @@ Géomancien,30,Avalanche
 Géomancien,32,Rempart de pierre
 Géomancien,35,Éboulement
 Géomancien,36,Regard de pierre
+Géomancien,40,Rune de pierre;Cage de cristal;Faille sismique;Sables mouvants
 Géomancien,42,Entrave sismique
 Géomancien,45,Fracture
 Géomancien,50,Glyphe sismique
-Géomancien,55,Colonne d'ambre
+Géomancien,55,Colonne d'ambre;Peau de diamant;Éclats de quartz;Magma;Tourbillon de sable
 Géomancien,58,Glyphe de fer
 Géomancien,62,Éruption
 Géomancien,65,Tempête de sable
 Géomancien,70,Grondement
-Géomancien,75,Écrasement
+Géomancien,75,Écrasement;Forteresse de pierre;Pétrification;Cataclysme tellurique;Engloutissement
 Géomancien,80,Séisme ambré
 Géomancien,88,Pierre vivante
 Géomancien,95,Fracas des montagnes
@@ -272,19 +276,19 @@ Artificier,18,Bolas mécanique
 Artificier,20,Pistolet à silex;Poser Tourelle
 Artificier,24,Moral d'acier
 Artificier,26,Renforcement
-Artificier,30,Poser Bombe assourdissante;Transposition
+Artificier,30,Transposition;Poser Bombe assourdissante
 Artificier,35,Lunette de visée;Poser Balise de transposition
 Artificier,36,Grappin mécanique
-Artificier,40,Tir de précision
+Artificier,40,Tir de précision;Obus incendiaire;Grenade fumigène;Surchauffe;Drone soigneur
 Artificier,44,Mine à fragmentation
 Artificier,48,Surcharge
 Artificier,50,Glyphe de surcharge
-Artificier,55,Poser Tourelle lourde
+Artificier,55,Poser Tourelle lourde;Mine paralysante;Chevrotine;Blindage réactif;Kit de survie
 Artificier,58,Onde de choc
 Artificier,60,Roquette
 Artificier,65,Poser Charge à fragmentation
 Artificier,70,Rafale de mitraillette
-Artificier,75,Canon à main
+Artificier,75,Canon à main;Frappe orbitale;Balle IEM;Réparation d'urgence;Surcharge d'équipe
 Artificier,80,Fusil à pompe
 Artificier,88,Bombe à fragmentation
 Artificier,95,Tir d'artillerie
@@ -304,16 +308,16 @@ Champion,24,Ronde des lames
 Champion,28,Riposte du champion
 Champion,32,Assaut éclair
 Champion,36,Souffle du champion
-Champion,40,Coup de grâce
+Champion,40,Coup de grâce;Botte du bretteur;Filet du rétiaire;Bannière de guerre;Bouclier du croisé
 Champion,44,Frappe perçante
 Champion,48,Étendard levé
 Champion,50,Ruée sanglante
-Champion,55,Moulinet
+Champion,55,Moulinet;Fente éclair;Trident;Sonner la charge;Charge sacrée
 Champion,58,Volonté du champion
 Champion,62,Frappe d'élan
 Champion,65,Coup de bélier
 Champion,70,Charge du conquérant
-Champion,75,Tempête d'acier
+Champion,75,Tempête d'acier;Mille entailles;Clameur de la foule;Hymne des braves;Rempart d'acier
 Champion,80,Cri de ralliement
 Champion,85,Verdict de l'arène
 Champion,90,Gloire de l'arène
@@ -335,16 +339,16 @@ Magnétiseur,24,Lame aimantée
 Magnétiseur,28,Carapace de fer
 Magnétiseur,32,Choc métallique
 Magnétiseur,36,Corrosion
-Magnétiseur,40,Permutation
+Magnétiseur,40,Permutation;Inversion;Lances de fer;Égide forgée;Peau d'acier
 Magnétiseur,44,Pluie de clous
 Magnétiseur,48,Électroaimant
 Magnétiseur,50,Champ de force
-Magnétiseur,55,Broyeur magnétique
+Magnétiseur,55,Broyeur magnétique;Spirale;Dissolution;Rempart magnétique;Riposte aimantée
 Magnétiseur,58,Onde de répulsion
 Magnétiseur,62,Aimant vivant
 Magnétiseur,65,Fléau de fer
 Magnétiseur,70,Implosion
-Magnétiseur,75,Collision
+Magnétiseur,75,Collision;Singularité;Météore ferreux;Sanctuaire de fer;Masse critique
 Magnétiseur,80,Cage de fer
 Magnétiseur,85,Égide magnétique
 Magnétiseur,90,Rupture d'armure
