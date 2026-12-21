@@ -132,7 +132,7 @@ const ARROW_RAIN_DELAY := 0.03
 const ARROW_RAIN_TIME := 0.30
 
 static func arrow_flight_duration(distance_m: float) -> float:
-	return clampf(distance_m / 20.0, 0.12, 0.32)
+	return clampf(distance_m / 20.0, 0.16, 0.32)
 
 static func arrow_flight_lift(distance_m: float) -> float:
 	return minf(1.2, distance_m * 0.12)
