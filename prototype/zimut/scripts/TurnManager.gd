@@ -231,6 +231,7 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 			if taunt_uid >= 0 and p["aoe"] == "single" and int(targets[0]["uid"]) != taunt_uid:
 				return 0.0
 			var total: float = 0.0
+			var mastery_control_scored := false
 			for t: Dictionary in targets:
 				var hp: float = float(t["current_pv"])
 				var dmg: float = float(gm.estimate_damage(e, spell, t))
@@ -243,6 +244,9 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					total -= minf(dmg, hp) * 1.6
 					continue
 				total += minf(dmg, hp)
+				if not mastery_control_scored and dmg > 0.0 and dmg < hp and not MasteryCombat.hit_control(e, t, String(p["dtype"])).is_empty():
+					total += 10.0
+					mastery_control_scored = true
 				if dmg >= hp:
 					total += 60.0
 				# Frapper dans le dos (×1,25 aux dégâts) : le contournement vaut des points de vie.
@@ -270,6 +274,7 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 		"heal":
 			var targets2: Array = gm.entities_of_team(String(e["team"])) if p["aoe"] == "team" else [gm.entity_at(c)]
 			var total2: float = 0.0
+			var mastery_protection_scored := false
 			for t2: Dictionary in targets2:
 				if t2.is_empty():
 					continue
@@ -283,6 +288,9 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					amt = maxf(amt, float(p["regen"]) * float(p["regen_turns"]) * 0.6)
 				if missing > 0.0:
 					total2 += minf(missing, amt) * 1.1
+					if not mastery_protection_scored and amt > 0.0 and MasteryCombat.heal_guard(e, t2) > 0.0:
+						total2 += 10.0
+						mastery_protection_scored = true
 				if p["cure"] and _has_negative(t2):
 					total2 += 25.0
 			if int(p["adj_dmg"]) > 0 and not gm.entity_at(c).is_empty():
