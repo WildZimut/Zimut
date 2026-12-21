@@ -2,7 +2,24 @@ class_name HeroGlb
 extends RefCounted
 ## Blender exports separate meshes at the origin, in character space (+Z forward).
 ## Keep the existing action rig and equipment sockets, including two-bone fabric.
-const FILES := {"Chasseur": "res://assets/heroes/Chasseur.glb", "Tank": "res://assets/heroes/Tank.glb"}
+const FILES := {
+	"Chasseur": "res://assets/heroes/Chasseur.glb",
+	"Tank": "res://assets/heroes/Tank.glb",
+	"Assassin": "res://assets/heroes/Assassin.glb",
+	"Heal": "res://assets/heroes/Heal.glb",
+	"Mage": "res://assets/heroes/Mage.glb",
+	"Sylvain": "res://assets/heroes/Sylvain.glb",
+}
+## Widths of the meshes at the shared shoulder and hip joint heights.
+## Keep in sync with docs/zimut2/generate_heroes_phase4.py.
+const WIDTHS := {
+	"Chasseur": Vector2(0.237, 0.113),
+	"Tank": Vector2(0.377, 0.166),
+	"Assassin": Vector2(0.248, 0.120),
+	"Heal": Vector2(0.240, 0.132),
+	"Mage": Vector2(0.274, 0.137),
+	"Sylvain": Vector2(0.295, 0.145),
+}
 static var _parts: Dictionary = {}
 static var _skins: Dictionary = {}
 static var _ink_materials: Dictionary = {}
@@ -104,9 +121,10 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 		attach(head,p.Queue,neck,"Queue")
 	for sign_x: float in [-1.0,1.0]:
 		var suffix := "L" if sign_x < 0 else "R"
-		var shoulder := Vector3(sign_x*(0.237 if classe=="Chasseur" else 0.377),1.49,0)
+		var widths: Vector2 = WIDTHS[classe]
+		var shoulder := Vector3(sign_x*widths.x,1.49,0)
 		var elbow := shoulder + Vector3(0,-0.30,0)
-		var hip := Vector3(sign_x*(0.113 if classe=="Chasseur" else 0.166),0.95,0)
+		var hip := Vector3(sign_x*widths.y,0.95,0)
 		var knee := Vector3(hip.x,0.52,0)
 		var arm := Adv3DHeroModel._joint(c,"Arm"+suffix,shoulder,chest)
 		var fore := Adv3DHeroModel._joint(arm,"Forearm"+suffix,elbow,shoulder)
@@ -139,7 +157,13 @@ static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
 		var base := node as MeshInstance3D
 		base.hide()
 		var item := HeroGearRig._slot(base.get_parent(),label)
-		var copy := attach(item,base.mesh,-base.position,label)
+		var replacement: Mesh = base.mesh
+		var class_parts := parts(String(rig.get_meta("hero_class")))
+		if slot == "casque" and class_parts.has("CasqueOption"):
+			replacement = class_parts["CasqueOption"]
+		elif slot == "armure" and class_parts.has("ArmureOption"):
+			replacement = class_parts["ArmureOption"]
+		var copy := attach(item,replacement,-base.position,label)
 		var tint: Color = {"fer": Color("#bdcafa"),"cuir": Color("#ffcdab"),"tissu": Color("#d3f0d7")}.get(kind,Color.WHITE)
 		if slot=="casque":
 			copy.material_override = cel(false, HeroGearRig._color(kind), false)
