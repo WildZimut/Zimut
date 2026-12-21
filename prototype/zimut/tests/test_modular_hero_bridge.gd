@@ -14,7 +14,7 @@ func _init() -> void:
 func _run() -> void:
 	var gm := root.get_node("GameManager")
 	var previous: Dictionary = gm.get("active_save")
-	for classe: String in ["Tank", "Chasseur", "Mage"]:
+	for classe: String in ["Tank", "Chasseur", "Mage", "Assassin", "Heal", "Sylvain"]:
 		var save := {"zimut2_roster": true, "team": [{"classe": classe, "equipment": {"casque": {"name": "Casque en cuir"}, "arme": {"name": "Double épée"}, "armure": {"name": "Brigandine"}}}]}
 		var before := save.duplicate(true)
 		gm.set("active_save", save)
@@ -23,7 +23,7 @@ func _run() -> void:
 		var other := AdvIsoActor.player(classe)
 		root.add_child(actor)
 		root.add_child(other)
-		var glb := classe in ["Tank", "Chasseur"]
+		var glb := HeroGlb.FILES.has(classe)
 		ck(actor._inst is Adv3DHeroRig, classe + " modèle modulaire actif")
 		ck(save == before, classe + " lecture de l'équipement sans mutation")
 		ck(actor._mat != null and not actor._gear_materials.is_empty(), classe + " matériaux corps et équipements présents")

@@ -46,6 +46,8 @@ const BRASS := Color("#c7a361")
 static func _slot(parent: Node3D, label: String) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Gear_" + label
+	if label in ["Weapon", "Bow", "Staff", "Heavy", "Shield"] and parent.has_meta("grip_offset"):
+		n.position = parent.get_meta("grip_offset")
 	n.set_meta("hero_gear", true)
 	parent.add_child(n)
 	return n
