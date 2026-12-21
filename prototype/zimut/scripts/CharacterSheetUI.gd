@@ -50,6 +50,9 @@ var _ov_side: String = "stats"     # vue HÉROS : panneau de droite (stats / spe
 var _talent_sel: String = ""       # talent sélectionné dans l'arbre
 var _talent_view: String = "voies"  # onglet VOIES / TALENTS : "voies" ou "tronc" (arbre commun)
 var _voie_msg: String = ""
+var _mastery_msg := ""
+var _mastery_msg_good := false
+var _mastery_read_only := false
 var _stone_pick: int = -1       # emplacement Pierre (0 ou 1) dont on choisit la Pierre (-1 = aucun)
 
 
@@ -113,7 +116,7 @@ var _gultur_voies_shown: bool = false
 var _gultur_adv_shown: bool = false
 
 
-func open(save_data: Dictionary, slot: int, start_class: String = "") -> void:
+func open(save_data: Dictionary, slot: int, start_class: String = "", in_combat: bool = false) -> void:
 	_save = save_data
 	_slot = slot
 	var names: Array[String] = ProgressionManager.unlocked_class_names(_save)
@@ -121,6 +124,8 @@ func open(save_data: Dictionary, slot: int, start_class: String = "") -> void:
 		_classe = start_class
 	elif not names.is_empty():
 		_classe = names[0]
+	_mastery_read_only = in_combat
+	_tab = "gear" if _modern_mastery() else "hero"
 	_build()
 	refresh()
 
@@ -169,7 +174,18 @@ func _note(text: String, size: int = 16, col: Color = C_DIM) -> Label:
 
 ## Rank has its own visual identity, independent of the class accent.
 static func _mastery_color(rank: int) -> Color:
-	return [Color("#aa8760"), Color("#58a68b"), Color("#d7ad50")][clampi(rank, 0, 2)]
+	return [Color("#aa8760"), Color("#58a68b"), Color("#d7ad50"), Color("#aca9fa")][clampi(rank, 0, 3)]
+
+
+func _modern_mastery() -> bool:
+	return MasteryCombat.enabled(_save, _classe)
+
+
+func _mastery_pending(classe: String, ent: Dictionary) -> int:
+	if not MasteryCombat.enabled(_save, classe):
+		return 0
+	var choices := MasteryProgression.choices(classe, ent)
+	return maxi(0, MasteryProgression.unlocked_stage(classe, ent) + 1 - choices.size())
 
 
 func _chip(text: String, col: Color, size: int = 17) -> PanelContainer:
@@ -213,7 +229,7 @@ func _pending_points(classe: String) -> Dictionary:
 	return {
 		"stats": int(ent.get("unspent", 0)),
 		"spells": ProgressionManager.spell_points_free(_save, classe),
-		"talents": TalentTree.points(_save, classe) + Voies.pending(_save, classe),
+		"talents": TalentTree.points(_save, classe) + (_mastery_pending(classe, ent) if MasteryCombat.enabled(_save, classe) else Voies.pending(_save, classe)),
 	}
 
 
@@ -282,7 +298,8 @@ static func _style_bar(bar: ProgressBar, fill: Color) -> void:
 
 
 func _persist() -> void:
-	ProgressionManager.write_save(_slot, _save)
+	if _slot >= 0:
+		ProgressionManager.write_save(_slot, _save)
 
 
 func _team_classes() -> Array[String]:
@@ -338,6 +355,14 @@ func _build() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(sp)
+	if _modern_mastery():
+		var builds_btn := _btn("BUILDS", C_BORDER, 18, Vector2(0, 52))
+		builds_btn.name = "ModernBuilds"
+		builds_btn.disabled = _mastery_read_only
+		builds_btn.pressed.connect(func() -> void:
+			_tab = "builds"
+			refresh())
+		top.add_child(builds_btn)
 	_res_label = _lbl("", 24, C_TXT)
 	top.add_child(_res_label)
 	var close := _btn("✕  FERMER", Color(0.95, 0.75, 0.30), 24, Vector2(200, 56))
@@ -409,8 +434,13 @@ func refresh() -> void:
 		_build_stats()
 	elif _tab == "gear":
 		_build_gear()
+	elif _tab == "mastery" and _modern_mastery():
+		_build_mastery()
 	elif _tab == "talents":
-		_build_talents()
+		if _modern_mastery():
+			_build_talents_tree()
+		else:
+			_build_talents()
 	elif _tab == "builds":
 		_build_builds()
 	else:
@@ -439,6 +469,9 @@ func _refresh_list() -> void:
 		btn.add_theme_stylebox_override("pressed", _box(C_CARD_HI, accent, 14, 3, 10))
 		btn.pressed.connect(func() -> void:
 			_classe = classe
+			_mastery_msg = ""
+			if _tab == "mastery" and not _modern_mastery():
+				_tab = "talents"
 			_talent_sel = ""
 			_stone_pick = -1
 			_gear_pick = ""
@@ -526,7 +559,7 @@ func _refresh_head() -> void:
 	mid.add_child(title)
 	title.add_child(_lbl(_classe, 40, C_TXT, true))
 	title.add_child(_chip("NIVEAU %d" % level, accent, 22))
-	var rank := Voies.hero_mastery(_save, _classe)
+	var rank := MasteryProgression.unlocked_stage(_classe, ent) if _modern_mastery() else Voies.hero_mastery(_save, _classe)
 	var mastery := _chip(Voies.hero_mastery_label(_save, _classe), _mastery_color(rank), 18)
 	mastery.name = "HeroMastery"
 	mastery.tooltip_text = "Rang de maîtrise du héros — distinct du niveau et de l'équipement."
@@ -577,9 +610,17 @@ func _refresh_tabs() -> void:
 		["talents", "VOIES/TALENTS", "TalentsTab", 2.4],
 		["builds", "BUILDS" + ("  ×%d" % n_b if n_b > 0 else ""), "BuildsTab", 1.8],
 	]
+	if _modern_mastery():
+		defs = [
+			["gear", "ÉQUIPEMENTS" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 1.0],
+			["stats", "CARACTÉRISTIQUES", "StatsTab", 1.0],
+			["mastery", "MAÎTRISE", "MasteryTab", 1.0],
+			["spells", "SORTS", "SpellsTab", 1.0]
+		]
 	for d: Array in defs:
 		var tab_id: String = String(d[0])
-		var b := _btn(String(d[1]), C_GOLD if _tab == tab_id else C_BORDER, 20, Vector2(0, 54))
+		var selected_tab := _tab == tab_id or (_modern_mastery() and ((_tab == "talents" and tab_id == "mastery") or (_tab == "builds" and tab_id == "gear")))
+		var b := _btn(String(d[1]), C_GOLD if selected_tab else C_BORDER, 20, Vector2(0, 54))
 		b.name = String(d[2])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_stretch_ratio = float(d[3])
@@ -605,7 +646,7 @@ func _refresh_tabs() -> void:
 				todo = spts
 				todo_col = C_PT_SPELL
 				todo_txt = "⚔%d" % spts
-			"talents":
+			"talents", "mastery":
 				todo = tpts
 				todo_col = C_PT_TALENT
 				todo_txt = "★%d" % tpts
@@ -1388,6 +1429,92 @@ func _stat_card(stat: String, title: String, col: Color, chip_txt: String, chip_
 # ══════════════════════════════════════════════════════════════════════════
 
 ## Onglet VOIES / TALENTS : deux vues, les voies de spécialisation (par défaut) et l'arbre commun.
+## Parcours moderne : quatre paliers individuels, deux choix par palier.
+## Une voie différente libère les choix dépendants ; aucun point ni or dépensé.
+func _choose_mastery(stage: int, choice: String) -> void:
+	_mastery_msg = ProgressionManager.choose_mastery(_save, _classe, stage, choice, _mastery_read_only)
+	_mastery_msg_good = _mastery_msg.is_empty()
+	if _mastery_msg_good:
+		_mastery_msg = "Choix enregistré pour " + Builds.display_name(_save, _classe, Builds.active_index(_save, _classe)) + "."
+		_persist()
+	refresh()
+
+
+func _build_mastery() -> void:
+	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
+	var current := MasteryProgression.choices(_classe, ent)
+	var unlocked := MasteryProgression.unlocked_stage(_classe, ent)
+	var intro := HBoxContainer.new()
+	intro.add_theme_constant_override("separation", 10)
+	_content.add_child(intro)
+	var info := _note("Maîtrise individuelle · choix du build actif, gratuits hors combat. Les niveaux de sort restent indépendants.", 18)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intro.add_child(info)
+	var common := _btn("TALENTS COMMUNS", C_BORDER, 17, Vector2(0, 48))
+	common.name = "ModernCommonTalents"
+	common.pressed.connect(func() -> void:
+		_tab = "talents"
+		refresh())
+	intro.add_child(common)
+	var reset := _btn("RÉINITIALISER", C_BORDER, 17, Vector2(0, 48))
+	reset.name = "MasteryReset"
+	reset.disabled = current.is_empty() or _mastery_read_only
+	reset.pressed.connect(func() -> void:
+		if ProgressionManager.reset_mastery(_save, _classe, _mastery_read_only):
+			_mastery_msg = "Choix réinitialisés. Équipement, sorts et talents conservés."
+			_mastery_msg_good = true
+			_persist()
+		refresh())
+	intro.add_child(reset)
+	if not _mastery_msg.is_empty():
+		_content.add_child(_note(_mastery_msg, 17, C_GOOD if _mastery_msg_good else C_BAD))
+	if _mastery_read_only:
+		_content.add_child(_note("Consultation uniquement pendant le combat.", 18, C_BAD))
+	var way := String(current.get("voie", ""))
+	for stage in range(MasteryProgression.LEVELS.size()):
+		var panel := PanelContainer.new()
+		panel.name = "MasteryStage_%d" % stage
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var accent := _mastery_color(stage) if stage <= unlocked else C_BORDER
+		panel.add_theme_stylebox_override("panel", _box(C_CARD, accent, 12, 2, 12))
+		_content.add_child(panel)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 8)
+		panel.add_child(v)
+		var header := HBoxContainer.new()
+		v.add_child(header)
+		var stage_title := _lbl("%s · Niv. %d" % [MasteryProgression.LABELS[stage], MasteryProgression.LEVELS[stage]], 23, accent.lightened(0.3), true)
+		stage_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		header.add_child(stage_title)
+		if stage > unlocked:
+			header.add_child(_chip("VERROUILLÉ", C_DIM, 15))
+			continue
+		var options := MasteryProgression.options(_classe, stage, way)
+		if options.is_empty():
+			v.add_child(_note("Choisis d'abord la voie d'Adepte.", 17))
+			continue
+		var choices := HBoxContainer.new()
+		choices.add_theme_constant_override("separation", 12)
+		v.add_child(choices)
+		for option: Dictionary in options:
+			var id := String(option["id"])
+			var selected := String(current.get(MasteryProgression.KEYS[stage], "")) == id
+			var col := VBoxContainer.new()
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			choices.add_child(col)
+			var b := _btn(("✔ " if selected else "") + String(option["label"]), accent if selected else C_BORDER, 19, Vector2(0, 52))
+			b.name = "MasteryChoice_%d_%s" % [stage, id]
+			b.disabled = _mastery_read_only or selected
+			b.clip_text = true
+			b.pressed.connect(func() -> void: _choose_mastery(stage, id))
+			col.add_child(b)
+			col.add_child(_note(MasteryCombat.description(_classe, id), 17, C_TXT if selected else C_DIM))
+			if stage == 3:
+				var spells: Array = Voies.adv_def(_classe, id).get("spells", [])
+				if not spells.is_empty():
+					col.add_child(_note("Sorts réservés (niveau individuel requis) : " + " · ".join(spells), 15))
+
+
 func _build_talents() -> void:
 	var ent: Dictionary = ProgressionManager.roster_entry(_save, _classe)
 	var level: int = int(ent.get("level", 1))
@@ -1907,7 +2034,8 @@ func _build_spells() -> void:
 	act_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	act_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act_row.add_child(act_hint)
-	_content.add_child(_playstyle_bar(func() -> void: refresh()))
+	if not _modern_mastery():
+		_content.add_child(_playstyle_bar(func() -> void: refresh()))
 	_content.add_child(_passives_bar())
 	var rep_l := _lbl("Répartition %s — %s" % [
 		"automatique" if bool(ent.get("spell_auto", false)) else "manuelle",
@@ -2891,12 +3019,20 @@ func _build_slot_card(index: int, is_active: bool, level: int) -> PanelContainer
 	var b_style: String = String(ent_b.get("play_style", "")) if (is_active or index < 0) else String(bd.get("play_style", ""))
 	var b_voie: String = Voies.main(_save, _classe) if (is_active or index < 0) else String((bd.get("voie", {}) as Dictionary).get("main", ""))
 	var sdef: Dictionary = Styles.def(_classe, b_style)
-	if not sdef.is_empty():
+	if not _modern_mastery() and not sdef.is_empty():
 		h.add_child(_chip("%s %s" % [String(sdef["icon"]), String(sdef["name"])], C_GOLD, 15))
+	if _modern_mastery():
+		var model := ent_b.duplicate(true)
+		model["build_index"] = index
+		b_voie = String(MasteryProgression.choices(_classe, model).get("voie", ""))
 	if b_voie != "":
 		var vdef: Dictionary = Voies.def(_classe, b_voie)
 		h.add_child(_chip("%s Voie %s" % [String(vdef.get("icon", "")), String(vdef.get("name", ""))], vdef.get("color", C_DIM), 15))
 	var b_adv: String = Voies.adv(_save, _classe) if (is_active or index < 0) else String((bd.get("voie", {}) as Dictionary).get("adv", ""))
+	if _modern_mastery():
+		var model := ent_b.duplicate(true)
+		model["build_index"] = index
+		b_adv = String(MasteryProgression.choices(_classe, model).get("vocation", ""))
 	if b_adv != "":
 		var adef: Dictionary = Voies.adv_def(_classe, b_adv)
 		h.add_child(_chip("%s %s" % [String(adef.get("icon", "")), String(adef.get("name", ""))], adef.get("color", C_GOLD), 15))
@@ -2975,7 +3111,7 @@ func _build_slot_card(index: int, is_active: bool, level: int) -> PanelContainer
 		edit.add_child(e2)
 		var e3 := _btn("★ TALENTS", Color(0.85, 0.45, 0.95), 16, Vector2(170, 42))
 		e3.pressed.connect(func() -> void:
-			_tab = "talents"
+			_tab = "mastery" if _modern_mastery() else "talents"
 			refresh())
 		edit.add_child(e3)
 		if level >= TalentTree.UNLOCK_LEVEL:
@@ -3216,7 +3352,8 @@ func _open_spell_picker() -> void:
 	v.add_child(_lbl("Choisis jusqu'à %d sorts actifs. Les niveaux de sort sont ceux du héros (onglet SORTS)." % Builds.MAX_ACTIVE_SPELLS, 17, C_DIM))
 	var counter := _lbl("", 20, C_GOLD)
 	v.add_child(counter)
-	v.add_child(_playstyle_bar(func() -> void: _picker_rebuild(), true))
+	if not _modern_mastery():
+		v.add_child(_playstyle_bar(func() -> void: _picker_rebuild(), true))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	TouchScroll.install(scroll)

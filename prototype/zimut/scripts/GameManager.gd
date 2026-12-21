@@ -550,6 +550,10 @@ func init_entities() -> void:
 		player["spells"] = _build_spells(classe, plevel)
 		if MasteryCombat.enabled(active_save, classe):
 			player[MasteryCombat.SNAP] = MasteryCombat.snapshot(active_save, classe, ProgressionManager.roster_entry(active_save, classe))
+			# Même si la sélection active est vide ou corrompue, jamais de sort réservé
+			# à une vocation étrangère dans le parcours moderne.
+			player["spells"] = (player["spells"] as Array).filter(func(spell: Dictionary) -> bool:
+				return Voies.spell_allowed(active_save, classe, String(spell.get("name", ""))))
 		# Déc. 2026 : passifs choisis (emplacements ouverts aux niveaux 10, 15 et 20)
 		player["passives"] = Passives.combat_set(active_save, classe) if not active_save.is_empty() else {}
 		# V42 : seuls les sorts ACTIFS du build courant sont disponibles en combat

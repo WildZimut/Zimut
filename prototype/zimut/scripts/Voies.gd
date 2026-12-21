@@ -393,6 +393,8 @@ const HERO_MASTERY_LABELS := ["Vagabond", "Adepte", "Maître"]
 
 static func hero_mastery(data: Dictionary, classe: String) -> int:
 	var ent := _entry(data, classe)
+	if MasteryCombat.enabled(data, classe):
+		return mini(2, MasteryProgression.unlocked_stage(classe, ent)) # rig existant à trois tenues
 	var highest := clampi(int(ent.get("hero_mastery", 0)), 0, 2)
 	var state: Dictionary = ent.get("voie", {})
 	var ranks: Dictionary = state.get("ranks", {})
@@ -405,10 +407,14 @@ static func hero_mastery(data: Dictionary, classe: String) -> int:
 
 
 static func hero_mastery_label(data: Dictionary, classe: String) -> String:
+	if MasteryCombat.enabled(data, classe):
+		return MasteryProgression.label(classe, _entry(data, classe))
 	return HERO_MASTERY_LABELS[hero_mastery(data, classe)]
 
 
 static func record_hero_mastery(data: Dictionary, classe: String) -> void:
+	if MasteryCombat.enabled(data, classe):
+		return
 	var ent := _entry(data, classe)
 	if not ent.is_empty():
 		ent["hero_mastery"] = hero_mastery(data, classe)
@@ -424,6 +430,10 @@ static func is_unlocked(data: Dictionary, classe: String) -> bool:
 
 ## Voie principale du héros ("" tant qu'il n'a pas choisi).
 static func main(data: Dictionary, classe: String) -> String:
+	# La voie moderne porte des mécaniques conditionnelles, pas les anciens
+	# rendements/coûts de capital ; aucun mélange des deux systèmes.
+	if MasteryCombat.enabled(data, classe):
+		return ""
 	var st: Dictionary = _state(data, classe)
 	if st.is_empty():
 		return ""
@@ -474,6 +484,8 @@ static func points_free(data: Dictionary, classe: String) -> int:
 
 ## Points à dépenser, ou 1 si la voie principale reste à choisir (pastille « à faire » de la fiche).
 static func pending(data: Dictionary, classe: String) -> int:
+	if MasteryCombat.enabled(data, classe):
+		return 0
 	if not is_unlocked(data, classe):
 		return 0
 	if main(data, classe) == "":
@@ -491,6 +503,8 @@ static func change_cost(data: Dictionary, classe: String) -> int:
 
 ## "" si `voie` peut devenir la voie principale, sinon la raison.
 static func choose_block(data: Dictionary, classe: String, voie: String) -> String:
+	if MasteryCombat.enabled(data, classe):
+		return "Utiliser l’onglet Maîtrise."
 	if def(classe, voie).is_empty():
 		return "Voie inconnue."
 	if not is_unlocked(data, classe):
@@ -577,6 +591,8 @@ static func reset(data: Dictionary, classe: String) -> void:
 
 ## Répartition automatique : remplit d'abord la voie principale, puis la secondaire.
 static func auto_spend(data: Dictionary, classe: String) -> int:
+	if MasteryCombat.enabled(data, classe):
+		return 0
 	var m: String = main(data, classe)
 	if m == "":
 		return 0
@@ -639,6 +655,8 @@ static func spell_mods(data: Dictionary, classe: String) -> Dictionary:
 ## Tous les rangs acquis (voies + classe avancée).
 static func _owned_nodes(data: Dictionary, classe: String) -> Array:
 	var out: Array = []
+	if MasteryCombat.enabled(data, classe):
+		return out
 	var st: Dictionary = _state(data, classe)
 	if st.is_empty():
 		return out
@@ -719,6 +737,8 @@ static func adv_nodes(classe: String, adv_id: String) -> Array:
 
 ## Classe avancée du héros ("" si aucune).
 static func adv(data: Dictionary, classe: String) -> String:
+	if MasteryCombat.enabled(data, classe):
+		return ""
 	var st: Dictionary = _state(data, classe)
 	return "" if st.is_empty() else String(st.get("adv", ""))
 
@@ -742,11 +762,16 @@ static func spell_owner(classe: String, spell_name: String) -> String:
 ## Un sort est utilisable par le héros : sort ordinaire, ou sort exclusif de SA classe avancée.
 static func spell_allowed(data: Dictionary, classe: String, spell_name: String) -> bool:
 	var o: String = spell_owner(classe, spell_name)
+	if MasteryCombat.enabled(data, classe):
+		var ent := _entry(data, classe)
+		return o == "" or (int(ent.get("level", 1)) >= MasteryProgression.LEVELS[3] and o == MasteryProgression.choices(classe, ent).get("vocation", ""))
 	return o == "" or o == adv(data, classe)
 
 
 ## "" si `adv_id` peut devenir la classe avancée du héros, sinon la raison.
 static func adv_block(data: Dictionary, classe: String, adv_id: String) -> String:
+	if MasteryCombat.enabled(data, classe):
+		return "Utiliser l’onglet Maîtrise."
 	var d: Dictionary = adv_def(classe, adv_id)
 	if d.is_empty():
 		return "Classe avancée inconnue."
@@ -811,3 +836,4 @@ static func adv_lower(data: Dictionary, classe: String) -> bool:
 		return false
 	_state(data, classe)["adv_rank"] = r - 1
 	return true
+

@@ -271,6 +271,8 @@ static func primary_tag(style: Dictionary) -> String:
 ## Cohérence du build actif d'un héros avec son style (choisi, sinon le plus proche) :
 ## {"style": id, "name", "icon", "core": nb de sorts du style, "needed", "active": bool, "tag", "bonus": {clé: valeur}}.
 static func coherence(data: Dictionary, classe: String) -> Dictionary:
+	if MasteryCombat.enabled(data, classe):
+		return {}
 	var pm: Node = Engine.get_main_loop().root.get_node_or_null("ProgressionManager") if Engine.get_main_loop() is SceneTree else null
 	if pm == null:
 		return {}
