@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Fiche Zimut 2.0 : bandeau Héros persistant (y compris les héros verrouillés)
-## et quatre onglets, indépendants de la version des règles de progression.
-## Vue d'ensemble et builds sont des sous-vues d'Équipements.
+## et cinq onglets, indépendants de la version des règles de progression.
+## Héros est la vue d'ensemble et Équipements contient la poupée 3D et les builds.
 ## Les talents communs et les anciennes voies sont accessibles dans Maîtrise.
 
 signal closed
@@ -384,7 +384,7 @@ func _build() -> void:
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_scroll.add_child(_list_box)
 
-	# Panneau principal, toute la largeur sur les quatre onglets.
+	# Panneau principal, toute la largeur sur les cinq onglets.
 	var right := PanelContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -559,15 +559,15 @@ func _refresh_list() -> void:
 		btn.tooltip_text = "%s — niveau %d%s" % [classe, level, " · dans l'équipe" if team.has(classe) else ""]
 
 
-## Les trois sous-vues restent rattachées au seul onglet Équipements.
+## Les builds restent rattachés au seul onglet Équipements.
 func _refresh_gear_nav() -> void:
 	for child in _gear_nav.get_children():
 		_gear_nav.remove_child(child)
 		child.queue_free()
-	_gear_nav.visible = _tab in ["hero", "gear", "builds"] and not _classe.is_empty()
+	_gear_nav.visible = _tab in ["gear", "builds"] and not _classe.is_empty()
 	if not _gear_nav.visible:
 		return
-	for entry: Array in [["hero", "VUE D'ENSEMBLE", "OverviewButton"], ["gear", "ÉQUIPEMENT / 3D", "GearDetailButton"], ["builds", "BUILDS", "ModernBuilds"]]:
+	for entry: Array in [["gear", "ÉQUIPEMENT / 3D", "GearDetailButton"], ["builds", "BUILDS", "ModernBuilds"]]:
 		var target := String(entry[0])
 		var b := _btn(String(entry[1]), C_GOLD if _tab == target else C_BORDER, 17, Vector2(0, 38))
 		b.name = String(entry[2])
@@ -655,14 +655,15 @@ func _refresh_tabs() -> void:
 	var tpts: int = int(pend["talents"])
 	# id, libellé, nom du nœud (tests / tutoriel), poids de largeur
 	var defs: Array = [
-		["gear", "ÉQUIPEMENTS" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 1.0],
-		["stats", "CARACTÉRISTIQUES", "StatsTab", 1.0],
+		["hero", "HÉROS", "HeroTab", 0.8],
+		["gear", "ÉQUIPEMENTS" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 1.1],
+		["stats", "CARACTÉRISTIQUES", "StatsTab", 1.3],
 		["mastery", "MAÎTRISE", "MasteryTab", 1.0],
 		["spells", "SORTS", "SpellsTab", 1.0]
 	]
 	for d: Array in defs:
 		var tab_id: String = String(d[0])
-		var selected_tab := _tab == tab_id or (_tab == "talents" and tab_id == "mastery") or (_tab in ["hero", "builds"] and tab_id == "gear")
+		var selected_tab := _tab == tab_id or (_tab == "talents" and tab_id == "mastery") or (_tab == "builds" and tab_id == "gear")
 		var b := _btn(String(d[1]), C_GOLD if selected_tab else C_BORDER, 20, Vector2(0, 54))
 		b.name = String(d[2])
 		b.disabled = _classe.is_empty()
@@ -671,7 +672,7 @@ func _refresh_tabs() -> void:
 		b.clip_text = true
 		b.pressed.connect(func() -> void:
 			_tab = tab_id
-			if tab_id == "gear":
+			if tab_id in ["hero", "gear"]:
 				_gear_pick = ""
 				_gear_detail = ""
 				_stone_pick = -1

@@ -60,19 +60,22 @@ func _run() -> void:
 	check(MasteryProgression.choices("Tank", pm.roster_entry(roundtrip, "Tank")).get("voie") == "briseur", "choix actif persistant")
 	pm.ensure_roster(legacy)
 	check(not MasteryCombat.enabled(legacy, "Tank"), "migration ne change pas le mode")
-	# Fiche réelle, quatre onglets, choix et protection pendant la consultation combat.
+	# Fiche réelle, cinq onglets, choix et protection pendant la consultation combat.
 	var ui: CanvasLayer = (load("res://scripts/CharacterSheetUI.gd") as GDScript).new()
 	root.add_child(ui)
 	ui._gear_preview_enabled = false # le test vérifie les contrôles, pas le chargement du modèle
 	ui.open(d, -1, "Tank")
 	await process_frame
 	await process_frame
-	check(ui._tab == "hero", "vue d'ensemble dans Équipements en premier")
-	check(ui._tabs_row.get_child_count() == 4, "quatre onglets")
-	for n: String in ["GearTab", "StatsTab", "MasteryTab", "SpellsTab", "ModernBuilds"]:
+	check(ui._tab == "hero", "vue d'ensemble Héros en premier")
+	check(ui._tabs_row.get_child_count() == 5, "cinq onglets")
+	var expected_tabs := ["HeroTab", "GearTab", "StatsTab", "MasteryTab", "SpellsTab"]
+	for n: String in expected_tabs:
 		check(ui.find_child(n, true, false) != null, n)
+	for i in range(ui._tabs_row.get_child_count()):
+		check(String(ui._tabs_row.get_child(i).name) == expected_tabs[i], "ordre onglet %d" % i)
 	check(ui.find_child("HeroOverview", true, false) != null, "vue d'ensemble conservée")
-	check(ui.find_child("HeroTab", true, false) == null and ui.find_child("TalentsTab", true, false) == null and ui.find_child("BuildsTab", true, false) == null, "aucun onglet V1")
+	check(ui.find_child("TalentsTab", true, false) == null and ui.find_child("BuildsTab", true, false) == null, "anciens onglets Voies et Builds regroupés")
 	var strip: HBoxContainer = ui.find_child("HeroStrip", true, false)
 	check(strip != null and strip.get_child_count() == 6, "six classes, y compris les cinq verrouillées")
 	for classe in HeroUnlock.ACTIVE_CLASSES:
@@ -117,7 +120,8 @@ func _run() -> void:
 	ui.open(legacy, -1, "Tank")
 	await process_frame
 	await process_frame
-	check(ui._tabs_row.get_child_count() == 4, "ancienne sauvegarde : quatre onglets aussi")
+	check(ui._tabs_row.get_child_count() == 5, "ancienne sauvegarde : cinq onglets aussi")
+	check(String(ui._tabs_row.get_child(0).name) == "HeroTab", "Héros à gauche aussi sur ancienne sauvegarde")
 	check(ui.find_child("HeroOverview", true, false) != null, "ancienne sauvegarde : vue d'ensemble")
 	check(not legacy.has(MasteryCombat.SAVE_KEY), "ouvrir la fiche ne modifie pas les règles")
 	var hunter: Button = ui.find_child("HeroSelect_Chasseur", true, false)
@@ -132,6 +136,12 @@ func _run() -> void:
 	gear_tab.pressed.emit()
 	await process_frame
 	check(ui.find_child("GearRing", true, false) != null, "équipement détaillé accessible")
+	check(ui.find_child("ModernBuilds", true, false) != null, "builds accessibles depuis Équipements")
+	var overview: Button = ui.find_child("HeroTab", true, false)
+	if overview != null:
+		overview.pressed.emit()
+	await process_frame
+	check(ui._tab == "hero" and ui.find_child("HeroOverview", true, false) != null, "retour direct à Héros")
 	var stats_tab: Button = ui.find_child("StatsTab", true, false)
 	stats_tab.pressed.emit()
 	await process_frame

@@ -45,15 +45,17 @@ isoler les contrôles. Vérification visuelle et Android à réaliser au lot 5.5
 
 Retour utilisateur : une partie 2.0 créée avant la phase 5.4 n'avait pas le
 marqueur des nouvelles règles et affichait encore six onglets V1. La
-présentation n'est plus conditionnée par ce marqueur : quatre onglets dans
+présentation n'est plus conditionnée par ce marqueur : cinq onglets dans
 toutes les sauvegardes. Le bandeau Héros présente toutes les classes éligibles
 à la partie, dont les cinq héros encore verrouillés lors d'une nouvelle partie
 2.0. Les classes verrouillées ne peuvent pas être sélectionnées, ni par clic
 ni par appel direct à la sélection. Les anciennes classes réservées aux
 parties V1 ne reviennent pas dans le roster 2.0.
 
-Équipements contient la vue d'ensemble d'origine, la poupée d'équipement 3D
-et les builds. Les caractéristiques et les sorts utilisent la largeur complète,
+Après clarification utilisateur : Héros est le premier onglet, et conserve
+la vue d'ensemble d'origine avec les modifications rapides. Les quatre onglets
+suivants sont Équipements (poupée 3D et builds), Caractéristiques, Maîtrise
+et Sorts. Les caractéristiques et les sorts utilisent la largeur complète,
 la même navigation et la même sélection de héros. Sorts : filtres Tous,
 Débloqués, Équipés. Maîtrise : quatre paliers, talents communs et, si nécessaire,
 accès aux voies historiques. L'onglet n'affiche plus les paliers des voies V1
