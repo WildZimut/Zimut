@@ -1,0 +1,787 @@
+classe,sort,kind,dtype,distance,profile,style_brut,texture_sonde,element,classification,suite_possible,eco_2d,eco_iso,haute_2d,haute_iso,ultra_2d,ultra_iso
+Tank,Coup de bouclier,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Protection,buff,phys,contact,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Soin de combat,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Tank,Lancer de bouclier,attack,phys,contact,Tank,shield,bouclier_lance,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Lancer de bouclier,attack,phys,distance,Tank,shield,bouclier_lance,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Garde haute,buff,phys,soi,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Charge,attack,phys,distance,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Javelot lourd,attack,phys,distance,Tank,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Revers de bouclier,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Frappe puissante,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Cri de guerre,buff,phys,soi,,banner,banniere,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Entaille lourde,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Rempart,buff,phys,contact,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Provocation,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Provocation,attack,phys,distance,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Reprendre son souffle,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Tank,Balayage,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Balayage,attack,phys,distance,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Coup de tête,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Mur de pierre,buff,phys,contact,,bubble,bulle_protection,earth,famille,,famille,famille,famille,famille,famille,famille
+Tank,Intimidation,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Intimidation,attack,phys,distance,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Brise-garde,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Mêlée furieuse,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Mêlée furieuse,attack,phys,distance,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Tremblement de terre,attack,phys,contact,Tank,quake,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Tank,Tremblement de terre,attack,phys,distance,Tank,quake,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Tank,Égide,buff,phys,soi,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Marteau du colosse,attack,phys,contact,Tank,hammer,marteau_geant,water,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Tank,Volonté de fer,buff,phys,soi,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Colère,buff,phys,contact,,banner,banniere,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Sentence,attack,phys,contact,Tank,hammer,marteau_geant,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Tank,Ruée dévastatrice,attack,phys,distance,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Coup écrasant,attack,phys,contact,Tank,hammer,marteau_geant,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Tank,Bastion vivant,heal,phys,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Tank,Écrasement tellurique,attack,phys,distance,Tank,quake,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Tank,Fureur du titan,buff,phys,soi,,banner,banniere,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Bouclier légendaire,buff,phys,contact,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Lame fatale,attack,phys,contact,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Lame fatale,attack,phys,distance,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Poison,attack,phys,contact,Assassin,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Poison,attack,phys,distance,Assassin,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Soin rapide,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Estoc rapide,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Pas de l'ombre,buff,phys,soi,,,,shadow,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Assassin,Lame empoisonnée,attack,phys,contact,Assassin,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Coup bas,attack,phys,contact,Assassin,slash,arc_tranchant,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Point faible,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Assassin,Fente,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Fente,attack,phys,distance,Assassin,dagger,dague,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Croche-pied,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Ombre,teleport,phys,contact,,shadow,lame_ombre,shadow,famille,teleport,famille,famille,famille,famille,famille,famille
+Assassin,Ombre,teleport,phys,distance,,shadow,lame_ombre,shadow,famille,teleport,famille,famille,famille,famille,famille,famille
+Assassin,Menace sournoise,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Menace sournoise,attack,phys,distance,Assassin,dagger,dague,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Disparition,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Assassin,Fil d'acier,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Fil d'acier,attack,phys,distance,Assassin,dagger,dague,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Hémorragie,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Glyphe de venin,glyph,phys,contact,,glyph,glyphe_magique,poison,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Assassin,Glyphe de venin,glyph,phys,distance,,glyph,glyphe_magique,poison,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Assassin,Lame jumelle,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Soif de sang,buff,phys,soi,,banner,banniere,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Frappe sournoise,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Éviscération,attack,phys,contact,Assassin,slash,arc_tranchant,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Exécution,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Voile mortel,attack,phys,distance,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Glyphe d'ombre,glyph,phys,contact,,glyph,glyphe_magique,shadow,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Assassin,Glyphe d'ombre,glyph,phys,distance,,glyph,glyphe_magique,shadow,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Assassin,Rafale de lames,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Venin foudroyant,attack,phys,contact,Assassin,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Venin foudroyant,attack,phys,distance,Assassin,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Lame de l'ombre,attack,phys,contact,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Lame de l'ombre,attack,phys,distance,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Ombre mortelle,attack,phys,contact,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Ombre mortelle,attack,phys,distance,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Danse macabre,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Danse macabre,attack,phys,distance,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Coup final,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Glyphe d'entrave,glyph,phys,contact,,glyph,glyphe_magique,nature,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Chasseur,Glyphe d'entrave,glyph,phys,distance,,glyph,glyphe_magique,nature,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Chasseur,Soin de chasseur,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir précis,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir précis,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Volée de flèches,attack,phys,contact,Chasseur,volley,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Volée de flèches,attack,phys,distance,Chasseur,volley,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Roulade,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Chasseur,Balise de chasse,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Chasseur,Balise de chasse,summon,phys,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Chasseur,Flèche empoisonnée,attack,phys,contact,Chasseur,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Flèche empoisonnée,attack,phys,distance,Chasseur,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Filet,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Filet,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Marque du prédateur,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Chasseur,Tir explosif,attack,phys,distance,Chasseur,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Chasseur,Tir en rafale,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir en rafale,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Nuée empoisonnée,attack,phys,distance,Chasseur,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Piège à loup,trap,phys,contact,,trap,piege_loup,earth,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Piège à loup,trap,phys,distance,,trap,piege_loup,earth,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Appel de la meute,buff,phys,soi,,banner,banniere,nature,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Flèche de feu,attack,phys,distance,Chasseur,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Chasseur,Flèche-grappin,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Flèche enflammée,attack,phys,contact,Chasseur,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Chasseur,Flèche enflammée,attack,phys,distance,Chasseur,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Chasseur,Rappel de balise,recall,phys,contact,,,,physical,action_speciale,beacon,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Chasseur,Rappel de balise,recall,phys,distance,,,,physical,action_speciale,beacon,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Chasseur,Tir du chasseur,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Pluie de flèches,attack,phys,distance,Chasseur,volley,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir ciblé,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Gerbe de glace,attack,phys,distance,Chasseur,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Glyphe de flammes,glyph,phys,contact,,glyph,glyphe_magique,fire,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Chasseur,Glyphe de flammes,glyph,phys,distance,,glyph,glyphe_magique,fire,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Chasseur,Tir de dispersion,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir de dispersion,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir d'estoc,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir d'estoc,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Œil de faucon,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Chasseur,Flèche de glace,attack,phys,contact,Chasseur,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Flèche de glace,attack,phys,distance,Chasseur,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir de recul,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir de recul,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Averse ardente,attack,phys,distance,Chasseur,volley,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir légendaire,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir de grâce,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Flèche du destin,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Déluge de plomb,attack,phys,distance,Chasseur,volley,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir perçant ultime,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir perçant ultime,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Mage,Bouclier magique,buff,mag,contact,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Boule de feu,attack,mag,contact,flames,fireball,explosion_feu,fire,famille,,famille,famille,famille,famille,famille,famille
+Mage,Boule de feu,attack,mag,distance,flames,fireball,explosion_feu,fire,famille,,famille,famille,famille,famille,famille,famille
+Mage,Éclair,attack,mag,contact,levitate,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Mage,Éclair,attack,mag,distance,levitate,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Mage,Étincelle,attack,mag,contact,levitate,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Mage,Étincelle,attack,mag,distance,levitate,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Mage,Armure de givre,buff,mag,soi,,bubble,bulle_protection,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Trait de glace,attack,mag,distance,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Explosion,attack,mag,distance,,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Brûlure,attack,mag,contact,,,,fire,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Mage,Brûlure,attack,mag,distance,,orb,orbe_arcane,fire,famille,,famille,famille,famille,famille,famille,famille
+Mage,Foudre,attack,mag,contact,,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Mage,Foudre,attack,mag,distance,,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Mage,Mur de flammes,attack,mag,contact,,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Mur de flammes,attack,mag,distance,,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Téléportation,teleport,mag,contact,,,,arcane,action_speciale,teleport,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Mage,Téléportation,teleport,mag,distance,,,,arcane,action_speciale,teleport,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Mage,Téléportation de groupe,teleport,mag,contact,,,,arcane,action_speciale,teleport,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Mage,Téléportation de groupe,teleport,mag,distance,,,,arcane,action_speciale,teleport,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Mage,Concentration,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Mage,Nova de givre,attack,mag,contact,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Nova de givre,attack,mag,distance,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Dissipation,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Mage,Dissipation,buff,mag,distance,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Mage,Rayon ardent,attack,mag,contact,,holy,rayon_sacre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Rayon ardent,attack,mag,distance,,holy,rayon_sacre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Lance de glace,attack,mag,contact,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Lance de glace,attack,mag,distance,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Maléfice,attack,mag,contact,,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Mage,Maléfice,attack,mag,distance,,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Gel,attack,mag,contact,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Gel,attack,mag,distance,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Tempête de feu,attack,mag,distance,,meteor,meteore,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Éclair en chaîne,attack,mag,distance,,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Mage,Brise-esprit,attack,mag,contact,,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Mage,Brise-esprit,attack,mag,distance,,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Chaîne de foudre,attack,mag,distance,,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Mage,Colère des éléments,attack,mag,distance,,meteor,meteore,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Désintégration,attack,mag,distance,,orb,orbe_arcane,fire,famille,,famille,famille,famille,famille,famille,famille
+Mage,Foudroiement,attack,mag,distance,,lightning,eclair_1,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Sphère d'annihilation,attack,mag,distance,,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Maîtrise arcanique,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Mage,Apocalypse,attack,mag,contact,,meteor,meteore,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Apocalypse,attack,mag,distance,,meteor,meteore,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Druide,Attaque sacrée,attack,mag,contact,Druide,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Bénédiction,buff,mag,contact,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Bénédiction,buff,mag,distance,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Soin,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Lueur apaisante,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Lueur apaisante,heal,mag,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Éclat d'aurore,attack,mag,contact,Druide,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Éclat d'aurore,attack,mag,distance,Druide,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Régénération,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Régénération,heal,mag,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Barrière,buff,mag,contact,,bubble,bulle_protection,earth,famille,,famille,famille,famille,famille,famille,famille
+Druide,Barrière,buff,mag,distance,,bubble,bulle_protection,earth,famille,,famille,famille,famille,famille,famille,famille
+Druide,Souffle de la forêt,heal,mag,contact,,heal,eclat_soin,nature,famille,,famille,famille,famille,famille,famille,famille
+Druide,Écorce protectrice,buff,mag,contact,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Druide,Écorce protectrice,buff,mag,distance,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Druide,Rosée purifiante,buff,mag,contact,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Rosée purifiante,buff,mag,distance,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Tourbillon de feuilles,attack,mag,contact,Druide,tornado,tornade,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Druide,Tourbillon de feuilles,attack,mag,distance,Druide,tornado,tornade,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Druide,Fureur de la nature,attack,mag,contact,Druide,plant,plante_carnivore_ouverte,nature,famille,,famille,famille,famille,famille,famille,famille
+Druide,Fureur de la nature,attack,mag,distance,Druide,plant,plante_carnivore_ouverte,nature,famille,,famille,famille,famille,famille,famille,famille
+Druide,Épines,attack,mag,contact,Druide,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Druide,Épines,attack,mag,distance,Druide,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Druide,Chant de vie,heal,mag,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Soin de groupe,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Soin de groupe,heal,mag,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Sceau de lumière,attack,mag,distance,Druide,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Harmonie,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Frappe de l'aube,attack,mag,contact,Druide,holy,rayon_sacre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Druide,Frappe de l'aube,attack,mag,distance,Druide,holy,rayon_sacre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Druide,Renaissance,heal,mag,contact,,angel,plume_ange,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Rayon solaire,attack,mag,contact,Druide,holy,rayon_sacre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Druide,Rayon solaire,attack,mag,distance,Druide,holy,rayon_sacre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Druide,Étreinte de vie,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Étreinte de vie,heal,mag,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Bénédiction des anciens,buff,mag,soi,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Attaque divine,attack,mag,contact,Druide,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Colère divine,attack,mag,distance,Druide,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Éveil de la forêt,heal,mag,soi,,heal,eclat_soin,nature,famille,,famille,famille,famille,famille,famille,famille
+Druide,Résurrection,revive,mag,contact,,angel,plume_ange,holy,famille,summon,famille,famille,famille,famille,famille,famille
+Druide,Foudre céleste,attack,mag,distance,Druide,holy,rayon_sacre,lightning,famille,,famille,famille,famille,famille,famille,famille
+Druide,Grâce suprême,heal,mag,contact,,angel,plume_ange,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Grâce suprême,heal,mag,distance,,angel,plume_ange,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Bénédiction ultime,buff,mag,soi,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Jugement,attack,mag,contact,Druide,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Jugement,attack,mag,distance,Druide,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Bénédiction de vie,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Bénédiction de vie,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Toucher guérisseur,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Éclair sacré,attack,mag,contact,Heal,holy,rayon_sacre,lightning,famille,,famille,famille,famille,famille,famille,famille
+Heal,Éclair sacré,attack,mag,distance,Heal,holy,rayon_sacre,lightning,famille,,famille,famille,famille,famille,famille,famille
+Heal,Trait de lumière,attack,mag,contact,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Trait de lumière,attack,mag,distance,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Gouttes de rosée,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Gouttes de rosée,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Prière,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Prière,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Bouclier de lumière,buff,mag,contact,,bubble,bulle_protection,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Bouclier de lumière,buff,mag,distance,,bubble,bulle_protection,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Onde apaisante,heal,mag,soi,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Purification,attack,mag,contact,Heal,,,holy,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Heal,Purification,attack,mag,distance,Heal,orb,orbe_arcane,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Lumière bénie,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Lumière bénie,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Mot de restauration,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Mot de restauration,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Aura de courage,buff,mag,soi,,banner,banniere,arcane,famille,,famille,famille,famille,famille,famille,famille
+Heal,Châtiment sacré,attack,mag,contact,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Châtiment sacré,attack,mag,distance,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Prière rapide,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Prière rapide,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Voile de lumière,buff,mag,contact,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Heal,Voile de lumière,buff,mag,distance,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Heal,Éclat de lumière,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Éclat de lumière,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Sceau d'espoir,heal,mag,contact,Heal,heal,eclat_soin,water,famille,,famille,famille,famille,famille,famille,famille
+Heal,Sceau d'espoir,heal,mag,distance,Heal,heal,eclat_soin,water,famille,,famille,famille,famille,famille,famille,famille
+Heal,Rayon purificateur,attack,mag,distance,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Sanctuaire,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Heal,Soin supérieur,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Intervention divine,buff,mag,contact,,angel,plume_ange,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Intervention divine,buff,mag,distance,,angel,plume_ange,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Pluie de lumière,heal,mag,soi,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Renaissance sacrée,heal,mag,contact,Heal,angel,plume_ange,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Renaissance sacrée,heal,mag,distance,Heal,angel,plume_ange,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Soin de groupe supérieur,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Soin de groupe supérieur,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Colère céleste,attack,mag,contact,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Colère céleste,attack,mag,distance,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Protection vitale,buff,mag,contact,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Heal,Étreinte éternelle,heal,mag,soi,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Nova sacrée,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Nova sacrée,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Miracle,revive,mag,contact,,,,arcane,action_speciale,summon,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Heal,Miracle,revive,mag,distance,,,,arcane,action_speciale,summon,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Heal,Soin ultime,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Frappe spectrale,attack,mag,contact,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Frappe spectrale,attack,mag,distance,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Invoquer Golem de Pierre,summon,mag,contact,Invocateur,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Invocateur,Rappel d'invocation,recall_summon,mag,contact,,,,arcane,action_speciale,beacon,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Invocateur,Rappel d'invocation,recall_summon,mag,distance,,,,arcane,action_speciale,beacon,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Invocateur,Symbiose,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Lien d'âme,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Invoquer Archer Sylvestre,summon,mag,contact,Invocateur,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Invocateur,Trait spectral,attack,mag,contact,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Trait spectral,attack,mag,distance,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Invoquer Loup Spectral,summon,mag,contact,Invocateur,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Invocateur,Rayon spectral,attack,mag,contact,Invocateur,holy,rayon_sacre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Rayon spectral,attack,mag,distance,Invocateur,holy,rayon_sacre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Exorcisme,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Exorcisme,buff,mag,distance,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Frénésie du familier,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Attaque de l'invocation,attack,mag,contact,Invocateur,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Invocateur,Attaque de l'invocation,attack,mag,distance,Invocateur,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Éclat d'âme,attack,mag,contact,Invocateur,shadow,lame_ombre,holy,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Éclat d'âme,attack,mag,distance,Invocateur,shadow,lame_ombre,holy,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Offrande,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Drain d'âme,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Tempête spectrale,attack,mag,contact,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Tempête spectrale,attack,mag,distance,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Invoquer Requin des Marées,summon,mag,contact,Invocateur,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Invocateur,Coup de l'invocation,attack,mag,contact,Invocateur,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Invocateur,Coup de l'invocation,attack,mag,distance,Invocateur,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Pacte de sang,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Chaîne d'âmes,attack,mag,contact,Invocateur,lightning,eclair_1,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Chaîne d'âmes,attack,mag,distance,Invocateur,lightning,eclair_1,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Buff de l'invocation,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Appel du néant,attack,mag,contact,Invocateur,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Invocateur,Appel du néant,attack,mag,distance,Invocateur,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Explosion d'âme,attack,mag,contact,Invocateur,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Invocateur,Explosion d'âme,attack,mag,distance,Invocateur,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Invocateur,Invoquer Ent de Combat,summon,mag,contact,Invocateur,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Invocateur,Invoquer Élémentaire de Cristal,summon,mag,contact,Invocateur,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Invocateur,Bénédiction du lien,heal,mag,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Déferlement spectral,attack,mag,contact,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Déferlement spectral,attack,mag,distance,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Invoquer Ombre,summon,mag,contact,Invocateur,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Invocateur,Fusion d'âmes,attack,mag,distance,Invocateur,shadow,lame_ombre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Légion des ombres,buff,mag,soi,,,,shadow,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Invoquer Esprit de la Forêt,summon,mag,contact,Invocateur,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Sylvain,Invoquer Archer Sylvestre,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Sylvain,Ronce,attack,mag,contact,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Ronce,attack,mag,distance,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Sève vitale,heal,phys,contact,,heal,eclat_soin,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Épine,attack,mag,contact,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Épine,attack,mag,distance,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Écorce,buff,phys,soi,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Lierre,attack,mag,contact,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Lierre,attack,mag,distance,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Poison de ronce,attack,phys,contact,Sylvain,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Poison de ronce,attack,phys,distance,Sylvain,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Sève régénératrice,heal,phys,contact,,heal,eclat_soin,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Sève régénératrice,heal,phys,distance,,heal,eclat_soin,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Fouet épineux,attack,mag,distance,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Bourgeon guérisseur,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Invoquer Arbre,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Sylvain,Invoquer Arbre,summon,phys,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Sylvain,Feuille au vent,buff,phys,soi,,,,fire,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Sylvain,Nuée de spores,attack,phys,contact,Sylvain,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Nuée de spores,attack,phys,distance,Sylvain,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Étreinte végétale,attack,mag,contact,Sylvain,plant,plante_carnivore_ouverte,arcane,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Étreinte végétale,attack,mag,distance,Sylvain,plant,plante_carnivore_ouverte,arcane,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Invoquer Loup Spectral,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Sylvain,Racine,attack,phys,contact,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Racine,attack,phys,distance,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Sève bienfaitrice,heal,phys,soi,,heal,eclat_soin,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Sève purifiante,buff,phys,contact,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Sylvain,Sève purifiante,buff,phys,distance,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Sylvain,Racines étrangleuses,attack,mag,distance,Sylvain,plant,plante_carnivore_ouverte,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Invoquer Sarriette,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Sylvain,Soin de sève,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Floraison,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Floraison,heal,phys,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Rage de la forêt,buff,phys,soi,,banner,banniere,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Invoquer Ent de Combat,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Sylvain,Ronces mortelles,attack,mag,distance,Sylvain,plant,plante_carnivore_ouverte,shadow,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Tempête de feuilles,attack,phys,contact,Sylvain,leaves,feuille_1,fire,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Tempête de feuilles,attack,phys,distance,Sylvain,leaves,feuille_1,fire,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Pluie de graines,attack,mag,contact,Sylvain,leaves,feuille_1,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Pluie de graines,attack,mag,distance,Sylvain,leaves,feuille_1,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Invoquer Tronc,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Sylvain,Souffle de vie,heal,phys,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Tempête de pétales,attack,mag,contact,Sylvain,leaves,feuille_1,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Tempête de pétales,attack,mag,distance,Sylvain,leaves,feuille_1,nature,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Glyphe de grès,glyph,mag,contact,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Glyphe de grès,glyph,mag,distance,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Invoquer Pilier,summon,mag,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Géomancien,Invoquer Pilier,summon,mag,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Géomancien,Éclat de grès,attack,mag,contact,Géomancien,crystal,pique_cristal,holy,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Éclat de grès,attack,mag,distance,Géomancien,crystal,pique_cristal,holy,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Caillou,attack,mag,contact,Géomancien,rock,rocher,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Caillou,attack,mag,distance,Géomancien,rock,rocher,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Rappel de pierre,recall_build,mag,contact,,rock,rocher,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Rappel de pierre,recall_build,mag,distance,,rock,rocher,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Gangue de pierre,attack,mag,contact,Géomancien,rock,rocher,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Gangue de pierre,attack,mag,distance,Géomancien,rock,rocher,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Lance de cristal,attack,mag,contact,Géomancien,crystal,pique_cristal,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Lance de cristal,attack,mag,distance,Géomancien,crystal,pique_cristal,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Armure de pierre,buff,mag,soi,,bubble,bulle_protection,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Pointe de roc,attack,mag,contact,Géomancien,crystal,pique_cristal,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Pointe de roc,attack,mag,distance,Géomancien,crystal,pique_cristal,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Poussière aveuglante,attack,mag,contact,Géomancien,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Géomancien,Poussière aveuglante,attack,mag,distance,Géomancien,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Invoquer Muraille,summon,mag,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Géomancien,Invoquer Muraille,summon,mag,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Géomancien,Glyphe de roche,glyph,mag,contact,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Glyphe de roche,glyph,mag,distance,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Lame de grès,attack,mag,contact,Géomancien,crystal,pique_cristal,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Lame de grès,attack,mag,distance,Géomancien,crystal,pique_cristal,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Cœur d'ambre,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Cœur d'ambre,heal,mag,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Avalanche,attack,mag,contact,Géomancien,rock,rocher,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Avalanche,attack,mag,distance,Géomancien,rock,rocher,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Rempart de pierre,buff,mag,contact,,bubble,bulle_protection,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Rempart de pierre,buff,mag,distance,,bubble,bulle_protection,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Éboulement,attack,mag,distance,Géomancien,rock,rocher,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Regard de pierre,attack,mag,contact,Géomancien,rock,rocher,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Regard de pierre,attack,mag,distance,Géomancien,rock,rocher,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Entrave sismique,attack,mag,distance,Géomancien,quake,explosion_feu,nature,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Fracture,attack,mag,contact,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Fracture,attack,mag,distance,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Glyphe sismique,glyph,mag,contact,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Glyphe sismique,glyph,mag,distance,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Colonne d'ambre,attack,mag,contact,Géomancien,crystal,pique_cristal,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Colonne d'ambre,attack,mag,distance,Géomancien,crystal,pique_cristal,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Glyphe de fer,glyph,mag,contact,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Glyphe de fer,glyph,mag,distance,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Éruption,attack,mag,contact,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Éruption,attack,mag,distance,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Tempête de sable,attack,mag,contact,Géomancien,tornado,tornade,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Tempête de sable,attack,mag,distance,Géomancien,tornado,tornade,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Grondement,attack,mag,contact,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Grondement,attack,mag,distance,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Écrasement,attack,mag,distance,Géomancien,rock,rocher,earth,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Séisme ambré,attack,mag,distance,Géomancien,quake,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Pierre vivante,buff,mag,soi,,,,earth,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Géomancien,Fracas des montagnes,attack,mag,distance,Géomancien,rock,rocher,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Cataclysme minéral,attack,mag,distance,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Déclencheur,trigger,phys,contact,,,,physical,action_speciale,selon_mecanisme,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Artificier,Déclencheur,trigger,phys,distance,,,,physical,action_speciale,selon_mecanisme,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Artificier,Pistolet à ressort,attack,phys,contact,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Pistolet à ressort,attack,phys,distance,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Poser Bombe,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Poser Bombe,summon,phys,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Couplage,link,phys,contact,,lightning,eclair_1,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Couplage,link,phys,distance,,lightning,eclair_1,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Rappel,recall_mech,phys,contact,,,,physical,action_speciale,beacon,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Artificier,Rappel,recall_mech,phys,distance,,,,physical,action_speciale,beacon,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Artificier,Fumigène,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Artificier,Poser Bombe incendiaire,summon,phys,contact,,,,fire,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Poser Bombe incendiaire,summon,phys,distance,,,,fire,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Poser Mine,trap,phys,contact,,explosion,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Poser Mine,trap,phys,distance,,explosion,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Propulseur,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Artificier,Piège à ressort,trap,phys,contact,,bullet,impact_coup,earth,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Piège à ressort,trap,phys,distance,,bullet,impact_coup,earth,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Bolas mécanique,attack,phys,contact,Artificier,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Bolas mécanique,attack,phys,distance,Artificier,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Pistolet à silex,attack,phys,contact,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Pistolet à silex,attack,phys,distance,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Poser Tourelle,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Poser Tourelle,summon,phys,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Moral d'acier,buff,phys,soi,,banner,banniere,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Renforcement,reinforce,phys,soi,,,,physical,action_speciale,status,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Artificier,Transposition,transpose,phys,contact,,,,physical,action_speciale,teleport,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Artificier,Transposition,transpose,phys,distance,,,,physical,action_speciale,teleport,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Artificier,Poser Bombe assourdissante,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Poser Bombe assourdissante,summon,phys,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Lunette de visée,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Artificier,Poser Balise de transposition,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Poser Balise de transposition,summon,phys,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Grappin mécanique,attack,phys,contact,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Grappin mécanique,attack,phys,distance,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Tir de précision,attack,phys,contact,Artificier,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Tir de précision,attack,phys,distance,Artificier,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Mine à fragmentation,trap,phys,contact,,explosion,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Mine à fragmentation,trap,phys,distance,,explosion,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Surcharge,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Artificier,Glyphe de surcharge,glyph,phys,contact,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Artificier,Glyphe de surcharge,glyph,phys,distance,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Artificier,Poser Tourelle lourde,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Poser Tourelle lourde,summon,phys,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Onde de choc,attack,phys,contact,Artificier,shock,impact_anneau,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Onde de choc,attack,phys,distance,Artificier,shock,impact_anneau,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Roquette,attack,phys,contact,Artificier,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Roquette,attack,phys,distance,Artificier,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Poser Charge à fragmentation,summon,phys,contact,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Poser Charge à fragmentation,summon,phys,distance,,,,arcane,generique_summon,,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon,generique_summon
+Artificier,Rafale de mitraillette,attack,phys,contact,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Rafale de mitraillette,attack,phys,distance,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Canon à main,attack,phys,distance,Artificier,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Fusil à pompe,attack,phys,contact,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Fusil à pompe,attack,phys,distance,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Bombe à fragmentation,attack,phys,contact,Artificier,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Bombe à fragmentation,attack,phys,distance,Artificier,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Tir d'artillerie,attack,phys,distance,Artificier,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Arsenal total,trigger_all,phys,soi,,,,physical,action_speciale,selon_mecanisme,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Tank,Bouclier béni,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Tank,Bouclier béni,heal,phys,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Tank,Jugement du paladin,attack,mag,distance,Tank,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Tank,Aura de dévotion,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Tank,Défi collectif,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Mur vivant,buff,phys,soi,,,,earth,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Tank,Ancrage,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Ancrage,attack,phys,distance,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Frénésie sanglante,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Tank,Tourbillon d'acier,attack,phys,contact,Tank,tornado,tornade,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Tank,Coup fatal,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Onde de fracas,attack,phys,contact,Tank,rock,rocher,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Onde de fracas,attack,phys,distance,Tank,rock,rocher,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Brise-armure,attack,phys,contact,Tank,slash,arc_tranchant,earth,famille,,famille,famille,famille,famille,famille,famille
+Tank,Charge du titan,attack,phys,contact,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Charge du titan,attack,phys,distance,Tank,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Tank,Glyphe de ralliement,glyph,phys,contact,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Tank,Glyphe de ralliement,glyph,phys,distance,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Assassin,Botte secrète,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Danse des lames,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Danse des lames,attack,phys,distance,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Coup de maître,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Voile d'ombre,buff,phys,soi,,,,shadow,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Assassin,Shuriken,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Shuriken,attack,phys,distance,Assassin,dagger,dague,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Marque fatale,buff,phys,soi,,,,shadow,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Assassin,Fiole toxique,attack,phys,distance,Assassin,poison,nuage_poison,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Acide corrosif,attack,phys,distance,Assassin,dagger,dague,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Pandémie,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Pandémie,attack,phys,distance,Assassin,dagger,dague,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Lame paralysante,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Toile mortelle,attack,phys,contact,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Toile mortelle,attack,phys,distance,Assassin,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Assassin,Fauchage,attack,phys,contact,Assassin,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir chargé,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Chasseur,Balle perforante,attack,phys,contact,Chasseur,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Balle perforante,attack,phys,distance,Chasseur,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Tir mortel,attack,phys,distance,Chasseur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Salve,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Salve,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Flèches incendiaires,attack,phys,contact,Chasseur,volley,fleche,fire,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Flèches incendiaires,attack,phys,distance,Chasseur,volley,fleche,fire,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Déluge,attack,phys,contact,Chasseur,volley,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Déluge,attack,phys,distance,Chasseur,volley,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Piège à mâchoires,trap,phys,contact,,trap,piege_loup,earth,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Piège à mâchoires,trap,phys,distance,,trap,piege_loup,earth,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Collet empoisonné,trap,phys,contact,,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Collet empoisonné,trap,phys,distance,,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Glyphe de capture,glyph,phys,contact,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Chasseur,Glyphe de capture,glyph,phys,distance,,glyph,glyphe_magique,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Chasseur,Lasso renforcé,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Flèche de traque,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Filet d'acier,attack,phys,contact,Chasseur,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Chasseur,Filet d'acier,attack,phys,distance,Chasseur,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Mage,Météore,attack,mag,distance,,meteor,meteore,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Nova arcanique,attack,mag,contact,,ice,pique_glace,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Apocalypse ardente,attack,mag,contact,,meteor,meteore,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Apocalypse ardente,attack,mag,distance,,meteor,meteore,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Mage,Malédiction ardente,attack,mag,contact,,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Mage,Malédiction ardente,attack,mag,distance,,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Mage,Pacte infernal,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Mage,Siphon d'âme,attack,mag,contact,,shadow,lame_ombre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Siphon d'âme,attack,mag,distance,,shadow,lame_ombre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Prison de glace,attack,mag,contact,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Prison de glace,attack,mag,distance,,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Mage,Blizzard,attack,mag,contact,,ice,pique_glace,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Blizzard,attack,mag,distance,,ice,pique_glace,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Zéro absolu,attack,mag,distance,,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Accélération,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Mage,Accélération,buff,mag,distance,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Mage,Distorsion,attack,mag,distance,,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Mage,Arrêt du temps,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Mage,Arrêt du temps,buff,mag,distance,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Floraison sacrée,heal,mag,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Rosée de l'aube,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Rosée de l'aube,heal,mag,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Druide,Renouveau,heal,mag,contact,,heal,eclat_soin,water,famille,,famille,famille,famille,famille,famille,famille
+Druide,Renouveau,heal,mag,distance,,heal,eclat_soin,water,famille,,famille,famille,famille,famille,famille,famille
+Druide,Hymne de guerre,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Don de vitalité,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Don de vitalité,buff,mag,distance,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Prophétie,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Tempête d'épines,attack,mag,contact,Druide,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Druide,Tempête d'épines,attack,mag,distance,Druide,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Druide,Foudre sauvage,attack,mag,contact,Druide,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Druide,Foudre sauvage,attack,mag,distance,Druide,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Druide,Courroux de Gaïa,attack,mag,contact,Druide,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Druide,Courroux de Gaïa,attack,mag,distance,Druide,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Druide,Forme d'ours,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Druide,Griffes sauvages,attack,mag,contact,Druide,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Druide,Rugissement,attack,mag,contact,Druide,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Heal,Prière de guérison,heal,mag,soi,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Main de lumière,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Main de lumière,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Rayonnement,heal,mag,soi,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Égide divine,buff,mag,contact,,bubble,bulle_protection,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Égide divine,buff,mag,distance,,bubble,bulle_protection,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Dôme de lumière,buff,mag,soi,,,,holy,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Heal,Sacrifice,heal,mag,contact,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Sacrifice,heal,mag,distance,Heal,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Bûcher sacré,attack,mag,contact,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Bûcher sacré,attack,mag,distance,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Sentence divine,attack,mag,distance,Heal,hammer,marteau_geant,holy,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Heal,Lumière aveuglante,attack,mag,contact,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Lumière aveuglante,attack,mag,distance,Heal,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Heal,Marteau de foi,attack,mag,contact,Heal,hammer,marteau_geant,water,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Heal,Marteau de foi,attack,mag,distance,Heal,hammer,marteau_geant,water,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Heal,Ferveur du croisé,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Heal,Châtiment final,attack,mag,distance,Heal,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Heal,Cercle de sève,glyph,mag,contact,,,,nature,action_speciale,glyph_set,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Heal,Cercle de sève,glyph,mag,distance,,,,nature,action_speciale,glyph_set,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Invocateur,Sauvagerie,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Carapace,buff,mag,contact,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Assaut de la meute,attack,mag,contact,Invocateur,,,nature,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Invocateur,Assaut de la meute,attack,mag,distance,Invocateur,orb,orbe_arcane,nature,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Moisson d'âmes,heal,mag,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Peste noire,attack,mag,distance,Invocateur,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Sceau de la mort,attack,mag,distance,Invocateur,wave,vague_eau,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Possession,attack,mag,contact,Invocateur,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Invocateur,Possession,attack,mag,distance,Invocateur,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Vague spectrale,attack,mag,contact,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Vague spectrale,attack,mag,distance,Invocateur,shadow,lame_ombre,shadow,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Tempête d'âmes,attack,mag,contact,Invocateur,shadow,lame_ombre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Tempête d'âmes,attack,mag,distance,Invocateur,shadow,lame_ombre,arcane,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Pas spectral,buff,mag,soi,,,,shadow,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Toucher glacé,attack,mag,contact,Invocateur,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Toucher glacé,attack,mag,distance,Invocateur,ice,pique_glace,ice,famille,,famille,famille,famille,famille,famille,famille
+Invocateur,Forme spectrale,buff,mag,soi,,,,shadow,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Invocateur,Cercle d'élan,glyph,mag,contact,,,,earth,action_speciale,glyph_set,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Invocateur,Cercle d'élan,glyph,mag,distance,,,,earth,action_speciale,glyph_set,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Sylvain,Bénédiction de la sève,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Bénédiction de la sève,heal,phys,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Racines protectrices,buff,phys,soi,,,,nature,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Sylvain,Cœur de chêne,heal,phys,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Bosquet,glyph,phys,contact,,,,earth,action_speciale,glyph_set,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Sylvain,Bosquet,glyph,phys,distance,,,,earth,action_speciale,glyph_set,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Sylvain,Lianes étrangleuses,attack,mag,contact,Sylvain,roots,ronces_racines,arcane,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Lianes étrangleuses,attack,mag,distance,Sylvain,roots,ronces_racines,arcane,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Colère des anciens,buff,phys,contact,,banner,banniere,physical,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Épines vénéneuses,attack,mag,contact,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Épines vénéneuses,attack,mag,distance,Sylvain,roots,ronces_racines,nature,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Saignée florale,attack,mag,contact,Sylvain,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Sylvain,Saignée florale,attack,mag,distance,Sylvain,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Jardin mortel,glyph,phys,contact,,shadow,lame_ombre,shadow,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Sylvain,Jardin mortel,glyph,phys,distance,,shadow,lame_ombre,shadow,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Sylvain,Spores soporifiques,attack,mag,contact,Sylvain,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Spores soporifiques,attack,mag,distance,Sylvain,poison,nuage_poison,poison,famille,,famille,famille,famille,famille,famille,famille
+Sylvain,Champignon explosif,trap,phys,contact,,explosion,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Sylvain,Champignon explosif,trap,phys,distance,,explosion,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Sylvain,Nuage pourrissant,attack,mag,contact,Sylvain,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Sylvain,Nuage pourrissant,attack,mag,distance,Sylvain,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Rune de pierre,glyph,mag,contact,,rock,rocher,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Rune de pierre,glyph,mag,distance,,rock,rocher,earth,famille,glyph_set,famille,famille,famille,famille,famille,famille
+Géomancien,Peau de diamant,buff,mag,soi,,,,water,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Géomancien,Forteresse de pierre,buff,mag,soi,,,,earth,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Géomancien,Cage de cristal,attack,mag,contact,Géomancien,crystal,pique_cristal,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Cage de cristal,attack,mag,distance,Géomancien,crystal,pique_cristal,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Éclats de quartz,attack,mag,distance,Géomancien,orb,orbe_arcane,holy,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Pétrification,attack,mag,distance,Géomancien,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Faille sismique,attack,mag,contact,Géomancien,quake,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Faille sismique,attack,mag,distance,Géomancien,quake,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Magma,attack,mag,contact,Géomancien,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Géomancien,Magma,attack,mag,distance,Géomancien,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Géomancien,Cataclysme tellurique,attack,mag,contact,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Cataclysme tellurique,attack,mag,distance,Géomancien,quake,explosion_feu,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Sables mouvants,glyph,mag,contact,,,,earth,action_speciale,glyph_set,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Géomancien,Sables mouvants,glyph,mag,distance,,,,earth,action_speciale,glyph_set,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale,action_speciale
+Géomancien,Tourbillon de sable,attack,mag,contact,Géomancien,tornado,tornade,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Tourbillon de sable,attack,mag,distance,Géomancien,tornado,tornade,arcane,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Géomancien,Engloutissement,attack,mag,distance,Géomancien,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Obus incendiaire,attack,phys,contact,Artificier,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Obus incendiaire,attack,phys,distance,Artificier,explosion,explosion_feu,fire,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Mine paralysante,trap,phys,contact,,explosion,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Mine paralysante,trap,phys,distance,,explosion,explosion_feu,earth,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Frappe orbitale,attack,phys,distance,Artificier,arrow,fleche,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Grenade fumigène,attack,phys,contact,Artificier,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Grenade fumigène,attack,phys,distance,Artificier,explosion,explosion_feu,physical,famille,,repli_economie,repli_economie,famille,famille,famille,famille
+Artificier,Chevrotine,attack,phys,contact,Artificier,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Balle IEM,attack,phys,contact,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Balle IEM,attack,phys,distance,Artificier,bullet,impact_coup,physical,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Surchauffe,buff,phys,contact,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Artificier,Surchauffe,buff,phys,distance,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Artificier,Blindage réactif,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Artificier,Réparation d'urgence,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Réparation d'urgence,heal,phys,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Drone soigneur,heal,phys,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Kit de survie,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Kit de survie,heal,phys,distance,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Artificier,Surcharge d'équipe,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Estoc,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Ruée,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Cri d'arène,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Fente d'arène,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Fente d'arène,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Pas d'escrime,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Coup tournoyant,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Charge héroïque,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Taille,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Élan du gladiateur,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Coup de pommeau,attack,phys,contact,Champion,wave,vague_eau,water,famille,,famille,famille,famille,famille,famille,famille
+Champion,Garde du duelliste,buff,phys,soi,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Défi de l'arène,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Défi de l'arène,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Percée,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Ronde des lames,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Ronde des lames,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Riposte du champion,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Assaut éclair,attack,phys,contact,Champion,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Champion,Assaut éclair,attack,phys,distance,Champion,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Champion,Souffle du champion,heal,phys,contact,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Champion,Coup de grâce,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Frappe perçante,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Frappe perçante,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Étendard levé,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Ruée sanglante,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Moulinet,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Moulinet,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Volonté du champion,buff,phys,soi,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Frappe d'élan,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Coup de bélier,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Charge du conquérant,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Tempête d'acier,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Cri de ralliement,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Verdict de l'arène,attack,mag,contact,Champion,,,arcane,generique_magie_contact,,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact,generique_magie_contact
+Champion,Verdict de l'arène,attack,mag,distance,Champion,orb,orbe_arcane,arcane,famille,,famille,famille,famille,famille,famille,famille
+Champion,Gloire de l'arène,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Lame du destin,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Chute céleste,attack,phys,distance,Champion,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Champion,Botte du bretteur,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Fente éclair,attack,phys,distance,Champion,lightning,eclair_1,lightning,famille,,famille,famille,famille,famille,famille,famille
+Champion,Mille entailles,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Filet du rétiaire,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Filet du rétiaire,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Trident,attack,phys,contact,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Trident,attack,phys,distance,Champion,slash,arc_tranchant,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Clameur de la foule,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Bannière de guerre,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Sonner la charge,buff,phys,soi,,,,physical,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Champion,Hymne des braves,heal,phys,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Champion,Bouclier du croisé,buff,phys,contact,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Bouclier du croisé,buff,phys,distance,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Champion,Charge sacrée,attack,mag,distance,Champion,holy,rayon_sacre,holy,famille,,famille,famille,famille,famille,famille,famille
+Champion,Rempart d'acier,buff,phys,soi,,bubble,bulle_protection,physical,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Décharge magnétique,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Décharge magnétique,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Attraction,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Attraction,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Bouclier de limaille,buff,mag,contact,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Répulsion,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Répulsion,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Aimantation,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Aimantation,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Polarité inversée,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Polarité inversée,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Éclats de fer,attack,mag,contact,Magnétiseur,magnet,impact_anneau,holy,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Éclats de fer,attack,mag,distance,Magnétiseur,magnet,impact_anneau,holy,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Arrache-armure,attack,mag,contact,Magnétiseur,magnet,impact_anneau,earth,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Arrache-armure,attack,mag,distance,Magnétiseur,magnet,impact_anneau,earth,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Champ magnétique,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Champ magnétique,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Aimant de garde,buff,mag,soi,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Projection,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Projection,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Entrave de fer,attack,mag,contact,Magnétiseur,magnet,impact_anneau,nature,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Entrave de fer,attack,mag,distance,Magnétiseur,magnet,impact_anneau,nature,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Vortex,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Vortex,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Bouclier réactif,buff,mag,soi,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Lame aimantée,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Lame aimantée,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Carapace de fer,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Magnétiseur,Choc métallique,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Choc métallique,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Corrosion,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Corrosion,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Permutation,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Pluie de clous,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Pluie de clous,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Électroaimant,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Électroaimant,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Champ de force,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Magnétiseur,Broyeur magnétique,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Broyeur magnétique,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Onde de répulsion,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Aimant vivant,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Magnétiseur,Fléau de fer,attack,mag,distance,Magnétiseur,magnet,impact_anneau,water,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Implosion,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Implosion,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Collision,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Collision,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Cage de fer,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Cage de fer,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Égide magnétique,buff,mag,soi,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Rupture d'armure,attack,mag,contact,Magnétiseur,magnet,impact_anneau,earth,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Rupture d'armure,attack,mag,distance,Magnétiseur,magnet,impact_anneau,earth,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Polarité absolue,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Magnétiseur,Tempête magnétique,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Inversion,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Inversion,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Spirale,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Spirale,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Singularité,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Singularité,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Lances de fer,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Lances de fer,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Dissolution,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Dissolution,attack,mag,distance,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Météore ferreux,attack,mag,distance,Magnétiseur,magnet,impact_anneau,fire,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Égide forgée,buff,mag,contact,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Égide forgée,buff,mag,distance,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Rempart magnétique,buff,mag,soi,,bubble,bulle_protection,arcane,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Sanctuaire de fer,heal,mag,soi,,heal,eclat_soin,holy,famille,,famille,famille,famille,famille,famille,famille
+Magnétiseur,Peau d'acier,buff,mag,soi,,,,water,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Magnétiseur,Riposte aimantée,buff,mag,soi,,,,arcane,generique_buff,,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff,generique_buff
+Magnétiseur,Masse critique,attack,mag,contact,Magnétiseur,magnet,impact_anneau,arcane,famille,,famille,famille,famille,famille,famille,famille
