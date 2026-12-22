@@ -14,7 +14,7 @@ on:
       - '.github/workflows/build-android-apks.yml'
 
 permissions:
-  contents: write        # le journal des tests est publié sur la branche ci/journal-tests
+  contents: read         # écriture limitée aux jobs qui publient
   pull-requests: read
 
 concurrency:
@@ -37,6 +37,8 @@ jobs:
     # V506 : la suite compte ~150 tests à quelques secondes chacun ; 15 min de job et 10 min d'étape
     # suffisaient tout juste — un test de plus faisait tomber le verdict par expiration, pas par échec.
     timeout-minutes: 25
+    permissions:
+      contents: write    # journal existant ci/journal-tests
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -150,6 +152,9 @@ jobs:
     runs-on: ubuntu-24.04
     # V147 : l'export Android passe par Gradle (module de notifications) : plus long.
     timeout-minutes: 55
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       pr_number: ${{ steps.version.outputs.pr_number }}
       game_version: ${{ steps.version.outputs.game_version }}
@@ -159,6 +164,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
+          persist-credentials: false
 
       - name: Install Godot ${{ env.GODOT_VERSION }}
         run: |
@@ -368,6 +374,25 @@ jobs:
           godot --headless --verbose --export-release "Android" export/Zimut-release.apk || true
           test -s export/Zimut-release.apk
 
+      - name: Vérifier signature et identité de l'APK de test
+        if: (github.event_name == 'pull_request' && github.base_ref == 'zimut-2.0' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/zimut-2.0')
+        env:
+          ANDROID_KEYSTORE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_SDK_ROOT/build-tools/36.1.0"
+          apk=prototype/zimut/export/Zimut-release.apk
+          cert=$(keytool -exportcert -keystore "$HOME/.local/share/godot/keystores/release.keystore" \
+            -alias "$ANDROID_KEYSTORE_USER" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          report=$("$tools/apksigner" verify --print-certs "$apk")
+          actual=$(printf '%s\n' "$report" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test -n "$actual"
+          test "$cert" = "$actual"
+          badging=$("$tools/aapt" dump badging "$apk")
+          grep -F "package: name='com.zimut.iso' versionCode='$GITHUB_RUN_NUMBER' versionName='$GAME_VERSION'" <<< "$badging"
+          echo "Signature de release et identifiant Android vérifiés."
+
       - name: Export Zimut Démo (AAB Google Play, signé)
         # V460 : app bundle de la démo (package com.zimut.iso.demo, plafond niveau 20), à déposer dans la
         # Play Console. Signé avec la clé de release (= clé d'import Play App Signing).
@@ -401,6 +426,17 @@ jobs:
           # Godot peut planter à la fermeture alors que l'EXE est déjà généré : on valide le fichier.
           godot --headless --export-release "Windows Desktop" export/Zimut-release-pc.exe || true
           test -s export/Zimut-release-pc.exe
+
+      - name: Vérifier l'export Windows sans fichiers annexes
+        if: (github.event_name == 'pull_request' && github.base_ref == 'zimut-2.0' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/zimut-2.0')
+        run: |
+          set -euo pipefail
+          grep -Fx 'binary_format/embed_pck=true' prototype/zimut/export_presets.cfg
+          sidecars=$(find prototype/zimut/export -type f \( -iname '*.dll' -o -iname '*.pck' \) -print)
+          if [ -n "$sidecars" ]; then
+            printf 'Export non autonome :\n%s\n' "$sidecars"
+            exit 1
+          fi
 
       - name: Nommer les builds (APK + EXE) par version + empreintes SHA-256
         run: |
@@ -532,3 +568,111 @@ jobs:
             --title "Build latest — ${LABEL}" \
             --notes "$notes" \
             --latest
+
+
+  verify-test-build:
+    name: Vérifier le build de test Windows autonome
+    needs: build-apks
+    if: (github.event_name == 'pull_request' && github.base_ref == 'zimut-2.0' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/zimut-2.0')
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Télécharger uniquement les builds signés de ce run
+        uses: actions/download-artifact@v4
+        with:
+          name: Zimut-release
+          path: builds
+
+      - name: Vérifier les empreintes et démarrer l'EXE seul
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apk = @(Get-ChildItem builds -File -Filter 'Zimut-release-*.apk')
+          $exe = @(Get-ChildItem builds -File -Filter 'Zimut-release-pc-*.exe')
+          if ($apk.Count -ne 1 -or $exe.Count -ne 1) { throw 'APK ou EXE manquant/ambigu.' }
+          $checksums = Get-Content builds/SHA256SUMS.txt
+          foreach ($file in @($apk[0], $exe[0])) {
+            $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($checksums -notcontains "$hash  $($file.Name)") { throw "Empreinte invalide : $($file.Name)" }
+          }
+          $isolated = Join-Path $env:RUNNER_TEMP 'zimut-exe-smoke'
+          New-Item -ItemType Directory -Path $isolated | Out-Null
+          Copy-Item -LiteralPath $exe[0].FullName -Destination "$isolated/Zimut.exe"
+          # Aucun PCK externe, aucun DLL annexe, aucun checkout du projet.
+          $log = Join-Path $isolated 'smoke.log'
+          $p = Start-Process -FilePath "$isolated/Zimut.exe" -WorkingDirectory $isolated -ArgumentList @('--headless','--max-fps','60','--quit-after','120','--log-file',('"' + $log + '"')) -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Démarrage Windows : délai dépassé.' }
+          if ($p.ExitCode -ne 0) { throw "Démarrage Windows : code $($p.ExitCode)" }
+          if (-not (Test-Path -LiteralPath $log)) { throw 'Journal Godot absent.' }
+          $output = Get-Content -LiteralPath $log -Raw
+          Write-Host $output
+          if ($output -notmatch 'Godot Engine' -or $output -match 'SCRIPT ERROR|Failed loading|Failed to load|Could not load|No loader found|Cannot open project') {
+            throw 'Démarrage Windows non validé.'
+          }
+
+  publish-test-release:
+    name: Publier la pré-release de test Zimut 2.0
+    needs: [build-apks, verify-test-build]
+    # Jamais depuis une PR, un fork ou une branche de travail. Aucun checkout/exécution
+    # de code de jeu dans le job qui détient le jeton d'écriture.
+    if: github.repository == 'WildZimut/Zimut' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/zimut-2.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    concurrency:
+      group: publish-test-zimut-2.0-${{ github.run_id }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GAME_VERSION: ${{ needs.build-apks.outputs.game_version }}
+    steps:
+      - name: Télécharger uniquement les builds signés de ce run
+        uses: actions/download-artifact@v4
+        with:
+          name: Zimut-release
+          path: builds
+
+      - name: Vérifier les fichiers et publier une version de test immuable
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd builds
+          shopt -s nullglob
+          apks=( Zimut-release-*.apk )
+          exes=( Zimut-release-pc-*.exe )
+          [[ ${#apks[@]} == 1 && ${#exes[@]} == 1 ]]
+          apk="${apks[0]}"
+          exe="${exes[0]}"
+          test -s "$apk"
+          test -s "$exe"
+          # Vérifier les deux empreintes du build original, pas uniquement leur présence.
+          sha256sum "$apk" "$exe" > release-checksums.txt
+          while IFS= read -r line; do grep -Fxq -- "$line" SHA256SUMS.txt; done < release-checksums.txt
+          mv release-checksums.txt SHA256SUMS.txt
+          # Numéro de PR exact si le SHA publié correspond à la fusion sur cette branche.
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq "[.[] | select(.base.ref == \"zimut-2.0\" and .merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")] | if length == 1 then .[0].number else 0 end")
+          tag="test-zimut-2.0-r$GITHUB_RUN_ID-a$GITHUB_RUN_ATTEMPT-${GITHUB_SHA:0:12}"
+          {
+            printf 'Version de test : %s\nCommit : %s\nBranche : zimut-2.0\n' "$GAME_VERSION" "$GITHUB_SHA"
+            printf 'CI : %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            if [[ "$pr" != 0 ]]; then
+              printf 'PR fusionnée : #%s — %s/%s/pull/%s\n' "$pr" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$pr"
+            else
+              printf 'PR : aucune fusion unique identifiée pour ce SHA.\n'
+            fi
+            printf '\nAPK signé Android et EXE Windows x64 autonome. Tests automatisés réussis ; validation sur appareil à effectuer.\n'
+          } > release-notes.md
+          if [[ "$pr" != 0 ]]; then label="PR #$pr"; else label="${GITHUB_SHA:0:12}"; fi
+          # Créer d'abord un brouillon ; une interruption d'upload ne rend pas visible
+          # une pré-release incomplète. Aucun ancien tag/release n'est supprimé.
+          gh release create "$tag" "$apk" "$exe" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Zimut 2.0 test — $label — run $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
+            --notes-file release-notes.md --draft --prerelease --latest=false
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          printf 'Pré-release : %s/%s/releases/tag/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$tag" >> "$GITHUB_STEP_SUMMARY"
