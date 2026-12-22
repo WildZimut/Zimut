@@ -283,11 +283,11 @@ func _rest_guard(amount: float, breath: float, sway: float) -> void:
 	var hunter: bool = get_meta("hero_class", "") == "Chasseur"
 	var shift := 0.065 if hunter else -0.035
 	var turn := 0.13 if hunter else 0.19
-	hips.position = hips.position.lerp(Vector3(shift, HIP_Y - (0.009 if hunter else 0.011), 0), amount)
-	hips.rotation = hips.rotation.lerp(Vector3(0, turn, 0), amount)
-	torso.rotation = torso.rotation.lerp(Vector3(0.035, -turn * 0.55, -shift), amount)
-	chest.rotation = chest.rotation.lerp(Vector3((-0.06 if hunter else 0.035) + 0.018 * breath, -turn * 1.15 + 0.025 * sway, 0.035 if hunter else -0.055), amount)
-	head.rotation += Vector3(-0.035, turn * 0.55 + 0.035 * sway, -0.08 if hunter else 0.065) * amount
+	hips.position = hips.position.lerp(Vector3(shift * (0.9 + 0.1 * (0.5 + 0.5 * sway)), HIP_Y - (0.009 if hunter else 0.011) + 0.006 * breath, 0), amount)
+	hips.rotation = hips.rotation.lerp(Vector3(0.014 * breath, turn + 0.01 * sway, 0.008 * sway), amount)
+	torso.rotation = torso.rotation.lerp(Vector3(0.035 + 0.016 * breath, -turn * 0.55 + 0.02 * sway, -shift + 0.006 * sway), amount)
+	chest.rotation = chest.rotation.lerp(Vector3((-0.06 if hunter else 0.035) + 0.032 * breath, -turn * 1.15 + 0.03 * sway, (0.035 if hunter else -0.055) + 0.006 * sway), amount)
+	head.rotation += Vector3(-0.035 + 0.016 * breath, turn * 0.55 + 0.03 * sway, (-0.08 if hunter else 0.065) + 0.008 * sway) * amount
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		var forward := 0.23 if i == 0 else -0.18
@@ -302,8 +302,9 @@ func _rest_guard(amount: float, breath: float, sway: float) -> void:
 		if not hunter:
 			upper = Vector3(0.04, 0.22, -0.19) if i == 0 else Vector3(0.18, -0.10, 0.24)
 			lower = Vector3(-0.67, -0.05, 0.08) if i == 0 else Vector3(-0.50, 0.16, 0.045)
-		upper.x += 0.035 * sway * side
-		lower.x += 0.035 * breath
+		upper.x += 0.012 * sway * side
+		upper.z += 0.008 * breath * side
+		lower.x += 0.015 * breath
 		arms[i].rotation = arms[i].rotation.lerp(upper, amount)
 		fores[i].rotation = fores[i].rotation.lerp(lower, amount)
 
@@ -315,20 +316,24 @@ func combat_pose(role: String, phase: float) -> void:
 	var step := sin(p * TAU) if locomotion else 0.0
 	var gait := 0.66 if role=="run" else 0.43
 	var breath := sin(p*TAU) if role=="idle" else 0.0
+	# Garde vivante : harmoniques de la période de la pose (boucle sans saut), épaules qui
+	# balancent lentement, poids qui se transfère, tête qui scrute.
+	var sway := sin(p*TAU*2.0+1.1) if role=="idle" else 0.0
+	var shift := cos(p*TAU) if role=="idle" else 0.0
 	# Relaxed asymmetrical stance, bent elbows and knees, weight on one foot.
-	hips.position = Vector3(0.025, HIP_Y-0.025+0.009*breath, 0)
-	hips.rotation = Vector3(0.025,-0.05,0.045)
-	torso.rotation = Vector3(-0.02,0.035,-0.025)
-	chest.rotation = Vector3(-0.035+0.019*breath,0.035,-0.015)
+	hips.position = Vector3(0.025+0.022*shift, HIP_Y-0.025+0.011*breath, 0)
+	hips.rotation = Vector3(0.025+0.014*breath,-0.05+0.025*sway,0.045+0.01*shift)
+	torso.rotation = Vector3(-0.02+0.016*breath,0.035+0.02*sway,-0.025+0.006*shift)
+	chest.rotation = Vector3(-0.035+0.032*breath,0.035+0.03*sway,-0.015+0.006*shift)
 	chest.scale = Vector3(1+0.006*breath,1+0.009*breath,1+0.012*breath)
 	head.position = _head_base
-	head.rotation = Vector3(0.025,0.075+0.035*breath,-0.03)
+	head.rotation = Vector3(0.025+0.016*breath,0.075+0.05*sin(p*TAU+2.1),-0.03+0.008*sway)
 	eyes.scale = Vector3.ONE
-	cape.rotation = Vector3(0.04+0.03*breath,0,0)
+	cape.rotation = Vector3(0.04+0.05*breath,0,0.02*sway)
 	for i in range(2):
 		var sign_i := -1.0 if i == 0 else 1.0
-		arms[i].rotation = Vector3(-0.08+step*sign_i*gait,0.11*sign_i,sign_i*(0.14 if i==0 else 0.20))
-		fores[i].rotation = Vector3(-0.23-0.10*i-maxf(0.0,step*sign_i)*0.35,sign_i*0.12,0)
+		arms[i].rotation = Vector3(-0.08+step*sign_i*gait,0.11*sign_i,sign_i*(0.14 if i==0 else 0.20)+(sin(p*TAU*2.0+float(i)*1.9)*0.035 if role=="idle" else 0.0))
+		fores[i].rotation = Vector3(-0.23-0.10*i-maxf(0.0,step*sign_i)*0.35+0.05*breath,sign_i*0.12,0)
 		legs[i].rotation = Vector3(-0.07-step*sign_i*gait,0.04*sign_i,sign_i*0.04)
 		shins[i].rotation = Vector3(0.11+maxf(0.0,step*sign_i)*0.65,0,0)
 	if locomotion:
@@ -366,24 +371,57 @@ func combat_pose(role: String, phase: float) -> void:
 				arms[0].rotation.x -= (1.45 if weapon_kind=="dual" else 0.55)*release
 				fores[0].rotation.x -= 0.65*wind
 			torso.rotation.x += 0.12*release
+			# Le haut du corps accompagne le geste : torsion de la colonne, transfert de poids,
+			# tête qui suit la cible.
+			hips.position.x += 0.035*wind-0.05*release
+			hips.rotation.y += -0.14*wind+0.24*release
+			torso.rotation.y += -0.20*wind+0.34*release
+			torso.rotation.x += 0.05*wind
+			head.rotation.y += 0.12*wind-0.18*release
+			head.rotation.x += 0.05*wind-0.03*release
 		"cast":
 			chest.rotation.x -= 0.16*wind
+			torso.rotation.y += -0.10*wind+0.14*release
+			head.rotation.x -= 0.10*wind
+			hips.position.x += 0.02*wind-0.03*release
 			for i in range(2):
 				arms[i].rotation.x -= 0.65*wind+1.15*release
 				arms[i].rotation.z += (-1.0 if i==0 else 1.0)*0.24*wind
 				fores[i].rotation.x -= 0.62*wind+0.35*release
 		"hit":
 			chest.rotation.x -= beat*0.30
+			torso.rotation.x -= beat*0.10
+			torso.rotation.y += beat*0.14
 			head.rotation.x -= beat*0.13
+			head.rotation.z += beat*0.08
 			hips.position.y -= beat*0.10
 			for i in range(2):
 				shins[i].rotation.x += beat*0.22
 				arms[i].rotation.x += beat*0.30
+		"dodge":
+			# Esquive : le poids fuit l'impact vers l'arrière-côté, buste creusé, bras qui s'ouvrent,
+			# appuis fléchis ; retour à la garde sur la fin de la phase.
+			var away: float = sin(p*PI)
+			hips.position.x -= 0.09*away
+			hips.position.y -= 0.06*away
+			hips.rotation.z += 0.10*away
+			torso.rotation.x -= 0.22*away
+			torso.rotation.z += 0.10*away
+			chest.rotation.x -= 0.16*away
+			head.rotation.x -= 0.10*away
+			cape.rotation.x += 0.18*away
+			for i in range(2):
+				var sd := -1.0 if i == 0 else 1.0
+				arms[i].rotation.x -= 0.5*away
+				arms[i].rotation.z += sd*0.30*away
+				fores[i].rotation.x -= 0.25*away
+				legs[i].rotation.x -= 0.15*away
+				shins[i].rotation.x += 0.30*away
 		"dead":
 			hips.position.y = HIP_Y*(1.0-p*0.78)
 			hips.rotation.z = p*1.35
 	# Appliquer la garde après les clés de tir qui imposent les angles du coude.
-	if not locomotion:
+	if not locomotion and role != "dodge":
 		var edge := p if role == "dead" else minf(p, 1.0 - p)
 		var guard := 1.0 if role == "idle" else 1.0 - smoothstep(0.0, 0.22, edge)
 		_rest_guard(guard, breath, cos(p * TAU))

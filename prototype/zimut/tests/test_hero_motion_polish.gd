@@ -45,6 +45,24 @@ func _run() -> void:
 	await process_frame
 	var h2: Adv3DHeroRig = Adv3DHeroModel.make_hero("Chasseur")
 	root.add_child(h2)
+	h2.weapon_kind = "bow"
+	h2.combat_pose("idle",0.1)
+	var guard_a: Vector3 = h2.chest.rotation
+	h2.combat_pose("idle",0.35)
+	var guard_b: Vector3 = h2.chest.rotation
+	check((guard_a-guard_b).length() > 0.02,"combat guard breathes and sways")
+	h2.combat_pose("attack",0.24)
+	var wind_y: float = h2.torso.rotation.y
+	h2.combat_pose("attack",0.6)
+	check(h2.torso.rotation.y > wind_y + 0.15,"melee attack twists the spine")
+	h2.combat_pose("attack",0.24)
+	var wind_x: float = h2.hips.position.x
+	h2.combat_pose("attack",0.6)
+	check(h2.hips.position.x < wind_x - 0.04,"attack shifts the weight")
+	h2.combat_pose("dodge",0.5)
+	check(h2.torso.rotation.x < -0.1 and h2.hips.position.x < 0.0,"dodge leans away from the impact")
+	h2.combat_pose("hit",0.25)
+	check(absf(h2.torso.rotation.y) > 0.02,"hit recoil twists the torso")
 	h2.animate(0.0,0.0,0.0)
 	var rest_torso: float = h2.torso.rotation.x
 	for i in range(12): h2.animate(1.0/60.0,5.0,0.0)
