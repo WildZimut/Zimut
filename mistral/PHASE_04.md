@@ -1,0 +1,21 @@
+# Phase 04 — Personnages et animations
+
+## État et priorité
+Priorité P0. Tank et Chasseur validés ; Assassin, Heal, Mage, Sylvain intégrés selon pilotage, tests utilisateur à confirmer.
+
+## Travail demandé
+- Auditer rigs, AnimationPlayer/AnimationTree, états et événements réels.
+- Produire clips idle, marche, course, départ/arrêt, virage, attaque mêlée/distance, incantation, impact, esquive si existante, mort et retour idle.
+- Réduire rigidité : flexion genoux/coudes, transfert poids, mouvement bassin/épaules, anticipation, suivi et récupération, poses distinctes par classe.
+- Synchroniser pieds et vitesse, éviter glissement, root motion double et clipping.
+- En Aventure ISO/3D tester transitions, diagonales, pentes, origine pieds/sol et caméra.
+- En Tactique et combat Aventure tester déplacement case à case, orientation vers cible conservée après attaque, arc du Chasseur, timing impact piloté par moteur sans modifier règles.
+- Préserver squelette compatible, équipements modulaires, silhouettes, proportions non chibi, cel-shading et budget max 30 000 triangles/personnage.
+- Ne pas dégrader modèles validés ; fournir vidéos/PNG comparatifs avant push de changements artistiques.
+- Découper PR locomotion, combat, corrections clipping/perf.
+
+## Critères de livraison
+Matrice 6 classes × modes applicables × animations, vidéos avant/après, aucun pied enterré ni barre de vie masquée, pas de T-pose, impacts synchronisés, CI/APK et test Android. Les animations ne doivent pas bloquer le tour.
+
+## Méthode
+Lire README.md dans ce dossier. Vérifier le code et les PR avant intervention, identifier fichiers et dépendances, proposer un plan testable. Branche de travail dédiée, PR vers zimut-2.0 après vérification de la cible. CI verte, bilan des tests réellement exécutés et des limites, pas de fusion sans accord utilisateur. Ne pas modifier les autres phases sans justification. Mettre à jour le suivi de cette phase avec SHA, PR, reste à faire et validation utilisateur.
