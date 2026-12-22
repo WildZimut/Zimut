@@ -1257,8 +1257,7 @@ func _item_for_recipe(recipe: Dictionary) -> Dictionary:
 func forged_item(recipe: Dictionary, rarity: String = "") -> Dictionary:
 	var item: Dictionary = _item_for_recipe(recipe)
 	if item.is_empty():
-		item = {"type": String(recipe["type"]), "name": String(recipe["name"]), "level": int(recipe["level"]),
-			"force": 0, "intelligence": 0, "agility": 0, "wisdom": 0, "vita": 0, "defense": 0, "effect": ""}
+		return {}
 	# Rareté selon le niveau de la recette ; tirage des bonus d'Épique/Légendaire figé par le nom
 	# (l'objet affiché dans la Forge est exactement celui qui sera fabriqué).
 	var frng := RandomNumberGenerator.new()
@@ -1410,6 +1409,8 @@ func craft_gold(recipe: Dictionary, tier: int = 1, rarity: String = "") -> int:
 ## Objet obtenu en forgeant la recette au rang `tier` (qualité RARE).
 func forged_item_ranked(recipe: Dictionary, tier: int = 1, rarity: String = "") -> Dictionary:
 	var item: Dictionary = forged_item(recipe, rarity)
+	if item.is_empty():
+		return {}
 	apply_rank(item, tier)
 	return item
 
