@@ -31,6 +31,10 @@ func _save(pm: Node, classe: String, level: int) -> Dictionary:
 	return d
 
 
+func _init() -> void:
+	_boot.call_deferred()
+
+
 func _boot() -> void:
 	var pm: Node = root.get_node("ProgressionManager")
 	await process_frame
