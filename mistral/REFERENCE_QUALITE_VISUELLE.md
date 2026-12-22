@@ -4,6 +4,15 @@ Date : 22 décembre 2026
 Périmètre : phases 3 (monde), 4 (personnages/animations) et 5 (combat), avec un chantier transversal 5.8.  
 Statut : direction validée pour préparer les travaux ; les choix artistiques importants et les changements structurants de gameplay restent soumis à validation utilisateur.
 
+## NOUVELLES CONSIGNES PRIORITAIRES — 22 décembre 2026
+
+**Décision confirmée par Charlie : conserver les six personnages 3D actuels pour Zimut 2.0.** Leur esthétique old-school/rétro est assumée et acceptable, même si elle contraste encore avec les décors ou les ennemis. La refonte graphique des héros (modélisation, géométrie, proportions, visages, couleurs de peau, textures, tenues de base et direction artistique) est reportée à une évolution future distincte, qui requerra une nouvelle décision utilisateur. Ce gel artistique prime sur les anciennes suggestions de retouche des héros ; il ne signifie pas l'abandon des travaux d'animation ou de mise en scène. Le plafond de **45 000 triangles par personnage** reste applicable, sans décimation ni remodelage imposé.
+
+- Prioriser la locomotion et les animations de combat, les transitions, la posture, les appuis, les réactions et la synchronisation avec les FX. Améliorer l'éclairage de scène, les ombres, le cadrage, l'ancrage et la cohérence du décor par les systèmes de rendu existants, sans retoucher directement les modèles, leurs matériaux propres, leurs textures, leurs silhouettes, leurs squelettes ou leur skinning.
+- Préférer les clips et réglages d'animation séparés des fichiers de modèle. Si une correction technique indispensable impose de modifier un asset 3D (p. ex. un clip embarqué), expliquer pourquoi, vérifier que les données de géométrie et l'apparence restent inchangées et demander un accord explicite avant modification. Ne pas lancer de chantier de refonte des personnages dans le cadre de 5.8.
+- Le contraste rétro avec d'autres éléments n'est pas en soi un défaut bloquant. Tester les gains sur les modèles actuels, à cadrage comparable et vitesse normale. Aucun changement de gameplay, de progression ou du matériel équipé n'est autorisé pour compenser cette esthétique.
+- Les objectifs de cette charte et la phase 5.8 constituent de nouvelles consignes de travail, à comparer avec les PR déjà réalisées ; ne pas les présenter comme des tâches déjà livrées. Une PR par sous-chantier et validation utilisateur comme auparavant.
+
 ## 1. Intention et origine de la référence
 
 La vidéo de combat transmise par Charlie (lecture volontairement accélérée) est une référence de **qualité de réalisation**, non un modèle à reproduire. L'analyse de ses images retient la cohérence des décors, l'ancrage des personnages, la lisibilité de l'espace tactique, la continuité entre gestes et effets, la visibilité des combattants et une interface qui accompagne l'action. Aucun timing réel, aucune cadence d'attaque ni aucun objectif sonore n'est déduit de cette vidéo accélérée. Les éléments sonores ci-dessous sont une proposition propre à Zimut, non une transcription de la vidéo.
@@ -16,7 +25,7 @@ Dofus et Wakfu sont des références de finition et de lisibilité, pas des cibl
 - Conserver les six classes (Tank, Chasseur, Assassin, Heal, Mage, Sylvain), chacune identifiable au premier regard par sa posture, ses mouvements, son langage visuel et son équipement, sans reprendre la silhouette d'un personnage d'un autre jeu.
 - Conserver les quatre maîtrises (Vagabond, Adepte niveau 10, Maître 30, Héros 60), la progression partagée et l'équipement visible. Les effets peuvent refléter une identité de classe ou une spécialisation sans créer de nouvelle règle de combat non validée.
 - Préserver les cinq modes : Tactique, Aventure ISO, Aventure 3D, Conquête et JCC (inchangé). Ne pas réintroduire Diorama. Toute amélioration doit respecter le rendu et les contraintes propres au mode.
-- Avant toute modification artistique importante, fournir des aperçus comparatifs dans Zimut et attendre l'accord du joueur avant push/intégration de cette modification. Pas de remplacement global des modèles existants : améliorer d'abord l'animation, l'éclairage et la mise en scène.
+- Avant toute modification artistique importante, fournir des aperçus comparatifs dans Zimut et attendre l'accord du joueur avant push/intégration de cette modification. Conserver impérativement les modèles existants pour Zimut 2.0 conformément aux nouvelles consignes prioritaires : améliorer l'animation, l'éclairage et la mise en scène sans retouche artistique des héros.
 
 ## 3. Monde, lumière et échelle — phase 3
 
