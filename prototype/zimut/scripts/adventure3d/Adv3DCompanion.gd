@@ -185,6 +185,11 @@ func _process(delta: float) -> void:
 	position.y = Adv3DWorld.height_at(position.x, position.z)
 	if target is AdvIsoExplorer:
 		position.y += maxf(0.0, AdvIsoWorld.bridge_lift(terrain, position))
+		# comme le héros : avancé du long du rayon caméra devant l'image du tablier, sinon il
+		# disparaît sur la moitié lointaine des ponts (projection orthographique inchangée)
+		var vis: Node3D = _model if _model != null else _actor
+		if vis != null:
+			vis.position = AdvIsoWorld.TOWARD_CAM * AdvIsoWorld.deck_cam_shift(terrain, position)
 	if not moving:
 		# à l'arrêt : il regarde le joueur
 		var to_t: Vector3 = target.position - position
