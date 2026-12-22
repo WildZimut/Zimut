@@ -8,9 +8,17 @@ Améliorer la phase 3 par les décors, l'échelle apparente, l'éclairage de sc�
 
 **Branche source : dernière `origin/zimut-2.0`. Branche cible de PR : `zimut-2.0`.**
 
+## NOUVELLES CONSIGNES PRIORITAIRES — Décors et combats de donjon
+
+Renforcer les décors de donjon et leur lisibilité **sans reconstruire les salles existantes ni copier la vidéo Dofus**. Les héros, ennemis et invocations doivent rester identifiables ; les FX spectaculaires ne doivent jamais masquer les combattants, les cases, les obstacles, la timeline, les PA/PM/PV ou les zones de sélection/danger. Conserver le code `BoardColors` : vert `#126b14` pour les déplacements, bleu `#080f70` pour la portée des sorts, orange pour la zone d’effet et rouge pour le danger selon les usages actuels.
+
+Auditer d’abord `AdvIsoRoom.gd`, `AdvIsoPiece.gd` et `AdvIsoDecor.gd`, notamment les meubles sur le plateau, les voiles d’ombre et les effets lave/braises/brume/bulles/poissons/rayons/lucioles/vapeur. Vérifier les proportions et l’ancrage sans redimensionner les héros, ainsi que la limite de huit points de `IsoGridView.focus_points()` avec une composition contenant des invocations. Ne pas présumer de bug ni modifier ce plafond sans reproduction et mesure Android.
+
+Le protocole et les critères D1–D8 sont dans [`docs/zimut2/phase3/RECETTE_DONJON.md`](../docs/zimut2/phase3/RECETTE_DONJON.md). Choisir la salle pilote avec Charlie, fournir des aperçus originaux Zimut avant intégration et ouvrir une PR indépendante par thème ou défaut validé. Ne pas généraliser aux dix Nations avant validation. La phase 6 conserve le scénario, les rencontres, les récompenses et la progression.
+
 ## État et priorité
 
-Partielle, en complément de la phase 6. Le sol plat ISO est intégré par #632 ; les pieds et la matrice des six classes ont été traités séparément par #638. La validation visuelle et Android reste distincte de la CI.
+Partielle, en complément de la phase 6. Au head `91331eb2`, le sol plat ISO (#632), les pieds (#638), les tabliers (#644), le diagnostic d’occlusion (#649) et la visibilité de Gligli (#650) sont fusionnés. Les salles de donjon procédurales existent déjà : la priorité est leur recette visuelle, pas leur reconstruction. La validation visuelle et Android reste distincte de la CI.
 
 ## Travail demandé
 
@@ -20,6 +28,7 @@ Partielle, en complément de la phase 6. Le sol plat ISO est intégré par #632 
 - Préserver le correctif #632 et le relief des modes 3D ; ne pas rouvrir inutilement le sol plat ou le clipping traité par #638.
 - Définir une charte originale par nation (matériaux, végétation, relief, architecture), soumettre les aperçus avant généralisation.
 - Réutiliser les assets existants et éviter les bâtiments dispersés sans logique.
+- Pour les donjons, auditer les salles et effets d’ambiance existants avec [`docs/COMBATS_DONJON.md`](../docs/COMBATS_DONJON.md) et [`RECETTE_DONJON.md`](../docs/zimut2/phase3/RECETTE_DONJON.md) avant toute retouche ; préserver obstacles, graines, portails et progression.
 
 ## Critères de livraison
 
@@ -27,7 +36,7 @@ Parcours complet sans blocage, diagnostic reproductible, captures Zimut avant/ap
 
 ## Responsabilités et dépendances
 
-La phase 3 possède l'occlusion d'environnement et la cohérence des décors. La phase 4 possède les clips et les appuis des héros. Le lot 5.8.4 consomme ces résultats pour l'ancrage, les ombres de contact et le cadrage ; il ne doit pas dupliquer les systèmes. Coordonner toute PR commune avant de modifier les mêmes fichiers.
+La phase 3 possède l'occlusion d'environnement, les décors de donjon et leur échelle apparente. La phase 4 possède les clips et les appuis des héros. Les lots 5.8.2/5.8.3 consomment ces décors pour les réactions et les FX ; 5.8.4 coordonne ancrage et cadrage sans dupliquer les systèmes. La phase 6 possède le scénario et la progression du donjon. Tester la visibilité des invocations avec la limite de huit focus, sans modifier les règles ni les collisions. Coordonner toute PR commune avant de modifier les mêmes fichiers.
 
 ## Méthode
 
@@ -39,6 +48,8 @@ Créer la branche depuis la dernière `origin/zimut-2.0`, vérifier le code et l
 |---|---|---|---|---|---|
 | Sol plat ISO | [#632](https://github.com/WildZimut/Zimut/pull/632) / `2eeace78` | verte | fusionnée | enfoncement validé en jeu par Charlie | contrôler le relief 3D préservé |
 | Pieds au sol, acquis lié | [#638](https://github.com/WildZimut/Zimut/pull/638) / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | ne pas dupliquer ; utiliser la matrice 4.3 |
-| Tabliers de pont (disparition entrées/sorties) | [#644](https://github.com/WildZimut/Zimut/pull/644) / `05c3042a` | verte | fusionnée | appareil à confirmer | test S2 en jeu ; Gligli dérivé en chantier dédié |
-| Diagnostic occlusion/disparition | cette PR (documentaire) | voir PR | consigné | à relire par Charlie | [DIAGNOSTIC_OCCLUSION_PHASE3.md](DIAGNOSTIC_OCCLUSION_PHASE3.md) : S3 ouvert (Gligli), S4 non reproduit, S5 piste |
+| Tabliers de pont (disparition entrées/sorties) | [#644](https://github.com/WildZimut/Zimut/pull/644) / `05c3042a` | verte | fusionnée | appareil à confirmer | test S2 en jeu ; ne pas rouvrir sans reproduction |
+| Diagnostic occlusion/disparition | [#649](https://github.com/WildZimut/Zimut/pull/649) / `ece89330` | verte | fusionnée | à relire par Charlie | [DIAGNOSTIC_OCCLUSION_PHASE3.md](DIAGNOSTIC_OCCLUSION_PHASE3.md) : S4 non reproduit, S5 piste |
+| Gligli visible sur les tabliers (S3) | [#650](https://github.com/WildZimut/Zimut/pull/650) / `97c88253` | verte | fusionnée | appareil à confirmer | recette S2/S3 sur appareil ; ne pas dupliquer le biais |
+| Donjons — décors, FX d’ambiance et visibilité | PR documentaire dédiée / SHA à reporter | workflow non déclenché | consignes préparées | salle pilote et validation Charlie à obtenir | exécuter [RECETTE_DONJON.md](../docs/zimut2/phase3/RECETTE_DONJON.md), puis PR indépendantes par thème/défaut |
 | Zone pilote Sylve et charte des nations | à créer | à exécuter | partielle | aperçus et validation préalable | lots indépendants après diagnostic |
