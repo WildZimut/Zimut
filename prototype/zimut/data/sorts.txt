@@ -32,7 +32,7 @@ Tank,Écrasement tellurique,4,0,3,90 dégâts en losange + immobilise (1 tour) [
 Tank,Fureur du titan,3,0,0,+40% dégâts et +25% défense (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
 Tank,Bouclier légendaire,4,0,1,Immunité à tous les dégâts (1 tour),100,Buff,0,0,0,0,0,0,0,0,0
 Assassin,Lame fatale,3,1,2,45 dégâts (critique si dos tourné) [croix] [crit +10%],1,Attaque,45,0,0,0,0,0,0,0,0
-Assassin,Poison,2,0,3,49 dégâts/tour (3 tours),1,Debuff,0,0,0,0,0,0,88,0,0
+Assassin,Poison,4,0,3,49 dégâts/tour (3 tours),1,Debuff,0,0,0,0,0,0,88,0,0
 Assassin,Soin rapide,2,0,1,Restaure 17 PV,1,Soin,0,0,17,0,0,0,0,0,0
 Assassin,Estoc rapide,1,0,1,14 dégâts [Enchaînement après Lame fatale : bonus 30%],3,Attaque,14,0,0,0,0,0,0,0,0
 Assassin,Pas de l'ombre,1,0,0,+30% esquive (2 tours) [guet] [1/tour],5,Buff,0,0,0,0,0,0,0,0,0
