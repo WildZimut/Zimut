@@ -63,16 +63,16 @@ func _boot() -> void:
 
 	# 4. Barre de vie : dégâts des altérations prévisualisés et prévision d'un coup fatal.
 	var gm: Node = root.get_node("GameManager")
-	var victime: Dictionary = {"uid": 1, "pv": 40, "max_pv": 60, "statuses": [
+	var victime: Dictionary = {"uid": 1, "current_pv": 40, "max_pv": 60, "statuses": [
 		{"id": "poison", "turns": 3, "value": 7.0},
 		{"id": "burn", "turns": 2, "value": 5.0},
 		{"id": "slow", "turns": 1, "value": 2.0},
 	]}
 	check(int(gm.call("dot_damage_preview", victime)) == 12, "barre de vie : poison + brûlure = 12 dégâts annoncés")
 	check(not bool(gm.call("dot_will_kill", victime)), "barre de vie : pas de bordure d'alerte à 40 PV")
-	victime["pv"] = 12
+	victime["current_pv"] = 12
 	check(bool(gm.call("dot_will_kill", victime)), "barre de vie : bordure d'alerte si le prochain tour tue")
-	victime["pv"] = 0
+	victime["current_pv"] = 0
 	check(not bool(gm.call("dot_will_kill", victime)), "barre de vie : pas d'alerte sur une cible déjà à terre")
 	check(int(gm.call("dot_damage_preview", {"statuses": []})) == 0, "barre de vie : aucune altération, aucun segment")
 

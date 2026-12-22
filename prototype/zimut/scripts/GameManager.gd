@@ -2784,7 +2784,7 @@ func dot_damage_preview(e: Dictionary) -> int:
 
 ## Vrai si les altérations suffisent à emporter la cible au prochain tour (bordure d'alerte).
 func dot_will_kill(e: Dictionary) -> bool:
-	var pv: int = int(e.get("pv", 0))
+	var pv: int = int(e.get("current_pv", 0))
 	if pv <= 0:
 		return false
 	return dot_damage_preview(e) >= pv
