@@ -1716,7 +1716,7 @@ func _build_voies(level: int, bar: HBoxContainer) -> void:
 		bar.add_child(ab)
 		var rb := _btn("RÉINITIALISER", Color(0.95, 0.60, 0.40), 18, Vector2(180, 44))
 		rb.name = "VoieReset"
-		rb.tooltip_text = "Rend tous les points de voie (gratuit). La voie principale est gardée."
+		rb.tooltip_text = "Rend les points des voies secondaires (gratuit). La voie principale et la classe avancée sont conservées."
 		rb.disabled = Voies.points_spent(_save, _classe) <= 0
 		rb.pressed.connect(func() -> void:
 			Voies.reset(_save, _classe)
