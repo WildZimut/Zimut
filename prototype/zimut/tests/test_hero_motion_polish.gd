@@ -43,5 +43,30 @@ func _run() -> void:
 	h.queue_free()
 	view.queue_free()
 	await process_frame
+	var h2: Adv3DHeroRig = Adv3DHeroModel.make_hero("Chasseur")
+	root.add_child(h2)
+	h2.animate(0.0,0.0,0.0)
+	var rest_torso: float = h2.torso.rotation.x
+	for i in range(12): h2.animate(1.0/60.0,5.0,0.0)
+	check(h2.torso.rotation.x > rest_torso + 0.02,"departure leans forward")
+	for i in range(40): h2.animate(1.0/60.0,5.0,0.0)
+	var run_torso: float = h2.torso.rotation.x
+	for i in range(6): h2.animate(1.0/60.0,0.0,0.0)
+	check(h2.torso.rotation.x < run_torso - 0.02,"braking leans backward")
+	for i in range(45): h2.animate(1.0/60.0,4.5,3.5)
+	check(absf(h2.hips.rotation.z) > 0.22,"sharp turn banks the body")
+	var p0: float = h2._phase
+	for i in range(30): h2.animate(1.0/60.0,4.5,3.5)
+	var cadence_turn: float = wrapf(h2._phase - p0,0.0,TAU)
+	var h3: Adv3DHeroRig = Adv3DHeroModel.make_hero("Chasseur")
+	root.add_child(h3)
+	for i in range(45): h3.animate(1.0/60.0,4.5,0.0)
+	var p1: float = h3._phase
+	for i in range(30): h3.animate(1.0/60.0,4.5,0.0)
+	var cadence_straight: float = wrapf(h3._phase - p1,0.0,TAU)
+	check(cadence_turn > cadence_straight,"turns quicken the cadence")
+	h2.queue_free()
+	h3.queue_free()
+	await process_frame
 	print("Failures: ",failures)
 	quit(1 if failures else 0)

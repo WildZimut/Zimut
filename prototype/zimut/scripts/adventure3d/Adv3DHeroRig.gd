@@ -6,7 +6,10 @@ extends Node3D
 ## • Marche → course : mélange continu selon la vitesse ; la cadence suit la distance parcourue
 ##   (pas de pieds qui glissent), genoux pliés en phase de balancier, bassin qui descend au contact,
 ##   contre-rotation épaules / bassin, bras opposés aux jambes avec coudes pliés, buste penché en course.
-## • Virages : le corps s'incline vers l'intérieur et la tête anticipe la direction.
+## • Départ et freinage : le corps se penche dans la variation de vitesse (penché en avant à
+##   l'accélération, en arrière à la décélération), genou d'impulsion au départ, regard stabilisé.
+## • Virages : le corps s'incline vers l'intérieur et la tête anticipe la direction ; les hanches
+##   s'enrôlent dans le virage et la cadence raccourcit pour éviter le glissement des pieds.
 ## • Repos : respiration, transfert de poids, regard qui se promène, clignements d'yeux.
 ## • Pans du manteau et sac à ressort (inertie), tête stabilisée.
 
@@ -49,6 +52,9 @@ var _cape_v: float = 0.0
 var _pack_y: float = 0.0
 var _pack_v: float = 0.0
 var _prev_hip_y: float = HIP_Y
+var _prev_speed: float = 0.0
+var _acc: float = 0.0           # accélération lissée (m/s²) : penché au départ, freinage en arrière
+var _turn_in: float = 0.0       # enrôlement des hanches dans le virage
 var _look: Vector2 = Vector2.ZERO
 var _look_target: Vector2 = Vector2.ZERO
 var _look_timer: float = 2.0
@@ -101,6 +107,10 @@ static func _spring(x: float, v: float, target: float, stiff: float, damp: float
 func animate(delta: float, speed: float, turn_rate: float) -> void:
 	_t += delta
 	_speed = lerpf(_speed, speed, _k(delta, 10.0))
+	if delta > 0.0:
+		_acc = lerpf(_acc, (_speed - _prev_speed) / delta, _k(delta, 7.0))
+		_turn_in = lerpf(_turn_in, clampf(turn_rate * 0.07, -0.32, 0.32), _k(delta, 4.0))
+	_prev_speed = _speed
 	_w = lerpf(_w, clampf(_speed / 1.4, 0.0, 1.0), _k(delta, 9.0))
 	_r = lerpf(_r, clampf((_speed - RUN_FROM) / (RUN_FULL - RUN_FROM), 0.0, 1.0), _k(delta, 6.0))
 	var still: float = 1.0 - _w
@@ -109,12 +119,14 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	else:
 		_idle_time = 0.0
 
-	# ── cycle de pas : 1 tour = 2 pas ; longueur de foulée croissante avec la vitesse
-	var cycle_len: float = lerpf(1.35, 2.3, _r)
+	# ── cycle de pas : 1 tour = 2 pas ; longueur de foulée croissante avec la vitesse,
+	#    cadence raccourcie dans un virage serré (pieds qui glissent moins)
+	var cycle_len: float = lerpf(1.35, 2.3, _r) * (1.0 - 0.18 * clampf(absf(turn_rate) * 0.3, 0.0, 1.0) * _w)
 	_phase = wrapf(_phase + _speed * delta / cycle_len * TAU, 0.0, TAU)
 	var leg_amp: float = (0.42 + 0.20 * _r) * _w
 	_stride_amp = leg_amp
 	var arm_amp: float = (0.34 + 0.40 * _r) * _w
+	var accel_lean: float = clampf(_acc * 0.014, -0.14, 0.22)
 
 	# ── déhanché au repos : le poids passe d'une jambe à l'autre de temps en temps
 	if _idle_time > 0.6:
@@ -133,16 +145,16 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	var breath: float = sin(_t * 1.9)
 	var hip_y: float = HIP_Y - drop + bounce - 0.015 * _r - absf(st) * 0.012
 	hips.position = Vector3(cos(_phase) * 0.022 * _w + st * 0.035, hip_y, 0.0)
-	_bank = lerpf(_bank, clampf(-turn_rate * _speed * 0.018, -0.2, 0.2), _k(delta, 6.0))
-	# bassin basculé vers l'avant (cambrure), roulis du côté de la jambe libre
-	hips.rotation = Vector3(0.06, sin(_phase) * 0.10 * _w + st * 0.05, _bank + st * 0.06 + cos(_phase) * 0.035 * _w)
+	_bank = lerpf(_bank, clampf(-turn_rate * _speed * 0.018, -0.3, 0.3), _k(delta, 6.0))
+	# bassin basculé vers l'avant (cambrure), penché dans l'accélération, roulis du côté de la jambe libre
+	hips.rotation = Vector3(0.06 + accel_lean * 0.55, sin(_phase) * 0.10 * _w + _turn_in * _w + st * 0.05, _bank + st * 0.06 + cos(_phase) * 0.035 * _w)
 
 	# ── colonne en S : le ventre suit, la poitrine se redresse et compense le bassin
 	var twist: float = -sin(_phase) * 0.12 * _w
 	var lean: float = 0.03 * _w + 0.16 * _r
 	var yaw_rel: float = twist - hips.rotation.y
-	torso.rotation = Vector3(-0.02 + lean * 0.45, yaw_rel * 0.45, -hips.rotation.z * 0.55)
-	chest.rotation = Vector3(-0.07 + lean * 0.55 + sin(_phase * 2.0) * 0.02 * _w, yaw_rel * 0.55, -hips.rotation.z * 0.25 - st * 0.035 - _bank * 0.15)
+	torso.rotation = Vector3(-0.02 + lean * 0.45 + accel_lean * 0.6, yaw_rel * 0.45, -hips.rotation.z * 0.55)
+	chest.rotation = Vector3(-0.07 + lean * 0.55 + accel_lean * 0.3 + sin(_phase * 2.0) * 0.02 * _w, yaw_rel * 0.55, -hips.rotation.z * 0.25 - st * 0.035 - _bank * 0.15)
 	chest.scale = Vector3(1.0 + breath * 0.008 * still, 1.0 + breath * 0.012 * still, 1.0 + breath * 0.016 * still)
 
 	# ── jambes : balancier, genou plié quand la jambe revient vers l'avant ; au repos, jambe libre détendue
@@ -154,7 +166,7 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 		var free: float = maxf(0.0, st * sgn_l)          # cette jambe ne porte pas le poids
 		var support: float = maxf(0.0, -st * sgn_l)
 		legs[i].rotation = Vector3(-s * leg_amp - 0.06 - free * 0.1, sgn_l * free * 0.04, -hips.rotation.z - sgn_l * (support * 0.035 - 0.012))
-		var knee: float = 0.07 + _w * (0.08 + maxf(0.0, c) * (0.75 + 0.5 * _r) + _r * 0.12) + free * 0.2
+		var knee: float = 0.07 + _w * (0.08 + maxf(0.0, c) * (0.75 + 0.5 * _r) + _r * 0.12) + free * 0.2 + maxf(accel_lean, 0.0) * 0.65
 		shins[i].rotation = Vector3(knee, 0, 0)
 
 	# ── bras : opposés aux jambes, coudes toujours un peu pliés, mains légèrement vers l'avant
@@ -180,7 +192,7 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	_turn_look = lerpf(_turn_look, clampf(turn_rate * 0.09, -0.45, 0.45), _k(delta, 5.0))
 	_update_look(delta)
 	head.position = _head_base
-	head.rotation = Vector3(0.05 - lean * 0.6 - 0.35 * fid + _look.y + sin(_phase * 2.0) * 0.025 * _w, -twist * 0.85 + _look.x * still + _turn_look, -_bank * 0.3 + _look.x * 0.08 * still)
+	head.rotation = Vector3(0.05 - lean * 0.6 - accel_lean * 0.3 - 0.35 * fid + _look.y + sin(_phase * 2.0) * 0.025 * _w, -twist * 0.85 + _look.x * still + _turn_look, -_bank * 0.3 + _look.x * 0.08 * still)
 
 	# ── yeux : clignements
 	_blink_timer -= delta
@@ -210,7 +222,7 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	cape.rotation = Vector3(_cape_a, 0.0, sin(_phase) * 0.05 * _w)
 	pack.position = Vector3(0.0, Adv3DHeroModel.H_PACK.y - Adv3DHeroModel.H_CHEST.y + _pack_y, Adv3DHeroModel.H_PACK.z)
 	pack.rotation.x = -_pack_y * 2.0
-	_rest_guard(still * (1.0 - fid), breath, cos(_t * 1.9))
+	_rest_guard(still * (1.0 - fid) * (1.0 - clampf(absf(_acc) * 0.04, 0.0, 0.8)), breath, cos(_t * 1.9))
 	_sync_fabric()
 
 

@@ -20,3 +20,6 @@ Matrice 6 classes × modes applicables × animations, vidéos avant/après, aucu
 
 ## Méthode
 Lire README.md dans ce dossier. Vérifier le code et les PR avant intervention, identifier fichiers et dépendances, proposer un plan testable. Branche de travail dédiée, PR vers zimut-2.0 après vérification de la cible. CI verte, bilan des tests réellement exécutés et des limites, pas de fusion sans accord utilisateur. Ne pas modifier les autres phases sans justification. Mettre à jour le suivi de cette phase avec SHA, PR, reste à faire et validation utilisateur.
+
+## Suivi
+- Phase 4.1 — Locomotion (départ/freinage, cadence de virage, enrôlement des hanches) : branche `vibe/phase4-1-locomotion-d4dee4`, PR à compléter avec son numéro après ouverture, SHA du commit à reporter. Tests locaux : test_hero_motion_polish (4 nouveaux contrôles), test_modular_hero_bridge, test_zimut_hero_art, test_glb_equipment, test_p7_poses, test_hero3d_direct, test_sprite_animation_coverage, test_visual_polish, test_adventure_mode_isolation — tous verts. Captures avant/après : docs/zimut2/phase4/locomotion/. Reste à faire : 4.2 (esquive, mort→retour idle, poses par classe), 4.3 (clipping/perf, matrice complète), validation Android. Validation utilisateur : en attente.
