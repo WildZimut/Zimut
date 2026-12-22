@@ -2555,6 +2555,8 @@ func _play_damage(d: Dictionary) -> void:
 		_float(v, "COMBO", Color(1.0, 0.85, 0.25), 30)
 	if fatal:
 		_trace_step("fatal")
+		_trace_step("sound_request")
+		Sfx.play("crit" if crit else "hit", -2.0 if crit else -4.0)
 		await _fatal_blow(v, t)
 		return
 	_role(v, "hit")
