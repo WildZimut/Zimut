@@ -55,6 +55,9 @@ var _prev_hip_y: float = HIP_Y
 var _prev_speed: float = 0.0
 var _acc: float = 0.0           # accélération lissée (m/s²) : penché au départ, freinage en arrière
 var _turn_in: float = 0.0       # enrôlement des hanches dans le virage
+var _thigh_len: float = 0.43    # hanche → genou (mesuré dans setup, Univers GLB)
+var _shin_len: float = 0.52     # genou → plante
+var _toe_ext: float = 0.28      # profondeur du bout de botte (mesurée dans setup)
 var _look: Vector2 = Vector2.ZERO
 var _look_target: Vector2 = Vector2.ZERO
 var _look_timer: float = 2.0
@@ -87,6 +90,13 @@ func setup() -> void:
 		legs.append(l)
 		shins.append(l.get_node("Shin" + side))
 	_head_base = head.position + Vector3(0.0, 0.0, 0.03)   # tête légèrement en avant (cou naturel)
+	_thigh_len = absf(shins[0].position.y)
+	for m: MeshInstance3D in shins[0].find_children("*", "MeshInstance3D", true, false):
+		if m.position.y < -0.1:
+			_shin_len = absf(m.position.y)
+			var bb := m.get_aabb()
+			_toe_ext = maxf(absf(bb.position.z), absf(bb.end.z))
+			break
 	_rng.randomize()
 	_stance_target = 1.0 if _rng.randf() < 0.5 else -1.0
 	animate(0.0, 0.0, 0.0)
@@ -143,8 +153,6 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	var drop: float = LEG_LEN * (1.0 - cos(leg_amp * spread))
 	var bounce: float = _r * _w * 0.05 * (1.0 - spread)
 	var breath: float = sin(_t * 1.9)
-	var hip_y: float = HIP_Y - drop + bounce - 0.015 * _r - absf(st) * 0.012
-	hips.position = Vector3(cos(_phase) * 0.022 * _w + st * 0.035, hip_y, 0.0)
 	_bank = lerpf(_bank, clampf(-turn_rate * _speed * 0.018, -0.3, 0.3), _k(delta, 6.0))
 	# bassin basculé vers l'avant (cambrure), penché dans l'accélération, roulis du côté de la jambe libre
 	hips.rotation = Vector3(0.06 + accel_lean * 0.55, sin(_phase) * 0.10 * _w + _turn_in * _w + st * 0.05, _bank + st * 0.06 + cos(_phase) * 0.035 * _w)
@@ -157,7 +165,8 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	chest.rotation = Vector3(-0.07 + lean * 0.55 + accel_lean * 0.3 + sin(_phase * 2.0) * 0.02 * _w, yaw_rel * 0.55, -hips.rotation.z * 0.25 - st * 0.035 - _bank * 0.15)
 	chest.scale = Vector3(1.0 + breath * 0.008 * still, 1.0 + breath * 0.012 * still, 1.0 + breath * 0.016 * still)
 
-	# ── jambes : balancier, genou plié quand la jambe revient vers l'avant ; au repos, jambe libre détendue
+	# ── jambes : balancier, talon qui remonte quand la jambe revient vers l'avant ; au repos, jambe libre détendue
+	var reach: float = 0.0
 	for i: int in range(2):
 		var sgn_l: float = -1.0 if i == 0 else 1.0
 		var p: float = _phase + float(i) * PI
@@ -166,8 +175,18 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 		var free: float = maxf(0.0, st * sgn_l)          # cette jambe ne porte pas le poids
 		var support: float = maxf(0.0, -st * sgn_l)
 		legs[i].rotation = Vector3(-s * leg_amp - 0.06 - free * 0.1, sgn_l * free * 0.04, -hips.rotation.z - sgn_l * (support * 0.035 - 0.012))
-		var knee: float = 0.07 + _w * (0.08 + maxf(0.0, c) * (0.75 + 0.5 * _r) + _r * 0.12) + free * 0.2 + maxf(accel_lean, 0.0) * 0.65
+		# Genou : flexion au balancier (c < 0, le pied se lève au lieu de fouir le sol),
+		# appui presque tendu (c > 0, le tibia ne doit pas se redresser sous la hanche).
+		var knee: float = 0.07 + _w * (0.08 + _r * 0.12) - maxf(0.0, -c) * (0.60 + 0.40 * _r) * _w + maxf(0.0, c) * 0.12 * _w + free * 0.2 + maxf(accel_lean, 0.0) * 0.65
 		shins[i].rotation = Vector3(knee, 0, 0)
+		# Point le plus bas de la botte : plante (0,52 sous le genou) + bout/heel qui pivote (±0,28).
+		var ang: float = legs[i].rotation.x + knee
+		reach = maxf(reach, _thigh_len * cos(legs[i].rotation.x) + _shin_len * cos(ang) + _toe_ext * absf(sin(ang)))
+
+	# ── bassin : descend au contact (jambes écartées), mais jamais plus bas que la portée
+	#    réelle de la jambe la plus basse : aucun pied enterré.
+	var hip_y: float = maxf(HIP_Y - drop + bounce - 0.015 * _r - absf(st) * 0.012, reach)
+	hips.position = Vector3(cos(_phase) * 0.022 * _w + st * 0.035, hip_y, 0.0)
 
 	# ── bras : opposés aux jambes, coudes toujours un peu pliés, mains légèrement vers l'avant
 	for i: int in range(2):
