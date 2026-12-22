@@ -1,5 +1,11 @@
 # Phase 5.4 — Fiche Personnage et activation du parcours moderne
 
+> **État historique du lot 5.4.** Les mentions « quatre onglets » et les états d'activation
+> ci-dessous sont datés. L'interface courante compte **cinq onglets : HÉROS, Équipements,
+> Caractéristiques, Maîtrise, Sorts** (#627/#633). Pour l'état courant et les prochains lots,
+> suivre [`mistral/ETAT_DES_LIEUX.md`](../../../mistral/ETAT_DES_LIEUX.md) et
+> [`mistral/PHASE_05.md`](../../../mistral/PHASE_05.md). Ne pas recréer les modèles 3D.
+
 ## Comportement des parties
 
 L'écran de création crée désormais les nouvelles parties avec le marqueur

@@ -1,28 +1,43 @@
 # Phase 03 — Sylve et nations
 
-## NOUVELLES CONSIGNES PRIORITAIRES — 22 décembre 2026
+## Consignes prioritaires — gel et inspiration
 
-**Décision confirmée par Charlie : conserver les six personnages 3D actuels pour Zimut 2.0.** Leur esthétique old-school/rétro est assumée et acceptable, même si elle contraste encore avec les décors ou les ennemis. La refonte graphique des héros (modélisation, géométrie, proportions, visages, couleurs de peau, textures, tenues de base et direction artistique) est reportée à une évolution future distincte, qui requerra une nouvelle décision utilisateur. Ce gel artistique prime sur les anciennes suggestions de retouche des héros ; il ne signifie pas l'abandon des travaux d'animation ou de mise en scène. Le plafond de **45 000 triangles par personnage** reste applicable, sans décimation ni remodelage imposé.
+**Ne pas recréer, régénérer, remodeler ou refondre les six personnages 3D.** Ne modifier ni leurs GLB/BLEND, maillages, matériaux, textures, visages, couleurs de peau, proportions, silhouettes, squelettes, skinning ou équipements modulaires pour les rapprocher du décor ou des ennemis. Leur style old-school/rétro est assumé. Le plafond confirmé reste de **45 000 triangles par personnage**, sans décimation ni remodelage. Toute exception sur un asset exige l'accord explicite préalable de Charlie.
 
-Pour la phase 3, améliorer la cohérence par les décors, l'échelle apparente, l'éclairage, les ombres de scène, l'occlusion et la lisibilité. Ne pas modifier les modèles des héros pour les rapprocher du décor ou des ennemis, ni remodeler ces derniers uniquement pour supprimer le contraste rétro. Les nouveaux objectifs transversaux ci-dessous complètent les travaux existants ; comparer avec les PR déjà fusionnées avant intervention. Voir [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md).
+Améliorer la phase 3 par les décors, l'échelle apparente, l'éclairage de scène, les ombres, l'occlusion et la lisibilité. La vidéo Dofus ajoutée dans `mistral/assets` est une **inspiration uniquement** : ne reproduire à l'identique aucun de ses décors, cases, personnages, sorts, FX, interfaces ou timings. Voir [README.md](README.md), [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md) et [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md).
 
+**Branche source : dernière `origin/zimut-2.0`. Branche cible de PR : `zimut-2.0`.**
 
 ## État et priorité
-Partielle.
+
+Partielle, en complément de la phase 6. Le sol plat ISO est intégré par #632 ; les pieds et la matrice des six classes ont été traités séparément par #638. La validation visuelle et Android reste distincte de la CI.
 
 ## Travail demandé
-- Auditer carte Sylve, corriger ponts/pontons superposés, PNJ et loups mal placés, collisions, accès donjons et mini-carte.
-- Construire zone pilote village/hameau, champs, pâturages, rivière, forêt et chemins cohérents.
--  Corriger les effets d’enfoncement ou de disparition des personnages tels qu’on peut le voir dans 2 videos de la Sylve postées dans /mistral/assets
-- Définir charte par nation (matériaux, végétation, relief, architecture), soumettre aperçus avant généralisation.
-- Réutiliser assets existants, éviter bâtiments dispersés sans logique.
+
+- Auditer la carte Sylve : ponts/pontons superposés, PNJ et loups mal placés, collisions, accès donjons et mini-carte.
+- Construire une zone pilote village/hameaux, champs, pâturages, rivière, forêt et chemins cohérents.
+- Reproduire puis diagnostiquer les signalements d'enfoncement, de disparition ou d'occlusion dans les vidéos `Zimut~2/5/6.mp4` sur le build courant. Consigner mode, scène, position, caméra, SHA et vidéo originale à vitesse normale. Les vidéos et les anciens échantillonnages ne suffisent pas à établir la cause : ne pas présumer un bug de cache ou d'occlusion sans reproduction.
+- Préserver le correctif #632 et le relief des modes 3D ; ne pas rouvrir inutilement le sol plat ou le clipping traité par #638.
+- Définir une charte originale par nation (matériaux, végétation, relief, architecture), soumettre les aperçus avant généralisation.
+- Réutiliser les assets existants et éviter les bâtiments dispersés sans logique.
 
 ## Critères de livraison
-Parcours complet sans blocage, captures avant/après, cohérence visuelle et performances Android.
+
+Parcours complet sans blocage, diagnostic reproductible, captures Zimut avant/après à vitesse normale, cohérence visuelle, mesures Android et validation utilisateur distincte. Une PR par correction ou zone indépendante.
+
+## Responsabilités et dépendances
+
+La phase 3 possède l'occlusion d'environnement et la cohérence des décors. La phase 4 possède les clips et les appuis des héros. Le lot 5.8.4 consomme ces résultats pour l'ancrage, les ombres de contact et le cadrage ; il ne doit pas dupliquer les systèmes. Coordonner toute PR commune avant de modifier les mêmes fichiers.
 
 ## Méthode
-Lire README.md dans ce dossier. Vérifier le code et les PR avant intervention, identifier fichiers et dépendances, proposer un plan testable. Branche de travail dédiée, PR vers zimut-2.0 après vérification de la cible. CI verte, bilan des tests réellement exécutés et des limites, pas de fusion sans accord utilisateur. Ne pas modifier les autres phases sans justification. Mettre à jour le suivi de cette phase avec SHA, PR, reste à faire et validation utilisateur.
 
-## Nouvelles consignes — Référence visuelle transversale (22 décembre 2026)
+Créer la branche depuis la dernière `origin/zimut-2.0`, vérifier le code et les PR existantes, cibler `zimut-2.0`, exécuter les tests concernés et documenter les limites. CI verte avant Ready to Merge, aucune fusion sans accord utilisateur. Mettre à jour le suivi avec PR, SHA, CI, fusion et validation utilisateur distincte.
 
-Appliquer [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md), notamment les sections Monde, lumière et échelle et 5.8.4. Construire une identité originale des nations et une zone pilote lisible ; cohérence des ombres, échelles et occlusions, sans copie des jeux de référence. La vidéo transmise est accélérée : ne pas en déduire le rythme de jeu. La PR #632 (sol ISO plat) est fusionnée : contrôler le résultat sur appareil, préserver le relief des modes 3D et éviter de rouvrir inutilement le correctif. Fournir comparatifs de Zimut, mesures Android et validation utilisateur ; PR indépendante pour chaque chantier. Les travaux 5.8.4 dépendants de la phase 3 doivent être coordonnés, pas dupliqués.
+## Suivi
+
+| Chantier | PR / SHA de merge | CI head PR | État | Validation distincte | Reste à faire |
+|---|---|---|---|---|---|
+| Sol plat ISO | [#632](https://github.com/WildZimut/Zimut/pull/632) / `2eeace78` | verte | fusionnée | appareil à confirmer | contrôler en jeu et préserver le relief 3D |
+| Pieds au sol, acquis lié | [#638](https://github.com/WildZimut/Zimut/pull/638) / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | ne pas dupliquer ; utiliser la matrice 4.3 |
+| Diagnostic occlusion/disparition | à créer | à exécuter | non livrée comme chantier dédié | à consigner | reproduction sur build courant puis diagnostic indépendant |
+| Zone pilote Sylve et charte des nations | à créer | à exécuter | partielle | aperçus et validation préalable | lots indépendants après diagnostic |

@@ -1,5 +1,13 @@
 # Combat Evolution — cartographie des données et des VFX
 
+> **DOCUMENT HISTORIQUE — base `main` `b6f2fea0`.** Les compteurs de progression 351 lignes /
+> 380 références et les verdicts CI « en cours » ci-dessous sont obsolètes. Sur `zimut-2.0` au head
+> `8d763620`, l'index compte **355 lignes et 522 couples uniques après expansion**, sans manquant
+> ni extra ; `test_vfx_sorts` et `test_vfx_tactique` passent localement. Suivre
+> [`mistral/ETAT_DES_LIEUX.md`](../mistral/ETAT_DES_LIEUX.md) avant tout nouveau chantier.
+> Toute PR cible `zimut-2.0`. Ne pas refaire l'inventaire #576, ne pas recréer les héros et ne pas
+> copier la vidéo Dofus d'inspiration.
+
 > Audit statique du dépôt `WildZimut/Zimut`, branche `main`, base `b6f2fea0f6943012166f7c166fe115434100afcf`.
 > Source de vérité des sorts héros : `prototype/zimut/data/sorts.txt` (et non `sorts.csv`).
 > Aucun test Godot, rendu temps réel ou essai Android n'est déclaré exécuté dans ce document.

@@ -1,22 +1,30 @@
 # Phase 5.6 — Équilibrage mesuré : simulation déterministe et propositions chiffrées
 
+> **Rapport initial du lot #631, conservé comme mesure datée.** Les corrections #635 à #639
+> sont des PR ultérieures distinctes. Le tableau d'anomalies et la liste « Reste à faire »
+> ci-dessous sont historiques ; ne pas les utiliser comme état courant. Le Poison à 4 PA (P2)
+> est maintenant appliqué par #639. Suivre [`mistral/ETAT_DES_LIEUX.md`](../../../mistral/ETAT_DES_LIEUX.md)
+> pour les compteurs, tests et ratios post-fusion, et [`mistral/PHASE_05.md`](../../../mistral/PHASE_05.md)
+> pour les prochains chantiers. Toute PR cible `zimut-2.0`. Ne pas recréer les héros 3D.
+
 Lot 5.6 de la Phase 5 (`mistral/PHASE_05.md`). Les lots 5.0 à 5.5 sont fusionnés
-(PR #621 à #626, correctif fiche #627). Ce lot ne modifie **aucune donnée de jeu ni
-aucune règle de combat** : il mesure le système actuel et propose des changements
+(PR #621 à #626, correctif fiche #627). **Le lot initial n'a modifié aucune donnée de jeu
+ni aucune règle de combat** : il mesurait le système à cette date et proposait des changements
 chiffrés, conformément à la consigne « proposer des changements chiffrés avant
-équilibrage massif ». Rien ne sera appliqué sans validation du pilotage.
+équilibrage massif ». Les corrections ultérieures sont tracées en fin de document et dans
+[l'état des lieux courant](../../../mistral/ETAT_DES_LIEUX.md).
 
 - Outil reproductible : `prototype/zimut/tools/sim_equilibrage_phase56.py`
   (`--variantes --rapport docs/zimut2/phase5/phase5_6.tables.md --json`).
 - Graine fixe `20261221`, 30 répétitions par combat, difficulté Normal.
 - Audit de référence : `audit/AUDIT_GAMEPLAY_ZIMUT_2.MD` (présent sur `zimut-2.0`).
 
-## État des anomalies de l'audit au commit courant
+## État des anomalies au commit de préparation du lot #631 — HISTORIQUE
 
-Vérification statique faite à la préparation de ce lot (branche `zimut-2.0`,
-commit de tête) :
+Vérification statique figée à la préparation de ce lot (branche `zimut-2.0`,
+commit de tête de l'époque). **Ne pas lire ce tableau comme l'état courant** :
 
-| ID | Pri. | Anomalie | État au commit courant |
+| ID | Pri. | Anomalie | État à la préparation du lot #631 |
 |---|---|---|---|
 | A01 | P0 | DoT fixes sans stat/résistance ; Poison 147/2 PA | **Ouvert** : `data/sorts.txt:35` porte toujours `49 dégâts/tour (3 tours)` à 2 PA |
 | A02 | P0 | Projections Tank codées en dur (`Combat.PUSH`) | **Partiellement traité** : l'infobulle affiche désormais « Repousse de N case(s) » (`Combat.gd:1338`) ; la table `PUSH` reste une seconde source à documenter/tester |
@@ -162,7 +170,7 @@ de bord que P1, qui déclasserait le Poison au niveau 60 : 0,60 vs bande 1,5–2
 est préféré, compenser au niveau 60 (par exemple `+6 %/niveau de sort` appliqué au DoT,
 valeur de base 25).
 
-## Reste à faire (lots 5.6/5.7)
+## Reste à faire à la rédaction du lot #631 — HISTORIQUE
 
 - Exécuter `tests/sim_balance.gd`, `tests/sim_progression.gd`, `tests/sim_difficulte.gd`
   sous Godot headless (CI) pour les six classes et les builds de vocation — le sandbox de
@@ -174,10 +182,15 @@ valeur de base 25).
 - Lot 5.7 : migration des sauvegardes et recette Android (APK de test CI), captures des
   cinq onglets sur appareil.
 
-## Suivi de phase
+## Suivi de phase — état courant renvoyé à `mistral/ETAT_DES_LIEUX.md`
 
-- Lot 5.6 (mesure + propositions) : outil `tools/sim_equilibrage_phase56.py`, ce rapport ;
-  pas de changement de gameplay. Statut : mesure fusionnée (PR #631).
-- Décision du pilotage : **P2 retenu** (Poison 2 PA → 4 PA, valeur inchangée) ; P3 (plafond
-  des cumuls poison) et P1 (valeur 25/tour) non retenus pour l'instant.
-- Validation utilisateur : à confirmer (aucune fusion sans accord).
+- Lot initial 5.6 (mesure + propositions) : PR #631, merge `dcf52a73` ; ce rapport ne modifiait
+  alors aucune donnée de jeu.
+- Corrections fusionnées ultérieurement : #635 (`7a408792`, sources de forge, fallback restant),
+  #636 (`908fd847`, reset des voies), #637 (`2784836f`, auto-spells du build actif) et
+  #639 (`18cb78f8`, Poison 2 → 4 PA).
+- Décision du pilotage : **P2 retenu et appliqué** ; P3 (plafond des cumuls poison) et P1
+  (valeur 25/tour) non retenus pour l'instant. Ne pas les implémenter sans nouvelle décision.
+- La simulation Python a été rejouée sur le head `8d763620` après ces fusions. Ses ratios et ses
+  limites sont consignés dans [`mistral/ETAT_DES_LIEUX.md`](../../../mistral/ETAT_DES_LIEUX.md).
+- Validation utilisateur et validation Android restent distinctes de la CI et de la fusion.

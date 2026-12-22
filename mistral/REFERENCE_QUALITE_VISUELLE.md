@@ -6,7 +6,9 @@ Statut : direction validée pour préparer les travaux ; les choix artistiques i
 
 ## NOUVELLES CONSIGNES PRIORITAIRES — 22 décembre 2026
 
-**Décision confirmée par Charlie : conserver les six personnages 3D actuels pour Zimut 2.0.** Leur esthétique old-school/rétro est assumée et acceptable, même si elle contraste encore avec les décors ou les ennemis. La refonte graphique des héros (modélisation, géométrie, proportions, visages, couleurs de peau, textures, tenues de base et direction artistique) est reportée à une évolution future distincte, qui requerra une nouvelle décision utilisateur. Ce gel artistique prime sur les anciennes suggestions de retouche des héros ; il ne signifie pas l'abandon des travaux d'animation ou de mise en scène. Le plafond de **45 000 triangles par personnage** reste applicable, sans décimation ni remodelage imposé.
+**Décision confirmée par Charlie : IL NE FAUT PAS RECRÉER, REGÉNERER, REMODELER OU REFONDRE LES SIX PERSONNAGES 3D pour Zimut 2.0.** Leur esthétique old-school/rétro est assumée et acceptable, même si elle contraste avec les décors ou les ennemis. Sont gelés les GLB/BLEND, maillages, géométries, proportions, silhouettes, visages, couleurs de peau, matériaux, textures, tenues de base, squelettes, skinning et équipements modulaires. Ne pas exécuter les générateurs Blender ou scripts V4. Ce gel prime sur toutes les anciennes suggestions de retouche et sur toute direction artistique à long terme qui serait contradictoire.
+
+Le plafond confirmé est de **45 000 triangles par personnage** : maximum, pas cible, sans décimation ni remodelage. Les chantiers courants sont limités aux clips/réglages d'animation séparés, au positionnement externe, aux FX originaux, à l'éclairage de scène, aux ombres, à l'ancrage, au cadrage, à la caméra, au son, à la lisibilité et à l'optimisation mesurée. Toute exception touchant un asset exige l'accord explicite préalable de Charlie après preuve de l'alternative et de l'absence de changement d'apparence ou de géométrie.
 
 - Prioriser la locomotion et les animations de combat, les transitions, la posture, les appuis, les réactions et la synchronisation avec les FX. Améliorer l'éclairage de scène, les ombres, le cadrage, l'ancrage et la cohérence du décor par les systèmes de rendu existants, sans retoucher directement les modèles, leurs matériaux propres, leurs textures, leurs silhouettes, leurs squelettes ou leur skinning.
 - Préférer les clips et réglages d'animation séparés des fichiers de modèle. Si une correction technique indispensable impose de modifier un asset 3D (p. ex. un clip embarqué), expliquer pourquoi, vérifier que les données de géométrie et l'apparence restent inchangées et demander un accord explicite avant modification. Ne pas lancer de chantier de refonte des personnages dans le cadre de 5.8.
@@ -15,13 +17,15 @@ Statut : direction validée pour préparer les travaux ; les choix artistiques i
 
 ## 1. Intention et origine de la référence
 
-La vidéo de combat transmise par Charlie (lecture volontairement accélérée) est une référence de **qualité de réalisation**, non un modèle à reproduire. L'analyse de ses images retient la cohérence des décors, l'ancrage des personnages, la lisibilité de l'espace tactique, la continuité entre gestes et effets, la visibilité des combattants et une interface qui accompagne l'action. Aucun timing réel, aucune cadence d'attaque ni aucun objectif sonore n'est déduit de cette vidéo accélérée. Les éléments sonores ci-dessous sont une proposition propre à Zimut, non une transcription de la vidéo.
+La vidéo [`assets/Screen_Recording_20261222_161458_Google.mp4`](assets/Screen_Recording_20261222_161458_Google.mp4), fournie par Charlie, montre visiblement une arène **Dofus** (titre « Volcasaurus - Pandawa - 3.8.4.9 - Release » et interface Ankama). Elle est conservée dans `mistral/assets` comme exemple fourni par le pilotage, **uniquement comme source d'inspiration**. On peut y observer des principes généraux : ancrage au sol, lisibilité de l'espace tactique, visibilité des combattants, continuité entre geste et effet et interface qui accompagne l'action.
 
-Dofus et Wakfu sont des références de finition et de lisibilité, pas des cibles de reproduction. Ne pas importer, tracer, extraire, reconstruire ou imiter étroitement leurs personnages, silhouettes reconnaissables, textures, animations spécifiques, cartes, niveaux, interfaces, icônes, sorts, effets distinctifs, textes, sons, musiques, logos ou ressources. Concevoir des formes, palettes, compositions et effets originaux issus de l'univers de Zimut. Documenter la provenance et les droits des ressources utilisées. Ne pas publier la vidéo ni des captures de celle-ci dans le dépôt. Les comparatifs demandés ci-dessous sont des captures de Zimut.
+**IL NE FAUT PAS CHERCHER À REPRODUIRE CETTE VIDÉO À L'IDENTIQUE.** Ne copier ni le Pandawa, le boss Volcasaurus, l'arène Vitrifiée, son damier et ses croix, les sorts, animations, trajectoires, FX, interfaces, textes, sons, musiques ou timings. Ne pas importer, tracer, extraire, reconstruire ou imiter étroitement ces éléments ou tout autre asset Dofus/Wakfu. Ne pas dupliquer la vidéo ni ses captures ailleurs dans le dépôt et ne pas utiliser ses images comme preuves avant/après. Concevoir des formes, palettes, compositions, effets et sons originaux issus de l'univers de Zimut, avec provenance et droits documentés.
+
+Aucun timing réel, aucune cadence d'attaque et aucun objectif sonore ne sont déduits de cette vidéo. Les comparatifs demandés ci-dessous sont exclusivement des captures et vidéos originales de **Zimut**, à vitesse normale. Les fichiers `Zimut~2/5/6.mp4` sont des preuves de diagnostic phase 3, pas des modèles artistiques.
 
 ## 2. Direction artistique propre à Zimut
 
-- Fantasy illustrée, cartoon cel-shading et proportions naturelles non chibi ; contours lisibles mais pas excessivement lourds, ombres dessinées et couleurs cohérentes. Éviter les silhouettes « pâte à modeler », la rigidité de pantin et le rendu excessivement réaliste.
+- Pour les **nouveaux décors, FX et interfaces uniquement**, la direction long terme peut associer fantasy illustrée, contours lisibles, ombres dessinées et couleurs cohérentes. Cette orientation ne s'applique pas aux six héros gelés et ne justifie aucune refonte. Leur style old-school/rétro, leurs proportions et leur rendu actuels sont conservés tels quels pour Zimut 2.0 ; les anciens objectifs « non chibi », « cel-shading » ou « éviter la pâte à modeler » ne sont pas des autorisations de retouche.
 - Conserver les six classes (Tank, Chasseur, Assassin, Heal, Mage, Sylvain), chacune identifiable au premier regard par sa posture, ses mouvements, son langage visuel et son équipement, sans reprendre la silhouette d'un personnage d'un autre jeu.
 - Conserver les quatre maîtrises (Vagabond, Adepte niveau 10, Maître 30, Héros 60), la progression partagée et l'équipement visible. Les effets peuvent refléter une identité de classe ou une spécialisation sans créer de nouvelle règle de combat non validée.
 - Préserver les cinq modes : Tactique, Aventure ISO, Aventure 3D, Conquête et JCC (inchangé). Ne pas réintroduire Diorama. Toute amélioration doit respecter le rendu et les contraintes propres au mode.
@@ -38,11 +42,11 @@ Dofus et Wakfu sont des références de finition et de lisibilité, pas des cibl
 
 ## 4. Personnages et animations — phase 4
 
-- Budget maximal : **45 000 triangles par personnage**, et non 30 000. Ce plafond n'est ni un objectif obligatoire ni un minimum ; ne pas décimer systématiquement les modèles jusqu'à un seuil inférieur arbitraire. Relever les triangles réels exportés, mesurer aussi les équipements visibles et le coût en scène (matériaux, skinning, draw calls). Préserver squelette et équipements modulaires, variantes, silhouettes et modèles validés.
+- Budget maximal confirmé : **45 000 triangles par personnage**. Ce plafond n'est ni un objectif obligatoire ni un minimum ; toute ancienne limite de 30 000 ou 36 000 est historique. Ne décimer, régénérer ou remodeler aucun modèle pour atteindre un seuil. Relever les triangles réels sans modifier les exports, mesurer aussi les équipements visibles et le coût en scène (matériaux, skinning, draw calls). Préserver strictement squelette, équipements modulaires, variantes, silhouettes, matériaux et modèles validés.
 - Locomotion : appuis, transfert de poids, bassin/épaules, cadence adaptée à la vitesse, début/freinage, virages, changements de direction, transitions idle/marche/course ; tester diagonales et pentes en 3D, déplacement case à case en combat. Éviter le glissement des pieds, les traversées de vêtements et la double application du root motion.
 - Combat : posture de garde vivante, anticipation, lancement, geste de suivi, réaction propre au résultat, récupération. Orienter le lanceur vers la cible et conserver l'orientation correcte à la fin de l'action ; l'esquive et la mort ne doivent pas déclencher des états incompatibles. Les postures restent stables à l'arrêt, naturellement fléchies pendant l'effort.
 - Donner un vocabulaire de gestes original à chaque classe. Exemples à valider : Tank, poids et appuis protecteurs ; Chasseur, tension de l'arc et projection ; Assassin, impulsion courte et précise ; Heal, gestes de soutien et protection ; Mage, préparation et libération d'énergie ; Sylvain, gestes amples et organiques. Ces pistes ne fixent pas les sorts ni leurs règles.
-- Vérifier les travaux 4.1/4.2 déjà consignés dans PHASE_04.md avant d'ajouter quoi que ce soit. La phase 5.8 consomme leurs animations et événements ; elle ne doit pas créer un deuxième système de locomotion/combat.
+- Vérifier les travaux 4.1, 4.2, 4.2b et 4.3 (#629, #630, #634, #638) ainsi que l'acquis VFX #576 avant d'ajouter quoi que ce soit. La phase 4 possède les clips ; la phase 5.8 consomme leurs animations et événements sans créer un deuxième système de locomotion/combat. Consulter [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md) pour les mesures et les restes à faire courants.
 
 ## 5. FX et mise en scène — phase 5
 
@@ -68,14 +72,14 @@ Le moteur de combat reste l'unique autorité des règles, cibles, dégâts et r�
 
 ## 6. Phase 5.8 — Qualité visuelle et mise en scène des combats
 
-Proposition de découpage approuvée pour la planification. **Une PR indépendante par sous-chantier** (ou plusieurs PR plus petites si nécessaire), jamais une PR monolithique. Vérifier les travaux déjà réalisés en 3, 4 et 5.5 : réutiliser ce qui est validé, inscrire « déjà réalisé » avec PR/SHA si applicable, ne pas dupliquer. Les dépendances restent explicites dans chaque PR.
+Découpage approuvé pour la planification. **Une PR indépendante par sous-chantier** (ou plusieurs PR plus petites si nécessaire), jamais une PR monolithique. Vérifier les travaux déjà réalisés en 3, 4, 5.5 et dans la PR #576 : réutiliser ce qui est validé, inscrire « déjà réalisé » avec PR/SHA si applicable, ne pas dupliquer. Les dépendances restent explicites dans chaque PR. Le statut courant et les acquis sont dans [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md) ; les issues [#577](https://github.com/WildZimut/Zimut/issues/577), [#578](https://github.com/WildZimut/Zimut/issues/578) et [#579](https://github.com/WildZimut/Zimut/issues/579) définissent les restes à faire, dans cet ordre de dépendance.
 
 | Sous-phase | Objectif et travail | Validation attendue |
 |---|---|---|
 | 5.8.1 | Synchroniser animations, points d'émission et FX avec les événements ; adaptateur partagé Tactique/ISO et Aventure lorsque applicable. | Mêlée, projectile, zone, soin, invocation et multi-cible : impact conforme à l'événement ; aucun double dégât, tour non bloqué, orientation conservée. |
 | 5.8.2 | Réactions aux impacts/dégâts et autres résultats existants, en réutilisant les clips de phase 4. | Dégât, critique, soin, esquive, mort illustrés sans ambiguïté ; aucun retour idle prématuré, aucune animation orpheline. |
 | 5.8.3 | Identité visuelle des sorts des six classes, familles FX originales paramétrables et aperçus avant intégration. | Au moins un exemple significatif par classe, comparatif Tactique/ISO, catalogue préservé et effets secondaires lisibles. |
-| 5.8.4 | Ombres de contact, ancrage au sol, proportions et cadrage cohérents. Dépend des travaux phase 3/4. | Pas de pieds enterrés, lévitation, barres de vie cachées ; vérifier ISO plat et relief 3D. |
+| 5.8.4 | Ombres de contact, ancrage au sol, échelle apparente et cadrage cohérents. Dépend des travaux phase 3/4. | Pas de pieds enterrés, lévitation, barres de vie cachées ; vérifier ISO plat et relief 3D. |
 | 5.8.5 | Mise en valeur des coups critiques et moments forts via le résultat réel du moteur. | Critique distinguable d'une attaque normale, durée/flash maîtrisés ; pas de changement de dégâts. |
 | 5.8.6 | Fluidité des transitions et séquences, gestion des interruptions, caméra optionnelle. | Enchaînements rapides, KO, annulations, effets multiples et mode caméra désactivé : pas de blocage ni perte de lisibilité. |
 | 5.8.7 | Ambiances sonores et signaux d'action originaux/licenciés. | Cohérence geste/impact, volume réglable, pas de saturation en multi-cible ; provenance documentée. |
@@ -91,10 +95,31 @@ Ordre conseillé : établir une référence mesurée, 5.8.1 puis 5.8.2/3/4, 5.8.
 - CI : tests de non-régression du moteur, couverture des événements, chemin de secours sans FX, vérification que le rendu ne modifie pas les résultats déterministes ; APK et EXE de test si disponibles. Un test headless ne valide ni le rendu, ni la fluidité sur appareil.
 - Preuves : courtes vidéos avant/après de Zimut à vitesse normale (même scène, même sort, même cadrage), captures PNG, mesures et liste des tests. Indiquer clairement les vérifications non effectuées. Aucune validation utilisateur présumée à partir d'une CI verte.
 
+### Modèle de référence Android à remplir dans chaque PR visuelle
+
+Ne pas inventer de valeur ni de seuil. Dupliquer ce tableau dans la PR, remplir la référence avant/après avec le même protocole et lier les preuves.
+
+| Champ | Référence | Après |
+|---|---|---|
+| Téléphone, version Android, date et testeur | À mesurer | À mesurer |
+| Build, SHA, pré-release ou artefact CI | À mesurer | À mesurer |
+| Version Godot, renderer et qualité | À mesurer | À mesurer |
+| Mode, scène, graine, équipe, ennemis et équipements | À mesurer | À mesurer |
+| Caméra, qualité FX et durée de capture | À mesurer | À mesurer |
+| FPS médian / bas percentile ou frame-time p95 | À mesurer | À mesurer |
+| Mémoire maximale | À mesurer | À mesurer |
+| Draw calls / particules simultanées | À mesurer | À mesurer |
+| Chargement et stabilité | À mesurer | À mesurer |
+| Vidéo Zimut originale à vitesse normale et captures | À fournir | À fournir |
+| Tests headless et verdict CI | À consigner | À consigner |
+| Validation appareil et validation utilisateur | À consigner séparément | À consigner séparément |
+
 ## 8. Méthode de livraison et suivi
 
-Lire [README.md](README.md) et les documents [phase 3](PHASE_03.md), [phase 4](PHASE_04.md), [phase 5](PHASE_05.md). Dans chaque PR : titre « Phase 5.8.x — … », périmètre, dépendances, fichiers, PR/SHA de référence, risques, tests réels, captures/vidéos et mesures, statut CI, APK/EXE ou lien vers build si disponible, reste à faire. Mettre à jour le suivi de phase. Cible zimut-2.0 après vérification ; CI verte avant Ready for Review, aucune fusion sans accord utilisateur. Les PR non fusionnées conservent leurs artefacts CI ; les pré-releases disponibles après intégration selon la configuration de publication en vigueur.
+Lire [README.md](README.md), [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md) et les documents [phase 3](PHASE_03.md), [phase 4](PHASE_04.md), [phase 5](PHASE_05.md). Dans chaque PR : titre « Phase 5.8.x — … », périmètre, dépendances, fichiers, PR/SHA de référence, risques, tests réels, captures/vidéos et mesures, statut CI, APK/EXE ou lien vers build si disponible, reste à faire. Mettre à jour le suivi de phase. Créer la branche depuis la dernière `origin/zimut-2.0` et cibler obligatoirement `zimut-2.0`.
+
+**Draft** pendant l'implémentation ; **Ready for Review** lorsque le périmètre et les preuves sont prêts pour revue ; **Ready to Merge** seulement avec CI verte et preuves requises. Aucune fusion sans accord utilisateur. Les PR non fusionnées conservent leurs artefacts CI ; les pré-releases sont disponibles après intégration selon la configuration de publication en vigueur. Pour une PR seulement documentaire, ne pas déclarer de CI verte si les filtres du workflow n'ont déclenché aucun run.
 
 Ne pas dégrader les acquis des phases 0 à 5.7 ; ne pas modifier le JCC, la progression, les sauvegardes, les équipements validés ni les règles de combat pour des motifs purement visuels. Présenter les choix artistiques importants avant leur intégration et faire valider séparément toute décision de gameplay.
 
-La réussite n'est pas la ressemblance avec la vidéo : c'est un combat Zimut original, agréable, lisible, fluide et cohérent, où le joueur perçoit que le personnage produit réellement l'action.
+La réussite n'est pas la ressemblance avec la vidéo et ne doit jamais conduire à une reproduction à l'identique : c'est un combat Zimut original, agréable, lisible, fluide et cohérent, avec les héros 3D actuels strictement préservés, où le joueur perçoit que le personnage produit réellement l'action.

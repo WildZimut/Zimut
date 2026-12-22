@@ -1,5 +1,10 @@
 # Zimut 2.0 — Phase 5 : maîtrise, progression et combat
 
+> **Document de conception des lots 5.0 à 5.5, à lire avec sa date du 21 décembre 2026.**
+> Les états d'activation et compteurs de ce fichier ne décrivent pas nécessairement le head courant.
+> Pour les PR fusionnées, les corrections 5.6 et les prochains chantiers, suivre [`mistral/ETAT_DES_LIEUX.md`](../../../mistral/ETAT_DES_LIEUX.md) et [`mistral/PHASE_05.md`](../../../mistral/PHASE_05.md).
+> Toute branche part de `origin/zimut-2.0` et toute PR cible `zimut-2.0`. Ne pas recréer les héros 3D ; leur limite confirmée est de 45 000 triangles, sans remodelage.
+
 Décisions validées le 21 décembre 2026.
 
 ## Contrat de conception
@@ -16,8 +21,9 @@ Décisions validées le 21 décembre 2026.
   Ne pas retirer brutalement les bonus acquis dans les sauvegardes historiques ;
   conserver les données existantes pour la migration et le mode de compatibilité.
 - Changements de configuration hors combat gratuits dans le nouveau système.
-- Fiche Personnage : Équipements, Caractéristiques, Maîtrise, Sorts.
-  Préserver la prévisualisation 3D et les équipements effectivement portés.
+- Fiche Personnage actuelle : **HÉROS**, puis Équipements, Caractéristiques, Maîtrise, Sorts
+  (cinq onglets). Préserver la prévisualisation 3D et les équipements effectivement portés,
+  sans recréer ou modifier les modèles des héros.
 - Conservation des cinq modes, JCC inchangé, sauvegardes existantes préservées.
 - 522 sorts de référence, y compris les classes historiques. Aucun
   changement d'équilibrage silencieux. Les sorts réservés aux classes avancées

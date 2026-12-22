@@ -1,42 +1,57 @@
 # Phase 04 — Personnages et animations
 
-## NOUVELLES CONSIGNES PRIORITAIRES — 22 décembre 2026
+## Gel absolu des modèles — décision confirmée par Charlie
 
-**Décision confirmée par Charlie : conserver les six personnages 3D actuels pour Zimut 2.0.** Leur esthétique old-school/rétro est assumée et acceptable, même si elle contraste encore avec les décors ou les ennemis. La refonte graphique des héros (modélisation, géométrie, proportions, visages, couleurs de peau, textures, tenues de base et direction artistique) est reportée à une évolution future distincte, qui requerra une nouvelle décision utilisateur. Ce gel artistique prime sur les anciennes suggestions de retouche des héros ; il ne signifie pas l'abandon des travaux d'animation ou de mise en scène. Le plafond de **45 000 triangles par personnage** reste applicable, sans décimation ni remodelage imposé.
+**IL NE FAUT PAS RECRÉER, REGÉNERER, REMODELER OU REFONDRE LES SIX PERSONNAGES 3D POUR ZIMUT 2.0.** Ne pas modifier ou réexporter leurs GLB/BLEND ; ne pas changer les maillages, géométries, proportions, silhouettes, visages, couleurs de peau, matériaux, textures, tenues de base, squelettes, skinning ou équipements modulaires. **Ne pas exécuter les générateurs Blender, scripts V4 ou commandes de reproduction présentes dans les anciens documents.** Le style old-school/rétro actuel est assumé.
 
-- Continuer les améliorations de marche, course, transitions, garde, attaque, incantation, esquive/réaction et synchronisation des animations ; privilégier clips séparés, paramètres d'animation ou corrections de positionnement externes. Préserver les meshes, les matériaux et textures des héros, les équipements modulaires, le squelette et le skinning existants.
-- Si une correction technique indispensable impose de réexporter/modifier directement un asset GLB/BLEND (par exemple pour un clip embarqué), documenter l'alternative, démontrer que l'apparence et la géométrie restent identiques et demander l'accord explicite de Charlie avant modification. Aucune refonte de modèle ni retouche graphique dans les chantiers actuels.
-- Les consignes transversales et le chantier 5.8 sont nouveaux ; réutiliser les acquis des PR 4.1/4.2/4.3 et vérifier l'état réel du code, sans refaire les travaux déjà validés. Voir [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md).
+Le plafond confirmé par Charlie est de **45 000 triangles par personnage**. C'est un maximum, pas une cible ; il n'autorise ni décimation ni remodelage. Les anciennes limites de 30 000 ou 36 000 triangles et les objectifs de « proportions non chibi » ou de refonte cel-shading ne sont plus des consignes applicables aux héros actuels.
 
+Sont autorisés : clips et réglages d'animation séparés des fichiers de modèle, positionnement externe, transitions, appuis, FX originaux, éclairage de scène, ombres, ancrage, cadrage et optimisation mesurée. Si une exception technique impose de modifier un asset, documenter les alternatives, prouver que l'apparence et la géométrie restent identiques et obtenir **l'accord explicite préalable de Charlie** avant toute modification.
+
+**Branche source : dernière `origin/zimut-2.0`. Branche cible de PR : `zimut-2.0`.** Voir [README.md](README.md), [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md) et [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md).
 
 ## État et priorité
-Priorité P0. Tank et Chasseur validés ; Assassin, Heal, Mage, Sylvain intégrés selon pilotage, tests utilisateur à confirmer.
+
+Priorité P0. Les lots 4.1, 4.2, 4.2b et 4.3 sont fusionnés. La matrice headless des six classes passe, mais le ressenti, les timings et les performances en situation réelle sur Android restent à valider. Ne pas refaire ces lots.
 
 ## Travail demandé
-- Auditer rigs, AnimationPlayer/AnimationTree, états et événements réels.
-- Produire clips idle, marche, course, départ/arrêt, virage, attaque mêlée/distance, incantation, impact, esquive si existante, mort et retour idle.
-- Réduire rigidité : flexion genoux/coudes, transfert poids, mouvement bassin/épaules, anticipation, suivi et récupération, poses distinctes par classe.
-- Synchroniser pieds et vitesse, éviter glissement, root motion double et clipping.
-- En Aventure ISO/3D tester transitions, diagonales, pentes, origine pieds/sol et caméra.
-- En Tactique et combat Aventure tester déplacement case à case, orientation vers cible conservée après attaque, arc du Chasseur, timing impact piloté par moteur sans modifier règles.
-- Préserver squelette compatible, équipements modulaires, silhouettes, proportions non chibi, cel-shading et budget maximal de 45 000 triangles par personnage.
-- Ce plafond remplace celui de 30 000 triangles, qui conduisait parfois à des modèles réduits à environ 19 000 triangles. Ne pas appliquer de décimation systématique ni de marge arbitraire sous le plafond : privilégier la qualité des silhouettes, des déformations et des détails utiles. 45 000 est un maximum, pas un minimum ni une cible obligatoire. Mesurer le nombre réel de triangles exportés et vérifier les performances Android en situation de jeu.
-- Ne pas dégrader modèles validés ; fournir vidéos/PNG comparatifs avant push de changements artistiques.
-- Découper PR locomotion, combat, corrections clipping/perf.
+
+- Auditer les `AnimationPlayer`/`AnimationTree`, états et événements réels avant toute intervention.
+- Améliorer avec des clips séparés ou des réglages externes : idle, marche, course, départ/arrêt, virage, garde, attaque mêlée/distance, incantation, impact, esquive, mort et retour idle.
+- Réduire la rigidité par la flexion, le transfert de poids, le bassin/les épaules, l'anticipation, le suivi et la récupération, sans toucher au squelette ou au skinning des assets.
+- Synchroniser pieds et vitesse, éviter glissement, double root motion et clipping par les systèmes d'animation et de positionnement externes.
+- Tester en Aventure ISO/3D les transitions, diagonales, pentes, origine pieds/sol et caméra ; en Tactique et combat Aventure, l'orientation vers la cible et le timing piloté par le moteur sans modifier les règles.
+- Fournir des vidéos/PNG originaux de Zimut avant/après à vitesse normale et faire valider toute évolution artistique importante avant intégration.
 
 ## Critères de livraison
-Matrice 6 classes × modes applicables × animations, vidéos avant/après, aucun pied enterré ni barre de vie masquée, pas de T-pose, impacts synchronisés, CI/APK et test Android. Les animations ne doivent pas bloquer le tour.
+
+Matrice 6 classes × modes applicables × animations, aucun pied enterré ni barre de vie masquée, pas de T-pose, impacts synchronisés sans bloquer le tour, tests et CI, mesures Android et validation utilisateur distincte. Aucun changement de règles, de progression, de sauvegarde ou d'équipement dans une PR d'animation.
+
+## Point technique à corriger sans toucher aux modèles
+
+Au head audité `8d763620`, `test_zimut_hero_art.gd:43,79` utilise encore un seuil de **36 000** triangles, tandis que `test_phase4_matrice.gd:30` contrôle la limite confirmée de **45 000**. Les mesures actuelles passent dans les deux cas. La prochaine session doit proposer une PR technique indépendante pour harmoniser le test hérité à **45 000**, sans modifier, régénérer ou décimer aucun GLB/BLEND et sans changer les équipements.
+
+## Responsabilités et dépendances
+
+La phase 4 possède les clips et leur lecture. La phase 5.8.1/5.8.2 consomme les animations et événements pour la mise en scène ; elle ne crée pas un second rig. La phase 3 possède l'occlusion d'environnement ; 5.8.4 coordonne ancrage et cadrage. Les PR visuelles ne modifient jamais l'équilibrage 5.6.
 
 ## Méthode
-Lire README.md dans ce dossier. Vérifier le code et les PR avant intervention, identifier fichiers et dépendances, proposer un plan testable. Branche de travail dédiée, PR vers zimut-2.0 après vérification de la cible. CI verte, bilan des tests réellement exécutés et des limites, pas de fusion sans accord utilisateur. Ne pas modifier les autres phases sans justification. Mettre à jour le suivi de cette phase avec SHA, PR, reste à faire et validation utilisateur.
+
+Créer la branche depuis la dernière `origin/zimut-2.0`, vérifier le code et les PR existantes, cibler `zimut-2.0`, exécuter les tests concernés et documenter les limites. Une PR par chantier indépendant, CI verte avant Ready to Merge, aucune fusion sans accord utilisateur. Mettre à jour le suivi avec PR, SHA, CI, fusion et validation utilisateur distincte.
 
 ## Suivi
-- Phase 4.1 — Locomotion (départ/freinage, cadence de virage, enrôlement des hanches) : branche `vibe/phase4-1-locomotion-d4dee4`, PR à compléter avec son numéro après ouverture, SHA du commit à reporter. Tests locaux : test_hero_motion_polish (4 nouveaux contrôles), test_modular_hero_bridge, test_zimut_hero_art, test_glb_equipment, test_p7_poses, test_hero3d_direct, test_sprite_animation_coverage, test_visual_polish, test_adventure_mode_isolation — tous verts. Captures avant/après : docs/zimut2/phase4/locomotion/. Reste à faire : 4.2 (esquive, mort→retour idle, poses par classe), 4.3 (clipping/perf, matrice complète), validation Android. Validation utilisateur : en attente.
-- Phase 4.2 — Combat, vie du haut du corps + esquive : branche `vibe/phase4-2-combat-d4dee4`, PR à compléter. Garde de combat animée (respiration amplifiée, balancement d'épaules et de tête en harmoniques de la pose, transfert de poids dans la marge validée par test_glb_equipment), attaques avec torsion de colonne + transfert de poids + tête qui suit, impact renforcé (torse), nouvelle pose `dodge` câblée à `GridManager._play_status` (« Esquive ! » → `EntityView.dodge_react()`), clip `dodge` ajouté aux modèles modulaires. Tests : test_hero_motion_polish (5 nouveaux contrôles) + batterie héros et CI verte localement. Captures : docs/zimut2/phase4/combat/. Reste à faire : mort → retour idle, poses par classe, 4.3. Validation utilisateur : en attente.
-## Nouvelles consignes — Référence visuelle transversale (22 décembre 2026)
 
-Lire [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md), sections Personnages et animations, FX et mise en scène, 5.8.1/2/4/6. Priorité à la souplesse, aux appuis, à l'anticipation, aux réactions et à l'identité des six classes, en exploitant les travaux 4.1/4.2 existants. Le budget maximal reste **45 000 triangles par personnage**, sans décimation systématique ; squelette, équipements modulaires et modèles validés préservés. Ne pas copier les animations, silhouettes ou assets reconnaissables de jeux tiers ; proposer des aperçus originaux de Zimut avant toute évolution artistique majeure. Les animations doivent alimenter la mise en scène 5.8 sans dupliquer les systèmes ni modifier les règles du moteur. Recette des modes concernés, comparatifs à vitesse normale, CI et performances Android. Une PR par sous-phase ou chantier indépendant.
+| Chantier | PR / SHA head / SHA merge | CI head PR | Fusion | Validation distincte | Reste à faire |
+|---|---|---|---|---|---|
+| 4.1 — locomotion | [#629](https://github.com/WildZimut/Zimut/pull/629) / `3f17ef5c` / `46d52980` | verte | fusionnée | ressentis Android/joueur à confirmer | recette sur appareil |
+| 4.2 — haut du corps et esquive | [#630](https://github.com/WildZimut/Zimut/pull/630) / `c3611f5d` / `5e3d56aa` | verte | fusionnée | ressentis Android/joueur à confirmer | timings réels et transitions à mesurer avec 5.8 |
+| 4.2b — gardes des six classes | [#634](https://github.com/WildZimut/Zimut/pull/634) / `06a7b8e6` / `67d78d96` | verte | fusionnée | ressentis Android/joueur à confirmer | recette des six classes |
+| 4.3 — pieds au sol et matrice | [#638](https://github.com/WildZimut/Zimut/pull/638) / `7fc8a9a2` / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | validation en situation et harmonisation du seuil de test |
 
-- Phase 4.2b — Gardes par classe + mort/retour idle : branche `vibe/phase4-2b-rig-d4dee4`, PR à compléter. Garde de repos différenciée pour les six classes (`CLASS_GUARDS` dans Adv3DHeroRig.gd ; la mort → retour idle est déjà couverte par le flux existant : vue dissoute à la mort, résurrection = nouvelle vue qui repart en idle). Appuis à plat et poses distinctes vérifiés par test. Capture : docs/zimut2/phase4/gardes/gardes_classes.png. Validation utilisateur : en attente.
+Références : [matrice 4.3](../docs/zimut2/phase4/MATRICE_PHASE4.md), captures `locomotion/`, `combat/`, `gardes/` et `clipping/`. Le document [README V4](../docs/zimut2/phase4/README.md) est une **archive historique gelée** : ne pas suivre ses commandes de génération.
 
-- Phase 4.3 — Clipping pieds + matrice : branche `vibe/phase4-3-clipping-d4dee4`, PR à compléter. Correction d'un clipping préexistant (pieds enterrés jusqu'à −0,154 m en marche/course : flexion de genou au balancier au lieu de l'appui + bassin recalé sur la portée réelle de la jambe, bout de botte mesuré). Nouveau test `test_phase4_matrice.gd` : 6 classes × budget 45k / T-pose / pieds au sol / poses de combat / cadre aperçu / coût CPU — 0 échec. Mesures : triangles 23 814–33 584 (≤ 45 000, aucune décimation), animate() 0,012–0,015 ms/pas. Matrice : docs/zimut2/phase4/MATRICE_PHASE4.md. Limite : validation Android en situation réelle non faite (pas d'appareil dans le sandbox), APK de test via CI. Validation utilisateur : en attente.
+## Prochains chantiers proposés
+
+1. Harmoniser le seuil de test 36/45 k sans toucher aux modèles.
+2. Établir la recette Android des animations déjà fusionnées avec le tableau de la charte visuelle.
+3. Ne produire un complément d'animation que sur écart reproductible documenté, dans une PR indépendante et coordonnée avec 5.8.1/5.8.2.
