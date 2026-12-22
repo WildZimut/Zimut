@@ -10,9 +10,15 @@ Sont autorisés : clips et réglages d'animation séparés des fichiers de modè
 
 **Branche source : dernière `origin/zimut-2.0`. Branche cible de PR : `zimut-2.0`.** Voir [README.md](README.md), [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md) et [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md).
 
+## NOUVELLES CONSIGNES PRIORITAIRES — Postures d’attaque et ancrage en donjon
+
+Rechercher des postures **naturelles et dynamiques**, des attaques expressives et une articulation continue entre préparation, geste, émission du FX, impact, réaction et récupération. Les héros, cibles et invocations restent visibles et bien ancrés ; les effets ne masquent ni les appuis, ni les barres d’information, ni le code `BoardColors`. La vidéo Dofus inspire uniquement la fluidité et l’intensité, jamais une reproduction de posture, de geste, d’effet ou de timing.
+
+Ces objectifs s’évaluent d’abord avec les clips et réglages externes existants, sans modifier les modèles, squelettes, skinning, matériaux ou proportions. Ne produire un complément d’animation que sur un écart reproductible consigné dans [`RECETTE_ANDROID.md`](../docs/zimut2/phase4/RECETTE_ANDROID.md), avec aperçus Zimut et accord de Charlie. Une PR indépendante par classe ou défaut, coordonnée avec 5.8.2 pour les réactions et 5.8.3 pour les FX ; ne pas rouvrir les chronologies #645/#651 ni les acquis #629/#630/#634/#638 sans preuve.
+
 ## État et priorité
 
-Priorité P0. Les lots 4.1, 4.2, 4.2b et 4.3 sont fusionnés. La matrice headless des six classes passe, mais le ressenti, les timings et les performances en situation réelle sur Android restent à valider. Ne pas refaire ces lots.
+Priorité P0. Au head `91331eb2`, les lots 4.1 à 4.5 sont fusionnés : animations (#629/#630/#634/#638), seuil de test harmonisé à 45 000 (#643) et protocole Android (#646). La matrice headless passe ; les mesures et le ressenti sur appareil restent à obtenir avec le protocole existant. Ne pas refaire ces lots.
 
 ## Travail demandé
 
@@ -27,13 +33,13 @@ Priorité P0. Les lots 4.1, 4.2, 4.2b et 4.3 sont fusionnés. La matrice headles
 
 Matrice 6 classes × modes applicables × animations, aucun pied enterré ni barre de vie masquée, pas de T-pose, impacts synchronisés sans bloquer le tour, tests et CI, mesures Android et validation utilisateur distincte. Aucun changement de règles, de progression, de sauvegarde ou d'équipement dans une PR d'animation.
 
-## Point technique à corriger sans toucher aux modèles
+## Acquis techniques récents
 
-Au head audité `8d763620`, `test_zimut_hero_art.gd:43,79` utilise encore un seuil de **36 000** triangles, tandis que `test_phase4_matrice.gd:30` contrôle la limite confirmée de **45 000**. Les mesures actuelles passent dans les deux cas. La prochaine session doit proposer une PR technique indépendante pour harmoniser le test hérité à **45 000**, sans modifier, régénérer ou décimer aucun GLB/BLEND et sans changer les équipements.
+La PR [#643](https://github.com/WildZimut/Zimut/pull/643) (`ea339a3d`) a harmonisé les deux contrôles de `test_zimut_hero_art.gd` à **45 000 triangles**, sans modifier, régénérer ou décimer aucun modèle. La PR [#646](https://github.com/WildZimut/Zimut/pull/646) (`fb8b90b7`) a ajouté le protocole et le tableau de [`RECETTE_ANDROID.md`](../docs/zimut2/phase4/RECETTE_ANDROID.md). Ces chantiers sont clos côté préparation ; seule la mesure sur appareil reste à consigner.
 
 ## Responsabilités et dépendances
 
-La phase 4 possède les clips et leur lecture. La phase 5.8.1/5.8.2 consomme les animations et événements pour la mise en scène ; elle ne crée pas un second rig. La phase 3 possède l'occlusion d'environnement ; 5.8.4 coordonne ancrage et cadrage. Les PR visuelles ne modifient jamais l'équilibrage 5.6.
+La phase 4 possède les clips, les postures et leur lecture. Les lots 5.8.1/5.8.2 consomment les animations et événements pour la synchronisation et les réactions ; 5.8.3 consomme les mêmes gestes pour l’intensité des FX, sans créer un second rig. La phase 3 possède les décors, l’occlusion et l’échelle apparente des donjons ; 5.8.4 coordonne ancrage et cadrage. Les PR visuelles ne modifient jamais l'équilibrage 5.6.
 
 ## Méthode
 
@@ -47,13 +53,14 @@ Créer la branche depuis la dernière `origin/zimut-2.0`, vérifier le code et l
 | 4.2 — haut du corps et esquive | [#630](https://github.com/WildZimut/Zimut/pull/630) / `c3611f5d` / `5e3d56aa` | verte | fusionnée | ressentis Android/joueur à confirmer | timings réels et transitions à mesurer avec 5.8 |
 | 4.2b — gardes des six classes | [#634](https://github.com/WildZimut/Zimut/pull/634) / `06a7b8e6` / `67d78d96` | verte | fusionnée | ressentis Android/joueur à confirmer | recette des six classes |
 | 4.3 — pieds au sol et matrice | [#638](https://github.com/WildZimut/Zimut/pull/638) / `7fc8a9a2` / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | validation en situation |
-| 4.4 — harmonisation seuil de test 45 000 | PR à compléter / SHA à reporter | verte | à fusionner | — | recette Android (chantier 2) |
-| 4.5 — recette Android : protocole et tableau de référence | PR à compléter / SHA à reporter | (PR documentaire : workflow non déclenché) | à fusionner | protocole prêt, mesure appareil en attente du testeur | mesure réelle + report dans le suivi |
+| 4.4 — harmonisation seuil de test 45 000 | [#643](https://github.com/WildZimut/Zimut/pull/643) / `3f233c46` / `ea339a3d` | verte | fusionnée | tests verts, aucun modèle changé | aucun sur le seuil ; préserver les assets |
+| 4.5 — recette Android : protocole et tableau de référence | [#646](https://github.com/WildZimut/Zimut/pull/646) / `d20b260b` / `fb8b90b7` | workflow non déclenché (docs) | fusionnée | protocole prêt, mesures appareil à obtenir | remplir le tableau et R1–R11, puis reporter les verdicts |
+| 4.6 — postures d’attaque et ancrage en donjon | PR documentaire dédiée / SHA à reporter | workflow non déclenché | consignes préparées | écarts et aperçus à valider par Charlie | documenter les gaps R6/R9/R11, puis PR indépendantes par classe/défaut |
 
 Références : [matrice 4.3](../docs/zimut2/phase4/MATRICE_PHASE4.md), captures `locomotion/`, `combat/`, `gardes/` et `clipping/`. Le document [README V4](../docs/zimut2/phase4/README.md) est une **archive historique gelée** : ne pas suivre ses commandes de génération.
 
 ## Prochains chantiers proposés
 
-1. Harmoniser le seuil de test 36/45 k sans toucher aux modèles.
-2. Établir la recette Android des animations déjà fusionnées avec le tableau de la charte visuelle.
-3. Ne produire un complément d'animation que sur écart reproductible documenté, dans une PR indépendante et coordonnée avec 5.8.1/5.8.2.
+1. Exécuter la recette Android existante, remplir ses champs « À mesurer » et consigner R1–R11 sans inventer de résultat.
+2. Documenter tout écart de posture, d’ancrage ou d’articulation geste–FX avec une reproduction Zimut à vitesse normale.
+3. Ne produire un complément d’animation que sur écart validé, dans une PR indépendante par classe ou défaut, coordonnée avec 5.8.2/5.8.3 et sans modifier les modèles actuels.
