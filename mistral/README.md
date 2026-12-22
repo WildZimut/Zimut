@@ -1,18 +1,56 @@
 # Passation Mistral — Zimut 2.0
 
-## NOUVELLES CONSIGNES PRIORITAIRES — 22 décembre 2026
+## Point d'entrée obligatoire
 
-**Décision confirmée par Charlie : conserver les six personnages 3D actuels pour Zimut 2.0.** Leur esthétique old-school/rétro est assumée et acceptable, même si elle contraste encore avec les décors ou les ennemis. La refonte graphique des héros (modélisation, géométrie, proportions, visages, couleurs de peau, textures, tenues de base et direction artistique) est reportée à une évolution future distincte, qui requerra une nouvelle décision utilisateur. Ce gel artistique prime sur les anciennes suggestions de retouche des héros ; il ne signifie pas l'abandon des travaux d'animation ou de mise en scène. Le plafond de **45 000 triangles par personnage** reste applicable, sans décimation ni remodelage imposé.
+Lire d'abord **[ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md)**, qui consolide l'audit du head `8d763620`, les PR fusionnées, les tests réellement exécutés, les anomalies restantes et la répartition des sessions. Les rapports plus anciens sont des documents datés, pas des constats courants.
 
-La [nouvelle charte visuelle](REFERENCE_QUALITE_VISUELLE.md) et les ajouts signalés dans [phase 3](PHASE_03.md), [phase 4](PHASE_04.md) et [phase 5](PHASE_05.md) constituent de nouvelles consignes, à prendre en compte après vérification des travaux déjà effectués. Améliorer la qualité à modèles inchangés : animations, FX, éclairage, ombres, ancrage, cohérence du décor, caméra et lisibilité. Si une modification directe d'un asset de héros s'avère techniquement indispensable, obtenir un nouvel accord explicite avant de l'entreprendre. Les règles de PR, CI et validation utilisateur sont maintenues.
+**Toute branche de travail doit partir de la dernière `origin/zimut-2.0` et toute PR doit cibler `zimut-2.0`.** `main` peut servir à comparer les divergences, jamais de branche cible pour les prochains travaux Zimut 2.0. Vérifier les PR et issues ouvertes avant de choisir un chantier.
 
+## Gel des personnages 3D — décision confirmée par Charlie
 
-Priorités : phase 4 animations, phase 5 gameplay, puis phase 6 et phase 7 conditionnelle. Les phases 0–2 sont considérées validées par le pilotage, phase 3 partielle. Travailler sur des branches dédiées avec PR vers zimut-2.0, vérifier la cible et les divergences avec main avant toute modification. Ne pas fusionner sans validation utilisateur. CI verte et APK testable, bilan des fichiers, tests, risques et décisions. Ne pas confondre CI verte et validation sur appareil. Préserver cinq modes (Tactique, Aventure ISO, Aventure 3D, Conquête, JCC inchangé), sauvegardes, progression partagée, six classes et équipements visibles. Ne pas réintroduire Diorama. Lire audit/AUDIT_GAMEPLAY_ZIMUT_2.md si disponible : sa lecture sur zimut-2.0 a retourné 404 lors de la préparation, vérifier main et branches de travail avant de poursuivre la phase 5. Ne pas inventer son contenu. Tenir un journal de passation par PR. Ne pas modifier les modèles validés sans aperçus et accord. Android prioritaire. Les documents de phase sont des objectifs à vérifier contre le code, pas des constats d'audit exhaustif.
+**IL NE FAUT PAS RECRÉER, REGÉNERER, REMODELER OU REFONDRE LES SIX PERSONNAGES 3D POUR ZIMUT 2.0.** Leur style old-school/rétro est assumé et acceptable, y compris lorsqu'il contraste avec les décors ou les ennemis.
 
-## Découpage obligatoire et traçabilité des PR
+Sont interdits dans les chantiers actuels : modification ou réexport des GLB/BLEND, changement de maillage, géométrie, proportions, silhouette, visage, couleur de peau, matériaux, textures, tenue de base, squelette, skinning ou équipement modulaire. **Ne pas exécuter les générateurs Blender, scripts V4 ou anciennes commandes de reproduction des héros.** Les documents `docs/zimut2/phase4/` décrivant ces opérations sont historiques.
 
-- Une PR par sous-phase ou chantier fonctionnel indépendant ; subdiviser les gros chantiers en PR testables. Ne jamais regrouper plusieurs phases dans une PR.
-- Nommer chaque PR avec la phase/sous-phase (ex. `Phase 5.3 — Spécialisations des classes`). Identifier les dépendances et la branche cible.
-- Décrire objectifs, fichiers modifiés, changements, critères d'acceptation, tests réellement exécutés, résultats CI, risques, décisions et reste à faire. Ajouter captures/vidéos pour les changements visuels et APK lorsque pertinent.
-- Tenir un suivi par phase avec numéro et lien de PR, SHA, statut CI, statut de fusion et validation utilisateur distincte. Signaler les travaux partiels.
-- CI verte avant Ready to Merge ; aucune fusion sans accord utilisateur. Ne pas mélanger corrections sans rapport. Préserver la possibilité de contrôler, tester ou annuler chaque chantier séparément.
+Le plafond confirmé par Charlie reste de **45 000 triangles par personnage**. C'est un maximum, pas un objectif ni une autorisation de décimation ou de remodelage. Toute référence à 30 000 ou 36 000 triangles comme limite courante est obsolète.
+
+Sont autorisés : animations et clips séparés des modèles, réglage de leur lecture, positionnement externe, FX originaux, éclairage de scène, ombres de contact, ancrage, cadrage, caméra, son, lisibilité et optimisation Android mesurée. Si une exception technique impose réellement de toucher un asset de héros, il faut d'abord documenter les alternatives, prouver que l'apparence et la géométrie resteront identiques et obtenir **l'accord explicite préalable de Charlie**. À défaut, ne pas modifier l'asset.
+
+## Vidéo d'exemple — inspiration uniquement
+
+`mistral/assets/Screen_Recording_20261222_161458_Google.mp4` montre visiblement une arène **Dofus**. Charlie la fournit comme source d'inspiration pour la finition et la lisibilité. **IL NE FAUT PAS CHERCHER À LA REPRODUIRE À L'IDENTIQUE.** Ne copier ni ses personnages, boss, arènes, cases, sorts, animations, FX, interfaces, textes, sons ou timings. Ne pas en extraire des assets et ne pas dupliquer la vidéo ou ses captures ailleurs dans le dépôt.
+
+Les comparatifs de livraison doivent être des captures et vidéos originales de **Zimut**, à vitesse normale, avec scènes et cadrages comparables. Les vidéos `Zimut~2/5/6.mp4` servent au diagnostic de la phase 3, pas de modèle artistique à copier. Voir [assets/info.md](assets/info.md) et [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md).
+
+## Priorités et répartition
+
+1. Phase 4 : animations à modèles strictement inchangés.
+2. Phase 5 : maîtrises, spécialisations, intégrité, équilibrage mesuré, progression et interface Personnage.
+3. Phase 5.8 : synchronisation, FX, mise en scène et lisibilité, en réutilisant les issues #577–#579 et la PR #576.
+4. Phase 3 puis phase 6 : cohérence de la zone pilote, occlusion et vie du monde.
+5. Phase 7 : généralisation et optimisation seulement après validation des pilotes.
+
+La matrice détaillée des propriétaires et dépendances est dans [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md). Une PR indépendante par chantier ou sous-phase ; ne jamais regrouper plusieurs phases. Présenter les modifications artistiques importantes et les décisions structurantes de gameplay avant leur intégration. Ne pas fusionner sans l'accord de Charlie.
+
+## Invariants fonctionnels
+
+Préserver les sauvegardes, la progression partagée, les six classes, les équipements modulaires visibles, les 522 entrées du catalogue de sorts et les cinq modes : Tactique, Aventure ISO, Aventure 3D, Conquête et JCC inchangé. Ne pas réintroduire Diorama. Le moteur de combat reste l'unique autorité des règles, cibles, dégâts et résultats. Une PR visuelle ne modifie ni PA, dégâts, équilibrage, maîtrises, progression ou sauvegardes.
+
+Android reste prioritaire. Ne jamais confondre CI verte, test headless, validation sur appareil et validation utilisateur.
+
+## Audits et documents historiques
+
+- Audit gameplay initial : **[`audit/AUDIT_GAMEPLAY_ZIMUT_2.MD`](../audit/AUDIT_GAMEPLAY_ZIMUT_2.MD)**, extension `.MD` majuscule, base figée au commit `3b266d06`.
+- Réactualisation courante : **[ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md)**, section A01–A18.
+- Rapport de simulation : [`docs/zimut2/phase5/phase5_6.md`](../docs/zimut2/phase5/phase5_6.md), avec les corrections postérieures consignées dans l'état des lieux.
+- Les documents Combat Evolution et les anciens lots de phase 4/5 doivent être lus avec leur date et leurs avertissements ; ne pas réutiliser leurs compteurs ou leurs commandes de génération sans vérifier le code courant.
+
+## Découpage, CI et traçabilité des PR
+
+- Nommer la PR avec sa phase/sous-phase et identifier les dépendances ainsi que la cible `zimut-2.0`.
+- Décrire objectifs, fichiers, changements, critères d'acceptation, tests réellement exécutés, résultats CI, risques, décisions et reste à faire.
+- Joindre captures/vidéos Zimut pour les changements visuels, mesures Android et APK ou artefact de test lorsque pertinent.
+- Mettre à jour le suivi de phase avec lien de PR, SHA, statut CI, statut de fusion et **validation utilisateur distincte**.
+- **Draft** : implémentation en cours. **Ready for Review** : périmètre terminé et preuves disponibles pour revue. **Ready to Merge** : CI verte et preuves requises réunies. La fusion reste soumise à l'accord explicite de Charlie.
+- Le workflow ne se déclenche que pour `prototype/zimut/**` ou sa propre modification. Pour une PR uniquement documentaire, consigner les vérifications de liens et de contenu et ne pas déclarer une CI verte si aucun run n'a été déclenché.
+- Les artefacts d'une PR non fusionnée restent disponibles dans CI ; les pré-releases sont publiées après intégration selon la configuration en vigueur.

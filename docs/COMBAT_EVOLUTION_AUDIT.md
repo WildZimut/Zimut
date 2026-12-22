@@ -1,5 +1,12 @@
 # Combat Evolution — audit technique initial
 
+> **DOCUMENT HISTORIQUE — base `main` `b6f2fea0`.** Ne pas utiliser ses verdicts CI « en cours »
+> ni son état comme constats courants. La PR #576 est un acquis présent sur `zimut-2.0` ;
+> `test_vfx_sorts` et `test_vfx_tactique` passent sur le head audité `8d763620`.
+> Suivre [`mistral/ETAT_DES_LIEUX.md`](../mistral/ETAT_DES_LIEUX.md) et les issues #577–#579
+> pour les mesures restantes. Toute nouvelle branche part de `origin/zimut-2.0` et toute PR cible
+> `zimut-2.0`. Ne pas recréer les héros 3D ni copier la vidéo Dofus d'inspiration.
+
 > Chantier prioritaire : améliorer la sensation, la lisibilité et la mise en scène des combats sans modifier les règles de gameplay.
 > Base d'audit : `main`, commit `b6f2fea0f6943012166f7c166fe115434100afcf`.
 > État : audit statique initial. Aucun test Godot ni test sur appareil n'est déclaré exécuté dans cette livraison.
@@ -121,4 +128,7 @@ Le détail des volumes, des responsabilités de chaque fichier, de la sélection
 - Les lecteurs 2D et isométrique partagent le résolveur et les images. La parité du profil Économie a été corrigée dans la PR #576 : les deux lecteurs désactivent les mêmes cinq familles lourdes et laissent le repli générique prendre le relais.
 - Le test VFX tactique et le test d'animations isométriques `test_vfx_sorts.gd` sont maintenant inscrits dans la CI. Ce dernier analyse le catalogue avec `Combat.parse()`, la classe du lanceur et des contextes de distance autorisés.
 
-Cette cartographie initiale reste en partie statique. Le test Godot de catalogue utilisant réellement `Combat.parse()` est exécuté par la CI via `tests/ci`. La CI a réussi sur le commit `d6540ffbfe26aa2757591fcd180f67e3f3b89c4c`; la nouvelle exécution incluant la correction de parité Économie est en cours.
+Cette cartographie initiale reste en partie statique. Les verdicts CI cités dans ce rapport sont
+historiques. Sur le head `8d763620`, `test_vfx_sorts` et `test_vfx_tactique` ont été rejoués
+localement avec zéro échec ; le suivi courant et les mesures restant à faire sont dans
+[`mistral/ETAT_DES_LIEUX.md`](../mistral/ETAT_DES_LIEUX.md).

@@ -1,5 +1,10 @@
 # Phase 5.5 — Cohérence Tactique / ISO et préparation des tests Android
 
+> **Rapport historique du lot 5.5.** La recette ci-dessous décrit le protocole préparé à cette
+> étape, pas une validation Android actuelle. Les mentions « quatre onglets » sont obsolètes :
+> l'interface courante en compte cinq, HÉROS compris. Suivre [`mistral/ETAT_DES_LIEUX.md`](../../../mistral/ETAT_DES_LIEUX.md)
+> pour les tests réellement exécutés et les validations restant à faire. Toute PR cible `zimut-2.0`.
+
 ## Noyau partagé
 
 Le combat Tactique (Main) et le combat sur carte (IsoCombat) utilisent le même

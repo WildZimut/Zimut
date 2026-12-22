@@ -1,5 +1,10 @@
 # Zimut 2.0 · Phase 4 — les six classes en tenue de départ (variante B retenue)
 
+> **ARCHIVE HISTORIQUE — GEL ABSOLU DES HÉROS POUR ZIMUT 2.0.**
+> **NE PAS RECRÉER, REGÉNERER, REMODELER OU REFONDRE LES PERSONNAGES 3D.** Ne pas exécuter les générateurs Blender, scripts V4 ou commandes de ce document et ne modifier aucun GLB/BLEND, maillage, matériau, texture, proportion, silhouette, squelette, skinning ou équipement modulaire. Le style old-school/rétro actuel est assumé.
+>
+> La limite actuellement confirmée par Charlie est de **45 000 triangles par personnage**, sans décimation ni remodelage. Les consignes courantes sont dans [`mistral/README.md`](../../../mistral/README.md) et [`mistral/ETAT_DES_LIEUX.md`](../../../mistral/ETAT_DES_LIEUX.md). Toute exception sur un asset exige son accord explicite préalable.
+
 ![Tank, Assassin, Heal, Mage, Sylvain et Chasseur, de gauche à droite](Equipe.png)
 
 Itération 4 de la phase 4 : la **variante « B · fantastique » est retenue pour les six
@@ -35,10 +40,12 @@ d'origine pour le duo). Le rendu du shader Godot peut différer.
 | Mage | 33 182 | mesuré en CI | [GLB](../../../prototype/zimut/assets/heroes/Mage.glb) · [BLEND](Mage.blend) · [PNG](Mage.png) |
 | Sylvain | 29 546 | mesuré en CI | [GLB](../../../prototype/zimut/assets/heroes/Sylvain.glb) · [BLEND](Sylvain.blend) · [PNG](Sylvain.png) |
 
-Le plafond du test (`test_zimut_hero_art.gd`) est porté à **36 000** pour les six classes
-(avant : 18 000 pour le duo, 30 000 pour les quatre autres), avec l'accord de la direction
-artistique. Les planches comparatives avant/après sont dans
-[planche_comparative_phase4.png](planche_comparative_phase4.png).
+Dans cette archive V4, le test hérité (`test_zimut_hero_art.gd`) utilisait un plafond de
+**36 000** pour les six classes (avant : 18 000 pour le duo, 30 000 pour les quatre autres).
+**Ce chiffre est historique, pas la limite courante.** Charlie confirme **45 000 triangles par
+personnage**. Au head `8d763620`, le test hérité à 36 000 et `test_phase4_matrice.gd` à 45 000
+coexistent ; leur harmonisation devra se faire dans une PR technique sans modifier aucun modèle.
+Les comparatifs historiques sont les PNG versionnés dans ce dossier.
 
 ## Intégration
 
@@ -55,7 +62,7 @@ haut et +Z vers l'avant dans Godot. La hauteur minimale des semelles est de 0,00
 animations et les quatre squelettes de tissu à deux os. Les exports GLB ne contiennent donc
 pas d'animations autonomes. Les BLEND et les PNG restent hors du projet Godot et de l'APK.
 
-## Reproduction depuis la racine du dépôt
+## Archive de reproduction V4 — NE PAS EXÉCUTER pour Zimut 2.0
 
 ```bash
 blender -b --python-exit-code 1 --python docs/zimut2/generate_heroes_v4.py -- \
@@ -77,6 +84,7 @@ Génération avec Blender 4.3.2. Les variantes disponibles sont `base` (état an
 `A` (modérée) et `B` (fantastique, retenue) ; le filtre `--only Classe1,Classe2` limite la
 régénération. La CI du dépôt exécute les tests dans le projet complet sous Godot 4.7.2.
 
-Avant fusion, valider l'aspect en jeu, les intersections en mouvement, le cadrage et la
-fluidité sur appareil Android. Les comptages de triangles ci-dessus proviennent des GLB ;
-les totaux « équipé » sont mesurés par la CI.
+Dans le lot V4 historique, la validation portait sur l'aspect en jeu, les intersections en
+mouvement, le cadrage et la fluidité Android. Les comptages ci-dessus proviennent des GLB de
+cette archive. Pour tout travail courant, conserver ces assets inchangés et suivre les consignes
+actuelles de `mistral/`.
