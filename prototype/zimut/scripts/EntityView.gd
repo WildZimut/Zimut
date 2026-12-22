@@ -520,6 +520,7 @@ func _try_clip_model() -> void:
 		clips = {"idle": {"dur": 1.8, "loop": true, "key": 0.0}, "walk": {"dur": 0.65, "loop": true, "key": 0.0},
 			"run": {"dur": 0.52, "loop": true, "key": 0.0}, "attack": {"dur": 0.60, "loop": false, "key": 0.48}, "volley": {"dur": 0.60, "loop": false, "key": 0.48}, "ranged": {"dur": 0.60, "loop": false, "key": 0.48},
 			"cast": {"dur": 0.72, "loop": false, "key": 0.52}, "hit": {"dur": 0.35, "loop": false, "key": 0.25},
+			"dodge": {"dur": 0.5, "loop": false, "key": 0.3},
 			"dead": {"dur": 0.60, "loop": false, "key": 0.65}}
 	for an: String in clips.keys():
 		var m: Dictionary = clips[an]
@@ -1301,6 +1302,12 @@ func hit_react(strength: float = 1.0, from: Vector2 = Vector2.INF) -> void:
 		dir = (position - from).normalized()
 	_kb = Vector2(dir.x * 13.0, dir.y * 6.0) * strength
 	_tilt = clampf(dir.x, -1.0, 1.0) * 0.16 * strength
+
+
+## Esquive réussie : le modèle 3D évite l'impact (pas de recul ni de flash, le coup n'est pas reçu).
+func dodge_react() -> void:
+	if _sq_ok and not dying:
+		_sq_start("dodge", 0.5)
 
 
 ## V47 : teinte brève du sprite (impact reçu, lueur de lanceur) qui revient à la normale.

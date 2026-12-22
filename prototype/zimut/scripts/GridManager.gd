@@ -1857,6 +1857,8 @@ func _play_status(d: Dictionary) -> void:
 	var v: EntityView = _view(d["target"])
 	if v == null:
 		return
+	if String(d["text"]).begins_with("Esquive"):
+		v.dodge_react()
 	var col: Color = d.get("color", Color.WHITE)
 	var good: bool = bool(d.get("good", false))
 	_float_text(v, String(d["text"]), col, 22)
