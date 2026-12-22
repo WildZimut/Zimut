@@ -2112,7 +2112,7 @@ func _build_spells() -> void:
 	points.tooltip_text = "%d points par niveau ; +%d %% par rang, maximum %d. Le rang n → n+1 coûte n points." % [ClassRules.SPELL_POINTS_PER_LEVEL, roundi(ProgressionManager.SPELL_LEVEL_BONUS_PCT), ProgressionManager.SPELL_LEVEL_MAX]
 	info.add_child(points)
 	var auto_b := _btn("RÉPARTITION AUTO", Color(0.40, 0.75, 0.45), 18, Vector2(210, 48))
-	auto_b.tooltip_text = "Monte automatiquement les sorts de dégâts et de soin ; les points gagnés plus tard seront aussi répartis."
+	auto_b.tooltip_text = "Monte automatiquement les sorts de dégâts et de soin du build actif ; les points gagnés plus tard seront aussi répartis."
 	auto_b.pressed.connect(func() -> void:
 		ProgressionManager.auto_spells(_save, _classe)
 		_persist()
