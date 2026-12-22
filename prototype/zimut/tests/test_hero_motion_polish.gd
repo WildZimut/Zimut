@@ -85,6 +85,21 @@ func _run() -> void:
 	check(cadence_turn > cadence_straight,"turns quicken the cadence")
 	h2.queue_free()
 	h3.queue_free()
+	var class_rigs := {}
+	for cls: String in ["Tank","Assassin","Heal"]:
+		var rg: Adv3DHeroRig = Adv3DHeroModel.make_hero(cls, true)
+		root.add_child(rg)
+		rg.combat_pose("idle",0.5)
+		class_rigs[cls] = rg
+	check(class_rigs["Tank"].chest.rotation.x != class_rigs["Heal"].chest.rotation.x,"guards differ per class")
+	var feet_tank: float = (class_rigs["Tank"].shins[0].global_position - class_rigs["Tank"].shins[1].global_position).length()
+	var feet_heal: float = (class_rigs["Heal"].shins[0].global_position - class_rigs["Heal"].shins[1].global_position).length()
+	check(feet_tank > feet_heal,"Tank stance wider than Heal")
+	for cls: String in class_rigs.keys():
+		var rg2: Adv3DHeroRig = class_rigs[cls]
+		for shin in rg2.shins:
+			check(shin.global_basis.y.dot(Vector3.UP) > 0.999,cls+" flat sole in guard")
+		rg2.queue_free()
 	await process_frame
 	print("Failures: ",failures)
 	quit(1 if failures else 0)

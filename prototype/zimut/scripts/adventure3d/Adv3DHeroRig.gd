@@ -277,31 +277,59 @@ func stride() -> float:
 
 ## Les deux modèles GLB partagent les articulations, chacun a sa garde.
 ## La pose est recalculée après la base et avant la synchronisation du tissu.
+## Garde de repos par classe : pose asymétrique, appuis et port d'armes distincts.
+## thigh : cuisses (L, R) ; upper/lower : bras et avant-bras (L, R) ; knee : flexion du tibia ;
+## chest/head : bases de rotation ; shift/turn : déhanché et enrôlement du bassin.
+const CLASS_GUARDS := {
+	"Chasseur": {"shift": 0.065, "turn": 0.13, "drop": 0.009, "chest": Vector3(-0.06, -0.15, 0.035), "head": Vector3(0.0, 0.0, -0.08),
+		"thigh": [Vector3(-0.23, -0.16, 0.14), Vector3(0.18, 0.16, -0.025)],
+		"upper": [Vector3(0.07, -0.20, -0.37), Vector3(0.29, -0.22, 0.42)],
+		"lower": [Vector3(-0.43, -0.22, 0.20), Vector3(-0.89, -0.28, -0.39)], "knee": 0.21},
+	"Tank": {"shift": 0.055, "turn": -0.08, "drop": 0.012, "chest": Vector3(0.05, 0.10, 0.03), "head": Vector3(0.0, 0.06, -0.05),
+		"thigh": [Vector3(-0.23, -0.16, 0.16), Vector3(0.18, 0.16, -0.16)],
+		"upper": [Vector3(0.10, -0.24, -0.30), Vector3(0.26, -0.14, 0.34)],
+		"lower": [Vector3(-0.55, -0.10, 0.12), Vector3(-0.60, 0.10, 0.10)], "knee": 0.24},
+	"Assassin": {"shift": -0.02, "turn": 0.24, "drop": 0.013, "chest": Vector3(0.075, -0.14, -0.07), "head": Vector3(-0.03, 0.02, 0.08),
+		"thigh": [Vector3(-0.28, -0.16, 0.12), Vector3(0.18, 0.16, -0.12)],
+		"upper": [Vector3(0.12, 0.26, -0.32), Vector3(0.10, -0.20, 0.38)],
+		"lower": [Vector3(-0.85, -0.10, 0.15), Vector3(-0.80, 0.05, -0.20)], "knee": 0.26},
+	"Heal": {"shift": -0.03, "turn": 0.10, "drop": 0.011, "chest": Vector3(0.02, -0.12, -0.03), "head": Vector3(0.0, 0.08, 0.05),
+		"thigh": [Vector3(-0.23, -0.16, 0.09), Vector3(0.18, 0.16, -0.09)],
+		"upper": [Vector3(0.10, 0.30, -0.26), Vector3(0.14, -0.26, 0.28)],
+		"lower": [Vector3(-0.55, 0.0, 0.06), Vector3(-0.55, 0.10, 0.02)], "knee": 0.20},
+	"Mage": {"shift": -0.035, "turn": 0.22, "drop": 0.011, "chest": Vector3(0.05, -0.12, -0.06), "head": Vector3(0.04, 0.04, 0.07),
+		"thigh": [Vector3(-0.23, -0.16, 0.10), Vector3(0.18, 0.16, -0.10)],
+		"upper": [Vector3(0.06, 0.24, -0.24), Vector3(0.22, -0.16, 0.30)],
+		"lower": [Vector3(-0.62, -0.06, 0.10), Vector3(-0.44, 0.20, 0.06)], "knee": 0.20},
+	"Sylvain": {"shift": -0.035, "turn": 0.19, "drop": 0.011, "chest": Vector3(0.035, -0.22, -0.055), "head": Vector3(0.0, 0.0, 0.065),
+		"thigh": [Vector3(-0.23, -0.16, 0.105), Vector3(0.18, 0.16, -0.105)],
+		"upper": [Vector3(0.04, 0.22, -0.19), Vector3(0.18, -0.10, 0.24)],
+		"lower": [Vector3(-0.67, -0.05, 0.08), Vector3(-0.50, 0.16, 0.045)], "knee": 0.21},
+}
+
+
 func _rest_guard(amount: float, breath: float, sway: float) -> void:
 	if amount <= 0.0 or not has_meta("glb_source"):
 		return
-	var hunter: bool = get_meta("hero_class", "") == "Chasseur"
-	var shift := 0.065 if hunter else -0.035
-	var turn := 0.13 if hunter else 0.19
-	hips.position = hips.position.lerp(Vector3(shift * (0.9 + 0.1 * (0.5 + 0.5 * sway)), HIP_Y - (0.009 if hunter else 0.011) + 0.006 * breath, 0), amount)
+	var g: Dictionary = CLASS_GUARDS.get(get_meta("hero_class", ""), CLASS_GUARDS["Sylvain"])
+	var shift: float = g["shift"]
+	var turn: float = g["turn"]
+	hips.position = hips.position.lerp(Vector3(shift * (0.9 + 0.1 * (0.5 + 0.5 * sway)), HIP_Y - float(g["drop"]) + 0.006 * breath, 0), amount)
 	hips.rotation = hips.rotation.lerp(Vector3(0.014 * breath, turn + 0.01 * sway, 0.008 * sway), amount)
 	torso.rotation = torso.rotation.lerp(Vector3(0.035 + 0.016 * breath, -turn * 0.55 + 0.02 * sway, -shift + 0.006 * sway), amount)
-	chest.rotation = chest.rotation.lerp(Vector3((-0.06 if hunter else 0.035) + 0.032 * breath, -turn * 1.15 + 0.03 * sway, (0.035 if hunter else -0.055) + 0.006 * sway), amount)
-	head.rotation += Vector3(-0.035 + 0.016 * breath, turn * 0.55 + 0.03 * sway, (-0.08 if hunter else 0.065) + 0.008 * sway) * amount
+	var cb: Vector3 = g["chest"]
+	chest.rotation = chest.rotation.lerp(Vector3(cb.x + 0.032 * breath, cb.y + 0.03 * sway, cb.z + 0.006 * sway), amount)
+	var hb: Vector3 = g["head"]
+	head.rotation += Vector3(hb.x - 0.035 + 0.016 * breath, hb.y + turn * 0.55 + 0.03 * sway, hb.z + 0.008 * sway) * amount
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
-		var forward := 0.23 if i == 0 else -0.18
-		var spread := (0.14 if i == 0 else -0.025) if hunter else 0.105
-		var thigh := Vector3(-forward, side * 0.16, side * spread)
+		var thigh: Vector3 = g["thigh"][i]
 		legs[i].rotation = legs[i].rotation.lerp(thigh, amount)
 		# La botte est solidaire du tibia. Compenser le roulis de la cuisse.
-		var shin := Basis.from_euler(thigh).transposed() * Basis(Vector3.UP, side * 0.21)
+		var shin := Basis.from_euler(thigh).transposed() * Basis(Vector3.UP, side * float(g["knee"]))
 		shins[i].quaternion = shins[i].quaternion.slerp(shin.get_rotation_quaternion(), amount)
-		var upper := Vector3(0.07, -0.20, -0.37) if i == 0 else Vector3(0.29, -0.22, 0.42)
-		var lower := Vector3(-0.43, -0.22, 0.20) if i == 0 else Vector3(-0.89, -0.28, -0.39)
-		if not hunter:
-			upper = Vector3(0.04, 0.22, -0.19) if i == 0 else Vector3(0.18, -0.10, 0.24)
-			lower = Vector3(-0.67, -0.05, 0.08) if i == 0 else Vector3(-0.50, 0.16, 0.045)
+		var upper: Vector3 = g["upper"][i]
+		var lower: Vector3 = g["lower"][i]
 		upper.x += 0.012 * sway * side
 		upper.z += 0.008 * breath * side
 		lower.x += 0.015 * breath
