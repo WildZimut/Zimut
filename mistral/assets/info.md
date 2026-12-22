@@ -7,6 +7,8 @@ Ces fichiers sont des documents de travail fournis pour le pilotage. Leur prése
 - `Screen_Recording_20261222_161458_Google.mp4` : enregistrement Android de 38,56 s ajouté par Charlie. Les images montrent visiblement une arène **Dofus**, avec le titre « Volcasaurus - Pandawa - 3.8.4.9 - Release » et une interface Ankama.
 - **Inspiration uniquement : IL NE FAUT PAS CHERCHER À REPRODUIRE LA VIDÉO À L'IDENTIQUE.** Ne copier ni personnages, boss, arènes, damier/croix, sorts, animations, trajectoires, FX, interfaces, textes, sons ou timings.
 - Ne pas extraire ses images ou ressources pour le jeu, ne pas la dupliquer ailleurs dans le dépôt et ne pas utiliser ses captures comme preuves avant/après. Les livraisons doivent montrer des créations originales de **Zimut**, à vitesse normale.
+- Pour les chantiers FX d’attaque et décors de donjon, ne retenir que les principes de fluidité, d’intensité, de visibilité des héros et invocations, d’ancrage, de proportions et de continuité geste–effet. Ne pas reproduire son arène, sa grille, ses sorts, ses gestes, ses trajectoires, ses FX, son interface, ses textes, ses sons ou ses timings.
+- Les exigences communes sont dans `../README.md` et `../REFERENCE_QUALITE_VISUELLE.md`. Les recettes spécialisées sont préparées dans des PR indépendantes : `docs/zimut2/phase3/RECETTE_DONJON.md` (D1–D8), `docs/zimut2/phase4/RECETTE_ANDROID.md` (R1–R11), `docs/zimut2/phase5/phase5_8_2.md` (R2.1–R2.8) et `docs/zimut2/phase5/phase5_8_3.md` (pilote puis exemples par classe). Ces chemins sont cités en code inline car les fichiers peuvent ne pas encore exister sur la branche transversale.
 
 ## Vidéos Zimut de diagnostic phase 3
 

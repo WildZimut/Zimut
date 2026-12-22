@@ -1,6 +1,8 @@
 # Zimut 2.0 — État des lieux et passation
 
-Audit de pilotage réalisé le 22 décembre 2026 à 18:32 UTC sur **`zimut-2.0`**, head **`8d76362022c1f7d75bbde72dea3f33462c521cae`**. Aucune PR n'était ouverte à ce moment ; les issues #577, #578 et #579 restent ouvertes.
+Audit de pilotage initial réalisé le 22 décembre 2026 à 18:32 UTC sur **`zimut-2.0`**, head **`8d76362022c1f7d75bbde72dea3f33462c521cae`**. Aucune PR n'était ouverte à ce moment ; les issues #577, #578 et #579 étaient ouvertes.
+
+> **Réactualisation du 22 décembre 2026 à 22:43 UTC — head `91331eb28819b83c235906049eb53611983c3fe0`.** Les PR #640 à #651 sont fusionnées. Le présent document conserve les mesures et lignes de code datées de l'audit `8d763620` comme historique, puis ajoute les acquis récents et leur reste à faire. Pour A04, A18 et le seuil de triangles, les corrections postérieures #641/#642/#643 priment sur les constats initiaux. Vérifier le code et les issues sur la dernière `origin/zimut-2.0` avant tout nouveau chantier.
 
 Ce document est le point d'entrée courant pour les prochaines sessions. Il réactualise les constats sans réécrire les rapports datés. En cas de contradiction, la décision utilisateur la plus récente et [README.md](README.md) priment, puis le code réellement présent sur `zimut-2.0` doit être vérifié.
 
@@ -56,7 +58,7 @@ Les SHA ci-dessous sont tronqués à huit caractères. « CI head PR » décrit 
 | 3 — sol plat ISO | [#632](https://github.com/WildZimut/Zimut/pull/632) | `689f3637` / `2eeace78` | verte | contrôle appareil à confirmer |
 | Couleur de maîtrise sélectionnée | [#633](https://github.com/WildZimut/Zimut/pull/633) | `4b9bf371` / `c96e2dcb` | verte | lisibilité APK à confirmer |
 | 4.2b — gardes des six classes | [#634](https://github.com/WildZimut/Zimut/pull/634) | `06a7b8e6` / `67d78d96` | verte | ressentis Android/joueur à confirmer |
-| A04 — sources de forge | [#635](https://github.com/WildZimut/Zimut/pull/635) | `dd2250bf` / `7a408792` | verte | recette joueur à confirmer ; fallback restant ci-dessous |
+| A04 — sources de forge | [#635](https://github.com/WildZimut/Zimut/pull/635), complétée par [#642](https://github.com/WildZimut/Zimut/pull/642) | `dd2250bf` / `7a408792`, puis `3ade16e9` / `8af84cca` | `#635` : verte ; `#642` : non reconsignée ici | fallback supprimé par #642 ; recette joueur à confirmer |
 | A06 — reset des voies | [#636](https://github.com/WildZimut/Zimut/pull/636) | `a3dc8ff3` / `908fd847` | verte | recette joueur à confirmer |
 | A07 — auto-spells du build actif | [#637](https://github.com/WildZimut/Zimut/pull/637) | `7449011d` / `2784836f` | verte | recette joueur à confirmer |
 | 4.3 — pieds au sol et matrice | [#638](https://github.com/WildZimut/Zimut/pull/638) | `7fc8a9a2` / `8d763620` | verte | validation Android réelle non faite |
@@ -66,7 +68,26 @@ Le [run du head consolidé `8d763620`](https://github.com/WildZimut/Zimut/action
 
 Acquis 5.8 antérieur : la PR [#576](https://github.com/WildZimut/Zimut/pull/576), initialement cible `main` mais dont le merge `b098c5da` est ancêtre du head audité, a déjà produit l'inventaire VFX, la parité Économie et les tests `test_vfx_sorts` / `test_vfx_tactique`. Les prochaines sessions doivent partir de ces acquis.
 
-## 4. Vérifications réellement effectuées sur le head audité
+### Acquis récents à ne pas refaire — head `91331eb2`
+
+Les SHA sont tronqués à huit caractères. « Fusionnée » décrit l’intégration GitHub, pas une validation visuelle, Android ou utilisateur. Le [run du head consolidé `91331eb2`](https://github.com/WildZimut/Zimut/actions/runs/51180158250) est **success** ; il ne remplace pas les preuves sur appareil.
+
+| PR | Acquis intégré | Head / merge | Reste à faire distinct |
+|---|---|---|---|
+| [#640](https://github.com/WildZimut/Zimut/pull/640) | Pilotage et consignes `mistral` | `0f1e81a0` / `3afebfcd` | Utiliser les documents actuels, ne pas recréer ce pilotage |
+| [#641](https://github.com/WildZimut/Zimut/pull/641) | A18 : `dot_will_kill` utilise `current_pv`, test dédié | `e027b381` / `fb77880d` | Recette joueur ; ne pas rouvrir A18 sans nouvelle reproduction |
+| [#642](https://github.com/WildZimut/Zimut/pull/642) | A04 : aucun objet vide pour une recette sans source, test négatif | `3ade16e9` / `8af84cca` | Documenter les deux haches sans recette et faire la recette joueur |
+| [#643](https://github.com/WildZimut/Zimut/pull/643) | Seuil de test harmonisé à 45 000 triangles, aucun modèle modifié | `3f233c46` / `ea339a3d` | Ne pas rouvrir le chantier 36/45 k ni décimer les héros |
+| [#644](https://github.com/WildZimut/Zimut/pull/644) | Visibilité des héros sur les tabliers de pont | `f9720792` / `05c3042a` | Contrôle appareil et compositions denses |
+| [#645](https://github.com/WildZimut/Zimut/pull/645) | 5.8.1 : chronologies 2D/ISO et son ISO du coup fatal | `2782fd28` / `44da0912` | Preuves visuelles APK, invocations et multi-cibles ; ne pas refaire les traces |
+| [#646](https://github.com/WildZimut/Zimut/pull/646) | Protocole de recette Android phase 4 | `d20b260b` / `fb8b90b7` | Remplir les champs « À mesurer » sur appareil |
+| [#647](https://github.com/WildZimut/Zimut/pull/647) | 5.8.5 : inventaire critique et propositions C1–C4 | `a4eee796` / `6165fe4e` | C1–C4 non approuvées ; décision séparée et preuves appareil |
+| [#648](https://github.com/WildZimut/Zimut/pull/648) | 5.8.3 : matrice de 786 contextes et 32 familles sélectionnées | `10d78c44` / `9ad5dcc7` | Qualité visuelle non prouvée par la sélection ; produire un pilote original |
+| [#649](https://github.com/WildZimut/Zimut/pull/649) | Diagnostic occlusion/disparition phase 3 | `2e7b9f9d` / `ece89330` | Reproduire sur le build courant avant correction |
+| [#650](https://github.com/WildZimut/Zimut/pull/650) | Visibilité de Gligli sur les tabliers de pont | `c088da78` / `97c88253` | Contrôle appareil ; préserver le correctif |
+| [#651](https://github.com/WildZimut/Zimut/pull/651) | 5.8.6 : transitions, salves, interruptions, K.O. et caméra désactivée | `29b9852c` / `91331eb2` | Validation visuelle appareil ; tout rythme nouveau arbitré avec 5.8.2/5.8.3 |
+
+## 4. Vérifications réellement effectuées sur le head historique `8d763620`
 
 ### Données
 
@@ -109,12 +130,14 @@ Dans ce modèle simplifié, Assassin et Mage solo perdent chacun 30/30 combats d
 
 ## 5. Réactualisation de l'audit A01–A18
 
-| ID | État sur `8d763620` | Preuve et prochaine action |
+Le tableau conserve les constats datés du head `8d763620`. Les lignes A04 et A18 sont annotées avec leur correction postérieure ; pour toute autre ligne, revérifier le code courant avant d’agir.
+
+| ID | État initial sur `8d763620` et réactualisation | Preuve et prochaine action |
 |---|---|---|
 | A01 | **Partiellement traité** | Poison passé à 4 PA par #639 ; les DoT restent fixes dans `GameManager.gd:1471-1474`. Ratios post-fusion ci-dessus. Rejouer S01/S02 avant toute autre modification. |
 | A02 | **Partiellement traité** | `Combat.PUSH` reste une table codée en dur (`Combat.gd:12,586-594`), malgré la lecture de « repousse de » dans le texte. Unifier source/infobulle et exécuter S03. |
 | A03 | **Différé par le pilotage** | P3 (plafond des cumuls poison) n'est pas retenu pour l'instant dans le rapport 5.6. Ne pas l'implémenter sans nouvelle décision ; préparer seulement les mesures S02. |
-| A04 | **Partiellement traité** | #635 ajoute les deux sources et `craft_item()` refuse une recette sans source. Les 461 recettes ont une source. Mais `forged_item()` conserve un fallback à statistiques nulles (`ProgressionManager.gd:1257-1266`). Supprimer ce fallback dans une PR dédiée avec test négatif ; documenter les deux haches sans recette. |
+| A04 | **Partiellement traité à `8d763620`, corrigé ensuite par #642** | #635 avait ajouté les deux sources et le refus de `craft_item()` sans source. Sur le head initial, `forged_item()` conservait un fallback à statistiques nulles (`ProgressionManager.gd:1257-1266`, constat daté). #642 (`8af84cca`) supprime la création d'objet vide avec test négatif. Ne pas refaire ce correctif ; documenter les deux haches sans recette et exécuter la recette joueur. |
 | A05 | **Ouvert** | `Combat.scale_value()` conserve le minimum +1/niveau (`Combat.gd:1039-1054`). Exécuter S04 et faire arbitrer la règle avant changement. |
 | A06 | **Corrigé avec test dédié** | #636 conserve voie principale et vocation lorsque l'invariant l'exige ; `test_voies_reset` passe. Recette joueur toujours distincte. |
 | A07 | **Corrigé avec test dédié** | #637 limite l'allocation aux sorts du build actif ; `test_auto_spells` passe. Recette joueur toujours distincte. |
@@ -128,22 +151,22 @@ Dans ce modèle simplifié, Assassin et Mage solo perdent chacun 30/30 combats d
 | A15 | **Ouvert** | Ordre des modificateurs de PM des familles ISO à expliciter et tester dans S12. |
 | A16 | **Ouvert — priorité 2** | Corriger les anciens commentaires de budget de points de sorts avec les valeurs du code, sans changement de gameplay. |
 | A17 | **Partiellement traité par cette PR de pilotage** | Les documents `mistral` et les principaux rapports trompeurs sont datés ou corrigés ici. Les anciens README/GUIDE de `prototype/zimut` listés dans l'audit historique restent à assainir dans un chantier documentaire séparé. |
-| A18 | **Confirmé ouvert** | `dot_will_kill()` lit toujours `e.get("pv", 0)` (`GameManager.gd:2786-2790`) alors que les entités utilisent `current_pv`. Aligner le helper et ajouter un test sur entité réelle (S18), sans présumer du contrat d'un tick. |
+| A18 | **Confirmé ouvert à `8d763620`, corrigé ensuite par #641** | Le constat initial était la lecture de `e.get("pv", 0)` (`GameManager.gd:2786-2790`, lignes datées) au lieu de `current_pv`. #641 (`fb77880d`) aligne le helper et ajoute un test dédié. Ne pas rouvrir A18 sans nouvelle reproduction ; recette joueur distincte. |
 
-Point technique phase 4 : les seuils de test ne sont pas harmonisés. `test_zimut_hero_art.gd:43,79` utilise encore **36 000**, tandis que `test_phase4_matrice.gd:30` utilise **45 000**. La limite décidée par Charlie est bien **45 000**. La prochaine session phase 4 devra aligner le test hérité dans une PR technique indépendante, **sans modifier, régénérer ou décimer aucun modèle**.
+Point technique phase 4 : le constat initial de seuils 36/45 k est **résolu par #643** (`ea339a3d`), qui harmonise le test à **45 000** sans modifier aucun modèle. La limite décidée par Charlie reste un maximum, pas une cible. Ne pas rouvrir ce chantier ni décimer, régénérer ou remodeler les héros.
 
 ## 6. Répartition des sessions et prochains chantiers
 
 | Session | Périmètre propriétaire | Acquis à réutiliser | Prochain livrable indépendant |
 |---|---|---|---|
-| Phase 4 — animations | Animations externes, transitions, appuis et recette des six classes ; aucun asset de héros | #629, #630, #634, #638 et `MATRICE_PHASE4.md` | Aligner le seuil de test 36/45 k sans toucher aux modèles ; puis recette Android et compléments d'animation justifiés par des captures Zimut |
-| Phase 5 — gameplay | Règles, données, progression, maîtrises, sauvegarde et interface Personnage | #621 à #627, #631, #633 et #635 à #637, #639 | PR séparées pour A18 et le fallback A04 ; puis intégrité A02/A10/A11 et scénarios S01–S18. Toute modification A03/A05/A08/A09/A12–A15 nécessite une décision chiffrée préalable |
-| Phase 3 — monde | Décors, nations, collisions, occlusion et lisibilité de l'environnement | #632 ; #638 pour les pieds | Reproduire les signalements des vidéos `Zimut~2/5/6` sur le build courant, consigner mode/scène/caméra et diagnostiquer avant correction ; puis zone pilote Sylve |
-| Phase 5.8 — présentation | Événements de présentation, FX, caméra, son et lisibilité, sans règles ni refonte de héros | #576, #626, #630, #638 ; issues #577–#579 | Établir la référence Android, terminer la chronologie #578 et les gaps runtime #577 ; ne commencer #579 qu'après A/B. Une PR par sous-chantier |
-| Phase 6 — vie du monde | PNJ, interactions, ambiances et donjon pilote | Zone pilote phase 3 validée | Commencer seulement après stabilisation de la zone pilote ; PR séparées PNJ/interactions/ambiance/donjon |
-| Phase 7 — généralisation | Réutilisation, déploiement par nation et optimisation mesurée | Pilotes 3/5/6 validés | Conditionnée par ces pilotes et par une référence Android ; aucune généralisation anticipée |
+| Phase 4 — animations | Animations externes, transitions, appuis, postures d’attaque et ancrage ; aucun asset de héros | #629, #630, #634, #638, #643, #646 et `MATRICE_PHASE4.md` | Exécuter R1–R11 de `PHASE_04.md` et `docs/zimut2/phase4/RECETTE_ANDROID.md` ; ne traiter que les gaps reproduits, avec aperçus Charlie et une PR par classe/défaut |
+| Phase 5 — gameplay | Règles, données, progression, maîtrises, sauvegarde et interface Personnage | #621 à #627, #631, #633, #635 à #637, #639, #641 et #642 | Ne pas refaire A18/A04 ; revérifier puis traiter séparément A02/A10/A11 et S01–S18. Toute modification A03/A05/A08/A09/A12–A15 nécessite une décision chiffrée préalable |
+| Phase 3 — monde | Décors, nations, collisions, occlusion, échelle apparente et lisibilité des donjons | #632, #638, #644, #649, #650 et salles `AdvIsoRoom.gd`/`AdvIsoPiece.gd`/`AdvIsoDecor.gd` | Choisir une salle pilote avec Charlie et exécuter D1–D8 de `docs/zimut2/phase3/RECETTE_DONJON.md` ; tester équipe, ennemis, deux invocations et les huit foyers sans présumer de bug |
+| Phase 5.8 — présentation | Réactions, rythme, FX d’attaque, caméra, son et lisibilité, sans règles ni refonte de héros | #576, #645, #647, #648, #651 ; matrices et traces existantes | Établir la référence Android, exécuter R2.1–R2.8 de `docs/zimut2/phase5/phase5_8_2.md`, puis produire un pilote original selon `docs/zimut2/phase5/phase5_8_3.md` ; une PR par scénario/classe/défaut |
+| Phase 6 — vie du monde | PNJ, interactions, scénarios, rencontres, récompenses, progression et ambiances | Zone pilote phase 3 validée ; le décor visuel reste du périmètre de la phase 3 | Commencer seulement après stabilisation de la zone pilote ; PR séparées PNJ/interactions/ambiance/scénario, sans dupliquer les décors de donjon |
+| Phase 7 — généralisation | Réutilisation, déploiement par nation et optimisation mesurée | Pilotes 3/5/6 validés et référence Android | Conditionnée par ces pilotes ; aucune généralisation anticipée aux dix Nations |
 
-Les audits phase 4 et 5.8 peuvent être menés en parallèle, mais pas deux PR modifiant le même système. La phase 3 possède l'occlusion d'environnement ; 5.8.4 consomme ce résultat pour l'ancrage/cadrage. La phase 4 possède les clips ; 5.8.1/5.8.2 consomment leurs événements sans créer un second rig. Les PR visuelles ne changent jamais la phase 5.6.
+Les audits phase 4 et 5.8 peuvent être menés en parallèle, mais pas deux PR modifiant le même système. La phase 3 possède l'occlusion et les décors d'environnement ; 5.8.4 consomme ce résultat pour l'ancrage/cadrage. La phase 4 possède les clips ; 5.8.1/5.8.2 consomment leurs événements sans créer un second rig. Les PR visuelles ne changent jamais la phase 5.6. Les cinq PR documentaires préparatoires sont indépendantes : les chemins de cahiers ci-dessus sont inline tant que leurs PR respectives ne sont pas fusionnées.
 
 ## 7. Définition de terminé et passation
 

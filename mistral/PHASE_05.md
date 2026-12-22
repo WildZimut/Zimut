@@ -8,13 +8,13 @@ La phase 5.8 porte uniquement sur les animations externes, FX originaux, lumièr
 
 **Branche source : dernière `origin/zimut-2.0`. Branche cible de PR : `zimut-2.0`.** Voir [README.md](README.md), [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md) et [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md).
 
-## État courant au head `8d763620`
+## État courant réactualisé au head `91331eb2`
 
 - Les lots 5.0 à 5.5 (#621 à #626) sont fusionnés. La fiche Personnage unifiée (#627) et la couleur de maîtrise (#633) sont intégrées : **cinq onglets — HÉROS, Équipements, Caractéristiques, Maîtrise, Sorts**.
-- La mesure 5.6 (#631) est fusionnée. Les corrections #635 (sources de forge), #636 (reset des voies), #637 (auto-spells du build actif) et #639 (Poison 2 → 4 PA) sont également fusionnées. Aucune PR n'était ouverte au moment de l'audit.
-- A06 et A07 sont corrigés avec tests dédiés. Le chantier A04 reste partiel : les recettes ont une source et `craft_item()` refuse une source absente, mais `forged_item()` conserve un fallback à statistiques nulles. A01 reste à remesurer après le passage à 4 PA.
-- La simulation Python post-fusion donne pour le ratio DoT/direct de l'Assassin : **2,05 / 1,80 / 1,46 / 0,59** aux niveaux 1/10/30/60. Ne pas en déduire un nouveau nerf automatique : exécuter S01/S02 sous Godot puis valider sur appareil avant toute décision.
-- Restent notamment A18 (`dot_will_kill` lit `pv` au lieu de `current_pv`), le fallback A04, les chantiers d'intégrité A02/A10/A11 et les mesures/décisions A03/A05/A08/A09/A12–A15. Le détail et les preuves sont dans [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md).
+- La mesure 5.6 (#631) et les corrections #635 (sources de forge), #636 (reset des voies), #637 (auto-spells du build actif), #639 (Poison 2 → 4 PA), #641 (A18) et #642 (fallback A04) sont fusionnées. Les PR #640 à #651 sont intégrées à ce head ; vérifier les PR et issues ouvertes avant de choisir un chantier.
+- A06, A07 et A18 sont corrigés avec tests dédiés. A04 est complété par #642 : une recette sans source ne crée plus d'objet vide. Ne pas rouvrir ces corrections sans nouvelle reproduction. A01 reste à remesurer après le passage à 4 PA.
+- La simulation Python réalisée sur l'ancien head `8d763620` donnait pour le ratio DoT/direct de l'Assassin : **2,05 / 1,80 / 1,46 / 0,59** aux niveaux 1/10/30/60. Ce résultat est historique : ne pas en déduire un nouveau nerf automatique ; exécuter S01/S02 sous Godot puis valider sur appareil avant toute décision.
+- Restent notamment les chantiers d'intégrité A02/A10/A11 et les mesures/décisions A03/A05/A08/A09/A12–A15, à revérifier sur le code courant. **A18 et le fallback A04 ne sont plus des restes à faire.** Le détail daté et les acquis #640–#651 sont dans [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md).
 - Lot 5.7 : migration des sauvegardes et recette Android à poursuivre, sans suppression silencieuse des bonus historiques ni double progression.
 
 ## Sources obligatoires
@@ -28,7 +28,7 @@ La phase 5.8 porte uniquement sur les animations externes, FX originaux, lumièr
 
 ### Intégrité avant équilibrage global
 
-- Corriger indépendamment A18 avec un test sur entité réelle, puis le fallback restant d'A04 avec un test de recette sans source. Documenter le statut des deux haches sans recette exacte.
+- Ne pas refaire A18 (#641) ni le fallback A04 (#642), tous deux fusionnés avec tests. Documenter le statut des deux haches sans recette exacte et effectuer leur recette joueur ; toute nouvelle anomalie doit être reproduite sur le head courant avant correction.
 - Pour A02, unifier projections, infobulles et collisions avant S03. Pour A10, choisir la source canonique des invocations et aligner les fiches avant S13. Pour A11, ajouter les tests parseur/infobulle/colonnes avant toute édition massive.
 - Conserver les 522 couples classe/nom du catalogue et l'index de progression synchronisé. Ne supprimer aucun contenu arbitrairement.
 
@@ -48,29 +48,32 @@ PR par sous-phase, tests de seuils et migration, captures des cinq onglets sur A
 | Chantier | PR / SHA merge | CI head PR | État courant | Validation distincte |
 |---|---|---|---|---|
 | 5.6 — mesure déterministe | [#631](https://github.com/WildZimut/Zimut/pull/631) / `dcf52a73` | verte | fusionnée | mesure, pas validation d'équilibrage |
-| A04 — sources de forge | [#635](https://github.com/WildZimut/Zimut/pull/635) / `7a408792` | verte | fusionnée, fallback restant | recette joueur à confirmer |
+| A04 — sources de forge | [#635](https://github.com/WildZimut/Zimut/pull/635) / `7a408792`, puis [#642](https://github.com/WildZimut/Zimut/pull/642) / `8af84cca` | `#635` : verte ; `#642` : non reconsignée ici | fusionnée, fallback supprimé par #642 | recette joueur et statut des deux haches à confirmer |
 | A06 — reset des voies | [#636](https://github.com/WildZimut/Zimut/pull/636) / `908fd847` | verte | corrigée, test local passé | recette joueur à confirmer |
 | A07 — auto-spells | [#637](https://github.com/WildZimut/Zimut/pull/637) / `2784836f` | verte | corrigée, test local passé | recette joueur à confirmer |
 | A01/P2 — Poison 4 PA | [#639](https://github.com/WildZimut/Zimut/pull/639) / `18cb78f8` | verte | appliquée, ratios à confirmer sous Godot/appareil | P2 choisi ; effet en jeu à mesurer |
+| A18 — DoT létal | [#641](https://github.com/WildZimut/Zimut/pull/641) / `fb77880d` | non reconsignée ici | `current_pv` utilisé, test dédié intégré | recette joueur à confirmer ; ne pas rouvrir sans reproduction |
 
-Le suivi complet #621–#639, avec SHA head/merge et validations, est dans [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md).
+Le suivi complet #621–#651, avec SHA head/merge et validations distinctes, est dans [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md).
 
 ## Phase 5.8 — Qualité visuelle et mise en scène des combats
 
-Aucun lot 5.8.x n'est déclaré terminé ci-dessous : le tableau indique les **acquis à réutiliser** et le prochain livrable, pas une validation visuelle ou Android. Une PR indépendante par sous-chantier. Ne pas créer 522 effets uniques et ne pas copier la vidéo de référence.
+Les livrables #645/#647/#648/#651 sont fusionnés, mais **aucun lot n'est pour autant déclaré visuellement validé sur Android ou par Charlie**. Le tableau distingue les acquis à réutiliser du prochain livrable. Une PR indépendante par sous-chantier, scénario, classe ou défaut ; ne pas créer 522 effets uniques, ne pas refaire les matrices/traces et ne pas copier la vidéo de référence.
 
-| Lot | Acquis à vérifier avant intervention | Prochain livrable indépendant |
+**Priorité FX d’attaque et donjon :** héros, ennemis et invocations visibles ; effets intenses sans masquer les informations ; code `BoardColors` exact (vert `#126b14`, bleu `#080f70`, orange et rouge selon les usages) ; postures naturelles, ancrage et proportions cohérents ; articulation geste–déplacement–émission–impact–réaction. Les six héros restent strictement inchangés et toute modification artistique importante est présentée à Charlie avant intégration.
+
+| Lot | Acquis intégrés à vérifier avant intervention | Prochain livrable indépendant |
 |---|---|---|
-| 5.8.1 — synchronisation | #576, #626, files d'événements et audit statique #578 | Chronologie 2D/ISO des frames contact, projectile, son et résultat ; corrections limitées aux désynchronisations reproduites |
-| 5.8.2 — réactions | #578 et esquive/réactions #630 | Réactions mesurées sur résultats réels : dégât, critique, soin, esquive, mort, sans animation orpheline |
-| 5.8.3 — identités FX | Inventaire #576/#577 ; `test_vfx_sorts` et `test_vfx_tactique` passent sur le head audité | Compléter les gaps runtime de la matrice, puis proposer un exemple original par classe avec aperçus avant intégration |
-| 5.8.4 — ombres/ancrage/cadrage | Sol ISO #632 et pieds/matrice #638 | Référence appareil et coordination phase 3/4 ; ne pas rouvrir les correctifs sans reproduction |
-| 5.8.5 — critiques | Hit stop et feedback existants recensés dans [`docs/COMBAT_EVOLUTION_AUDIT.md`](../docs/COMBAT_EVOLUTION_AUDIT.md) | Inventaire des appels puis accent original mesuré, sans changement de dégâts |
-| 5.8.6 — transitions/caméra | Files séquentielles décrites dans #578 | Cas d'interruption, multi-cible, KO et caméra désactivée, sans bloquer le tour |
-| 5.8.7 — son | Familles `STYLE_SFX` existantes à inventorier | Signaux originaux/licenciés, provenance, volumes et absence de saturation multi-cible |
-| 5.8.8 — tactile/Android | Tests headless et mesures desktop existantes, aucune référence Android consolidée | Remplir le tableau Android de la charte avant toute optimisation, puis comparer les mêmes scènes |
+| 5.8.1 — synchronisation | #576, #626 et [#645](https://github.com/WildZimut/Zimut/pull/645) : chronologies 2D/ISO et son ISO du coup fatal, rapport [`phase5_8_1.md`](../docs/zimut2/phase5/phase5_8_1.md) | Preuves visuelles APK et scénarios invocation/multi-cible après référence Android ; ne refaire une trace que pour une désynchronisation reproduite |
+| 5.8.2 — réactions et rythme | #630, [#645](https://github.com/WildZimut/Zimut/pull/645), [#647](https://github.com/WildZimut/Zimut/pull/647) et [#651](https://github.com/WildZimut/Zimut/pull/651) ; cahier `docs/zimut2/phase5/phase5_8_2.md` préparé dans une PR dédiée | Exécuter R2.1–R2.8 : résultats réels, contact/projectile/zone, critique/fatal, soin/esquive/immunité, invocations, interruption/K.O., options et donjon/Android. Ne pas aligner automatiquement les salves 2D/ISO |
+| 5.8.3 — FX d’attaque | [#648](https://github.com/WildZimut/Zimut/pull/648) : **786 contextes, 32 familles**, 628 rendus dédiés et fallbacks documentés ; rapport [`phase5_8_3.md`](../docs/zimut2/phase5/phase5_8_3.md), addendum préparé dans une PR dédiée | Choisir un pilote original avec Charlie, puis un exemple par classe/famille : visibilité, intensité sans masquage, `BoardColors`, postures, ancrage, articulation et mesures Android. La sélection runtime ne prouve pas la qualité visuelle |
+| 5.8.4 — décors/ombres/ancrage/cadrage | Sol ISO #632, pieds/matrice #638, visibilité [#644](https://github.com/WildZimut/Zimut/pull/644)/[#650](https://github.com/WildZimut/Zimut/pull/650), diagnostic #649 ; recette `docs/zimut2/phase3/RECETTE_DONJON.md` préparée dans une PR phase 3 | Exécuter D1–D8 sur une salle pilote : décors denses mais lisibles, invocations visibles, échelle et huit foyers testés sans présumer de bug ; coordination phase 3/4 |
+| 5.8.5 — critiques | [#647](https://github.com/WildZimut/Zimut/pull/647) : inventaire des appels et propositions C1–C4 | Arbitrer séparément C1–C4, puis mesurer un accent original sur appareil ; elles ne sont **pas approuvées** et aucun dégât ne change |
+| 5.8.6 — transitions/caméra | [#651](https://github.com/WildZimut/Zimut/pull/651) : salves, interruptions, K.O. et caméra désactivée, rapport [`phase5_8_6.md`](../docs/zimut2/phase5/phase5_8_6.md) | Validation visuelle sur appareil ; toute décision de rythme coordonnée avec 5.8.2/5.8.3, sans refaire les traces ni bloquer le tour |
+| 5.8.7 — son | Familles `STYLE_SFX` existantes et correction du coup fatal ISO dans #645 | Signaux originaux/licenciés, provenance, volumes et absence de saturation multi-cible ; ne pas déduire de timing de la vidéo |
+| 5.8.8 — tactile/Android | [#646](https://github.com/WildZimut/Zimut/pull/646) et [`RECETTE_ANDROID.md`](../docs/zimut2/phase4/RECETTE_ANDROID.md), mesures headless existantes | Remplir les champs « À mesurer » sur la même salle de donjon, la même graine et une composition dense avant/après ; aucune optimisation sans référence appareil |
 
-**Dépendances :** établir la référence Android et terminer les audits runtime #577/#578 avant le démonstrateur #579. La phase 4 possède les clips, la phase 3 l'occlusion d'environnement et la phase 5.6 les règles. La 5.8 consomme ces systèmes sans les dupliquer.
+**Dépendances :** établir d’abord la référence Android et revérifier les issues #577–#579 ainsi que les rapports fusionnés avant de choisir un gap. La phase 4 possède les clips, la phase 3 les décors et l'occlusion, la phase 5.6 les règles. La 5.8 consomme ces systèmes sans les dupliquer. C1–C4, l’alignement automatique des salves et l’augmentation du plafond de huit foyers ne sont pas des décisions acquises.
 
 ## Méthode
 
