@@ -1714,19 +1714,22 @@ func reset_spells(data: Dictionary, classe: String) -> void:
 	progression_changed.emit()
 
 
-## Répartition AUTOMATIQUE des points de sort : on monte d'abord les sorts de dégâts et
-## de soin (les moins avancés en premier, puis les plus récents), ensuite les autres.
-## Les points gagnés plus tard sont aussi répartis (e["spell_auto"]). Renvoie le nombre
-## de niveaux de sort achetés.
+## Répartition AUTOMATIQUE des points de sort : uniquement sur les sorts actifs du build
+## (on monte d'abord les sorts de dégâts et de soin, les moins avancés en premier, puis les
+## plus récents). Les points gagnés plus tard sont aussi répartis (e["spell_auto"]).
+## Renvoie le nombre de niveaux de sort achetés.
 func auto_spells(data: Dictionary, classe: String) -> int:
 	var e: Dictionary = roster_entry(data, classe)
 	if e.is_empty():
 		return 0
 	e["spell_auto"] = true
 	var lvl: int = int(e["level"])
+	var actifs: Array = Builds.active_spells(data, classe)
 	var cands: Array = []
 	for row: Dictionary in spells_of(classe):
 		if int(row["level"]) > lvl:
+			continue
+		if not actifs.has(String(row["name"])):
 			continue
 		if MasteryCombat.enabled(data, classe) and not Voies.spell_allowed(data, classe, String(row["name"])):
 			continue
