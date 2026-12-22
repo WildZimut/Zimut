@@ -25,3 +25,20 @@ PR par sous-phase, tests de seuils et migration, captures des cinq onglets sur A
 
 ## Méthode
 Lire README.md dans ce dossier. Vérifier le code et les PR avant intervention, identifier fichiers et dépendances, proposer un plan testable. Branche de travail dédiée, PR vers zimut-2.0 après vérification de la cible. CI verte, bilan des tests réellement exécutés et des limites, pas de fusion sans accord utilisateur. Ne pas modifier les autres phases sans justification. Mettre à jour le suivi de cette phase avec SHA, PR, reste à faire et validation utilisateur.
+
+## Phase 5.8 — Qualité visuelle et mise en scène des combats
+
+La nouvelle référence transversale [REFERENCE_QUALITE_VISUELLE.md](REFERENCE_QUALITE_VISUELLE.md) définit les objectifs originaux de Zimut à partir des principes de lisibilité et de finition observés dans la vidéo accélérée. Celle-ci ne fixe ni le rythme réel des actions ni le contenu sonore. Elle ne constitue pas un modèle à reproduire.
+
+Découpage proposé, **une PR distincte par sous-chantier** (ou plusieurs PR testables si nécessaire), avec dépendances phase 3/4/5.5 et critères détaillés dans la charte :
+- 5.8.1 — Synchronisation animation, lancement, FX et impact à partir des événements du moteur.
+- 5.8.2 — Réactions aux impacts et aux différents résultats réellement résolus.
+- 5.8.3 — Identité visuelle originale des sorts des six classes et familles FX réutilisables.
+- 5.8.4 — Ombres de contact, ancrage au sol, échelle et cadrage.
+- 5.8.5 — Mise en valeur des coups critiques, sans modification de leur puissance.
+- 5.8.6 — Transitions, interruptions, fluidité et caméra dynamique désactivable.
+- 5.8.7 — Ambiances sonores et signaux d'action originaux/licenciés.
+- 5.8.8 — Lisibilité tactile et mesures/optimisation Android.
+
+Préserver les sous-phases 5.1 à 5.7, les quatre maîtrises aux seuils déjà fixés, les cinq onglets Personnage, les 522 entrées de sorts de référence, la progression partagée, les sauvegardes et les règles d'équilibrage. Conserver vert pour déplacement et bleu pour sorts. Le moteur reste seul responsable du résultat logique, indépendamment des animations/FX. Vérifier la parité Tactique/Aventure ISO ; tester les autres combats d'aventure lorsqu'applicables. Les travaux existants doivent être vérifiés avant intervention ; ne pas créer un système redondant.
+Les comparatifs avant/après de Zimut à vitesse normale, tests réels, liens des PR/SHA, mesures Android et validation utilisateur seront consignés au suivi de chaque lot. Aucun changement de gameplay ou d'art majeur sans validation préalable, aucune fusion sans accord utilisateur.
