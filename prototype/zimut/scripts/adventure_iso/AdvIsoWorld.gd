@@ -1912,6 +1912,50 @@ static func bridge_lift(t: Dictionary, p: Vector3) -> float:
 	return -1.0
 
 
+## Rayon vers la caméra iso (lacet 45°, tangage 30°) : avancer un point du long de ce rayon ne change
+## rien à sa projection (caméra orthographique), seulement à sa profondeur.
+const TOWARD_CAM := Vector3(0.6124, 0.5, 0.6124)
+## Marge (m) devant le plan du tablier une fois le héros avancé.
+const DECK_FRONT_MARGIN := 0.35
+
+
+## Mémorise le plan (vertical) de l'image d'un pont, orienté vers la caméra : le héros qui traverse
+## côté opposé à la caméra passe derrière l'image (il disparaît à l'entrée et à la sortie du pont).
+static func _store_bridge_plane(t: Dictionary, e: Array, deck: Transform3D) -> void:
+	var n: Vector3 = deck.basis.x.cross(Vector3.UP).normalized()
+	if n.dot(TOWARD_CAM) < 0.0:
+		n = -n
+	for b: Dictionary in (t.get("bridges", []) as Array):
+		var ctr: Vector2 = b["ctr"]
+		if absf(ctr.x - float(e[1])) < 0.01 and absf(ctr.y - float(e[2])) < 0.01:
+			b["plane_n"] = n
+			b["plane_o"] = deck.origin
+			return
+
+
+## Déficit de profondeur (m vers la caméra) pour passer devant l'image du pont au point p : 0 si le
+## héros est déjà devant le plan du tablier (ou hors d'un pont). Avancer ses vertices du long du
+## rayon ( AdvIsoActor.set_front_bias ) laisse sa projection inchangée et le rend visible sur tout
+## le tablier, extrémités comprises.
+static func deck_cam_shift(t: Dictionary, p: Vector3) -> float:
+	var cs: float = Adv3DWorld.CELL
+	var shift: float = 0.0
+	for b: Dictionary in (t.get("bridges", []) as Array):
+		var n: Vector3 = b.get("plane_n", Vector3.ZERO)
+		if n == Vector3.ZERO:
+			continue
+		var axis := Vector2(1.0, 0.0) if String(b["dir"]) == "x" else Vector2(0.0, 1.0)
+		var d := Vector2(p.x, p.z) - (b["ctr"] as Vector2)
+		var along: float = d.dot(axis)
+		var perp: float = absf(d.dot(Vector2(-axis.y, axis.x)))
+		var half: float = cs * BRIDGE_LEN * 0.5
+		if absf(along) > half + 0.65 or perp > cs * 0.5:
+			continue
+		var s: float = n.dot(p - (b["plane_o"] as Vector3))
+		shift = maxf(shift, (DECK_FRONT_MARGIN - s) / n.dot(TOWARD_CAM))
+	return maxf(shift, 0.0)
+
+
 ## Liste des décors à poser : [famille, x, z, échelle] — obstacles du terrain, décor de sol, herbes
 ## semées, pourtour forestier. Séparé de la construction pour être testable sans rendu.
 static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
@@ -2094,6 +2138,7 @@ static func _water_decor(t: Dictionary, rng: RandomNumberGenerator, out: Array, 
 			lanes[bc] = Vector2(1.0 if String(b["dir"]) == "x" else 0.0,
 				(float(bc.y) + 0.5) * cs if String(b["dir"]) == "x" else (float(bc.x) + 0.5) * cs)
 		ctr /= float((b["cells"] as Array).size())
+		b["ctr"] = ctr
 		out.append(["bridge:" + String(b["dir"]), ctr.x + BRIDGE_FOOT, ctr.y + BRIDGE_FOOT, 1.0])
 	t["bridge_lanes"] = lanes
 	# Chute d'eau (ou de lave) là où la rivière sort du bord de la carte : elle descend d'un plateau hors carte.
@@ -2944,6 +2989,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			var deck := _deck_transform(String(pick[0]), bridge_dir, center, h / w, span)
 			basis = deck.basis
 			deck_foot = deck.origin
+			if fam == "bridge":
+				_store_bridge_plane(t, e, deck)
 		elif bridge_dir != "":
 			# Pontons, quais et remparts, sans appuis repérés.
 			var nat: float = sprite_axis_deg(String(pick[0]))
