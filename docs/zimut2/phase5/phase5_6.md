@@ -151,7 +151,7 @@ commit de tête) :
 | # | Proposition | Valeur proposée | Effet mesuré (cette simulation) |
 |---|---|---|---|
 | P1 | Budget du Poison (A01) — variante **valeur** | `49 dégâts/tour (3 tours)` → `25 dégâts/tour (3 tours)` dans `data/sorts.txt:35` | Ratio DoT/direct : 4,11 → 2,14 (niv 1), 3,60 → 1,83 (niv 10), 2,92 → 1,48 (niv 30), 1,19 → 0,60 (niv 60) |
-| P2 | Budget du Poison (A01) — variante **coût** (recommandée) | 2 PA → 4 PA, valeur inchangée | 4,11 → 2,05 ; 3,60 → 1,80 ; 2,92 → 1,46 ; 1,19 → 0,59 |
+| P2 | Budget du Poison (A01) — variante **coût** (recommandée, **retenue par le pilotage**) | 2 PA → 4 PA, valeur inchangée | 4,11 → 2,05 ; 3,60 → 1,80 ; 2,92 → 1,46 ; 1,19 → 0,59 |
 | P3 | Plafond des cumuls poison (A03) | Somme voie + vocation + style + objet plafonnée à +30 % | Hors modèle (voies) ; à couvrir par un test Godot type S02 |
 | P4 | Recettes sans source (A04) | Ajouter `Épée du roi` (Arme 1 main) et `Bouclier du roi légendaire` dans `stuff.txt`, et faire échouer explicitement `forged_item` sans source | 100 % des recettes avec objet non vide (S10) |
 | P5 | `Voies.reset` (A06) | Retirer la vocation (`adv = ""`) ou refuser le reset sous le rang 4 | Invariant rétabli (S15) |
@@ -177,5 +177,7 @@ valeur de base 25).
 ## Suivi de phase
 
 - Lot 5.6 (mesure + propositions) : outil `tools/sim_equilibrage_phase56.py`, ce rapport ;
-  pas de changement de gameplay. Statut : en attente de validation du pilotage.
+  pas de changement de gameplay. Statut : mesure fusionnée (PR #631).
+- Décision du pilotage : **P2 retenu** (Poison 2 PA → 4 PA, valeur inchangée) ; P3 (plafond
+  des cumuls poison) et P1 (valeur 25/tour) non retenus pour l'instant.
 - Validation utilisateur : à confirmer (aucune fusion sans accord).
