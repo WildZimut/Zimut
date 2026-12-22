@@ -46,7 +46,8 @@ Créer la branche depuis la dernière `origin/zimut-2.0`, vérifier le code et l
 | 4.1 — locomotion | [#629](https://github.com/WildZimut/Zimut/pull/629) / `3f17ef5c` / `46d52980` | verte | fusionnée | ressentis Android/joueur à confirmer | recette sur appareil |
 | 4.2 — haut du corps et esquive | [#630](https://github.com/WildZimut/Zimut/pull/630) / `c3611f5d` / `5e3d56aa` | verte | fusionnée | ressentis Android/joueur à confirmer | timings réels et transitions à mesurer avec 5.8 |
 | 4.2b — gardes des six classes | [#634](https://github.com/WildZimut/Zimut/pull/634) / `06a7b8e6` / `67d78d96` | verte | fusionnée | ressentis Android/joueur à confirmer | recette des six classes |
-| 4.3 — pieds au sol et matrice | [#638](https://github.com/WildZimut/Zimut/pull/638) / `7fc8a9a2` / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | validation en situation et harmonisation du seuil de test |
+| 4.3 — pieds au sol et matrice | [#638](https://github.com/WildZimut/Zimut/pull/638) / `7fc8a9a2` / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | validation en situation |
+| 4.4 — harmonisation seuil de test 45 000 | PR à compléter / SHA à reporter | verte | à fusionner | — | recette Android (chantier 2) |
 
 Références : [matrice 4.3](../docs/zimut2/phase4/MATRICE_PHASE4.md), captures `locomotion/`, `combat/`, `gardes/` et `clipping/`. Le document [README V4](../docs/zimut2/phase4/README.md) est une **archive historique gelée** : ne pas suivre ses commandes de génération.
 
