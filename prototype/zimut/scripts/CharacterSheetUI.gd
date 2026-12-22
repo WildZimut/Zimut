@@ -1596,6 +1596,9 @@ func _build_mastery() -> void:
 			var b := _btn(("✔ " if selected else "") + String(option["label"]), accent if selected else C_BORDER, 19, Vector2(0, 52))
 			b.name = "MasteryChoice_%d_%s" % [stage, id]
 			b.disabled = not modern or _mastery_read_only or selected
+			if selected:
+				b.add_theme_stylebox_override("disabled", _box(accent.darkened(0.2), accent, 12, 3, 12))
+				b.add_theme_color_override("font_disabled_color", C_TXT)
 			b.clip_text = true
 			b.pressed.connect(func() -> void: _choose_mastery(stage, id))
 			col.add_child(b)
