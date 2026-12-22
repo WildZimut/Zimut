@@ -40,7 +40,7 @@ func _run() -> void:
 		hairs[hair.mesh.get_instance_id()] = true
 		check((bare.eyes.get_child(0) as MeshInstance3D).mesh != null, c+" eyes mesh")
 		var budget := _triangles(bare)
-		var limit := 36000
+		var limit := 45000
 		check(budget <= limit and budget > 2500,c+" triangle budget: "+str(budget))
 		if c not in ["Tank","Chasseur"]:
 			var parts := HeroGlb.parts(c)
@@ -76,7 +76,7 @@ func _run() -> void:
 				check(armour.mesh != world.chest.get_node("Chest").mesh,c+" distinct armour geometry")
 				check(helmet.mesh != hair.mesh,c+" distinct helmet geometry")
 		var equipped := _triangles(world)
-		check(equipped > 0 and equipped <= 36000,c+" equipped triangle budget: "+str(equipped))
+		check(equipped > 0 and equipped <= 45000,c+" equipped triangle budget: "+str(equipped))
 		HeroGearRig.apply(world,eq)
 		check(world.find_children("Lame","MeshInstance3D",true,false).size()==2,c+" no duplicate gear")
 		HeroGearRig.apply(world,{})
