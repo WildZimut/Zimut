@@ -10,7 +10,8 @@ Priorité P0. Tank et Chasseur validés ; Assassin, Heal, Mage, Sylvain intégr�
 - Synchroniser pieds et vitesse, éviter glissement, root motion double et clipping.
 - En Aventure ISO/3D tester transitions, diagonales, pentes, origine pieds/sol et caméra.
 - En Tactique et combat Aventure tester déplacement case à case, orientation vers cible conservée après attaque, arc du Chasseur, timing impact piloté par moteur sans modifier règles.
-- Préserver squelette compatible, équipements modulaires, silhouettes, proportions non chibi, cel-shading et budget max 30 000 triangles/personnage.
+- Préserver squelette compatible, équipements modulaires, silhouettes, proportions non chibi, cel-shading et budget maximal de 45 000 triangles par personnage.
+- Ce plafond remplace celui de 30 000 triangles, qui conduisait parfois à des modèles réduits à environ 19 000 triangles. Ne pas appliquer de décimation systématique ni de marge arbitraire sous le plafond : privilégier la qualité des silhouettes, des déformations et des détails utiles. 45 000 est un maximum, pas un minimum ni une cible obligatoire. Mesurer le nombre réel de triangles exportés et vérifier les performances Android en situation de jeu.
 - Ne pas dégrader modèles validés ; fournir vidéos/PNG comparatifs avant push de changements artistiques.
 - Découper PR locomotion, combat, corrections clipping/perf.
 
