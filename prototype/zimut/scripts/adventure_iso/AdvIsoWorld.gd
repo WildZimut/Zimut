@@ -560,6 +560,7 @@ static var _decor_shader: Shader = null
 ## Les Nations qui ont une île peinte à la main (BoardArt.PAINTED_BOARDS) l'affichent à la place.
 static func build(zone_id: String) -> Node3D:
 	Adv3DWorld.set_relief(zone_id, false)
+	Adv3DWorld.flat_relief = true       # sol iso plat (PlaneMesh à y = 0) : héros, PNJ et mobs posés à y = 0
 	decor_materials.clear()
 	small_decor.clear()
 	_small_shown = true

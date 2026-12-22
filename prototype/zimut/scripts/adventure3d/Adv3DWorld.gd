@@ -165,6 +165,8 @@ const OPEN_AMPLITUDE := {
 }
 static var _amp: float = HEIGHT_AMPLITUDE
 static var _open: bool = false
+## Vue iso : le sol est un plan à y = 0 (aucun relief affiché) → les personnages sont posés à y = 0.
+static var flat_relief := false
 static var _hills: FastNoiseLite = null
 static var _flat: Dictionary = {}          # coin → facteur 0..1 (0 = plat) ; cache
 static var _anchors: Array[Vector2] = []   # cases à aplanir (lieux, départ, portes)
@@ -179,6 +181,7 @@ static func _pm() -> Node:
 static func set_relief(zone_id: String, open_world: bool) -> void:
 	var pm: Node = _pm()
 	_open = open_world
+	flat_relief = false
 	_flat = {}
 	_anchors = []
 	if not open_world:
@@ -239,6 +242,8 @@ static func _noise_mid(ix: int, iz: int) -> float:
 
 ## Hauteur du sol au point (x, z) : interpolation bilinéaire des quatre coins de la case.
 static func height_at(x: float, z: float) -> float:
+	if flat_relief:
+		return 0.0              # vue iso : plan de sol plat, les personnages ne s'enfoncent plus
 	var fx: float = x / CELL
 	var fz: float = z / CELL
 	var ix: int = floori(fx)
