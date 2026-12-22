@@ -1596,6 +1596,9 @@ func _build_mastery() -> void:
 			var b := _btn(("✔ " if selected else "") + String(option["label"]), accent if selected else C_BORDER, 19, Vector2(0, 52))
 			b.name = "MasteryChoice_%d_%s" % [stage, id]
 			b.disabled = not modern or _mastery_read_only or selected
+			if selected:
+				b.add_theme_stylebox_override("disabled", _box(accent.darkened(0.2), accent, 12, 3, 12))
+				b.add_theme_color_override("font_disabled_color", C_TXT)
 			b.clip_text = true
 			b.pressed.connect(func() -> void: _choose_mastery(stage, id))
 			col.add_child(b)
@@ -1716,7 +1719,7 @@ func _build_voies(level: int, bar: HBoxContainer) -> void:
 		bar.add_child(ab)
 		var rb := _btn("RÉINITIALISER", Color(0.95, 0.60, 0.40), 18, Vector2(180, 44))
 		rb.name = "VoieReset"
-		rb.tooltip_text = "Rend tous les points de voie (gratuit). La voie principale est gardée."
+		rb.tooltip_text = "Rend les points des voies secondaires (gratuit). La voie principale et la classe avancée sont conservées."
 		rb.disabled = Voies.points_spent(_save, _classe) <= 0
 		rb.pressed.connect(func() -> void:
 			Voies.reset(_save, _classe)
@@ -2109,7 +2112,7 @@ func _build_spells() -> void:
 	points.tooltip_text = "%d points par niveau ; +%d %% par rang, maximum %d. Le rang n → n+1 coûte n points." % [ClassRules.SPELL_POINTS_PER_LEVEL, roundi(ProgressionManager.SPELL_LEVEL_BONUS_PCT), ProgressionManager.SPELL_LEVEL_MAX]
 	info.add_child(points)
 	var auto_b := _btn("RÉPARTITION AUTO", Color(0.40, 0.75, 0.45), 18, Vector2(210, 48))
-	auto_b.tooltip_text = "Monte automatiquement les sorts de dégâts et de soin ; les points gagnés plus tard seront aussi répartis."
+	auto_b.tooltip_text = "Monte automatiquement les sorts de dégâts et de soin du build actif ; les points gagnés plus tard seront aussi répartis."
 	auto_b.pressed.connect(func() -> void:
 		ProgressionManager.auto_spells(_save, _classe)
 		_persist()

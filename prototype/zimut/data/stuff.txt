@@ -9,6 +9,7 @@ Arme (1 main),Lame légendaire,67,16,4,11,7,0,3,-,-
 Arme (1 main),Épée de lumière,78,14,7,8,8,7,6,Bénit les alliés (+10% défense),-
 Arme (1 main),Dague empoisonnée,89,17,8,13,13,0,0,Poison (10 dégâts/tour; 2 tours),-
 Arme (1 main),Hache du berserker,100,38,0,8,0,0,13,-,-
+Arme (1 main),Épée du roi,100,30,8,12,8,15,10,-,-
 Arme (2 mains),Épée à deux mains,12,12,0,5,3,0,0,-,-
 Arme (2 mains),Massue géante,34,18,0,2,0,8,0,-,-
 Arme (2 mains),Lance du chevalier,45,19,0,8,5,0,4,-,-
@@ -25,6 +26,7 @@ Bouclier,Bouclier runique,56,0,0,8,8,8,23,Résistance magie +20%,-
 Bouclier,Bouclier légendaire,67,0,0,8,8,10,20,-,-
 Bouclier,Bouclier sacré,78,5,5,5,5,15,25,Immunité aux effets négatifs (1 tour),-
 Bouclier,Bouclier du roi,89,0,0,10,10,20,30,-,-
+Bouclier,Bouclier du roi légendaire,89,0,0,12,12,22,32,-,-
 Bouclier,Bouclier ultime,100,0,0,15,15,25,35,-,-
 Armure,Armure en cuir,1,0,0,2,1,10,0,-,cuir
 Armure,Armure en fer,12,0,0,3,2,15,5,-,fer

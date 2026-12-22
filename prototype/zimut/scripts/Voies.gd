@@ -585,8 +585,15 @@ static func reset(data: Dictionary, classe: String) -> void:
 	var st: Dictionary = _state(data, classe)
 	if not st.is_empty():
 		record_hero_mastery(data, classe)
-		st["ranks"] = {}
-		st["adv_rank"] = 0
+		if String(st.get("adv", "")) != "":
+			# Une classe avancée exige la Maîtrise (rang 4) de la voie principale :
+			# la voie principale garde son rang et la vocation reste cohérente.
+			var m: String = String(st.get("main", ""))
+			var kept: int = int((st["ranks"] as Dictionary).get(m, 0))
+			st["ranks"] = {m: kept} if kept > 0 else {}
+		else:
+			st["ranks"] = {}
+			st["adv_rank"] = 0
 
 
 ## Répartition automatique : remplit d'abord la voie principale, puis la secondaire.
