@@ -37,7 +37,8 @@ Créer la branche depuis la dernière `origin/zimut-2.0`, vérifier le code et l
 
 | Chantier | PR / SHA de merge | CI head PR | État | Validation distincte | Reste à faire |
 |---|---|---|---|---|---|
-| Sol plat ISO | [#632](https://github.com/WildZimut/Zimut/pull/632) / `2eeace78` | verte | fusionnée | appareil à confirmer | contrôler en jeu et préserver le relief 3D |
+| Sol plat ISO | [#632](https://github.com/WildZimut/Zimut/pull/632) / `2eeace78` | verte | fusionnée | enfoncement validé en jeu par Charlie | contrôler le relief 3D préservé |
 | Pieds au sol, acquis lié | [#638](https://github.com/WildZimut/Zimut/pull/638) / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | ne pas dupliquer ; utiliser la matrice 4.3 |
-| Diagnostic occlusion/disparition | à créer | à exécuter | non livrée comme chantier dédié | à consigner | reproduction sur build courant puis diagnostic indépendant |
+| Tabliers de pont (disparition entrées/sorties) | [#644](https://github.com/WildZimut/Zimut/pull/644) / `05c3042a` | verte | fusionnée | appareil à confirmer | test S2 en jeu ; Gligli dérivé en chantier dédié |
+| Diagnostic occlusion/disparition | cette PR (documentaire) | voir PR | consigné | à relire par Charlie | [DIAGNOSTIC_OCCLUSION_PHASE3.md](DIAGNOSTIC_OCCLUSION_PHASE3.md) : S3 ouvert (Gligli), S4 non reproduit, S5 piste |
 | Zone pilote Sylve et charte des nations | à créer | à exécuter | partielle | aperçus et validation préalable | lots indépendants après diagnostic |
