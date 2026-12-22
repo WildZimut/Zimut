@@ -80,6 +80,8 @@ func _go() -> void:
 		var act: Node = ex.actor
 		var mat: ShaderMaterial = act.get("_mat")
 		ck(mat != null and not mat.shader.code.contains("if (front_bias"), "%s : shader du héros sans branche sur POSITION" % z)
+		# loin de tout pont : aucun décalage de profondeur
+		ck(is_zero_approx(IW.deck_cam_shift(t, ex.position)), "%s : aucun décalage hors pont" % z)
 		for b: Dictionary in brs:
 			var cells: Array = b["cells"]
 			var axis := Vector2i(1, 0) if String(b["dir"]) == "x" else Vector2i(0, 1)
@@ -90,6 +92,25 @@ func _go() -> void:
 			var off: Vector3 = Vector3(float(side.x), 0.0, float(side.y)) * 1.2
 			ck(not AW.point_walkable(t, p0 + off) and not AW.point_walkable(t, p0 - off), "%s pont %s : pas à côté du tablier" % [z, str(c0)])
 			ck(float(IW.bridge_lift(t, p0)) > 0.0, "%s pont %s : le héros monte sur le tablier" % [z, str(c0)])
+			# plan du tablier mémorisé et déficit de profondeur couvert sur toute la traversée
+			# (sinon le héros disparaît derrière l'image du pont à l'entrée et à la sortie)
+			var pn: Vector3 = b.get("plane_n", Vector3.ZERO)
+			ck(pn != Vector3.ZERO and b.get("plane_o", Vector3.ZERO) != Vector3.ZERO,
+				"%s pont %s : plan du tablier mémorisé" % [z, str(c0)])
+			if pn != Vector3.ZERO:
+				var ctr: Vector2 = b["ctr"]
+				var baxis := Vector2(1.0, 0.0) if String(b["dir"]) == "x" else Vector2(0.0, 1.0)
+				var covered := true
+				var along: float = -IW.BRIDGE_LEN * AW.CELL * 0.5 - 0.6
+				while along <= IW.BRIDGE_LEN * AW.CELL * 0.5 + 0.6:
+					var lp := Vector3(ctr.x + baxis.x * along, 0.0, ctr.y + baxis.y * along)
+					var sh: float = IW.deck_cam_shift(t, lp)
+					var after: float = pn.dot(lp + IW.TOWARD_CAM * sh - (b["plane_o"] as Vector3))
+					var before: float = pn.dot(lp - (b["plane_o"] as Vector3))
+					if before < 0.0 and after < IW.DECK_FRONT_MARGIN - 0.01:
+						covered = false
+					along += 0.5
+				ck(covered, "%s pont %s : héros devant l'image du tablier sur toute la traversée" % [z, str(c0)])
 			# traversée d'une berge à l'autre
 			var a: Vector2i = c0 - axis
 			var bb: Vector2i = (cells[cells.size() - 1] as Vector2i) + axis

@@ -314,6 +314,10 @@ func _remember_step() -> void:
 func _place_feet(distance: float) -> void:
 	var lift := AdvIsoWorld.bridge_lift(terrain, position)
 	actor.set_on_bridge(lift)
+	# Entrée/sortie de pont : le héros passe derrière l'image du tablier — on l'avance du long du
+	# rayon (projection inchangée) du déficit réel ; sur le tablier le biais fixe reste le plancher.
+	var on_deck: float = AdvIsoActor.BRIDGE_FRONT_BIAS if lift >= 0.0 else 0.0
+	actor.set_front_bias(maxf(AdvIsoWorld.deck_cam_shift(terrain, position), on_deck))
 	_shadow.position.y = maxf(lift, 0.0)
 	if _dust != null:
 		var cell := Adv3DWorld.world_to_cell(position)

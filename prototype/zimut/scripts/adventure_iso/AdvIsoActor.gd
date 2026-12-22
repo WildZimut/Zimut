@@ -546,3 +546,13 @@ func set_on_bridge(lift: float) -> void:
 		_mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
 	for mat in _gear_materials:
 		mat.set_shader_parameter("front_bias", BRIDGE_FRONT_BIAS if on else 0.0)
+
+
+## Décalage de profondeur adaptatif (m vers la caméra) : aux extrémités du pont, le déficit réel
+## derrière l'image du tablier dépasse le biais fixe (ou s'applique hors tablier, lift < 0).
+func set_front_bias(d: float) -> void:
+	var v: float = maxf(d, 0.0)
+	if _mat != null:
+		_mat.set_shader_parameter("front_bias", v)
+	for mat in _gear_materials:
+		mat.set_shader_parameter("front_bias", v)
