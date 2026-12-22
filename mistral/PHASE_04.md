@@ -48,6 +48,7 @@ Créer la branche depuis la dernière `origin/zimut-2.0`, vérifier le code et l
 | 4.2b — gardes des six classes | [#634](https://github.com/WildZimut/Zimut/pull/634) / `06a7b8e6` / `67d78d96` | verte | fusionnée | ressentis Android/joueur à confirmer | recette des six classes |
 | 4.3 — pieds au sol et matrice | [#638](https://github.com/WildZimut/Zimut/pull/638) / `7fc8a9a2` / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | validation en situation |
 | 4.4 — harmonisation seuil de test 45 000 | PR à compléter / SHA à reporter | verte | à fusionner | — | recette Android (chantier 2) |
+| 4.5 — recette Android : protocole et tableau de référence | PR à compléter / SHA à reporter | (PR documentaire : workflow non déclenché) | à fusionner | protocole prêt, mesure appareil en attente du testeur | mesure réelle + report dans le suivi |
 
 Références : [matrice 4.3](../docs/zimut2/phase4/MATRICE_PHASE4.md), captures `locomotion/`, `combat/`, `gardes/` et `clipping/`. Le document [README V4](../docs/zimut2/phase4/README.md) est une **archive historique gelée** : ne pas suivre ses commandes de génération.
 
