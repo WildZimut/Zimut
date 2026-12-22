@@ -2,6 +2,7 @@
 
 ## État et priorité
 Priorité P0. Phase en cours, PR #627 fusionnée selon pilotage, validation utilisateur à confirmer.
+Lot 5.6 : mesure d'équilibrage réalisée (rapport docs/zimut2/phase5/phase5_6.md, outil tools/sim_equilibrage_phase56.py, graine 20261221) et propositions chiffrées en attente de validation ; aucun changement de gameplay appliqué. Reste à faire : exécution des simulations Godot (S05/S06/S12), lot correctif chiffré, lot 5.7 migration + recette Android. Validation utilisateur : à confirmer.
 
 ## Travail demandé
 - Lire audit/AUDIT_GAMEPLAY_ZIMUT_2.md (si absent sur branche, rechercher main/branches et signaler).
