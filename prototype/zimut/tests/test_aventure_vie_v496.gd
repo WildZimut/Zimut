@@ -97,10 +97,10 @@ func _boot() -> void:
 	check(iso.contains("[\"poison\", \"bleed\", \"burn\"]"), "combat d'Aventure : poison, saignement et brûlure comptent")
 	check(iso.contains("Color(1.0, 0.32, 0.22, 0.98)"), "combat d'Aventure : alerte rouge quand le prochain tour est fatal")
 	var gm: Node = root.get_node("GameManager")
-	var cible: Dictionary = {"pv": 30, "max_pv": 60, "statuses": [{"id": "burn", "turns": 2, "value": 9.0}]}
+	var cible: Dictionary = {"current_pv": 30, "max_pv": 60, "statuses": [{"id": "burn", "turns": 2, "value": 9.0}]}
 	check(int(gm.call("dot_damage_preview", cible)) == 9, "la même prévision de dégâts sert aux deux modes")
 	check(not bool(gm.call("dot_will_kill", cible)), "9 dégâts sur 30 PV : pas encore fatal")
-	cible["pv"] = 9
+	cible["current_pv"] = 9
 	check(bool(gm.call("dot_will_kill", cible)), "9 dégâts sur 9 PV : la barre signale le coup fatal")
 
 	print("ÉCHECS : ", fails)
