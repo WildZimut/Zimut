@@ -1231,9 +1231,9 @@ func craft_recipe(recipe_name: String) -> Dictionary:
 			return r
 	return {}
 
-## Objet obtenu en forgeant la recette : stats de stuff.txt (ligne la plus proche en
-## dessous du niveau de la recette), rareté donnée par `recipe_rarity` (niveau de la recette).
-func forged_item(recipe: Dictionary, rarity: String = "") -> Dictionary:
+## Objet source d'une recette : (type, nom) exact au niveau le plus proche sous celui de la
+## recette, sinon le premier objet du même nom. {} si la recette n'a aucune source.
+func _item_for_recipe(recipe: Dictionary) -> Dictionary:
 	var item: Dictionary = {}
 	var best_lvl: int = -1
 	for it: Dictionary in _items_catalog:
@@ -1249,6 +1249,13 @@ func forged_item(recipe: Dictionary, rarity: String = "") -> Dictionary:
 			if String(it["name"]) == String(recipe["name"]):
 				item = it
 				break
+	return item
+
+
+## Objet obtenu en forgeant la recette : stats de stuff.txt (ligne la plus proche en
+## dessous du niveau de la recette), rareté donnée par `recipe_rarity` (niveau de la recette).
+func forged_item(recipe: Dictionary, rarity: String = "") -> Dictionary:
+	var item: Dictionary = _item_for_recipe(recipe)
 	if item.is_empty():
 		item = {"type": String(recipe["type"]), "name": String(recipe["name"]), "level": int(recipe["level"]),
 			"force": 0, "intelligence": 0, "agility": 0, "wisdom": 0, "vita": 0, "defense": 0, "effect": ""}
@@ -1428,6 +1435,8 @@ func craft_item(data: Dictionary, recipe_name: String, tier: int = 1, rarity: St
 	var recipe: Dictionary = craft_recipe(recipe_name)
 	if recipe.is_empty():
 		return "Recette inconnue."
+	if _item_for_recipe(recipe).is_empty():
+		return "Recette sans objet source : fabrication impossible."
 	tier = clampi(tier, 1, MAX_RANK)
 	var st: Dictionary = craft_status(data, recipe, tier, rarity)
 	var res: Dictionary = data.get("resources", {})
