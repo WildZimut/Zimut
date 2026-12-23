@@ -8,6 +8,16 @@ Améliorer la phase 3 par les décors, l'échelle apparente, l'éclairage de sc�
 
 **Branche source : dernière `origin/zimut-2.0`. Branche cible de PR : `zimut-2.0`.**
 
+## PRIORITÉS SYLVE — ponts, PNJ et composition de la carte
+
+Les nouveaux signalements de Charlie sont limités à la **Sylve en vue ISO** et sont détaillés dans [RECETTE_SYLVE.md](../docs/zimut2/phase3/RECETTE_SYLVE.md) :
+
+- **Sorties de pont** : reproduire le passage encore derrière le tablier ou les garde-corps avec héros et Gligli, dans les deux sens et sur tous les ponts de la Sylve. Préserver #644/#650 et ne rouvrir une correction qu’après reproduction sur le build courant.
+- **Visibilité des PNJ** : inventorier tous les PNJ réellement instanciés et vérifier silhouette, pieds, nom et marqueur. Identifier l’unité masquée par le saule sur la capture avant de choisir entre placement, décor et focus ; ne pas augmenter le plafond de foci sans preuve et mesure Android.
+- **Intégration de la carte** : contrôler accès, collisions, ancrage, échelle, chemins, points de repère, répétitions et mini-carte. Corriger des placements localisés après aperçu Charlie, sans régénérer toute la Sylve.
+
+Les captures fournies sont des signalements, pas des preuves avant/après ; produire des captures Zimut originales à vitesse normale. Les marqueurs de quête relèvent de la phase 6 (`mistral/PHASE_06.md`) et la cohérence des effectifs carte/combat de la phase 5 (`docs/zimut2/phase5/EFFECTIFS_GROUPES.md`), sans dupliquer ces chantiers ici.
+
 ## NOUVELLES CONSIGNES PRIORITAIRES — Décors et combats de donjon
 
 Renforcer les décors de donjon et leur lisibilité **sans reconstruire les salles existantes ni copier la vidéo Dofus**. Les héros, ennemis et invocations doivent rester identifiables ; les FX spectaculaires ne doivent jamais masquer les combattants, les cases, les obstacles, la timeline, les PA/PM/PV ou les zones de sélection/danger. Conserver le code `BoardColors` : vert `#126b14` pour les déplacements, bleu `#080f70` pour la portée des sorts, orange pour la zone d’effet et rouge pour le danger selon les usages actuels.
@@ -18,11 +28,11 @@ Le protocole et les critères D1–D8 sont dans [`docs/zimut2/phase3/RECETTE_DON
 
 ## État et priorité
 
-Partielle, en complément de la phase 6. Au head `91331eb2`, le sol plat ISO (#632), les pieds (#638), les tabliers (#644), le diagnostic d’occlusion (#649) et la visibilité de Gligli (#650) sont fusionnés. Les salles de donjon procédurales existent déjà : la priorité est leur recette visuelle, pas leur reconstruction. La validation visuelle et Android reste distincte de la CI.
+Partielle, en complément de la phase 6. Au head `516e3d03`, le sol plat ISO (#632), les pieds (#638), les tabliers (#644), le diagnostic d’occlusion (#649), la visibilité de Gligli (#650) et la recette de donjon (#652) sont fusionnés. Les salles de donjon procédurales existent déjà : la priorité est leur recette visuelle, pas leur reconstruction. La validation visuelle et Android reste distincte de la CI.
 
 ## Travail demandé
 
-- Auditer la carte Sylve : ponts/pontons superposés, PNJ et loups mal placés, collisions, accès donjons et mini-carte.
+- Auditer la carte Sylve : ponts/pontons superposés, PNJ et loups mal placés, collisions, accès donjons et mini-carte, en exécutant [RECETTE_SYLVE.md](../docs/zimut2/phase3/RECETTE_SYLVE.md) avant toute retouche.
 - Construire une zone pilote village/hameaux, champs, pâturages, rivière, forêt et chemins cohérents.
 - Reproduire puis diagnostiquer les signalements d'enfoncement, de disparition ou d'occlusion dans les vidéos `Zimut~2/5/6.mp4` sur le build courant. Consigner mode, scène, position, caméra, SHA et vidéo originale à vitesse normale. Les vidéos et les anciens échantillonnages ne suffisent pas à établir la cause : ne pas présumer un bug de cache ou d'occlusion sans reproduction.
 - Préserver le correctif #632 et le relief des modes 3D ; ne pas rouvrir inutilement le sol plat ou le clipping traité par #638.
@@ -36,7 +46,7 @@ Parcours complet sans blocage, diagnostic reproductible, captures Zimut avant/ap
 
 ## Responsabilités et dépendances
 
-La phase 3 possède l'occlusion d'environnement, les décors de donjon et leur échelle apparente. La phase 4 possède les clips et les appuis des héros. Les lots 5.8.2/5.8.3 consomment ces décors pour les réactions et les FX ; 5.8.4 coordonne ancrage et cadrage sans dupliquer les systèmes. La phase 6 possède le scénario et la progression du donjon. Tester la visibilité des invocations avec la limite de huit focus, sans modifier les règles ni les collisions. Coordonner toute PR commune avant de modifier les mêmes fichiers.
+La phase 3 possède l'occlusion d'environnement, les décors de donjon et leur échelle apparente. La phase 4 possède les clips et les appuis des héros. Les lots 5.8.2/5.8.3 consomment ces décors pour les réactions et les FX ; 5.8.4 coordonne ancrage et cadrage sans dupliquer les systèmes. La phase 6 possède les PNJ, les interactions, les marqueurs de quête, le scénario et la progression du donjon ; la phase 5 possède la génération des rencontres et le contrat d’effectif carte/combat. Tester la visibilité des invocations avec la limite de huit focus, sans modifier les règles ni les collisions. Coordonner toute PR commune avant de modifier les mêmes fichiers.
 
 ## Méthode
 
@@ -48,8 +58,9 @@ Créer la branche depuis la dernière `origin/zimut-2.0`, vérifier le code et l
 |---|---|---|---|---|---|
 | Sol plat ISO | [#632](https://github.com/WildZimut/Zimut/pull/632) / `2eeace78` | verte | fusionnée | enfoncement validé en jeu par Charlie | contrôler le relief 3D préservé |
 | Pieds au sol, acquis lié | [#638](https://github.com/WildZimut/Zimut/pull/638) / `8d763620` | verte | fusionnée | Android réel non fait dans l'audit | ne pas dupliquer ; utiliser la matrice 4.3 |
-| Tabliers de pont (disparition entrées/sorties) | [#644](https://github.com/WildZimut/Zimut/pull/644) / `05c3042a` | verte | fusionnée | appareil à confirmer | test S2 en jeu ; ne pas rouvrir sans reproduction |
-| Diagnostic occlusion/disparition | [#649](https://github.com/WildZimut/Zimut/pull/649) / `ece89330` | verte | fusionnée | à relire par Charlie | [DIAGNOSTIC_OCCLUSION_PHASE3.md](DIAGNOSTIC_OCCLUSION_PHASE3.md) : S4 non reproduit, S5 piste |
-| Gligli visible sur les tabliers (S3) | [#650](https://github.com/WildZimut/Zimut/pull/650) / `97c88253` | verte | fusionnée | appareil à confirmer | recette S2/S3 sur appareil ; ne pas dupliquer le biais |
-| Donjons — décors, FX d’ambiance et visibilité | PR documentaire dédiée / SHA à reporter | workflow non déclenché | consignes préparées | salle pilote et validation Charlie à obtenir | exécuter [RECETTE_DONJON.md](../docs/zimut2/phase3/RECETTE_DONJON.md), puis PR indépendantes par thème/défaut |
+| Tabliers de pont (disparition entrées/sorties) | [#644](https://github.com/WildZimut/Zimut/pull/644) / `05c3042a` | verte | fusionnée | appareil à confirmer | nouveau signalement S2b de sortie à reproduire ; préserver l’acquis sans le rouvrir sans preuve |
+| Diagnostic occlusion/disparition | [#649](https://github.com/WildZimut/Zimut/pull/649) / `ece89330` | verte | fusionnée | à relire par Charlie | [DIAGNOSTIC_OCCLUSION_PHASE3.md](DIAGNOSTIC_OCCLUSION_PHASE3.md) : S4 non reproduit, S5 historique complété par le signalement S5b |
+| Gligli visible sur les tabliers (S3) | [#650](https://github.com/WildZimut/Zimut/pull/650) / `97c88253` | verte | fusionnée | appareil à confirmer | acquis à préserver ; recette S2b héros + Gligli sur appareil, sans dupliquer le biais |
+| Visibilité PNJ/décor et composition Sylve | recette documentaire dédiée / SHA à reporter | workflow non déclenché | nouveaux signalements S5b/S6 à reproduire | inventaire et aperçus Charlie à obtenir | exécuter [RECETTE_SYLVE.md](../docs/zimut2/phase3/RECETTE_SYLVE.md), puis PR indépendantes par défaut/thème |
+| Donjons — décors, FX d’ambiance et visibilité | [#652](https://github.com/WildZimut/Zimut/pull/652) / `516e3d03` | workflow non déclenché | fusionnée | salle pilote et validation Charlie à obtenir | exécuter [RECETTE_DONJON.md](../docs/zimut2/phase3/RECETTE_DONJON.md), puis PR indépendantes par thème/défaut |
 | Zone pilote Sylve et charte des nations | à créer | à exécuter | partielle | aperçus et validation préalable | lots indépendants après diagnostic |
