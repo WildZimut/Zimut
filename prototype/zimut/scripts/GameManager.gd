@@ -25,6 +25,11 @@ signal fx(kind: String, data: Dictionary)
 signal state_changed()
 ## V162 : le chrono de tour avance à chaque image ; seul l'affichage du chrono a besoin de le savoir (pas un rafraîchissement complet).
 signal turn_timer_ticked()
+## Passe 02 (01) : phase de placement avant le tour 1 en Tactique (façon Wakfu, comme en Aventure ISO) —
+## émis par reset_game(true) quand le placement est voulu ; la vue (GridManager) y répond avec son UI.
+signal placement_requested()
+## État transitoire du placement : jamais sauvegardé, levé entre reset_game(true) et le premier tour.
+var placement_phase: bool = false
 
 const GRID_SIZE        := 10         # V73 : plateaux 10 × 10 (8 × 8 auparavant)
 ## Côté du plateau en cours : GRID_SIZE en Tactique ; la vue Iso l'agrandit (plateau de forme libre).
@@ -4126,7 +4131,7 @@ func _after_action() -> void:
 		_end_turn_later(0.8)
 
 
-func reset_game() -> void:
+func reset_game(with_placement: bool = false) -> void:
 	_epoch += 1
 	_stop_turn_timer()
 	turn_timer_duration = 0.0
@@ -4143,7 +4148,20 @@ func reset_game() -> void:
 	init_grid()
 	init_entities()
 	_refresh_grid()
-	start_battle()
+	# Passe 02 (01) : avec placement, le premier tour n'est tiré qu'après la validation du joueur
+	# (GridManager.placement_ready() → start_battle()). Même règle que l'Aventure ISO.
+	if with_placement and not players.is_empty():
+		placement_phase = true
+		placement_requested.emit()
+	else:
+		placement_phase = false
+		start_battle()
+
+
+## Passe 02 (01) : le placement avant combat est voulu hors mode auto et hors tests headless
+## (même condition que l'Aventure ISO, IsoCombat._placement_wanted()).
+func placement_wanted() -> bool:
+	return not auto_mode and DisplayServer.get_name() != "headless" and not players.is_empty()
 
 
 func _refresh_grid() -> void:

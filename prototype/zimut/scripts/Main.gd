@@ -53,9 +53,15 @@ func _ready() -> void:
 	# reset_game() relance proprement init_grid()/init_entities() et remet
 	# game_over/victory à false — indispensable si le joueur a déjà fait
 	# une partie avant de revenir choisir une nouvelle équipe.
+	# Passe 02 (01) : avec placement, reset_game(true) n'ouvre le tour 1 qu'après
+	# la validation du joueur (GridManager.placement_ready).
 	if game_manager.has_method("reset_game"):
-		game_manager.reset_game()
-	grid_manager.show_start_zones()
+		game_manager.reset_game(game_manager.placement_wanted() if game_manager.has_method("placement_wanted") else false)
+	if game_manager.placement_phase:
+		pass    # GridManager a répondu à placement_requested (UI de placement affiché)
+	else:
+		grid_manager.cancel_placement()
+		grid_manager.show_start_zones()
 
 	_connect_signals()
 
