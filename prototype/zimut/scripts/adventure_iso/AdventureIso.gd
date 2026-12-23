@@ -670,7 +670,7 @@ func _spawn_npc() -> void:
 		mark.outline_size = 12
 		mark.modulate = Color(1.0, 0.85, 0.30)
 		mark.outline_modulate = Color(0.25, 0.15, 0.02)
-		var top: float = 2.15 if node.model_key == "sprite" else 2.9     # PNJ dessiné : plus petit qu'un modèle 3D
+		var top: float = node.top_y() + 0.35          # juste au-dessus de la tête réelle du PNJ
 		mark.position = Vector3(0.0, top, 0.0)
 		mark.name = "Mark"
 		node.add_child(mark)
@@ -684,7 +684,7 @@ func _spawn_npc() -> void:
 		tag.outline_size = 10
 		tag.modulate = Color(0.95, 0.95, 0.88)
 		tag.outline_modulate = Color(0.05, 0.05, 0.08)
-		tag.position = Vector3(0.0, top - 0.55, 0.0)
+		tag.position = Vector3(0.0, top - 0.45, 0.0)
 		tag.name = "Name"
 		node.add_child(tag)
 		# Le PNJ bloque sa case comme un bâtiment de lieu (x, z, rayon).
