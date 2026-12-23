@@ -4775,7 +4775,15 @@ func auto_equip_hero(data: Dictionary, classe: String) -> int:
 	return _auto_equip_classes(data, [classe])
 
 
+## Passe 02 (14) : « Équiper le meilleur » — candidats = les items LIBRES au début de l'action
+## uniquement. Un objet qu'un héros enlève pendant la passe n'est jamais rééquipé sur un autre
+## héros : le stuff déjà porté ne circule plus (avant, la cascade le faisait changer de porteur).
+## Par héros : un slot ne change que si l'item libre est strictement meilleur (ItemRules.power) ;
+## règles 2 mains / bouclier conservées.
 func _auto_equip_classes(data: Dictionary, classes: Array) -> int:
+	var free_items: Array = []
+	for it: Variant in data.get("inventory", []):
+		free_items.append(it)
 	var changes: int = 0
 	var guard: int = 0
 	while guard < 80:
@@ -4783,13 +4791,15 @@ func _auto_equip_classes(data: Dictionary, classes: Array) -> int:
 		var inv: Array = data.get("inventory", [])
 		var best_gain: int = 0
 		var best_class: String = ""
-		var best_i: int = -1
+		var best_it: Dictionary = {}
 		for classe: Variant in classes:
 			var cl: String = String(classe)
 			var lvl: int = member_level(data, cl)
 			var eq: Dictionary = hero_equipment(data, cl)
-			for ii: int in range(inv.size()):
-				var it: Dictionary = inv[ii]
+			for cand: Variant in free_items:
+				var it: Dictionary = cand
+				if _inv_index_of(inv, it) < 0:
+					continue          # déjà posé pendant cette passe
 				var slot: String = slot_for_type(String(it.get("type", "")))
 				if slot == "" or int(it.get("level", 1)) > lvl:
 					continue
@@ -4802,13 +4812,23 @@ func _auto_equip_classes(data: Dictionary, classes: Array) -> int:
 				if gain > best_gain:
 					best_gain = gain
 					best_class = cl
-					best_i = ii
+					best_it = it
 		if best_class == "":
 			break
-		if equip_hero_item(data, best_class, best_i) != "":
+		var pos: int = _inv_index_of(inv, best_it)
+		if pos < 0 or equip_hero_item(data, best_class, pos) != "":
 			break
+		free_items.erase(best_it)
 		changes += 1
 	return changes
+
+
+## Index d'un item dans l'inventaire (identité de référence, pas égalité profonde).
+func _inv_index_of(inv: Array, it: Dictionary) -> int:
+	for k: int in range(inv.size()):
+		if is_same(inv[k], it):
+			return k
+	return -1
 
 
 ## Renomme une partie existante. Retourne "" si OK.

@@ -49,6 +49,9 @@ var _member_frames: Array = []
 ## Pop-up de choix d'item : { "member": int, "slot": String, "panel": PanelContainer }
 var _popup: Dictionary = {}
 
+## Passe 02 (14) : l'aide du haut sert aussi de compte-rendu (toast discret) de « Équiper le meilleur ».
+var _hint_label: Label = null
+
 func open(save_data: Dictionary, slot: int) -> void:
 	_save = save_data
 	_slot = slot
@@ -85,6 +88,7 @@ func _build() -> void:
 	hint.offset_bottom = 104.0
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(hint)
+	_hint_label = hint
 
 	# Rangée des personnages
 	var row := HBoxContainer.new()
@@ -160,11 +164,17 @@ func _build() -> void:
 	auto.offset_bottom = -30.0
 	auto.tooltip_text = "Équipe automatiquement les meilleurs objets de l'inventaire (niveau requis respecté)."
 	auto.pressed.connect(func() -> void:
-		ProgressionManager.auto_equip(_save)
+		var n: int = ProgressionManager.auto_equip(_save)
 		ProgressionManager.write_save(_slot, _save)
+		_set_hint("%d objet(s) posé(s), aucun retrait — le stuff déjà porté ne bouge pas." % n)
 		_close_popup()
 		refresh())
 	_root.add_child(auto)
+
+## Passe 02 (14) : compte-rendu de l'action (l'aide du haut sert de toast discret).
+func _set_hint(text: String) -> void:
+	if _hint_label != null and is_instance_valid(_hint_label):
+		_hint_label.text = text
 
 ## Panneau d'un personnage : portrait + cases d'équipement autour.
 func _build_member_frame(member_idx: int) -> PanelContainer:
