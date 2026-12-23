@@ -5,6 +5,8 @@ l'endroit de la rencontre » mais **dans la salle intérieure du château ou du 
 Aventure, le décor *est* l'aire de combat ; une fois la salle nettoyée, un portail s'allume dans la porte du
 fond et mène à la salle suivante.
 
+> **Priorité courante — intensité et lisibilité.** Les sections V550–V556 décrivent l’existant à auditer, pas une validation visuelle ou Android. Pour les nouveaux travaux, appliquer [`docs/zimut2/phase3/RECETTE_DONJON.md`](zimut2/phase3/RECETTE_DONJON.md) et [`mistral/PHASE_03.md`](../mistral/PHASE_03.md) : héros et invocations visibles, informations tactiques lisibles, ancrage et proportions cohérents, FX expressifs sans masque, code `BoardColors` préservé et mesures sur appareil. La vidéo Dofus est une inspiration de principes uniquement ; aucune reproduction à l’identique ni copie d’asset. Ne pas recréer les personnages 3D.
+
 ## Ce qui tourne aujourd'hui
 
 Tout le circuit est branché sur la vue Iso du mode Aventure (`AdventureIso` → `IsoCombat`), sans dépendre des
@@ -21,7 +23,7 @@ planches : la salle est construite avec les ouvrages de fortification déjà ins
 ## La salle (kit modulaire, déc. 2026)
 
 `AdvIsoRoom.build(biome, type, salle)` renvoie `{root, layout, portal_node, door, background}`. La salle est
-bâtie pièce par pièce, à la façon des donjons de Dofus — rien n'est généré par IA ni découpé :
+bâtie pièce par pièce selon une composition originale de Zimut — rien n'est généré par IA ni découpé :
 
 - **plateau** de `N = 10` cases (`IsoGridView.STEP`), posé à l'origine, sans aucun obstacle : `layout` est
   exactement ce qu'`IsoCombat` attend d'une arène de carte (`origin`, `n`, `obs`, `free`) ;
@@ -115,8 +117,8 @@ Autour de la grande salle, on voit le reste de l'étage « en coupe », comme su
 
 ## Une pièce entière, cadrée (V552)
 
-La salle de donjon est maintenant composée comme une seule pièce qui remplit l'écran, à la façon des salles de
-Dofus (`AdvIsoPiece`, appelé par `AdvIsoRoom.build`). L'étage en coupe de V551 n'est plus utilisé.
+La salle de donjon est composée comme une seule pièce originale de Zimut qui remplit l'écran tout en préservant
+la lecture du combat (`AdvIsoPiece`, appelé par `AdvIsoRoom.build`). L'étage en coupe de V551 n'est plus utilisé.
 
 - **Cadrage** : les murs du fond montent jusqu'en haut de l'écran et se perdent dans l'ombre. Le sol s'arrête à
   4 m du plateau. Les deux murs de devant sont vus de dos, en silhouette sombre : bas et ébréchés devant le
