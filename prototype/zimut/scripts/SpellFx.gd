@@ -45,8 +45,12 @@ static func float_cast(actor: Node, property: NodePath, target: float, duration:
 		tw.tween_callback(actor.remove_meta.bind("cast_motion"))
 
 
-static func cast_profile(caster: Dictionary, spell: String, kind: String) -> String:
+static func cast_profile(caster: Dictionary, spell: String, kind: String, dtype: String = "") -> String:
 	if caster.get("entity_type") != "Player" or caster.get("team") != "player":
+		# Passe 02 (05) : profil générique des ENNEMIS/boss, par élément — aucun lanceur ne frappe
+		# « à froid » (montée + halo + charge, mêmes moteurs que les profils de héros).
+		if String(caster.get("team", "")) == "enemy" and kind == "attack":
+			return "e_" + element_for(spell, dtype, kind)
 		return ""
 	var hero := String(caster.get("classe", ""))
 	if hero == "Mage" and kind == "attack":
@@ -75,6 +79,18 @@ const CAST_MOTIFS := {
 	"Artificier": {"tex": "etincelle_rage", "size": 0.27, "color": Color(1.0, 0.68, 0.27)},
 	"Magnétiseur": {"tex": "orbe_arcane", "size": 0.25, "color": Color(0.25, 0.88, 1.0)},
 	"levitate": {"tex": "eclair_1", "size": 0.68, "color": Color(0.58, 0.88, 1.0)},
+	# Passe 02 (05) : profils génériques des ennemis/boss, un par élément (textures existantes).
+	"e_fire": {"tex": "impact_flamme", "size": 0.32, "color": Color(1.0, 0.60, 0.25)},
+	"e_ice": {"tex": "impact_givre", "size": 0.30, "color": Color(0.62, 0.88, 1.0)},
+	"e_lightning": {"tex": "impact_foudre", "size": 0.30, "color": Color(0.72, 0.82, 1.0)},
+	"e_water": {"tex": "impact_eclaboussure", "size": 0.30, "color": Color(0.45, 0.75, 1.0)},
+	"e_poison": {"tex": "nuage_poison", "size": 0.34, "color": Color(0.62, 0.90, 0.35)},
+	"e_nature": {"tex": "feuille_2", "size": 0.28, "color": Color(0.60, 0.95, 0.45)},
+	"e_earth": {"tex": "fragment", "size": 0.28, "color": Color(0.85, 0.75, 0.55)},
+	"e_shadow": {"tex": "lame_ombre", "size": 0.32, "color": Color(0.55, 0.40, 0.90)},
+	"e_holy": {"tex": "rayon_sacre", "size": 0.28, "color": Color(1.0, 0.95, 0.65)},
+	"e_arcane": {"tex": "orbe_arcane", "size": 0.28, "color": Color(0.75, 0.60, 1.0)},
+	"e_physical": {"tex": "impact_coup", "size": 0.26, "color": Color(0.95, 0.90, 0.80)},
 }
 
 
@@ -139,6 +155,10 @@ class CastMote:
 					tint = Color(1.0, 0.26, 0.55)
 				offset = Vector2(0.0, 0.44) + side * width * Vector2.from_angle(PI * u)
 				spin = side * TAU * u
+			"e_fire", "e_ice", "e_lightning", "e_water", "e_poison", "e_nature", "e_earth", "e_shadow", "e_holy", "e_arcane", "e_physical":
+				# Passe 02 (05) : montée + halo générique des ennemis (aucun lancer « à froid »).
+				offset = Vector2(side * (width + 0.08 * power), 0.06 + 0.72 * power)
+				spin = side * (0.5 - 0.9 * u)
 		tint.a = clampf(power * 1.45, 0.0, 1.0)
 
 

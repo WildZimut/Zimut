@@ -156,6 +156,19 @@ static func status_value(e: Dictionary, id: String) -> float:
 	return 0.0
 
 
+## Passe 02 (05) : nombre de sources de dégâts sur la durée actives sur la cible —
+## compteur lisible « poison ×2 » affiché au-dessus d'elle (2D et ISO).
+const DOT_IDS := ["poison", "bleed", "burn"]
+
+
+static func dot_sources(e: Dictionary) -> int:
+	var n: int = 0
+	for s: Dictionary in e.get("statuses", []):
+		if String(s.get("id", "")) in DOT_IDS and float(s.get("value", 0)) > 0.0:
+			n += 1
+	return n
+
+
 static func remove_status(e: Dictionary, id: String) -> void:
 	var kept: Array = []
 	for s: Dictionary in e.get("statuses", []):

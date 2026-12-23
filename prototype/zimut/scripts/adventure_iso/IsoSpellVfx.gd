@@ -118,7 +118,7 @@ static func cast_recipe(event: Dictionary) -> Dictionary:
 	var spell := String(event.get("spell", ""))
 	var kind := String(event.get("kind", "attack"))
 	var dtype := String(event.get("dtype", "phys"))
-	var profile := SpellFx.cast_profile(caster, spell, kind)
+	var profile := SpellFx.cast_profile(caster, spell, kind, dtype)
 	var ranged := bool(event.get("ranged", false)) or profile in ["flames", "levitate"]
 	var style := style_for(spell, kind, dtype, ranged, String(caster.get("classe", "")))
 	ranged = ranged or style == "volley"

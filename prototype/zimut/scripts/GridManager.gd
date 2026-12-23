@@ -1356,6 +1356,10 @@ func _play_cast(d: Dictionary) -> void:
 	# mono-case) et les grosses attaques de zone alliées sont marquées AVANT l'impact.
 	if vfx != null and IsoSpellVfx.telegraph_wanted(kind, String(caster.get("team", "")), boss, (d["cells"] as Array).size(), style):
 		vfx.telegraph(fx_cells, col)
+	# Passe 02 (05) : anticipation mono-cible — la cible visée d'une attaque simple est marquée
+	# pendant toute l'animation de cast (les zones ont leur télégraphe ci-dessus).
+	elif vfx != null and kind == "attack" and not multi:
+		vfx.telegraph([to_pos + Vector2(0, 26)], col)
 	if v != null and kind == "attack":
 		if boss or style in IsoSpellVfx.BIG_STYLES or d["cells"].size() >= 5:
 			_frame_spell(v.position.lerp(to_pos, 0.55), boss)
@@ -1700,6 +1704,12 @@ func _decal(cell: Vector2i, elem: String) -> void:
 	dc.col2 = info[2]
 	dc.seed_v = cell.x * 31 + cell.y * 7 + _ground_fx.get_child_count()
 	dc.position = grid_to_screen(cell.x, cell.y)
+	# Passe 02 (05) : quand la trace correspond au terrain jouable posé sur la case (glace / brûlé),
+	# elle dure autant que la règle (tout le combat) au lieu de s'effacer en ~1,6 s.
+	if game_manager != null:
+		var tk: String = game_manager.terrain_at(cell)
+		if (tk == "glace" and elem == "ice") or (tk == "brule" and elem == "fire"):
+			dc.life = 3600.0
 	_ground_fx.add_child(dc)
 
 
@@ -1778,10 +1788,11 @@ func _play_damage(d: Dictionary) -> void:
 	var att_v: EntityView = _view(d.get("attacker", {})) if not (d.get("attacker", {}) as Dictionary).is_empty() else null
 	if att_v != null and att_v != v:
 		src = att_v.position
-	v.hit_react(0.35 if dtype == "dot" else (1.6 if crit else 1.0), src)
 	var elem: String = "poison" if dtype == "dot" else ("earth" if dtype == "fall" else _cur_element)
 	# V374 : le nombre prend la couleur de l'élément et grossit avec le poids du coup (part des PV max retirée)
 	var w: float = SpellFx.hit_weight(amount, int(t.get("max_pv", 0)))
+	# Passe 02 (05) : micro-recul à poids variable (parité ISO) — l'amplitude suit le coup et le critique.
+	v.hit_react(0.35 if dtype == "dot" else ((1.6 if crit else 1.0) * clampf(0.8 + w * 1.2, 0.8, 1.9)), src)
 	var kill: bool = int(d["pv_after"]) <= 0
 	var combo: int = v.next_combo()
 	var txt: String = "-%d" % amount
@@ -1798,6 +1809,10 @@ func _play_damage(d: Dictionary) -> void:
 		var tick_pos := v.position + Vector2(0, -44)
 		_glow(tick_pos, SpellFx.dmg_color(elem, dtype), 5.0, 30.0, 0.24)
 		_burst(tick_pos, SpellFx.colors(elem)[0], 6, 78.0, 0.38, 4.0, 65.0, Vector2.UP, Vector2(0, -75))
+		# Passe 02 (05) : compteur lisible des sources actives (« poison ×2 ») au-dessus de la cible.
+		var dots: int = Combat.dot_sources(t)
+		if dots > 1:
+			_float_text(v, "☠ ×%d" % dots, Color(0.85, 0.5, 1.0), 18)
 	else:
 		_impact(v.position + Vector2(0, -44), elem, crit)
 	_decal(game_manager.pos_of(t), elem)
@@ -1813,6 +1828,7 @@ func _play_damage(d: Dictionary) -> void:
 	v.tint_flash(SpellFx.colors(elem)[0], 0.28, 0.75 if crit else 0.55)   # V47 : le sprite touché prend la teinte de l'élément
 	_trace_step("sound_request")
 	Sfx.play("crit" if crit else "hit")
+	Sfx.impact(elem)     # Passe 02 (05) : texture sonore de l'impact par élément
 	if crit:
 		Sfx.buzz(25)
 	if dtype != "dot":

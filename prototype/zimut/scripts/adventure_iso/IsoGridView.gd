@@ -2447,7 +2447,9 @@ func _play_cast(d: Dictionary) -> void:
 				tcells.append(cell_world(tc))
 			# Passe 02 (02) : télégraphe généralisé (IsoSpellVfx.telegraph_wanted) — toute zone
 			# d'attaque ennemie (boss compris) et les grosses attaques de zone alliées.
-			if IsoSpellVfx.telegraph_wanted(String(d.get("kind", "attack")), String(caster.get("team", "")), boss, tcells.size(), style):
+			# Passe 02 (05) : anticipation mono-cible — la cible d'une attaque simple est marquée pendant le cast.
+			if IsoSpellVfx.telegraph_wanted(String(d.get("kind", "attack")), String(caster.get("team", "")), boss, tcells.size(), style) \
+					or (String(d.get("kind", "attack")) == "attack" and tcells.size() <= 1):
 				vfx.telegraph(tcells if not tcells.is_empty() else [to_w], col)
 		await _wait(release)
 		if is_instance_valid(sheet) and is_instance_valid(v):
@@ -2552,13 +2554,19 @@ func _play_damage(d: Dictionary) -> void:
 	_trace_step("damage_text")
 	_float(v, ("-%d !" if crit else "-%d") % amount, SpellFx.dmg_color(el, dtype), size, not dot, crit)
 	if bool(d.get("back", false)) and not dot:
-		_float(v, "DE DOS !", Color(1.0, 0.7, 0.95), 28)
+		_float(v, "Dans le dos !", Color(1.0, 0.7, 0.3), 28)   # Passe 02 (05) : même libellé et même teinte qu'en 2D
 	if bool(d.get("combo", false)):
 		_float(v, "COMBO", Color(1.0, 0.85, 0.25), 30)
+	if dot:
+		# Passe 02 (05) : compteur lisible des sources actives (« poison ×2 ») au-dessus de la cible.
+		var dots: int = Combat.dot_sources(t)
+		if dots > 1:
+			_float(v, "☠ ×%d" % dots, Color(0.85, 0.5, 1.0), 24)
 	if fatal:
 		_trace_step("fatal")
 		_trace_step("sound_request")
 		Sfx.play("crit" if crit else "hit", -2.0 if crit else -4.0)
+		Sfx.impact(el)   # Passe 02 (05) : texture sonore de l'impact par élément
 		await _fatal_blow(v, t)
 		return
 	_role(v, "hit")
@@ -2581,6 +2589,7 @@ func _play_damage(d: Dictionary) -> void:
 	_update_hp(v, t, int(d.get("pv_after", t.get("current_pv", 0))))
 	_trace_step("sound_request")
 	Sfx.play("hit", -2.0 if crit else -4.0)
+	Sfx.impact(el)   # Passe 02 (05) : texture sonore de l'impact par élément
 	await _wait(0.28 if crit else 0.18)
 
 
