@@ -360,6 +360,10 @@ func _build_hud() -> void:
 	pv.add_child(_hud_title)
 	_hud_sub = U.lbl("", 19, Color(0.92, 0.94, 0.98))
 	pv.add_child(_hud_sub)
+	# Passe 02 (09) : le compteur de lieux devient cliquable — ouvre le panneau « Lieux découverts ».
+	var lieux_btn: Button = U.btn("🧭 Lieux découverts", Color(0.55, 0.78, 1.0), 15, Vector2(0, 40))
+	lieux_btn.pressed.connect(_open_lieux_modal)
+	pv.add_child(lieux_btn)
 
 	# Bouton d'action contextuel, grand et centré en bas
 	_action_btn = U.btn("", Color(0.95, 0.75, 0.30), 26, Vector2(520, 76))
@@ -2868,6 +2872,53 @@ func _reward_modal(title: String, accent: Color, text: String, lines: Array) -> 
 		_refresh_side()
 		_check_mastery())
 	box.add_child(ok)
+
+
+## Passe 02 (09) : panneau « Lieux découverts » — la liste par zone, état découvert / inconnu
+## (le nom n'est révélé qu'après découverte). Ouvert depuis le compteur du HUD ; un seul état
+## de découverte partagé entre les vues (carte 2D, ISO, 3D, monde ouvert).
+const LIEUX_KIND_LABELS := {"combat": "⚔ Combat", "chest": "◇ Coffre", "camp": "⛺ Camp",
+	"reveal": "👁 Belvédère", "puzzle": "✦ Énigme", "dungeon": "🏰 Donjon", "exit": "➜ Sentier"}
+
+
+func _open_lieux_modal() -> void:
+	var box: VBoxContainer = _modal("🧭  Lieux découverts", Color(0.55, 0.78, 1.0))
+	var scroll := ScrollContainer.new()
+	TouchScroll.install(scroll)
+	scroll.custom_minimum_size = Vector2(596, 470)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 5)
+	scroll.add_child(list)
+	box.add_child(scroll)
+	var zones: Array = ProgressionManager.ADVENTURE_ZONES.keys()
+	var cur: String = manager.zone_id()
+	zones.erase(cur)
+	zones.push_front(cur)
+	for z: String in zones:
+		var meta: Dictionary = ProgressionManager.ADVENTURE_ZONES[z]
+		var unlocked: bool = ProgressionManager.adventure_zone_unlocked(manager.state, z)
+		var prog: Dictionary = ProgressionManager.adventure_lieux_progress(manager.state, z)
+		var col: Color = Color(0.55, 0.78, 1.0) if z == cur else U.C_GOLD
+		list.add_child(U.lbl("%s%s — 🧭 %d/%d découverts · ✓ %d/%d accomplis" % [
+			"📍 " if z == cur else "", String(meta.get("name", z)),
+			int(prog["seen"]), int(prog["total"]), int(prog["done"]), int(prog["total"])], 20, col))
+		if not unlocked:
+			list.add_child(U.lbl("   🔒  Nation verrouillée — lieux inconnus.", 16, U.C_DIM))
+			continue
+		for l: Dictionary in ProgressionManager.adventure_lieux_list(manager.state, z):
+			if String(l["state"]) == "unknown":
+				list.add_child(U.lbl("   ？  Lieu inconnu — à explorer", 16, U.C_DIM))
+				continue
+			var kind: String = String(LIEUX_KIND_LABELS.get(String(l["kind"]), "⚑ Lieu"))
+			var etat: String = "✓ accompli" if String(l["state"]) == "done" else "à explorer"
+			var ligne: String = "   %s  %s — %s" % ["✓" if String(l["state"]) == "done" else "⚑",
+				String(l["name"]), etat]
+			if int(l.get("level", 0)) > 0:
+				ligne += " · niv %d" % int(l["level"])
+			if String(l["kind"]) == "dungeon":
+				ligne = "   🏰  %s — %s" % [String(l["name"]), etat]
+			list.add_child(U.lbl(ligne, 16, U.C_TXT if String(l["state"]) != "done" else U.C_GOOD))
+	_modal_close_button(box)
 
 
 func _say(text: String) -> void:

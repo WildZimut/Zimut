@@ -473,6 +473,7 @@ func _make_poi_node(key: String, poi: Dictionary) -> void:
 	lbl.position = Vector3(0.0, 3.4 if kind == "exit" else 1.6, 0.0)
 	node.add_child(lbl)
 	node.position = Adv3DWorld.cell_center(AdventureTerrain.parse(key))
+	node.visible = _poi_visible(key, poi)      # Passe 02 (09) : brouillard de découverte (lieux inconnus masqués)
 	world_root.add_child(node)
 	_poi_nodes[key] = node
 

@@ -377,6 +377,27 @@ func _spawn_static_markers() -> void:
 		_gate_nodes[c] = node
 
 
+## Passe 02 (09) : brouillard de découverte — un lieu est visible seulement s'il a été découvert.
+## Jamais masqués : les sentiers vers une autre Nation (exit) et les donjons déjà ouverts
+## (la découverte ne bloque jamais l'accès à un donjon ouvert).
+func _poi_visible(key: String, poi: Dictionary) -> bool:
+	if String(poi.get("kind", "")) == "exit":
+		return true
+	if Dungeons.is_dungeon(poi) and manager.dungeon_lock(poi).is_empty():
+		return true
+	return ProgressionManager.adventure_poi_seen(manager.state, zone_id, key)
+
+
+## Réapplique la visibilité de tous les marqueurs posés (après un déplacement : un lieu
+## peut sortir du brouillard au passage du héros).
+func _refresh_poi_visibility() -> void:
+	for key: String in _poi_nodes.keys():
+		var n: Node3D = _poi_nodes.get(key) as Node3D
+		if n == null or not is_instance_valid(n):
+			continue
+		n.visible = _poi_visible(key, manager.poi_at(AdventureTerrain.parse(key)))
+
+
 ## Porte vers une autre Nation (redéfinie par la vue Iso : portail dessiné).
 func _make_gate_node(_c: Vector2i, g: Dictionary) -> Node3D:
 	return Adv3DActors.make_gate(String(g.get("dir", "E")), String(g.get("name", "?")), bool(g.get("open", false)))
@@ -396,6 +417,7 @@ func _make_poi_node(key: String, poi: Dictionary) -> void:
 		locked = bool(info["locked"])
 	var node: Node3D = Adv3DActors.make_poi_marker(mk_kind, String(poi.get("name", "Lieu")), done and mk_kind != "dungeon", sub, locked)
 	node.position = Adv3DWorld.cell_center(cell)
+	node.visible = _poi_visible(key, poi)      # Passe 02 (09) : masqué tant que le lieu n'est pas découvert
 	world_root.add_child(node)
 	_poi_nodes[key] = node
 
@@ -432,6 +454,7 @@ func _on_cell_changed(cell: Vector2i) -> void:
 	if not AdventureTerrain.walkable(zone_id, cell) and not (manager.gates() as Dictionary).has(cell):
 		return
 	ProgressionManager.adventure_move(manager.state, cell)
+	_refresh_poi_visibility()      # Passe 02 (09) : un lieu proche sort du brouillard au passage
 	_dirty = true
 	var got: Dictionary = manager.collect_find(cell)
 	if not got.is_empty():
@@ -1251,6 +1274,9 @@ func _refresh_minimap_markers() -> void:
 	var defs: Dictionary = ProgressionManager.pois_of(zone_id)
 	for key: String in defs.keys():
 		var poi: Dictionary = defs[key]
+		# Passe 02 (09) : la mini-carte suit l'état de découverte (lieux inconnus masqués).
+		if not _poi_visible(key, poi):
+			continue
 		var is_d: bool = Dungeons.is_dungeon(poi)
 		pois.append({"cell": AdventureTerrain.parse(key), "kind": String(poi.get("kind", "")), "dungeon": is_d,
 			"locked": is_d and not manager.dungeon_lock(poi).is_empty(),
