@@ -91,6 +91,19 @@ func step(volume_db: float = -10.0) -> void:
 	play(String(STEP_OF.get(ground, "step")), volume_db + randf_range(-2.0, 1.0))
 
 
+## Passe 02 (05) : texture sonore de l'impact PAR ÉLÉMENT (banque existante, sons synthétisés).
+## Joué en plus du « hit »/« crit » de base : le feu tonne, le gel craque, la foudre claque…
+const IMPACT_OF := {
+	"fire": "boom", "ice": "ice", "lightning": "zap", "water": "splash", "poison": "crunch",
+	"nature": "crunch", "earth": "thud", "shadow": "whoosh", "holy": "chime", "arcane": "magic",
+	"physical": "thud",
+}
+
+
+func impact(elem: String, volume_db: float = -5.0) -> void:
+	play(String(IMPACT_OF.get(elem, "")), volume_db)
+
+
 func play(sound: String, volume_db: float = 0.0) -> void:
 	if not enabled or not _bank.has(sound):
 		return
