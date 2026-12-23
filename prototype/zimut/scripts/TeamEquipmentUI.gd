@@ -28,13 +28,15 @@ const SLOT_LAYOUT := {
 	"gants":          Vector2(110, 205),
 	"boucle_oreille": Vector2(220, 160),
 	"cape":           Vector2(0, -185),
+	# Passe 02 (08) : emplacement Consommables — PAS du stuff (effet lancé et débité à chaque combat).
+	"conso":          Vector2(0, 205),
 }
 
 ## Icône (emoji) par emplacement.
 const SLOT_ICON := {
 	"arme": "⚔️", "bouclier": "🛡️", "casque": "⛑️", "armure": "👕",
 	"bottes": "🥾", "bague": "💍", "collier": "📿", "gants": "🧤",
-	"boucle_oreille": "👂", "cape": "🧣",
+	"boucle_oreille": "👂", "cape": "🧣", "conso": "⚗️",
 }
 
 var _root: Control
@@ -259,6 +261,20 @@ func refresh() -> void:
 				btn.add_theme_color_override("icon_hover_color", Color(1, 1, 1, 0.7))
 				btn.tooltip_text = "%s (vide)" % slot_name.capitalize()
 				btn.add_theme_stylebox_override("normal", _flat(COL_SLOT_EMPTY, Color(0.3, 0.35, 0.45), 10, 2))
+		# Passe 02 (08) : l'emplacement Consommables affiche le flacon équipé et la pile restante.
+		var cb: Button = holder.get_node_or_null("slot_conso") as Button
+		if cb != null:
+			var cid: String = ProgressionManager.hero_consumable(_save, String(m.get("classe", "?")))
+			var cdef: Dictionary = ProgressionManager.CONSUMABLES.get(cid, {}) if cid != "" else {}
+			if cdef.is_empty():
+				cb.text = "⚗️"
+				cb.tooltip_text = "Consommables (vide) — l'effet se lance et se débite à chaque combat"
+				cb.add_theme_stylebox_override("normal", _flat(COL_SLOT_EMPTY, Color(0.3, 0.35, 0.45), 10, 2))
+			else:
+				cb.text = String(cdef["icon"])
+				cb.tooltip_text = "%s : %s (×%d) — lancé et débité à chaque combat" % [
+					String(cdef["label"]), String(cdef["desc"]), ProgressionManager.consumable_qty(_save, cid)]
+				cb.add_theme_stylebox_override("normal", _flat(COL_SLOT_FILLED, Color(0.85, 0.62, 0.25), 10, 5))
 	for i2: int in range(mini(team.size(), _member_frames.size())):
 		var holder2: Control = _member_frames[i2].get_child(0)
 		var sl: Label = holder2.get_node_or_null("stats_summary") as Label
@@ -281,6 +297,9 @@ func refresh() -> void:
 
 ## Clic sur une case : ouvrir la fenêtre de choix d'item.
 func _on_slot_pressed(member_idx: int, slot_name: String) -> void:
+	if slot_name == "conso":
+		_on_conso_pressed(member_idx)      # Passe 02 (08) : emplacement spécifique, pas du stuff
+		return
 	_close_popup()
 	var accepted: Array = ProgressionManager.EQUIP_SLOTS.get(slot_name, [])
 	var m: Dictionary = _save["team"][member_idx]
@@ -388,6 +407,96 @@ func _on_slot_pressed(member_idx: int, slot_name: String) -> void:
 	cancel.pressed.connect(_close_popup)
 	box.add_child(cancel)
 	_popup = {"member": member_idx, "slot": slot_name, "panel": panel, "overlay": overlay}
+
+
+## Passe 02 (08) : emplacement Consommables — choisir le flacon que le héros boira à chaque
+## combat (débité automatiquement). Un seul consommable équipé par héros, pile d'origine affichée.
+func _on_conso_pressed(member_idx: int) -> void:
+	_close_popup()
+	var m: Dictionary = _save["team"][member_idx]
+	var classe: String = String(m.get("classe", "?"))
+	var equipped_id: String = ProgressionManager.hero_consumable(_save, classe)
+	var overlay := ColorRect.new()
+	overlay.color = Color(0, 0, 0, 0.55)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_close_popup())
+	_root.add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _flat(Color(0.98, 0.95, 0.85, 0.99), COL_BORDER, 14, 4))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "%s — Consommables" % classe
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", COL_TXT)
+	box.add_child(title)
+	var hint := Label.new()
+	hint.text = "L'effet se lance et se débite automatiquement à chaque combat (×1)."
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_color_override("font_color", COL_TXT)
+	box.add_child(hint)
+	var scroll := ScrollContainer.new()
+	TouchScroll.install(scroll)
+	var vw: float = get_viewport().get_visible_rect().size.x
+	var owned: int = 0
+	scroll.custom_minimum_size = Vector2(minf(720.0, vw * 0.92), minf(360.0, 92.0 * 6.0))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	box.add_child(scroll)
+	for id: String in ProgressionManager.CONSUMABLES:
+		var qty: int = ProgressionManager.consumable_qty(_save, id)
+		if qty <= 0:
+			continue
+		owned += 1
+		var def: Dictionary = ProgressionManager.CONSUMABLES[id]
+		var b := Button.new()
+		b.text = "%s  %s (×%d) — %s%s" % [String(def["icon"]), String(def["label"]), qty, String(def["desc"]),
+			"   [équipé]" if id == equipped_id else ""]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_color_override("font_color", COL_TXT)
+		b.add_theme_stylebox_override("normal", _flat(Color(0.99, 0.97, 0.9), Color(0.85, 0.62, 0.25), 8, 3))
+		b.pressed.connect(func() -> void:
+			ProgressionManager.equip_consumable(_save, classe, id)
+			ProgressionManager.write_save(_slot, _save)
+			_close_popup()
+			refresh())
+		list.add_child(b)
+	if owned == 0:
+		var none := Label.new()
+		none.text = "Aucun consommable dans la réserve — les monstres en laissent parfois tomber."
+		none.add_theme_font_size_override("font_size", 17)
+		none.add_theme_color_override("font_color", COL_TXT)
+		box.add_child(none)
+	if equipped_id != "":
+		var unequip := Button.new()
+		unequip.text = "✖  Ne rien emporter"
+		unequip.add_theme_font_size_override("font_size", 20)
+		unequip.add_theme_color_override("font_color", COL_TXT)
+		unequip.add_theme_stylebox_override("normal", _flat(COL_PANEL, COL_BORDER))
+		unequip.pressed.connect(func() -> void:
+			ProgressionManager.equip_consumable(_save, classe, "")
+			ProgressionManager.write_save(_slot, _save)
+			_close_popup()
+			refresh())
+		box.add_child(unequip)
+	var cancel := Button.new()
+	cancel.text = "Fermer"
+	cancel.add_theme_font_size_override("font_size", 20)
+	cancel.add_theme_color_override("font_color", COL_TXT)
+	cancel.add_theme_stylebox_override("normal", _flat(COL_PANEL, COL_BORDER))
+	cancel.pressed.connect(_close_popup)
+	box.add_child(cancel)
+	_popup = {"member": member_idx, "slot": "conso", "panel": panel, "overlay": overlay}
 
 ## Libellé d'un objet dans la fenêtre de choix : rareté, nom, niveau, stats,
 ## effets spéciaux, comparaison de puissance avec l'objet porté, verrou de niveau.
