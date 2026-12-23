@@ -296,18 +296,21 @@ static func delivery_for(adv: Dictionary, zone: String, biome: String, npcs: Arr
 	return {}
 
 
-## Marque à afficher au-dessus d'un PNJ : "?" (quête à rendre ou message à recevoir), "!" (quête à prendre),
-## "…" (quête en cours chez lui), "" (rien).
+## Marque à afficher au-dessus d'un PNJ (convention de Charlie, étendue à toutes les Nations) :
+## "?" (quête à proposer), "!" (remise attendue : objectif atteint chez le donneur hors message,
+## ou destinataire d'un message/remise en attente), "…" (quête en cours chez lui, y compris pli
+## à porter), "" (rien, chaîne terminée). La remise (delivery_for) reste prioritaire sur l'état
+## propre du PNJ.
 static func mark_for(adv: Dictionary, zone: String, biome: String, npcs: Array, index: int) -> String:
 	if not delivery_for(adv, zone, biome, npcs, String(npcs[index]["id"])).is_empty():
-		return "?"
+		return "!"
 	var q: Dictionary = current(adv, zone, biome, npcs, index)
 	if q.is_empty():
 		return ""
 	match String(q["st"]):
 		"offer":
-			return "!"
+			return "?"
 		"ready":
-			return "?" if String(q["kind"]) != MESSAGE else "…"
+			return "!" if String(q["kind"]) != MESSAGE else "…"
 		_:
 			return "…"
