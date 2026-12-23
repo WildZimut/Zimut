@@ -1,6 +1,7 @@
 extends SceneTree
 ## PNJ des villages et quêtes (vue Iso) : PNJ placés et atteignables sur chaque carte, chaîne de quêtes
-## (chasse comptée à la victoire, message remis à un autre PNJ, récompense versée), marques ! / ?.
+## (chasse comptée à la victoire, message remis à un autre PNJ, récompense versée), marques ? / ! / …
+## (convention de Charlie sur la Sylve : ? à proposer, ! remise attendue).
 ##   godot --headless --path . -s tests/test_quetes.gd
 var fails := 0
 
@@ -34,7 +35,7 @@ func _go() -> void:
 	var adv: Dictionary = {}
 	var q0: Dictionary = Q.current(adv, "foret_sylve", "Forêt", npcs, 1)
 	ck(String(q0["st"]) == "offer" and String(q0["kind"]) == "chasse", "1re quête du premier village : chasse proposée")
-	ck(Q.mark_for(adv, "foret_sylve", "Forêt", npcs, 1) == "!", "marque « ! »")
+	ck(Q.mark_for(adv, "foret_sylve", "Forêt", npcs, 1) == "?", "quête à proposer : « ? »")
 	Q.accept(adv, q0, {})
 	ck(Q.mark_for(adv, "foret_sylve", "Forêt", npcs, 1) == "…", "quête en cours : « … »")
 	Q.on_mob_defeated(adv, "brasier_cendres")
@@ -42,19 +43,21 @@ func _go() -> void:
 	Q.on_mob_defeated(adv, "foret_sylve")
 	Q.on_mob_defeated(adv, "foret_sylve")
 	ck(String(Q.current(adv, "foret_sylve", "Forêt", npcs, 1)["st"]) == "ready", "2 victoires : quête prête")
-	ck(Q.mark_for(adv, "foret_sylve", "Forêt", npcs, 1) == "?", "marque « ? »")
+	ck(Q.mark_for(adv, "foret_sylve", "Forêt", npcs, 1) == "!", "quête prête, remise attendue : « ! »")
 	ck(Q.take_news(adv).size() == 1 and Q.take_news(adv).is_empty(), "message de quête accomplie (une fois)")
 	var r: Dictionary = Q.complete(adv, Q.current(adv, "foret_sylve", "Forêt", npcs, 1), 5)
 	ck(int(r["gold"]) > 0 and int(r["xp"]) > 0, "récompense : %d or, %d XP" % [int(r["gold"]), int(r["xp"])])
 	var q1: Dictionary = Q.current(adv, "foret_sylve", "Forêt", npcs, 1)
 	ck(int(q1["step"]) == 1 and String(q1["kind"]) == "message", "étape suivante : message")
 	Q.accept(adv, q1, {})
+	ck(Q.mark_for(adv, "foret_sylve", "Forêt", npcs, 1) == "…", "pli à porter : « … » chez le donneur")
 	var tgt: int = -1
 	for i: int in range(npcs.size()):
 		if String(npcs[i]["id"]) == String(q1["target"]):
 			tgt = i
 	ck(tgt >= 0 and tgt != 1, "destinataire : un autre PNJ (%s)" % String(q1.get("target", "?")))
-	ck(Q.mark_for(adv, "foret_sylve", "Forêt", npcs, tgt) == "?", "le destinataire porte « ? »")
+	ck(String(Q.current(adv, "foret_sylve", "Forêt", npcs, tgt)["st"]) == "offer", "le destinataire a aussi une quête à proposer")
+	ck(Q.mark_for(adv, "foret_sylve", "Forêt", npcs, tgt) == "!", "message entrant prioritaire sur sa quête à proposer : « ! »")
 	var dl: Dictionary = Q.delivery_for(adv, "foret_sylve", "Forêt", npcs, String(q1["target"]))
 	ck(String(dl.get("id", "")) == String(q1["id"]), "message à remettre chez le destinataire")
 	# Exploration : base au moment de l'acceptation
@@ -101,9 +104,9 @@ func _go() -> void:
 		var marks: int = 0
 		for e2: Dictionary in sc._npcs:
 			var mk: Label3D = (e2["node"] as Node3D).get_node("Mark")
-			if mk.visible and mk.text == "!":
+			if mk.visible and mk.text == "?":
 				marks += 1
-		ck(marks >= 2, "PNJ avec une quête à prendre (« ! ») : %d" % marks)
+		ck(marks >= 2, "PNJ avec une quête à proposer (« ? ») : %d" % marks)
 		ck(sc._quest_box != null and sc._quest_box.get_child_count() >= 2, "suivi des quêtes affiché")
 		var gold0: int = int(gm.active_save.get("gold", 0))
 		# dialogue : quête de chasse en cours → bouton EN ROUTE ; on la termine et on la rend

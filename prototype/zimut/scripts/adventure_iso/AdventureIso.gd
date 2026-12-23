@@ -632,7 +632,8 @@ func _make_mob_group(g: Dictionary) -> Node3D:
 
 
 ## PNJ de la carte (Quests.npcs_of) : Aldric près de l'arrivée dans la Sylve, puis un habitant par village.
-## Chacun est un modèle 3D de héros, bloque sa case et porte une marque de quête (! à prendre, ? à rendre).
+## Chacun est un modèle 3D de héros, bloque sa case et porte une marque de quête (Quests.mark_for :
+## sur la Sylve « ? » à proposer et « ! » remise attendue, ancienne convention ailleurs).
 func _spawn_npc() -> void:
 	_npc_defs = manager.quest_npcs()
 	var taken: Array[Vector2i] = []
