@@ -776,6 +776,28 @@ func init_entities() -> void:
 		enemies.append(enemy)
 		grid[pos.y][pos.x] = enemy
 	_refresh_board_markers()
+	# Passe 02 (04) : règle de la salle de donjon, posée au démarrage de la salle.
+	_apply_room_rules()
+
+
+## Passe 02 (04) : règles de salle de donjon (Dungeons.ROOM_RULES) — mécaniques existantes
+## uniquement, et seulement en donjon de Nation (fight_dungeon_room > 0). Rétro-compatible :
+## salle sans règle (s1/s4) = comportement actuel.
+func _apply_room_rules() -> void:
+	if fight_dungeon_room <= 0:
+		return
+	var rule: Dictionary = Dungeons.room_rule(fight_dungeon_room)
+	if rule.is_empty():
+		return
+	match String(rule.get("key", "")):
+		"brume":
+			for e: Dictionary in all_entities():
+				for s: Dictionary in (e.get("spells", []) as Array):
+					if int(s.get("range", 99)) < 99:
+						s["range"] = maxi(1, int(s["range"]) - 1)
+			message_requested.emit("🌫 Salle brumeuse : portée des sorts −1 dans cette salle.")
+		"glisse":
+			message_requested.emit("❄ Sol glissant : %d PM maximum pour tout le monde dans cette salle." % Dungeons.ROOM_GLIDE_PM)
 
 ## Boss de fin de cycle : le boss nommé du biome (ennemies.txt, lignes « Boss »).
 ## PV x3, attaques x1.5, +1 PA/PM, vole (comme un Dragonnet), régénère.
@@ -1450,6 +1472,9 @@ func _begin_turn(e: Dictionary) -> void:
 	var pa: int = int(e["max_pa"]) + int(Combat.status_value(e, "pa_up")) - int(Combat.status_value(e, "curse"))
 	var pm: int = int(e["max_pm"]) + int(Combat.status_value(e, "pm_up")) - int(Combat.status_value(e, "slow")) \
 			+ BiomeEffects.pm_bonus(fight_biome, turn_count)
+	# Passe 02 (04) : salle 3 « sol glissant » — PM plafonnés pour tout le monde (summons inclus).
+	if fight_dungeon_room == 3:
+		pm = mini(pm, Dungeons.ROOM_GLIDE_PM)
 	if turn_count != _last_banner_round:
 		_last_banner_round = turn_count
 		var rb: String = BiomeEffects.round_banner(fight_biome, turn_count)

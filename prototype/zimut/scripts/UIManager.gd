@@ -1651,6 +1651,7 @@ func _build_objectives_panel() -> void:
 ## (« TOUR 3 / 8 ») et une alerte quand elle approche ou que la rage ennemie commence.
 var _turn_badge: PanelContainer = null
 var _turn_label: Label = null
+var _room_label: Label = null        # Passe 02 (04) : « Salle 2/4 — Galerie · règle » pendant un donjon
 
 
 func _build_turn_badge() -> void:
@@ -1678,6 +1679,17 @@ func _build_turn_badge() -> void:
 	_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_turn_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_turn_badge.add_child(_turn_label)
+	# Passe 02 (04) : numéro de salle PERMANENT pendant une expédition de donjon (et sa règle).
+	_room_label = Label.new()
+	_room_label.name = "RoomLabel"
+	_room_label.add_theme_font_size_override("font_size", 19)
+	_room_label.add_theme_color_override("font_color", Color(0.95, 0.75, 0.40))
+	_room_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_room_label.add_theme_constant_override("outline_size", 4)
+	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_room_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_room_label.visible = false
+	_turn_badge.add_child(_room_label)
 	_refresh_turn_badge()
 
 
@@ -1705,6 +1717,15 @@ func _refresh_turn_badge() -> void:
 	_turn_label.text = txt
 	_turn_label.add_theme_color_override("font_color", col)
 	_turn_badge.tooltip_text = tip
+	# Passe 02 (04) : salle de donjon en cours — numéro permanent + règle de la salle.
+	if _room_label != null and is_instance_valid(_room_label):
+		var room: int = int(game_manager.fight_dungeon_room) if "fight_dungeon_room" in game_manager else 0
+		if room > 0 and not game_manager.game_over:
+			_room_label.text = "🏰 " + Dungeons.room_announce(room)
+			_room_label.visible = true
+		else:
+			_room_label.text = ""
+			_room_label.visible = false
 
 
 func _refresh_objectives() -> void:
