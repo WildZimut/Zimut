@@ -5,6 +5,10 @@
 > Pour les PR fusionnées, les corrections 5.6 et les prochains chantiers, suivre [`mistral/ETAT_DES_LIEUX.md`](../../../mistral/ETAT_DES_LIEUX.md) et [`mistral/PHASE_05.md`](../../../mistral/PHASE_05.md).
 > Toute branche part de `origin/zimut-2.0` et toute PR cible `zimut-2.0`. Ne pas recréer les héros 3D ; leur limite confirmée est de 45 000 triangles, sans remodelage.
 
+## Recette courante — effectifs de la Sylve
+
+- [EFFECTIFS_GROUPES.md](EFFECTIFS_GROUPES.md) : diagnostic et contrat carte/combat pour le libellé des groupes, base documentaire `516e3d03`. Ce chantier courant est distinct des lots historiques 5.0 à 5.5 ci-dessous et ne doit pas modifier la progression pour masquer un écart d’affichage.
+
 Décisions validées le 21 décembre 2026.
 
 ## Contrat de conception
