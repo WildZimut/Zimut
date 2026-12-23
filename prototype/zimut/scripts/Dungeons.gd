@@ -30,6 +30,33 @@ const ROOM_NAMES: Array[String] = ["Vestibule", "Galerie", "Sanctuaire intérieu
 const ROOM_COUNT: Array[int] = [3, 4, 4, 4]
 ## Bonus de dégâts des ennemis par salle (%) : la difficulté monte de salle en salle.
 const ROOM_POWER: Array[float] = [0.0, 6.0, 12.0, 0.0]
+## Passe 02 (04) : une règle par rang de salle, posée au démarrage de la salle avec les mécaniques
+## existantes (portée des sorts, PM) — aucune nouvelle mécanique de calcul. Valeurs chiffrées
+## retenues en passe 02 ; toute autre valeur = décision chiffrée de phase 5.
+const ROOM_RULES: Array[Dictionary] = [
+	{},                                                     # s1 Vestibule : neutre
+	{"key": "brume", "label": "Brume : portée des sorts −1"},   # s2 Galerie
+	{"key": "glisse", "label": "Sol glissant : 2 PM maximum"},  # s3 Sanctuaire intérieur
+	{},                                                     # s4 Salle du Gardien : antre du boss
+]
+## Sol glissant (s3) : PM plafonnés pour tout le monde ( GameManager._begin_turn).
+const ROOM_GLIDE_PM := 2
+
+
+## Règle de la salle n ({} si neutre ou hors donjon).
+static func room_rule(room: int) -> Dictionary:
+	if room < 1 or room > ROOMS:
+		return {}
+	return ROOM_RULES[room - 1]
+
+
+## Texte d'annonce « salle n/4 · nom · règle » (toast, HUD, préparation).
+static func room_announce(room: int) -> String:
+	var txt: String = "salle %d/%d · %s" % [clampi(room, 1, ROOMS), ROOMS, room_name(room)]
+	var rule: Dictionary = room_rule(room)
+	if not rule.is_empty():
+		txt += " · " + String(rule["label"])
+	return txt
 
 
 static func is_dungeon(poi: Dictionary) -> bool:

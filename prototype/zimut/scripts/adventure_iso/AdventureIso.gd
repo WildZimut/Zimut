@@ -1618,8 +1618,8 @@ func _enter_dungeon(key: String, poi: Dictionary) -> void:
 	_save_position()
 	GameManager.fight_biome = manager.zone_biome()
 	var room: int = Dungeons.current_room(manager.state, biome)
-	_show_toast("🏰 %s — salle %d/%d · %s" % [String(poi.get("name", "Donjon")), room, Dungeons.ROOMS,
-		Dungeons.room_name(room)])
+	# Passe 02 (04) : le joueur connaît la règle de la salle AVANT de s'engager (toast d'entrée enrichi).
+	_show_toast("🏰 %s — %s" % [String(poi.get("name", "Donjon")), Dungeons.room_announce(room)])
 	var team: Array = combat_team()
 	if team.is_empty():
 		_leave_to("res://scenes/TeamSelection.tscn")
