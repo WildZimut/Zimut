@@ -1,7 +1,7 @@
 extends SceneTree
 ## PNJ des villages et quêtes (vue Iso) : PNJ placés et atteignables sur chaque carte, chaîne de quêtes
 ## (chasse comptée à la victoire, message remis à un autre PNJ, récompense versée), marques ? / ! / …
-## (convention de Charlie sur la Sylve : ? à proposer, ! remise attendue).
+## (convention de Charlie, toutes Nations : ? à proposer, ! remise attendue).
 ##   godot --headless --path . -s tests/test_quetes.gd
 var fails := 0
 
@@ -71,6 +71,15 @@ func _go() -> void:
 	var qf: Dictionary = Q.current(adv, "foret_sylve", "Forêt", npcs, 3)
 	var sf: Dictionary = Q.accept(adv, qf, {"finds": 6, "finds_total": 6})
 	ck(String(sf["st"]) == "ready", "plus rien à ramasser : quête offerte")
+
+	# ── Convention des marqueurs sur une autre Nation (accord Charlie) ──
+	var npcs_b: Array = Q.npcs_of("brasier_cendres", "Brasier", [Vector2i(32, 20), Vector2i(4, 13), Vector2i(48, 6)], Vector2i(3, 6))
+	var advb: Dictionary = {}
+	ck(Q.mark_for(advb, "brasier_cendres", "Brasier", npcs_b, 0) == "?", "Brasier : quête à proposer « ? »")
+	Q.accept(advb, Q.current(advb, "brasier_cendres", "Brasier", npcs_b, 0), {})
+	Q.on_mob_defeated(advb, "brasier_cendres")
+	Q.on_mob_defeated(advb, "brasier_cendres")
+	ck(Q.mark_for(advb, "brasier_cendres", "Brasier", npcs_b, 0) == "!", "Brasier : remise attendue « ! »")
 
 	# ── Partie réelle : victoire Aventure → quête de chasse ──
 	var d: Dictionary = pm.new_game(4, "QuetesT")

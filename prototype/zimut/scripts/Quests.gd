@@ -296,34 +296,21 @@ static func delivery_for(adv: Dictionary, zone: String, biome: String, npcs: Arr
 	return {}
 
 
-## Marque à afficher au-dessus d'un PNJ. Deux conventions cohabitent, choisies par zone
-## (MARK_ZONES_INVERSEES) pour ne pas changer toutes les Nations d'un coup :
-##   - convention d'origine : "!" (quête à prendre), "?" (quête à rendre ou message à recevoir),
-##   - convention de Charlie (Sylve) : "?" (quête à proposer), "!" (remise attendue : objectif
-##     atteint chez le donneur hors message, ou destinataire d'un message/remise en attente),
-##   "…" (quête en cours chez lui, y compris pli à porter) et "" (rien) dans les deux cas.
-## La remise (delivery_for) reste prioritaire sur l'état propre du PNJ.
-const MARK_ZONES_INVERSEES := ["foret_sylve"]
-
-
-static func _marque_prendre(zone: String) -> String:
-	return "?" if MARK_ZONES_INVERSEES.has(zone) else "!"
-
-
-static func _marque_rendre(zone: String) -> String:
-	return "!" if MARK_ZONES_INVERSEES.has(zone) else "?"
-
-
+## Marque à afficher au-dessus d'un PNJ (convention de Charlie, étendue à toutes les Nations) :
+## "?" (quête à proposer), "!" (remise attendue : objectif atteint chez le donneur hors message,
+## ou destinataire d'un message/remise en attente), "…" (quête en cours chez lui, y compris pli
+## à porter), "" (rien, chaîne terminée). La remise (delivery_for) reste prioritaire sur l'état
+## propre du PNJ.
 static func mark_for(adv: Dictionary, zone: String, biome: String, npcs: Array, index: int) -> String:
 	if not delivery_for(adv, zone, biome, npcs, String(npcs[index]["id"])).is_empty():
-		return _marque_rendre(zone)
+		return "!"
 	var q: Dictionary = current(adv, zone, biome, npcs, index)
 	if q.is_empty():
 		return ""
 	match String(q["st"]):
 		"offer":
-			return _marque_prendre(zone)
+			return "?"
 		"ready":
-			return _marque_rendre(zone) if String(q["kind"]) != MESSAGE else "…"
+			return "!" if String(q["kind"]) != MESSAGE else "…"
 		_:
 			return "…"
