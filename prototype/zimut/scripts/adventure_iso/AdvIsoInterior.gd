@@ -31,11 +31,36 @@ const INTERIORS := {
 		"image": IMAGE_ROOT + "interior_00.png",
 		"titre": "L'herboristerie du village",
 		"accent": Color(0.42, 0.68, 0.38),
-		"kinds": ["echoppe", "art_boutique", "art_alchimiste", "atelier_alchimiste"],
+		"kinds": ["echoppe", "art_alchimiste", "atelier_alchimiste"],
 		"points": [
 			{"pos": Vector2(0.51, 0.37), "label": "Le chaudron", "line": "La décoction bout doucement, ça sent la Sylve."},
 			{"pos": Vector2(0.38, 0.38), "label": "Les fioles", "line": "Chaque teinte a son usage, ne les mélangez pas."},
 			{"pos": Vector2(0.70, 0.42), "label": "L'herbier", "line": "Séchées à l'ombre, ces fleurs gardent leur vertu."},
+		],
+	},
+	# Passe 02 (07) : intérieurs complétés (les quatre ateliers d'AdvIsoSettlement.WORKSHOPS sont
+	# maintenant visitables) ; les images de la pré-intégration sont réutilisées, seul le four de la
+	# forge (interior_01) convient à la boulangerie, l'échoppe (interior_00) à la boutique.
+	"boulangerie": {
+		"image": IMAGE_ROOT + "interior_01.png",
+		"titre": "La boulangerie du village",
+		"accent": Color(0.90, 0.66, 0.28),
+		"kinds": ["art_boulangerie"],
+		"points": [
+			{"pos": Vector2(0.50, 0.40), "label": "Le four à pain", "line": "La première fournée est sortie avant l'aube."},
+			{"pos": Vector2(0.30, 0.50), "label": "La pétrissoire", "line": "La pâte lève tranquille, sans se presser."},
+			{"pos": Vector2(0.68, 0.48), "label": "L'étal du pain", "line": "Cassez la croûte, elle chante."},
+		],
+	},
+	"boutique": {
+		"image": IMAGE_ROOT + "interior_00.png",
+		"titre": "La boutique du village",
+		"accent": Color(0.30, 0.52, 0.85),
+		"kinds": ["art_boutique"],
+		"points": [
+			{"pos": Vector2(0.46, 0.42), "label": "Le comptoir", "line": "Marché des deux nations, on ne chichite pas."},
+			{"pos": Vector2(0.68, 0.38), "label": "Les étagères", "line": "De tout, sauf ce que vous cherchez, ça arrive."},
+			{"pos": Vector2(0.30, 0.46), "label": "La balance de prix", "line": "Poids juste, monnaie sonnante."},
 		],
 	},
 }

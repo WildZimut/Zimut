@@ -123,6 +123,14 @@ func set_npcs(list: Array) -> void:
 	queue_redraw()
 
 
+## Passe 02 (07) : bâtisses visitables de la carte (intérieurs), identifiables sur la mini-carte.
+var _interiors: Array = []        # [{cell, done?}] — cell = case du seuil
+
+func set_interiors(list: Array) -> void:
+	_interiors = list
+	queue_redraw()
+
+
 func set_player(cells_pos: Vector2, yaw: float) -> void:
 	_player = cells_pos
 	_has_player = true
@@ -180,6 +188,9 @@ func _draw() -> void:
 		var pp: Vector2 = origin + (Vector2(pc) + Vector2(0.5, 0.5)) * cell
 		var kind: String = "dungeon" if bool(p.get("dungeon", false)) else String(p.get("kind", ""))
 		_icon_poi(kind, pp, sz, bool(p["done"]), bool(p.get("locked", false)))
+	for it2: Dictionary in _interiors:
+		var ip2: Vector2 = origin + (Vector2(it2["cell"]) + Vector2(0.5, 0.5)) * cell
+		_icon_poi("interior", ip2, sz, false)
 	for m: Vector2i in _mobs:
 		var mp: Vector2 = origin + (Vector2(m) + Vector2(0.5, 0.5)) * cell
 		_icon_mob(mp, sz)
@@ -218,6 +229,9 @@ func _draw_round(pad: Vector2) -> void:
 		var pp: Vector2 = map_origin + (Vector2(pc) + Vector2(0.5, 0.5)) * cell
 		var kind: String = "dungeon" if bool(p.get("dungeon", false)) else String(p.get("kind", ""))
 		_icon_poi(kind, pp, sz, bool(p["done"]), bool(p.get("locked", false)))
+	for it: Dictionary in _interiors:
+		var ip: Vector2 = map_origin + (Vector2(it["cell"]) + Vector2(0.5, 0.5)) * cell
+		_icon_poi("interior", ip, sz, false)
 	for m: Vector2i in _mobs:
 		var mp: Vector2 = map_origin + (Vector2(m) + Vector2(0.5, 0.5)) * cell
 		_icon_mob(mp, sz)
@@ -271,7 +285,7 @@ func _draw_gate_labels(origin: Vector2, cell: float) -> void:
 		draw_string(f, r.position + Vector2(12, 49), l2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1.0, 0.85, 0.40))
 
 
-const LEGEND_ITEMS := [["dungeon", "Donjon"], ["dungeon_locked", "Donjon verrouillé"], ["combat", "Combat"], ["puzzle", "Énigme"], ["chest", "Coffre"], ["camp", "Camp"],
+const LEGEND_ITEMS := [["interior", "Bâtisse visitable"], ["dungeon", "Donjon"], ["dungeon_locked", "Donjon verrouillé"], ["combat", "Combat"], ["puzzle", "Énigme"], ["chest", "Coffre"], ["camp", "Camp"],
 	["reveal", "Belvédère"], ["exit", "Sentier"], ["gate", "Accès autre carte"], ["mob", "Monstres"], ["player", "Vous"]]
 
 
@@ -434,6 +448,13 @@ func _icon_poi(kind: String, c: Vector2, sz: float, done: bool, locked: bool = f
 		_icon_locked_dungeon(c, r)
 		return
 	match kind:
+		"interior":
+			# Passe 02 (07) : bâtisse visitable — maison dorée au toit pointu, porte sombre.
+			var col_i: Color = Color(0.95, 0.78, 0.40, a)
+			var half: float = r * 0.8
+			_poly([c + Vector2(-half, half), c + Vector2(-half, 0.0), c + Vector2(0, -half),
+				c + Vector2(half, 0.0), c + Vector2(half, half)], col_i)
+			draw_rect(Rect2(c + Vector2(-half * 0.22, half * 0.1), Vector2(half * 0.44, half * 0.9)), OUTLINE)
 		"dungeon":
 			# donjon : tour crénelée violette, plus grande que le reste
 			var w: float = r * 1.25

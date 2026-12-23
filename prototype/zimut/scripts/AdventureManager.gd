@@ -605,7 +605,7 @@ func take_contract_reward() -> Dictionary:
 ## PNJ de la carte courante (déduits des villages de la carte).
 func quest_npcs() -> Array:
 	var t: Dictionary = AdventureTerrain.zone_terrain(zone_id())
-	return Quests.npcs_of(zone_id(), zone_biome(), t.get("villages", []), t.get("start", Vector2i.ZERO))
+	return Quests.npcs_of(zone_id(), zone_biome(), t.get("villages", []), t.get("start", Vector2i.ZERO), t)
 
 ## Compteurs de la carte utilisés par les quêtes « lieux » et « trouvailles ».
 func quest_counts() -> Dictionary:
