@@ -2445,7 +2445,9 @@ func _play_cast(d: Dictionary) -> void:
 			var tcells: Array = []
 			for tc: Vector2i in d.get("cells", []):
 				tcells.append(cell_world(tc))
-			if String(d.get("kind", "attack")) == "attack" and (tcells.size() > 1 or (not boss and style in ["rock", "meteor", "hammer", "holy", "lightning"])):
+			# Passe 02 (02) : télégraphe généralisé (IsoSpellVfx.telegraph_wanted) — toute zone
+			# d'attaque ennemie (boss compris) et les grosses attaques de zone alliées.
+			if IsoSpellVfx.telegraph_wanted(String(d.get("kind", "attack")), String(caster.get("team", "")), boss, tcells.size(), style):
 				vfx.telegraph(tcells if not tcells.is_empty() else [to_w], col)
 		await _wait(release)
 		if is_instance_valid(sheet) and is_instance_valid(v):
