@@ -140,6 +140,11 @@ var _uid_counter: int = 0
 var _epoch: int = 0
 var _rng := RandomNumberGenerator.new()
 var _presentation := CombatPresentation.new()
+## Passe 02 (08) : consommables — bonus de butin du combat courant (%), débit une seule fois
+## par combat (garde par _epoch). « corne rituelle » ajoute un ennemi plus dur à init_entities.
+var consumable_drop_pct: int = 0
+var _consumed_epoch: int = -1
+var _ritual_extra: bool = false
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -499,7 +504,14 @@ func init_entities() -> void:
 	var bless: int = 0
 	# Quatre ennemis sont prévus pour chaque combat ; on tire toutes les cases
 	# en une seule fois pour garantir des positions uniques et des camps mélangés.
-	var combat_spawn_positions: Array[Vector2i] = _random_spawn_positions(player_classes.size() + 4)
+	# Passe 02 (08) : « corne rituelle » — un ennemi de plus et plus dur (pari volontaire).
+	_ritual_extra = false
+	if not active_save.is_empty():
+		for a: Dictionary in ProgressionManager.equipped_consumables(active_save):
+			if String(a["effect"]) == "extra_enemy":
+				_ritual_extra = true
+				break
+	var combat_spawn_positions: Array[Vector2i] = _random_spawn_positions(player_classes.size() + 4 + (1 if _ritual_extra else 0))
 	var player_spawn_positions: Array[Vector2i] = combat_spawn_positions.slice(0, player_classes.size())
 	for i: int in range(player_classes.size()):
 		var classe: String = player_classes[i]
@@ -717,6 +729,11 @@ func init_entities() -> void:
 			enemy_types = enemy_types.slice(0, limit - (1 if boss else 0))
 			if boss:
 				enemy_types.append("BOSS")
+	# Passe 02 (08) : l'ennemi rituel s'ajoute APRÈS les plafonds (pari volontaire, jamais sur un boss).
+	if _ritual_extra and (boss_fight or enemy_types.size() >= 5):
+		_ritual_extra = false
+	elif _ritual_extra:
+		enemy_types.append(String(biome_types[0]) if not biome_types.is_empty() else "Gobelin")
 	# V556 : combats de la vue Iso (carte et salles de donjon) : une partie des ennemis sont des monstres
 	# procéduraux de la Nation (golems, élémentaires, automates, limons, spectres, sentinelles).
 	var roaming_id := -1
@@ -780,6 +797,12 @@ func init_entities() -> void:
 		fight_enemies.append({"type": stat_type, "level": minion_lvl, "boss": false, "proc": etype if proc else ""})
 		enemies.append(enemy)
 		grid[pos.y][pos.x] = enemy
+	# Passe 02 (08) : l'ennemi rituel (le dernier posé) est plus dur — pari volontaire du joueur.
+	if _ritual_extra and not enemies.is_empty():
+		var ex: Dictionary = enemies[enemies.size() - 1]
+		ex["max_pv"] = int(round(float(ex["max_pv"]) * 1.35))
+		ex["current_pv"] = int(ex["max_pv"])
+		Combat.add_status(ex, "dmg_up", 999, 20.0)
 	_refresh_board_markers()
 	# Passe 02 (04) : règle de la salle de donjon, posée au démarrage de la salle.
 	_apply_room_rules()
@@ -1418,6 +1441,8 @@ func start_battle() -> void:
 	turn_order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["init"] > b["init"])
 	message_requested.emit("Le combat commence !")
 	_setup_objective_and_synergies()
+	# Passe 02 (08) : consommables équipés — l'effet se lance et se débite une fois par combat.
+	_apply_consumables()
 	board_events = not active_save.is_empty() and String(active_save.get("campaign_mode", "")) == "adventure"
 	fx.emit("banner", {"text": "Combat !"})
 	BiomeEffects.setup(fight_biome, turn_order)
@@ -4278,7 +4303,48 @@ func _combat_result_info() -> Dictionary:
 	return {"enemies": fight_enemies, "turns": turn_count, "boss": fight_is_boss, "deaths": deaths,
 		"objective": fight_objective.duplicate(), "chief_first": _first_kill_uid >= 0 and _first_kill_uid == _chief_uid,
 		"heal_total": heal_total, "all_hit": all_hit, "nation_boss": fight_nation_boss, "biome": fight_biome,
-		"rune_held": not _rune_lost, "goal": combat_goal.duplicate()}
+		"rune_held": not _rune_lost, "goal": combat_goal.duplicate(), "drop_bonus": consumable_drop_pct}
+
+
+## Passe 02 (08) : effets des consommables équipés, au début du combat — moteur = autorité des
+## règles, débit affiché. Une seule fois par combat (garde _epoch). Consommable épuisé = pas
+## d'effet, jamais de blocage. La corne rituelle (ennemi en plus) est posée à init_entities.
+func _apply_consumables() -> void:
+	consumable_drop_pct = 0
+	if active_save.is_empty() or _consumed_epoch == _epoch:
+		return
+	_consumed_epoch = _epoch
+	var applied: Array = []
+	for a: Dictionary in ProgressionManager.equipped_consumables(active_save):
+		var hero: Dictionary = {}
+		for p: Dictionary in players:
+			if String(p.get("classe", "")) == String(a["classe"]):
+				hero = p
+				break
+		if hero.is_empty():
+			continue
+		var def: Dictionary = ProgressionManager.CONSUMABLES.get(String(a["id"]), {})
+		match String(a["effect"]):
+			"force":
+				hero["force"] = int(hero.get("force", 0)) + int(a["value"])
+				message_requested.emit("⚗ %s boit son %s (+%d force)." % [String(hero.get("name", "?")), String(def.get("label", "?")), int(a["value"])])
+			"intelligence":
+				hero["intelligence"] = int(hero.get("intelligence", 0)) + int(a["value"])
+				message_requested.emit("⚗ %s boit son %s (+%d intelligence)." % [String(hero.get("name", "?")), String(def.get("label", "?")), int(a["value"])])
+			"vita":
+				hero["max_pv"] = int(hero.get("max_pv", 0)) + int(a["value"])
+				hero["current_pv"] = int(hero.get("current_pv", 0)) + int(a["value"])
+				message_requested.emit("⚗ %s boit son %s (+%d PV max)." % [String(hero.get("name", "?")), String(def.get("label", "?")), int(a["value"])])
+			"drop":
+				consumable_drop_pct += int(a["value"])
+				message_requested.emit("⚗ %s porte un %s (+%d %% de chances de butin)." % [String(hero.get("name", "?")), String(def.get("label", "?")), int(a["value"])])
+			"extra_enemy":
+				message_requested.emit("📯 %s a sonné la %s : un ennemi de plus s'est joint au groupe, plus dur à battre." % [String(hero.get("name", "?")), String(def.get("label", "?"))])
+			_:
+				continue    # effet inconnu : rien d'appliqué, rien de débité
+		applied.append(a)
+	if not applied.is_empty():
+		ProgressionManager.consume_equipped(active_save, applied)
 
 
 func _after_action() -> void:

@@ -855,9 +855,57 @@ func _open_interior(i: int) -> void:
 			line.text = line_txt)
 		pic.add_child(b)
 	box.add_child(line)
+	# Passe 02 (08) : PNJ acheteur — la boutique et la forge rachètent le matériel libre contre de l'or.
+	if iid in ["boutique", "forge", "boulangerie"]:
+		var sell := _btn("💰 VENDRE DU MATÉRIEL", accent, 20, Vector2(360, 60))
+		sell.pressed.connect(func() -> void: _open_sell_modal(iid, accent))
+		box.add_child(sell)
 	var quit: Button = _btn("QUITTER", U.C_BORDER, 22, Vector2(240, 76))
 	quit.pressed.connect(_close_modal)
 	box.add_child(quit)
+
+
+## Passe 02 (08) : PNJ acheteur — vente du stuff LIBRE (l'inventaire ; un objet porté n'est jamais
+## vendu) contre de l'or. Prix calés sous le rendement du Briseur (une seule économie).
+func _open_sell_modal(iid: String, accent: Color) -> void:
+	var save: Dictionary = manager.state
+	var inv: Array = (save.get("inventory", []) as Array).duplicate()
+	var box: VBoxContainer = _modal("💰 Acheteur de matériel — or : %d" % int(save.get("gold", 0)), accent)
+	var scroll := ScrollContainer.new()
+	TouchScroll.install(scroll)
+	var vw: float = get_viewport().get_visible_rect().size.x
+	scroll.custom_minimum_size = Vector2(minf(640.0, vw * 0.9), minf(420.0, 76.0 * float(maxi(1, inv.size()))))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	box.add_child(scroll)
+	if inv.is_empty():
+		list.add_child(U.lbl("Votre sac est vide — le forgeron attend du matériel.", 18, U.C_TXT))
+	for j: int in range(inv.size()):
+		var it: Dictionary = inv[j]
+		var price: int = ProgressionManager.sell_price(it)
+		var b: Button = _btn("%s (niv %d) — %d or" % [ItemRules.display_name(it), int(it.get("level", 1)), price],
+			U.C_TXT, 17, Vector2(600, 56))
+		b.add_theme_stylebox_override("normal", U.box(Color(0.98, 0.95, 0.85, 0.99), accent, 8, 2))
+		var idx: int = j
+		b.pressed.connect(func() -> void:
+			var r: Dictionary = ProgressionManager.sell_item(manager.state, idx)
+			if bool(r.get("ok", false)):
+				manager.persist_soon()
+				_close_modal()
+				_open_sell_modal(iid, accent)     # rafraîchit la liste et le solde
+			else:
+				b.text = String(r.get("reason", "Vente impossible.")))
+		list.add_child(b)
+	var back: Button = _btn("RETOUR", U.C_BORDER, 22, Vector2(240, 70))
+	back.pressed.connect(func() -> void:
+		_close_modal()
+		# rouvre l'intérieur d'origine (sa liste de points d'intérêt)
+		for k: int in range(_interiors.size()):
+			if String(_interiors[k]["interior"]) == iid:
+				_open_interior(k)
+				return)
+	box.add_child(back)
 
 
 ## Figurants : quelques habitants dessinés par village (et un mouton de temps en temps). Ils flânent autour de

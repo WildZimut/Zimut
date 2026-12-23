@@ -2559,10 +2559,18 @@ func register_victory(data: Dictionary, info: Dictionary = {}) -> Dictionary:
 		data["selected_fight"] = 0
 	elif not campaign:
 		data["replays"] = int(data.get("replays", 0)) + 1
-	var loots: Array = _roll_loots(fight_level, was_boss)
+	# Passe 02 (08) : le gris-gris (+% de chances de butin) peut ajouter un objet.
+	var loots: Array = _roll_loots(fight_level, was_boss, int(info.get("drop_bonus", 0)))
 	for l: Dictionary in loots:
 		data["inventory"].append(l)
 	data["last_loots"] = loots
+	# Passe 02 (08) : un consommable tombe rarement ; le gris-gris augmente la chance.
+	var cs_chance: float = 0.06 + float(int(info.get("drop_bonus", 0))) / 100.0
+	if _rng.randf() < cs_chance:
+		var cs_ids: Array = CONSUMABLES.keys()
+		var cid: String = String(cs_ids[_rng.randi_range(0, cs_ids.size() - 1)])
+		add_consumable(data, cid, 1)
+		data["last_consumable"] = cid
 	# Butin de cartes du mode Cartes (TCG) : tombe aussi en Tactique, Aventure et Conquête
 	data["last_card_loot"] = JccCollection.combat_loot(data, fight_level, was_boss, String(data.get("campaign_mode", "")) == "adventure")
 	# Butin de craft : ressources selon le nombre d'ennemis vaincus, un peu d'or.
@@ -4230,6 +4238,106 @@ func salvage_preview(it: Dictionary) -> Dictionary:
 	return {"total": int(info["n"]) * n_per, "pool": info["res"], "bonus": bonus}
 
 
+# ── Passe 02 (08) : consommables (emplacement spécifique, PAS du stuff) ──────────────────────────
+## Catalogue : effet lancé et débité À CHAQUE COMBAT (automatique, début de combat), quantités
+## et valeurs = décision chiffrée de la passe 02, extensibles. Sauvegarde rétro-compatible :
+## sans clé « consumables » / « hero_consumables », aucun effet (comportement actuel).
+const CONSUMABLES := {
+	"elixir_force": {"label": "Élixir de force", "effect": "force", "value": 5, "icon": "⚔",
+		"desc": "+5 force pendant un combat"},
+	"philtre_intelligence": {"label": "Philtre d'intelligence", "effect": "intelligence", "value": 5, "icon": "✦",
+		"desc": "+5 intelligence pendant un combat"},
+	"tonique_vita": {"label": "Tonique de vie", "effect": "vita", "value": 25, "icon": "❤",
+		"desc": "+25 PV max pendant un combat"},
+	"gris_gris": {"label": "Gris-gris du butin", "effect": "drop", "value": 20, "icon": "❋",
+		"desc": "+20 % de chances de butin pendant un combat"},
+	"corne_rituelle": {"label": "Corne rituelle", "effect": "extra_enemy", "value": 1, "icon": "📯",
+		"desc": "Un ennemi de plus, plus dur — pari volontaire, butin accru"},
+}
+
+
+func consumables(data: Dictionary) -> Dictionary:
+	return data.get("consumables", {}) as Dictionary
+
+
+func consumable_qty(data: Dictionary, id: String) -> int:
+	return int(consumables(data).get(id, 0))
+
+
+## Gain (n > 0) ou retrait (n < 0, borné à 0) de consommables (butin, PNJ…).
+func add_consumable(data: Dictionary, id: String, n: int = 1) -> void:
+	if not CONSUMABLES.has(id) or n == 0:
+		return
+	var cs: Dictionary = consumables(data)
+	cs[id] = maxi(0, int(cs.get(id, 0)) + n)
+	data["consumables"] = cs
+	progression_changed.emit()
+
+
+## Consommable ÉQUIPÉ par un héros (un seul à la fois) ; invalide si la pile est vide.
+func equip_consumable(data: Dictionary, classe: String, id: String) -> void:
+	var hc: Dictionary = data.get("hero_consumables", {}) as Dictionary
+	if id == "" or int(consumables(data).get(id, 0)) <= 0:
+		hc.erase(classe)
+	else:
+		hc[classe] = id
+	data["hero_consumables"] = hc
+	progression_changed.emit()
+
+
+func hero_consumable(data: Dictionary, classe: String) -> String:
+	var id: String = String((data.get("hero_consumables", {}) as Dictionary).get(classe, ""))
+	return id if consumable_qty(data, id) > 0 else ""
+
+
+## Consommables valides de l'équipe, prêts à être lancés : [{classe, id, effect, value}].
+func equipped_consumables(data: Dictionary) -> Array:
+	var out: Array = []
+	for m: Dictionary in data.get("team", []):
+		var classe: String = String(m.get("classe", ""))
+		var id: String = hero_consumable(data, classe)
+		if id == "":
+			continue
+		var def: Dictionary = CONSUMABLES.get(id, {})
+		if def.is_empty():
+			continue
+		out.append({"classe": classe, "id": id, "effect": String(def["effect"]), "value": int(def["value"])})
+	return out
+
+
+## Débit UNE FOIS par combat : −1 sur la pile de chaque héros équipé (après application).
+func consume_equipped(data: Dictionary, applied: Array) -> void:
+	var cs: Dictionary = consumables(data)
+	for a: Dictionary in applied:
+		var id: String = String(a["id"])
+		cs[id] = maxi(0, int(cs.get(id, 0)) - 1)
+	data["consumables"] = cs
+
+
+# ── Passe 02 (08) : PNJ acheteur — vendre le stuff LIBRE contre de l'or ──────────────────────────
+## Prix de vente (or) : lié au niveau et à la rareté, calé SOUS la valeur du broyage —
+## la vente est une commodité (or immédiat), le Briseur reste le meilleur rendement.
+const SELL_RARITY := {"commun": 1, "rare": 2, "epique": 4, "legendaire": 7}
+
+
+func sell_price(it: Dictionary) -> int:
+	return maxi(1, (2 + int(it.get("level", 1))) * int(SELL_RARITY.get(String(it.get("rarity", "commun")), 1)))
+
+
+## Vente d'un objet de l'inventaire (stuff LIBRE uniquement — un objet porté n'est jamais vendu).
+func sell_item(data: Dictionary, inv_index: int) -> Dictionary:
+	var inv: Array = data.get("inventory", [])
+	if inv_index < 0 or inv_index >= inv.size():
+		return {"ok": false, "gold": 0, "reason": "Objet introuvable."}
+	var it: Dictionary = inv[inv_index]
+	var gold: int = sell_price(it)
+	inv.remove_at(inv_index)
+	data["inventory"] = inv
+	data["gold"] = int(data.get("gold", 0)) + gold
+	progression_changed.emit()
+	return {"ok": true, "gold": gold, "reason": ""}
+
+
 func salvage_item(data: Dictionary, inv_index: int) -> Dictionary:
 	## Retourne { "ok": bool, "gains": {res: n}, "reason": "" }
 	var inv: Array = data.get("inventory", [])
@@ -4346,10 +4454,13 @@ func donjon_boss(data: Dictionary) -> String:
 		return "Roi Squelette"
 	return biome_boss(room)
 
-func _roll_loots(level: int, boss: bool = false) -> Array:
+func _roll_loots(level: int, boss: bool = false, drop_bonus_pct: int = 0) -> Array:
 	var count: int = _rng.randi_range(1, 3)
 	if boss:
 		count = _rng.randi_range(3, 4)
+	# Passe 02 (08) : gris-gris — chaque point de % est une chance d'un objet en plus.
+	if drop_bonus_pct > 0 and _rng.randf() * 100.0 < float(drop_bonus_pct):
+		count += 1
 	var out: Array = []
 	for i: int in range(count):
 		var item := _random_item(level)
