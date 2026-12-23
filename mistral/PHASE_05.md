@@ -53,6 +53,7 @@ PR par sous-phase, tests de seuils et migration, captures des cinq onglets sur A
 | A07 — auto-spells | [#637](https://github.com/WildZimut/Zimut/pull/637) / `2784836f` | verte | corrigée, test local passé | recette joueur à confirmer |
 | A01/P2 — Poison 4 PA | [#639](https://github.com/WildZimut/Zimut/pull/639) / `18cb78f8` | verte | appliquée, ratios à confirmer sous Godot/appareil | P2 choisi ; effet en jeu à mesurer |
 | A18 — DoT létal | [#641](https://github.com/WildZimut/Zimut/pull/641) / `fb77880d` | non reconsignée ici | `current_pv` utilisé, test dédié intégré | recette joueur à confirmer ; ne pas rouvrir sans reproduction |
+| A11 — cohérence parseur/infobulle/colonnes | PR à compléter / SHA à reporter | à venir | test `test_a11_coherence_sorts` : 1 438 contrôles, 0 échec ; 4 divergences colonne≠texte consignées (Poison 49/88, Éviscération 30/88, Poison de ronce 33/60, Glyphe de surcharge 22/25) | arbitrage des 4 colonnes avant toute édition de données |
 
 Le suivi complet #621–#651, avec SHA head/merge et validations distinctes, est dans [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md).
 
