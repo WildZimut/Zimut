@@ -70,6 +70,7 @@ var _fight_next_btn: Button
 var _goal_label: Label               # objectif du combat + synergies de l'équipe
 var _player_label: Label             # V47 : niveau du joueur + prochain déblocage
 var _unlock_btn: Button              # V47 : choisir un héros à débloquer
+var _goal_picker: OptionButton       # Passe 02 (03) : objectif de victoire alternatif
 var _info_rich: RichTextLabel        # V47 : points forts / faibles / conseil
 
 func _ready() -> void:
@@ -304,6 +305,21 @@ func _build() -> void:
 	_goal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(_goal_label)
+
+	# ── Passe 02 (03) : objectif de victoire alternatif (défaut = élimination, rétro-compatible)
+	var goal_row := HBoxContainer.new()
+	goal_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	goal_row.add_theme_constant_override("separation", 12)
+	page.add_child(goal_row)
+	goal_row.add_child(U.lbl("Objectif de victoire :", 19, U.C_DIM))
+	_goal_picker = OptionButton.new()
+	for choice: Array in [["eliminate", "Éliminer tous les ennemis"], ["survive", "Survivre 5 rounds"],
+			["protect", "Protéger le chef d'équipe"], ["hold", "Tenir la rune 3 rounds de suite"]]:
+		_goal_picker.add_item(String(choice[1]))
+		_goal_picker.set_item_metadata(_goal_picker.item_count - 1, String(choice[0]))
+	_goal_picker.custom_minimum_size = Vector2(360, 44)
+	_goal_picker.add_theme_font_size_override("font_size", 19)
+	goal_row.add_child(_goal_picker)
 
 	# ── Corps : grille des classes | fiche de la classe choisie
 	var body := HBoxContainer.new()
@@ -606,6 +622,16 @@ func _on_combat() -> void:
 			classes_arr.append(m["name"])
 		_sync_save_team(classes_arr)
 	GameManager.set_custom_team(_build_custom_team())
+	# Passe 02 (03) : objectif de victoire choisi dans la préparation (défaut = élimination).
+	match String(_goal_picker.get_selected_metadata() if _goal_picker != null else "eliminate"):
+		"survive":
+			GameManager.set_combat_goal({"kind": "survive", "rounds": GameManager.GOAL_SURVIVE_ROUNDS})
+		"protect":
+			GameManager.set_combat_goal({"kind": "protect"})
+		"hold":
+			GameManager.set_combat_goal({"kind": "hold", "rounds": GameManager.GOAL_HOLD_ROUNDS})
+		_:
+			GameManager.clear_combat_goal()
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")
 
 func _build_custom_team() -> Array:

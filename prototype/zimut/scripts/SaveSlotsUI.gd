@@ -996,6 +996,7 @@ func _launch_campaign_mode(mode: String, scene_path: String, slot: int) -> void:
 	GameManager.active_slot = slot
 	GameManager.active_save = ProgressionManager.load_save(slot)
 	GameManager.clear_custom_team()
+	GameManager.clear_combat_goal()
 	get_tree().change_scene_to_file(scene_path)
 
 

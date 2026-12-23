@@ -2589,6 +2589,20 @@ func _result_extras(content: VBoxContainer, save: Dictionary, victory: bool) -> 
 		var txt: String = ("◆ Objectif réussi — %s : %s" % [String(obj.get("label", "")), String(obj.get("reward_text", ""))]) if ok \
 			else ("◇ Objectif manqué — %s" % String(obj.get("label", "")))
 		content.add_child(UK.lbl(txt, 19, Color(1.0, 0.80, 0.40) if ok else UK.C_DIM))
+	# Passe 02 (03) : objectif de victoire alternatif (survivre / protéger / tenir).
+	if game_manager != null and "combat_goal" in game_manager and not game_manager.combat_goal.is_empty():
+		var goal: Dictionary = game_manager.combat_goal
+		var gtxt: String = ""
+		match String(goal.get("kind", "")):
+			"survive":
+				gtxt = "⚑ Objectif de victoire — survivre %d rounds" % maxi(1, int(goal.get("rounds", 5)))
+			"protect":
+				gtxt = "⚑ Objectif de victoire — protéger %s" % String(goal.get("name", "le protégé"))
+			"hold":
+				gtxt = "⚑ Objectif de victoire — tenir la rune %d rounds" % maxi(1, int(goal.get("rounds", 3)))
+		if gtxt != "":
+			content.add_child(UK.lbl(("%s : réussi" % gtxt) if victory else ("%s : échoué" % gtxt),
+				19, Color(1.0, 0.80, 0.40) if victory else UK.C_DIM))
 	if not (save.get("last_achievements", []) as Array).is_empty():
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:
 			Sfx.play("achievement")
@@ -2803,6 +2817,8 @@ func _on_team_selection_pressed() -> void:
 	var gm: Node = get_node_or_null("/root/GameManager")
 	if gm and gm.has_method("clear_custom_team"):
 		gm.clear_custom_team()
+	if gm and gm.has_method("clear_combat_goal"):
+		gm.clear_combat_goal()
 	PlayTimer.flush()
 	get_tree().change_scene_to_file("res://scenes/TeamSelection.tscn")
 

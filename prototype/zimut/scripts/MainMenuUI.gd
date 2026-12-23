@@ -84,6 +84,7 @@ func _enter_game() -> void:
 	GameManager.active_save = {}
 	GameManager.active_slot = -1
 	GameManager.clear_custom_team()
+	GameManager.clear_combat_goal()
 	GameManager.menu_intent = ""
 	get_tree().change_scene_to_file("res://scenes/SaveSlots.tscn")
 
