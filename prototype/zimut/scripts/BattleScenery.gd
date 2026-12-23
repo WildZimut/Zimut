@@ -88,12 +88,24 @@ static func tile_tex(biome: String, idx: int) -> Texture2D:
 			prefix = "mountain_ground"
 		"Désert":
 			prefix = "desert_ground"
+		"Donjon":
+			return dungeon_tile()
 	if prefix == "":
 		return null
 	var path: String = tile_path(prefix, idx)
 	if not _tile_cache.has(path):
 		_tile_cache[path] = load(path) as Texture2D
 	return _tile_cache[path]
+
+
+static var _dungeon_tile: Texture2D = null
+
+## Passe 02 (12) : le Donjon du cycle n'a pas de planche de tuiles — les dalles de pierre dessinées
+## par code pour les salles (AdvIsoRoom, palette « Donjon ») servent aussi au sol et au rebord 2D.
+static func dungeon_tile() -> Texture2D:
+	if _dungeon_tile == null:
+		_dungeon_tile = AdvIsoDecor.floor_tex("dalles", AdvIsoRoom.palette("Donjon", "donjon"))
+	return _dungeon_tile
 
 
 static func gts(gx: float, gy: float) -> Vector2:

@@ -57,9 +57,33 @@ static func attenuation(dist: float) -> float:
 	return (1.0 - k) * (1.0 - k)
 
 
-## true pour une boucle continue (« vie », « eau », « nuit »), false pour une source à frappes.
+# ── Passe 02 (12) : ambiance sonore des salles de donjon ────────────────────────────────────────
+## Une nappe par zone (gouttes, murmures, crépitements, grincements) : même moteur que les villages
+## (synthèse par code, aucun fichier audio). La scène pose la 1re source au centre de la salle et la
+## seconde près du fond ; « coupée au retour carte » = les joueurs meurent avec la scène.
+const ROOM_VOLUME_DB := {"murmures": -18.0, "gouttes": -14.0, "crepitements": -16.0, "grincements": -18.0}
+const ROOM_AMBIENCE := {
+	"Forêt": ["murmures", "gouttes"], "Brasier": ["crepitements", "grincements"],
+	"Brumes": ["gouttes", "grincements"], "Montagne": ["grincements", "gouttes"],
+	"Vents": ["murmures", "grincements"], "Ombres": ["murmures", "gouttes"],
+	"Désert": ["murmures"], "Marées": ["gouttes", "murmures"],
+	"Cristaux": ["grincements", "murmures"], "Rouages": ["grincements", "crepitements"],
+	"Arènes": ["murmures"], "Aimants": ["grincements"], "Donjon": ["gouttes", "murmures"],
+}
+
+
+## Sources d'une salle : la nappe de la zone au centre, plus la source secondaire près du fond.
+static func room_sources(biome: String, rng: RandomNumberGenerator) -> Array:
+	var kinds: Array = ROOM_AMBIENCE.get(biome, ["murmures"])
+	var out: Array = [{"kind": String(kinds[0]), "x": 0.5, "z": 0.5}]
+	if kinds.size() > 1:
+		out.append({"kind": String(kinds[1]), "x": rng.randf_range(0.25, 0.75), "z": 0.12})
+	return out
+
+
+## true pour une boucle continue (« vie », « eau », « nuit », « murmures », « crepitements »), false pour une source à frappes.
 static func is_loop(kind: String) -> bool:
-	return kind == "vie" or kind == "eau" or kind == "nuit"
+	return kind == "vie" or kind == "eau" or kind == "nuit" or kind == "murmures" or kind == "crepitements"
 
 
 ## Délai (s) avant la prochaine frappe d'une source ponctuelle ; 0.0 pour une boucle continue.
@@ -70,17 +94,29 @@ static func beat(kind: String, rng: RandomNumberGenerator) -> float:
 			return (3.0 + rng.randf() * 2.0) if rng.randf() < 0.12 else rng.randf_range(0.8, 1.6)
 		"moutons":
 			return rng.randf_range(7.0, 15.0)
+		"gouttes":
+			return rng.randf_range(1.2, 3.6)     # les gouttes tombent à un rythme irrégulier
+		"grincements":
+			return rng.randf_range(4.0, 9.0)     # une charpente qui bouge de temps en temps
 	return 0.0
 
 
-## Flux audio d'une source : boucle continue pour « vie » et « eau », frappe sèche pour
-## « forge » et « moutons » (16 bits mono, synthétisé — aucun fichier audio).
+## Flux audio d'une source : boucle continue pour « vie », « eau », « murmures » et « crepitements »,
+## frappe sèche pour « forge », « moutons », « gouttes » et « grincements » (16 bits mono, synthétisé).
 static func make_stream(kind: String) -> AudioStreamWAV:
 	match kind:
 		"forge":
 			return _wav(_anvil(), false)
 		"moutons":
 			return _wav(_bleat(), false)
+		"gouttes":
+			return _wav(_drip(), false)
+		"grincements":
+			return _wav(_creak(), false)
+		"crepitements":
+			return _wav(_crackle_loop(), true)
+		"murmures":
+			return _wav(_murmur_loop(), true)
 		"eau":
 			return _wav(_water_loop(), true)
 		"nuit":
@@ -105,6 +141,77 @@ static func _crickets() -> PackedByteArray:
 		var s: float = (sin(phase) * 0.5 + signf(sin(phase)) * 0.2) * on
 		var env: float = on * (0.6 + 0.4 * sin(TAU * (in_serie / 0.05)))
 		data.encode_s16(i * 2, int(clampf(s * env * 0.5, -1.0, 1.0) * 32767.0))
+	return _seamless(data)
+
+
+## Goutte d'eau : « plop » qui descend, avec un écho atténué (une caverne qui compte les secondes).
+static func _drip() -> PackedByteArray:
+	var n: int = int(0.42 * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i: int in range(n):
+		var tt: float = float(i) / float(RATE)
+		var f: float = 900.0 * exp(-9.0 * tt) + 320.0
+		var s: float = sin(TAU * f * tt) * exp(-22.0 * tt)
+		if tt > 0.18:      # l'écho, une goutte répercutée
+			var t2: float = tt - 0.18
+			s += 0.35 * sin(TAU * 640.0 * t2) * exp(-18.0 * t2)
+		var env: float = minf(1.0, float(i) / (float(RATE) * 0.002))
+		data.encode_s16(i * 2, int(clampf(s * env * 0.7, -1.0, 1.0) * 32767.0))
+	return data
+
+
+## Grincement : une lame de bois/pierre qui pie, montée lente, souffle dessous.
+static func _creak() -> PackedByteArray:
+	var n: int = int(0.9 * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var phase: float = 0.0
+	for i: int in range(n):
+		var tt: float = float(i) / float(RATE)
+		var f: float = 130.0 + 90.0 * sin(TAU * 0.7 * tt) + 18.0 * sin(TAU * 5.0 * tt)
+		phase += TAU * f / float(RATE)
+		var s: float = sin(phase) * 0.4 + (randf() * 2.0 - 1.0) * 0.05
+		var env: float = minf(1.0, float(i) / (float(RATE) * 0.08)) * sin(PI * clampf(tt / 0.9, 0.0, 1.0))
+		data.encode_s16(i * 2, int(clampf(s * env * 0.5, -1.0, 1.0) * 32767.0))
+	return data
+
+
+## Crépitement du feu : fond de braises (souffle grave) et plops aigus placés à dates fixes
+## (la boucle de 3 s se referme sans couture, les plops reviennent au même endroit).
+static func _crackle_loop() -> PackedByteArray:
+	var n: int = int(3.0 * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var low: float = 0.0
+	var pops: Array = [[0.31, 2600.0], [0.87, 1900.0], [1.42, 3100.0], [1.66, 2200.0], [2.28, 2700.0], [2.71, 1800.0]]
+	for i: int in range(n):
+		var tt: float = float(i) / float(RATE)
+		low = low * 0.90 + (randf() * 2.0 - 1.0) * 0.045
+		var s: float = low * 0.9
+		for pp: Array in pops:
+			var dt: float = tt - float(pp[0])
+			if dt >= 0.0 and dt < 0.05:
+				s += 0.5 * sin(TAU * float(pp[1]) * dt) * exp(-70.0 * dt)
+		data.encode_s16(i * 2, int(clampf(s * 1.6, -1.0, 1.0) * 32767.0))
+	return _seamless(data)
+
+
+## Murmures du donjon : souffle filtré qui va et vient, quelques voix très basses indistinctes.
+static func _murmur_loop() -> PackedByteArray:
+	var n: int = int(3.0 * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var low: float = 0.0
+	var mid: float = 0.0
+	for i: int in range(n):
+		var tt: float = float(i) / float(RATE)
+		low = low * 0.955 + (randf() * 2.0 - 1.0) * 0.045
+		mid = mid * 0.86 + (randf() * 2.0 - 1.0) * 0.05
+		var breathe: float = 0.65 + 0.35 * sin(TAU * 0.5 * tt)     # 1.5 cycles en 3 s : boucle sans couture
+		var voice: float = 0.14 * sin(TAU * 95.0 * tt) * (0.6 + 0.4 * sin(TAU * 1.0 * tt + 1.3))
+		var s: float = (low * 1.9 + mid * 0.5) * breathe + voice
+		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 32767.0))
 	return _seamless(data)
 
 

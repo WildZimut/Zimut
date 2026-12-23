@@ -737,7 +737,15 @@ static func dress(root: Node3D, pal: Dictionary, theme: String, lo: float, span:
 		var km: int = 0
 		for s: Vector3 in spots:
 			if rng.randf() < 0.62:
-				_margin(n, pal, String(margin[km % margin.size()]), s, rng)
+				# Passe 02 (12) : chaque accessoire de marge est un nœud isolé ; la moitié (par hachage
+				# de la position, sans tirage : graines et dispositions inchangées) est destructible
+				# par les sorts de zone (AdvIsoPiece.shatter_decor — purement visuel).
+				var prop := Node3D.new()
+				prop.position = s
+				n.add_child(prop)
+				_margin(prop, pal, String(margin[km % margin.size()]), Vector3.ZERO, rng)
+				if absi(int(s.x * 31.0) + int(s.z * 17.0)) % 2 == 0:
+					prop.set_meta("destructible", true)
 				km += 1
 	# suspensions
 	match String(sp.get("hang", "")):
