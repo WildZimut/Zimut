@@ -439,6 +439,8 @@ func refresh() -> void:
 		_build_stats()
 	elif _tab == "gear":
 		_build_gear()
+	elif _tab == "inventaire":
+		_build_inventory()
 	elif _tab == "mastery":
 		_build_mastery()
 	elif _tab == "talents":
@@ -657,6 +659,7 @@ func _refresh_tabs() -> void:
 	var defs: Array = [
 		["hero", "HÉROS", "HeroTab", 0.8],
 		["gear", "ÉQUIPEMENTS" + ("  ▲%d" % rec_n if rec_n > 0 else ""), "GearTab", 1.1],
+		["inventaire", "INVENTAIRE", "InventoryTab", 1.0],
 		["stats", "CARACTÉRISTIQUES", "StatsTab", 1.3],
 		["mastery", "MAÎTRISE", "MasteryTab", 1.0],
 		["spells", "SORTS", "SpellsTab", 1.0]
@@ -3595,3 +3598,68 @@ func _spell_pick_card(sname: String, on: bool, rebuild: Callable) -> PanelContai
 		_picker_rebuild.call_deferred())
 	card.add_child(btn)
 	return card
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  Onglet INVENTAIRE (Passe 02 - 13) : tout ce qui n'est pas du stuff —
+#  consommables d'abord ; même structure de données que le chantier 08
+#  (piles data["consumables"], équipement par héros data["hero_consumables"]).
+# ═══════════════════════════════════════════════════════════════════════════
+
+func _build_inventory() -> void:
+	var cs: Dictionary = ProgressionManager.consumables(_save)
+	var total: int = 0
+	for id: String in cs:
+		total += int(cs[id])
+	_content.add_child(_note("Tout ce qui n'est pas du stuff. Le consommable équipé se lance et se débite automatiquement à chaque combat — l'emplacement ⚗️ de l'onglet ÉQUIPEMENTS règle la même chose.", 17, C_DIM))
+	var summary := _note("%d flacon(s) en réserve — sélection : %s" % [total, _classe if _classe != "" else "aucun héros"], 19, C_GOLD)
+	summary.name = "InventorySummary"
+	_content.add_child(summary)
+	var shown: bool = false
+	for id: String in ProgressionManager.CONSUMABLES:
+		var qty: int = ProgressionManager.consumable_qty(_save, id)
+		if qty <= 0:
+			continue
+		shown = true
+		var def: Dictionary = ProgressionManager.CONSUMABLES[id]
+		var porteurs: PackedStringArray = []
+		for m: Dictionary in _save.get("team", []) as Array:
+			var classe: String = String(m.get("classe", ""))
+			if ProgressionManager.hero_consumable(_save, classe) == id:
+				porteurs.append(classe)
+		var lbl := _note("%s  %s ×%d\n%s%s" % [String(def["icon"]), String(def["label"]), qty,
+			String(def["desc"]),
+			"\nÉquipé sur : %s" % ", ".join(porteurs) if not porteurs.is_empty() else ""], 19, C_TXT)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.custom_minimum_size.x = 420.0
+		var row := HBoxContainer.new()
+		row.name = "InvRow_" + id
+		row.add_theme_constant_override("separation", 10)
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lbl)
+		var has: String = ProgressionManager.hero_consumable(_save, _classe)
+		if has == id:
+			var off := _btn("Retirer de %s" % _classe, C_BORDER, 17, Vector2(190, 48))
+			off.pressed.connect(func() -> void:
+				ProgressionManager.equip_consumable(_save, _classe, "")
+				_save_inventory())
+			row.add_child(off)
+		else:
+			var on := _btn("Équiper sur %s" % _classe, C_GOLD, 17, Vector2(210, 48))
+			on.disabled = _classe == "" or qty <= 0
+			on.pressed.connect(func() -> void:
+				ProgressionManager.equip_consumable(_save, _classe, id)
+				_save_inventory())
+			row.add_child(on)
+		_content.add_child(row)
+	if not shown:
+		var none := _note("Réserve vide — les monstres en laissent parfois tomber.", 18, C_DIM)
+		none.name = "InventoryEmpty"
+		_content.add_child(none)
+
+
+func _save_inventory() -> void:
+	if _slot >= 0:
+		ProgressionManager.write_save(_slot, _save)
+	ProgressionManager.progression_changed.emit()
+	refresh()

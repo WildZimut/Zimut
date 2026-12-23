@@ -60,7 +60,7 @@ func _run() -> void:
 	check(MasteryProgression.choices("Tank", pm.roster_entry(roundtrip, "Tank")).get("voie") == "briseur", "choix actif persistant")
 	pm.ensure_roster(legacy)
 	check(not MasteryCombat.enabled(legacy, "Tank"), "migration ne change pas le mode")
-	# Fiche réelle, cinq onglets, choix et protection pendant la consultation combat.
+	# Fiche réelle, six onglets (INVENTAIRE ajouté en Passe 02-13), choix et protection en consultation combat.
 	var ui: CanvasLayer = (load("res://scripts/CharacterSheetUI.gd") as GDScript).new()
 	root.add_child(ui)
 	ui._gear_preview_enabled = false # le test vérifie les contrôles, pas le chargement du modèle
@@ -68,8 +68,8 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(ui._tab == "hero", "vue d'ensemble Héros en premier")
-	check(ui._tabs_row.get_child_count() == 5, "cinq onglets")
-	var expected_tabs := ["HeroTab", "GearTab", "StatsTab", "MasteryTab", "SpellsTab"]
+	check(ui._tabs_row.get_child_count() == 6, "six onglets")
+	var expected_tabs := ["HeroTab", "GearTab", "InventoryTab", "StatsTab", "MasteryTab", "SpellsTab"]
 	for n: String in expected_tabs:
 		check(ui.find_child(n, true, false) != null, n)
 	for i in range(ui._tabs_row.get_child_count()):
@@ -120,7 +120,7 @@ func _run() -> void:
 	ui.open(legacy, -1, "Tank")
 	await process_frame
 	await process_frame
-	check(ui._tabs_row.get_child_count() == 5, "ancienne sauvegarde : cinq onglets aussi")
+	check(ui._tabs_row.get_child_count() == 6, "ancienne sauvegarde : six onglets aussi")
 	check(String(ui._tabs_row.get_child(0).name) == "HeroTab", "Héros à gauche aussi sur ancienne sauvegarde")
 	check(ui.find_child("HeroOverview", true, false) != null, "ancienne sauvegarde : vue d'ensemble")
 	check(not legacy.has(MasteryCombat.SAVE_KEY), "ouvrir la fiche ne modifie pas les règles")
