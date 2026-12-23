@@ -1659,7 +1659,9 @@ static func _lava_mat() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = rock_tex(Color(1.0, 0.45, 0.08), Color(1.0, 0.85, 0.3), 211)
-	m.albedo_color = Color(1.15, 1.0, 0.85)
+	# Passe 02 (11) : vigilance de l'audit des salles (Brasier s4, « éclat fort sur petit écran ») :
+	# la lave ne dépasse plus guère 1.0 — seul le cœur incandescent déclenche le halo.
+	m.albedo_color = Color(1.05, 0.96, 0.8)
 	m.uv1_scale = Vector3(4, 4, 1)
 	return m
 
