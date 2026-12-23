@@ -151,6 +151,13 @@ static func from_sprite(tex: Texture2D, h: float = 1.5) -> AdvIsoActor:
 const FOOT_Y := 0.07                  # hauteur de l'os de pied (cheville / orteils) au-dessus du sol
 
 
+## Hauteur visuelle réelle de l'acteur au-dessus du sol, telle que posé par _normalize()
+## (et pour un sprite : height × ISO_ACTOR_SCALE). Sert à ancrer marqueurs et étiquettes
+## juste au-dessus de la tête, quelle que soit la taille du modèle.
+func top_y() -> float:
+	return height * ISO_ACTOR_SCALE * float(VISUAL_FIX.get(model_key, 1.0))
+
+
 static func _scene(path: String) -> PackedScene:
 	if not _packed.has(path):
 		_packed[path] = load(path) as PackedScene if ResourceLoader.exists(path) else null
