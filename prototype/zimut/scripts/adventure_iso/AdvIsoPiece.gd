@@ -53,7 +53,8 @@ static func _pediment(root: Node3D, art: Array, x: float, z: float) -> void:
 	crest.position = Vector3(x, AdvIsoRoom.DOOR_H + 1.68, z + 0.37)
 	crest.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	crest.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	crest.modulate = Color("cfc6bc")
+	# Passe 02 (11) : émaux du fronton accordés à la rosace de la pièce (pierre légèrement teintée).
+	crest.modulate = Color("cfc6bc").lerp(art[1] as Color, 0.22)
 	crest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(crest)
 	crest.set_meta("light", art[1])
@@ -111,7 +112,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 	var fshade: float = 0.62 if floor_style == "parquet" else 0.74
 	_room_floor(root, ftex, fshade, rep, lo, e + 1.0, span)
 	var void_style: String = String(VOID_BY_THEME.get(theme, "sol"))
-	_board(root, ftex, rep, fshade, shape, void_style, art, biome == "Brasier")
+	_board(root, ftex, rep, fshade, shape, void_style, art, biome == "Brasier", kind == "chateau")
 	_void_fill(root, pal, theme, sp, void_style, shape, rng)
 	AdvIsoRoom._contact_shadow(root, lo, e)
 	var wtex: Texture2D = AdvIsoRoom._stone_tex(pal) if hand else AdvIsoDecor.wall_tex(String(sp.get("wall", "pierre")), pal)
@@ -122,7 +123,7 @@ static func build(biome: String, kind: String, room: int) -> Dictionary:
 		"cachot": _cachot(root, pal, lo, span, e, door_x, rng)
 		"bibliotheque": _bibliotheque(root, pal, lo, span, e, door_x, rng)
 		_: AdvIsoDecor.dress(root, pal, theme, lo, span, e, door_x, rng)
-	var obs: Dictionary = _place_obstacles(root, pal, theme, shape, rects, rng, art)
+	var obs: Dictionary = _place_obstacles(root, pal, theme, shape, rects, rng, art, kind == "chateau")
 	if not art.is_empty():
 		_pediment(root, art, door_x, lo)
 		preload("res://scripts/adventure_iso/IsoArcades.gd").new().build(root, theme, biome == "Brasier", lo, door_x)
@@ -948,7 +949,7 @@ static func _obstacle_rects(play: Dictionary, rng: RandomNumberGenerator) -> Arr
 	return rects
 
 
-static func _place_obstacles(root: Node3D, pal: Dictionary, theme: String, play: Dictionary, rects: Array[Rect2i], rng: RandomNumberGenerator, art: Array) -> Dictionary:
+static func _place_obstacles(root: Node3D, pal: Dictionary, theme: String, play: Dictionary, rects: Array[Rect2i], rng: RandomNumberGenerator, art: Array, chateau: bool = false) -> Dictionary:
 	var obs: Dictionary = {}
 	for y: int in range(N):
 		for x: int in range(N):
@@ -968,7 +969,7 @@ static func _place_obstacles(root: Node3D, pal: Dictionary, theme: String, play:
 			for x2: int in range(r.position.x, r.end.x):
 				obs[Vector2i(x2, z)] = OBSTACLE
 		var prop: String = String(art[0]) if r == anchor and not art.is_empty() else ""
-		_obstacle(holder, pal, theme, r, rng, prop)
+		_obstacle(holder, pal, theme, r, rng, prop, chateau)
 	return obs
 
 
@@ -1015,7 +1016,7 @@ static func _room_floor(root: Node3D, tex: Texture2D, shade: float, rep: float, 
 
 ## Plateau : cases jouables (et sous les meubles) plus claires, liseré doré tout autour de la forme ; cases hors
 ## plateau du cadre : sol de la pièce (style « sol ») ou rien (lave, eau, gouffre : dessinés par _void_fill).
-static func _board(root: Node3D, tex: Texture2D, rep: float, shade: float, play: Dictionary, void_style: String, art: Array, fire: bool) -> void:
+static func _board(root: Node3D, tex: Texture2D, rep: float, shade: float, play: Dictionary, void_style: String, art: Array, fire: bool, ornate: bool = false) -> void:
 	var s: float = IsoGridView.STEP
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1052,7 +1053,8 @@ static func _board(root: Node3D, tex: Texture2D, rep: float, shade: float, play:
 		m.set_shader_parameter("paving", tex)
 		m.set_shader_parameter("metal", trim)
 		m.set_shader_parameter("enamel", art[1])
-		m.set_shader_parameter("petals", float(art[2]))
+		# Passe 02 (11) : la rosace des salles hautes du château gagne deux motifs.
+		m.set_shader_parameter("petals", float(art[2]) + (2.0 if ornate else 0.0))
 		m.set_shader_parameter("fire", fire)
 		m.set_shader_parameter("center", Vector2.ONE * float(N) * s * 0.5)
 		m.set_shader_parameter("motion", 0.0 if GfxQuality.low() else (1.3 if fire else 0.57))
@@ -1161,7 +1163,7 @@ static func _vquad(st: SurfaceTool, a: Vector3, b: Vector3, depth: float) -> voi
 
 
 ## Un meuble qui occupe le rectangle de cases `r`, choisi selon le thème et la taille.
-static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i, rng: RandomNumberGenerator, prop: String) -> void:
+static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i, rng: RandomNumberGenerator, prop: String, chateau: bool = false) -> void:
 	var st: float = IsoGridView.STEP
 	var c := Vector3((float(r.position.x) + float(r.size.x) * 0.5) * st, 0.0, (float(r.position.y) + float(r.size.y) * 0.5) * st)
 	var size := Vector2(float(r.size.x) * st, float(r.size.y) * st)
@@ -1189,13 +1191,27 @@ static func _obstacle(parent: Node3D, pal: Dictionary, theme: String, r: Rect2i,
 			kinds = AdvIsoDecor.obstacle_kinds(theme, "square" if square else ("big" if big else "small"))
 			if kinds.is_empty():
 				kinds = ["pupitre"]
+	if chateau:
+		# Passe 02 (11) : salles hautes du château — accessoires nobles en priorité (statue, armure, colonne…).
+		var nobles: Array = (kinds as Array).filter(func(k: String) -> bool:
+			return k in ["statue", "armure", "colonne", "globe", "brasero", "bassin", "banquet", "bassin", "grande_table"])
+		if not nobles.is_empty():
+			kinds = nobles
 	var kind: String = String(kinds[rng.randi_range(0, kinds.size() - 1)])
 	if prop != "":
 		var card: MeshInstance3D = AdvIsoWorld.make_card("paysages/" + prop, st * 1.03)
 		if card != null:
 			n.set_meta("kind", prop)
 			card.name = "Embleme"
-			card.position = c + Vector3(0.32, 0.01, 0.32)
+			# Passe 02 (11) : la pièce maîtresse se dresse sur un socle de pierre, cerclé d'un
+			# halo d'émail (statique en Économie, comme toute la rosace).
+			var socle: Texture2D = AdvIsoRoom._stone_tex({"stone": (pal["stone"] as Color).lightened(0.3), "kind": "chateau", "moss": pal["moss"]})
+			_box(n, c - Vector3(0.42, 0.0, 0.42), c + Vector3(0.42, 0.24, 0.42), socle)
+			# l'émail de la rosace (pal["window"] est posé depuis art[1] quand la salle a une pièce maîtresse)
+			var email: Color = (pal.get("window", (pal["accent"] as Color).lerp(Color(1.0, 0.9, 0.7), 0.6)) as Color)
+			var halo := _solid(Color(email.r, email.g, email.b, 0.32))
+			AdvIsoRoom._face(n, c + Vector3(0.32, 0.016, 0.32), 1.35, 1.35, "up", halo)
+			card.position = c + Vector3(0.32, 0.25, 0.32)
 			var mat := (card.mesh as QuadMesh).material as ShaderMaterial
 			mat.set_shader_parameter("outline", 0.0)
 			mat.set_shader_parameter("daylight", 0.0)
