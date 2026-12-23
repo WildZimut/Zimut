@@ -86,6 +86,10 @@ func setup(gp: Vector2i) -> void:
 	# Tuiles de sol par biome (6 variantes déterministes par biome : le décor
 	# reste stable entre les combats et les sessions).
 	var tile_prefix: String = Nations.tile_prefix(biome) if Nations.is_new(biome) else ""
+	if biome == "Donjon":
+		# Passe 02 (12) : dalles de pierre du donjon dessinées par code (les salles ISO),
+		# même texture au sol des cases qu'au rebord (BattleScenery.tile_tex).
+		_forest_tile_texture = BattleScenery.tile_tex("Donjon", BattleScenery.tile_variant(gp.x, gp.y))
 	match biome:
 		"Forêt":
 			tile_prefix = "forest_ground"

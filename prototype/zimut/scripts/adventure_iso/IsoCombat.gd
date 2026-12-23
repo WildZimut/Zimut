@@ -50,6 +50,10 @@ var _layout: Dictionary = {}
 var room_no: int = 0                 # salle de donjon jouée (0 = combat sur la carte)
 var dungeon_key: String = ""         # clé du donjon (« Forêt », « Forêt#2 »…), "" hors donjon
 var _room: Dictionary = {}           # salle construite (AdvIsoRoom.build) : root, layout, portal_node
+## Passe 02 (12) : nappe sonore de la salle (une source par zone, AdvIsoVillageSound) — coupée au retour carte.
+var _room_audio: Array = []          # [{kind, player, beat}]
+var _room_snd_rng := RandomNumberGenerator.new()
+var _room_snd_acc := 0.0
 var _portal_layer: CanvasLayer = null
 var _result_seen: bool = false          # fenêtre de résultat déjà fermée (V555)
 # V557 : salle gagnée → le héros actif de l'Aventure se promène dans la salle jusqu'au portail
@@ -106,6 +110,8 @@ func _ready() -> void:
 		_layout = (_room["layout"] as Dictionary).duplicate()
 	grid_view.origin = _layout["origin"]
 	grid_view.apply_biome(String(gm.fight_biome))
+	# Passe 02 (12) : le décor destructible et la nappe sonore existent seulement dans les salles.
+	grid_view.decor_root = world_root if not _room.is_empty() else null
 	add_child(grid_view)
 	if _room.is_empty():
 		# Contraste façon Wakfu : le plateau ressort, le décor autour s'efface.
@@ -151,6 +157,7 @@ func _ready() -> void:
 	_connect_signals()
 	if not _room.is_empty():
 		_reveal_room()
+		_spawn_room_audio()      # Passe 02 (12) : nappe sonore de la salle, coupée au retour carte
 
 
 ## La lumière repart de la porte. L'entrée reste jouable pendant la transition.
@@ -1032,6 +1039,47 @@ func _process(delta: float) -> void:
 		AdvIsoWorld.set_foci(grid_view.focus_points())
 	if _explore and camera != null and not _walker.is_empty():
 		_follow(delta)
+	if not _room_audio.is_empty():
+		_update_room_audio(delta)
+
+
+## Passe 02 (12) : la nappe de la salle tourne avec la même discipline que les villages
+## (entretien toutes les 0,3 s — 0,6 s en Économie —, coupée si le son est désactivé).
+func _spawn_room_audio() -> void:
+	_room_snd_rng.seed = absi(hash(String(gm.fight_biome) + "|sallesons"))
+	var span: float = float(gm.grid_size) * IsoGridView.STEP
+	for s: Dictionary in AdvIsoVillageSound.room_sources(String(gm.fight_biome), _room_snd_rng):
+		var pl := AudioStreamPlayer3D.new()
+		pl.stream = AdvIsoVillageSound.make_stream(String(s["kind"]))
+		pl.unit_size = 16.0            # une salle entière : la nappe s'entend de partout sur le plateau
+		pl.max_distance = 60.0
+		pl.volume_db = float(AdvIsoVillageSound.ROOM_VOLUME_DB.get(String(s["kind"]), -16.0))
+		pl.position = Vector3(span * float(s.get("x", 0.5)), 1.8, span * float(s.get("z", 0.5)))
+		world_root.add_child(pl)
+		_room_audio.append({"kind": String(s["kind"]), "player": pl, "beat": 0.8})
+
+
+func _update_room_audio(delta: float) -> void:
+	_room_snd_acc += delta
+	var step: float = 0.6 if GfxQuality.low() else 0.3
+	if _room_snd_acc < step:
+		return
+	var tick: float = _room_snd_acc
+	_room_snd_acc = 0.0
+	for e: Dictionary in _room_audio:
+		var pl: AudioStreamPlayer3D = e["player"]
+		if not Sfx.enabled:
+			if pl.playing:
+				pl.stop()
+			continue
+		if AdvIsoVillageSound.is_loop(String(e["kind"])):
+			if not pl.playing:
+				pl.play()
+		else:
+			e["beat"] = float(e["beat"]) - tick
+			if float(e["beat"]) <= 0.0 and not pl.playing:
+				pl.play()
+				e["beat"] = AdvIsoVillageSound.beat(String(e["kind"]), _room_snd_rng)
 
 
 ## Salle gagnée : la caméra se recentre doucement sur le héros (et le suit quand il marche).

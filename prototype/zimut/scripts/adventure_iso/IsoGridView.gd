@@ -48,6 +48,9 @@ var _pulse_t: float = 0.0
 static var _frame_tex: Texture2D = null
 static var _ring_tex: Texture2D = null
 var vfx: IsoSpellVfx = null          # effets de sorts dessinés (rocher, éclairs, plante…)
+## Passe 02 (12) : racine du décor destructible (salle de donjon uniquement, posée par IsoCombat) —
+## null partout ailleurs : les sorts de zone n'y cassent rien.
+var decor_root: Node3D = null
 var _last_elem: Dictionary = {}      # uid du lanceur -> élément de son dernier sort (couleur du flash d'impact)
 
 
@@ -2467,6 +2470,12 @@ func _play_cast(d: Dictionary) -> void:
 	for c: Vector2i in cells:
 		_pulse(cell_world(c), col, 0.55)
 		_pulse(cell_world(c), col2, 0.35)
+	# Passe 02 (12) : décor destructible (salles de donjon) — un sort de zone brise les accessoires proches.
+	if cells.size() > 1 and decor_root != null:
+		var pts: Array = []
+		for c3: Vector2i in cells:
+			pts.append(cell_world(c3))
+		AdvIsoPiece.shatter_decor(decor_root, pts, col)
 	var played := false
 	if style != "" and vfx != null:
 		var cw: Array = []

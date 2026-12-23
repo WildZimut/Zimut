@@ -1377,3 +1377,78 @@ static func _armor(parent: Node3D, nat: String, pal: Dictionary, c: Vector3, rng
 		var steel: Texture2D = AdvIsoRoom._solid_tex(Color(0.62, 0.64, 0.68))
 		_box(parent, c + Vector3(-0.25, 0.25, -0.15), c + Vector3(0.25, 1.6, 0.15), steel)
 		_box(parent, c + Vector3(-0.15, 1.6, -0.15), c + Vector3(0.15, 1.95, 0.15), steel)
+
+
+# ── Passe 02 (12) : décor destructible dans les salles (accessoires des marges) ─────────────────
+## Purement visuel : aucune case, aucun dégât, aucune collision modifiée — l'accessoire touché par
+## un sort de zone disparaît pour le reste du combat (poussière + décal au sol). Réduit en Économie :
+## pas de particules, le décal seul. Ne touche ni aux graines ni à la disposition des salles.
+
+## Portée de destruction autour d'une case touchée (m) — les marges sont à ~1 case du bord.
+const SHATTER_R := 2.1
+
+
+## Brise les accessoires « destructible » proches des points d'impact (monde) ; retourne le nombre brisé.
+static func shatter_decor(world: Node3D, pts: Array, col: Color) -> int:
+	if world == null or pts.is_empty():
+		return 0
+	var broken: int = 0
+	for w: Node in world.find_children("*", "Node3D", true, false):
+		var n3 := w as Node3D
+		if n3 == null or not bool(n3.get_meta("destructible", false)) or not n3.visible:
+			continue
+		for p: Variant in pts:
+			if n3.position.distance_to(p as Vector3) <= SHATTER_R:
+				n3.visible = false
+				broken += 1
+				_debris(world, n3.position, col)
+				_scorch(world, n3.position)
+				break
+	return broken
+
+
+## Gerbe de débris (une seule salve, auto-libérée) — Économie : rien, le décal suffit.
+static func _debris(world: Node3D, at: Vector3, col: Color) -> void:
+	if GfxQuality.low() or world == null or not world.is_inside_tree():
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = true
+	p.amount = 14
+	p.lifetime = 0.7
+	p.explosiveness = 0.9
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = 1.6
+	p.initial_velocity_max = 3.2
+	p.gravity = Vector3(0, -9.0, 0)
+	p.scale_amount_min = 0.05
+	p.scale_amount_max = 0.12
+	var q := QuadMesh.new()
+	q.size = Vector2(0.12, 0.12)
+	p.mesh = q
+	p.color = col.lerp(Color(0.55, 0.5, 0.42), 0.6)
+	p.position = at + Vector3(0, 0.5, 0)
+	world.add_child(p)
+	world.get_tree().create_timer(1.4).timeout.connect(func() -> void:
+		if is_instance_valid(p):
+			p.queue_free())
+
+
+## Décal au sol : une tache sombre douce (même texture de halo, assombrie), posée à l'endroit brisé.
+static func _scorch(world: Node3D, at: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "DecalBrisure"
+	var q := QuadMesh.new()
+	q.size = Vector2(1.1, 1.1)
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = AdvIsoRoom._glow_tex()
+	m.albedo_color = Color(0.08, 0.06, 0.05, 0.5)
+	mi.material_override = m
+	mi.rotation.x = -PI * 0.5
+	mi.position = at + Vector3(0, 0.02, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(mi)

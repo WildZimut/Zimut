@@ -61,6 +61,9 @@ const PALETTE := {
 	"Rouages":  {"stone": Color(0.56, 0.43, 0.33), "floor": Color(0.48, 0.40, 0.33), "accent": Color(0.82, 0.58, 0.22), "wood": Color(0.32, 0.22, 0.14), "moss": Color(0.40, 0.36, 0.22)},
 	"Arènes":   {"stone": Color(0.74, 0.50, 0.38), "floor": Color(0.80, 0.64, 0.46), "accent": Color(0.76, 0.20, 0.16), "wood": Color(0.42, 0.26, 0.16), "moss": Color(0.55, 0.52, 0.30)},
 	"Aimants":  {"stone": Color(0.40, 0.43, 0.50), "floor": Color(0.36, 0.38, 0.44), "accent": Color(0.36, 0.56, 0.92), "wood": Color(0.30, 0.24, 0.20), "moss": Color(0.30, 0.40, 0.55)},
+	# Passe 02 (12) : le Donjon du cycle (squelettes) — pierre sombre, liseré d'os verdissant ;
+	# sert aussi au sol/rebord de la vue Tactique 2D (BattleScenery.tile_tex).
+	"Donjon":   {"stone": Color(0.44, 0.42, 0.52), "floor": Color(0.38, 0.36, 0.46), "accent": Color(0.62, 0.66, 0.48), "wood": Color(0.24, 0.18, 0.12), "moss": Color(0.30, 0.38, 0.30)},
 }
 
 ## Accessoires de salle tirés des planches de la Nation (pas de maisons ni d'étals : on est à l'intérieur).
