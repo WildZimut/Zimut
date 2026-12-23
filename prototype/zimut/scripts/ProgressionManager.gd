@@ -853,6 +853,7 @@ func _fresh_save() -> Dictionary:
 		"xp_curve_v": 2,      # V92 : courbe d'XP exponentielle (1 = ancienne courbe, convertie à l'ouverture)
 		"playtime": 0,        # V46 : temps de jeu total en secondes
 		"playtime_modes": {}, # V46 : temps de jeu par mode {"tactique": s, "adventure": s, "conquest": s}
+		"pois_seen": {},      # Passe 02 (09) : lieux découverts par zone {"zone": {"x,y": true}} — absent = anciennes parties (tout découvert)
 		"timestamp": Time.get_datetime_string_from_system(),
 	}
 
@@ -3270,6 +3271,9 @@ func adventure_move(adv: Dictionary, pos: Vector2i) -> Array:
 		return []
 	adv["hero_pos"] = [pos.x, pos.y]
 	adv["moves"] = int(adv.get("moves", 0)) + 1
+	# Passe 02 (09) : les lieux proches deviennent « découverts » — un seul état partagé
+	# entre les vues (carte 2D, ISO, 3D, monde ouvert), posé avant le retour des planches.
+	_mark_pois_seen(adv, zone_id, pos)
 	# V117 : une planche (carte 2D) est toujours visible en entière : pas de brouillard à tenir à jour.
 	# (sur 144×144 cases, la liste des découvertes grossissait sans fin et était parcourue à chaque pas)
 	if not BoardArt.def(zone_id).is_empty():
@@ -3292,6 +3296,82 @@ func adventure_move(adv: Dictionary, pos: Vector2i) -> Array:
 func adventure_cell_discovered(adv: Dictionary, pos: Vector2i) -> bool:
 	var key := "%s,%d,%d" % [String(adv.get("zone", "foret_sylve")), pos.x, pos.y]
 	return (adv.get("discovered", []) as Array).has(key)
+
+
+# ── Passe 02 (09) : découverte des LIEUX (POI) — un seul état partagé entre les vues ─────────────
+## Sauvegarde rétro-compatible : sans clé « pois_seen » (anciennes parties), les zones déjà
+## visitées sont considérées découvertes — tout reste visible, on ne rejoue pas la découverte.
+
+## Lieux découverts d'une zone : { "x,y" : true } (tout est vu si la clé est absente).
+func adventure_pois_seen(adv: Dictionary, zone_id: String) -> Dictionary:
+	if not adv.has("pois_seen"):
+		var all: Dictionary = {}
+		for k: String in pois_of(zone_id).keys():
+			all[k] = true
+		return all
+	return ((adv["pois_seen"] as Dictionary).get(zone_id, {}) as Dictionary)
+
+
+## Un lieu précis est-il découvert (vu de près au moins une fois) ?
+func adventure_poi_seen(adv: Dictionary, zone_id: String, key: String) -> bool:
+	return bool(adventure_pois_seen(adv, zone_id).get(key, false))
+
+
+## Marque comme découverts les lieux dans le rayon de brouillard autour du héros
+## (appelé à chaque déplacement, toutes vues confondues).
+func _mark_pois_seen(adv: Dictionary, zone_id: String, pos: Vector2i) -> void:
+	if not adv.has("pois_seen"):
+		var all_zones: Dictionary = {}
+		for z: String in ADVENTURE_ZONES.keys():
+			var seen_z: Dictionary = {}
+			for k: String in pois_of(z).keys():
+				seen_z[k] = true
+			all_zones[z] = seen_z
+		adv["pois_seen"] = all_zones
+		return
+	var seen: Dictionary = ((adv["pois_seen"] as Dictionary).get(zone_id, {}) as Dictionary)
+	var changed: bool = false
+	var r: int = ADVENTURE_FOG_RADIUS
+	for k: String in pois_of(zone_id).keys():
+		if seen.has(k):
+			continue
+		var p: Vector2i = AdventureTerrain.parse(k)
+		if absi(p.x - pos.x) <= r and absi(p.y - pos.y) <= r:
+			seen[k] = true
+			changed = true
+	if changed:
+		(adv["pois_seen"] as Dictionary)[zone_id] = seen
+
+
+## Liste des lieux d'une zone avec leur état de découverte :
+## [{key, name, kind, level, state}] — state ∈ {"done", "seen", "unknown"}
+## (le nom n'est révélé qu'après découverte).
+func adventure_lieux_list(adv: Dictionary, zone_id: String) -> Array:
+	var defs: Dictionary = pois_of(zone_id)
+	var seen: Dictionary = adventure_pois_seen(adv, zone_id)
+	var out: Array = []
+	for k: String in defs.keys():
+		var poi: Dictionary = defs[k]
+		var st: String = "unknown"
+		if bool(seen.get(k, false)):
+			st = "done" if adventure_poi_completed(adv, "%s,%s" % [zone_id, k]) else "seen"
+		out.append({"key": k, "name": String(poi.get("name", "Lieu")), "kind": String(poi.get("kind", "")),
+			"level": int(poi.get("level", 0)), "dungeon": Dungeons.is_dungeon(poi), "state": st})
+	return out
+
+
+## Compteur de lieux découverts d'une zone : {seen, total, done}.
+func adventure_lieux_progress(adv: Dictionary, zone_id: String) -> Dictionary:
+	var defs: Dictionary = pois_of(zone_id)
+	var seen: Dictionary = adventure_pois_seen(adv, zone_id)
+	var n: int = 0
+	var d: int = 0
+	for k: String in defs.keys():
+		if bool(seen.get(k, false)):
+			n += 1
+			if adventure_poi_completed(adv, "%s,%s" % [zone_id, k]):
+				d += 1
+	return {"seen": n, "total": defs.size(), "done": d}
 
 ## Un POI est-il déjà complété (clé "zone,x,y") ?
 func adventure_poi_completed(adv: Dictionary, key: String) -> bool:
