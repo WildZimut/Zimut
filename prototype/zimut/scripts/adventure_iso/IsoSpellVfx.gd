@@ -22,6 +22,18 @@ const STYLE_SFX := {
 const FX_SCALE := 1.25         # tous les sprites d'effet un peu plus grands (lisibles au zoom de combat)
 const MAX_CELLS := 9           # au-delà, on n'anime qu'une partie des cases d'une zone (lisibilité, perf)
 
+
+## Passe 02 (02) : télégraphe pré-impact généralisé, partagé par les deux vues (Tactique et ISO).
+## Toute zone d'attaque ENNEMIE est marquée avant l'impact (boss compris, même mono-case) ;
+## pour les alliés, on garde le marquage des zones multi-cases et des familles spectaculaires.
+## Aucune règle de jeu : le marquage reste visuel (l'annonce complète [annonce] est inchangée).
+static func telegraph_wanted(kind: String, caster_team: String, boss: bool, cell_count: int, style: String) -> bool:
+	if String(kind) != "attack":
+		return false
+	if boss or cell_count > 1 or String(caster_team) == "enemy":
+		return true
+	return style in BIG_STYLES
+
 ## [style, mots-clés (sans accents)] — l'ordre compte : premier trouvé.
 const STYLES: Array = [
 	["hammer", ["marteau", "colosse", "ecrasant", "sentence"]],

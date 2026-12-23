@@ -1352,7 +1352,9 @@ func _play_cast(d: Dictionary) -> void:
 			cn.refresh()
 	var multi: bool = (d["cells"] as Array).size() > 1
 	var boss := bool(caster.get("boss", false))
-	if vfx != null and kind == "attack" and (boss or multi or style in ["rock", "meteor", "hammer", "holy", "lightning"]):
+	# Passe 02 (02) : télégraphe généralisé — toute zone d'attaque ennemie (boss compris, même
+	# mono-case) et les grosses attaques de zone alliées sont marquées AVANT l'impact.
+	if vfx != null and IsoSpellVfx.telegraph_wanted(kind, String(caster.get("team", "")), boss, (d["cells"] as Array).size(), style):
 		vfx.telegraph(fx_cells, col)
 	if v != null and kind == "attack":
 		if boss or style in IsoSpellVfx.BIG_STYLES or d["cells"].size() >= 5:
