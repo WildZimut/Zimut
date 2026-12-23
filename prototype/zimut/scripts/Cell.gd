@@ -43,6 +43,8 @@ var blast_hl: bool = false
 ## V65 : case de départ d'une équipe (1 = alliés, 2 = ennemis), affichée au début du combat puis estompée.
 var team_mark: int = 0
 var mark_a: float = 0.0
+## Passe 02 (01) : case de départ proposée par la phase de placement (vert #126b14, comme les déplacements).
+var start_mark: bool = false
 
 ## V360 : la partie statique est figée dans la texture du plateau (BoardBake) ; la case ne dessine plus que ses surbrillances.
 var baked: bool = false
@@ -373,6 +375,10 @@ func _draw() -> void:
 		var mc: Color = Color(0.22, 0.52, 1.0) if team_mark == 1 else Color(0.95, 0.20, 0.16)
 		draw_colored_polygon(_diamond(0.94), Color(mc.r, mc.g, mc.b, 0.50 * mark_a))
 		_outline(_diamond(0.94), Color(minf(mc.r + 0.4, 1.0), minf(mc.g + 0.4, 1.0), minf(mc.b + 0.4, 1.0), mark_a), 3.0)
+	# Passe 02 (01) : cases de départ du placement — vert #126b14 imposé, même rendu que les déplacements.
+	if start_mark:
+		draw_colored_polygon(_diamond(0.96), BoardColors.with_alpha(BoardColors.MOVE, BoardColors.overlay_alpha()))
+		_outline(_diamond(0.96), Color(0.94, 1.0, 0.88, 0.58), BoardColors.edge_width(1.8))
 	if threat == 2:
 		draw_colored_polygon(_diamond(0.94), Color(0.95, 0.12, 0.12, 0.46))
 		_outline(_diamond(0.94), Color(1.0, 0.35, 0.30, 1.0), 3.0)

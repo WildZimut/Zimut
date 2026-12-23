@@ -99,6 +99,9 @@ func init(manager) -> void:
 	game_manager.fx.connect(_on_fx)
 	if manager.has_signal("game_ended"):
 		manager.connect("game_ended", _celebrate_heroes)
+	# Passe 02 (01) : phase de placement — la vue répond au signal de GameManager.
+	if manager.has_signal("placement_requested") and not manager.is_connected("placement_requested", begin_placement):
+		manager.connect("placement_requested", begin_placement)
 	game_manager.spell_selected.connect(func(_s) -> void: refresh_highlights())
 	game_manager.turn_changed.connect(func(_t: int) -> void: refresh_highlights())
 	game_manager.state_changed.connect(func() -> void: refresh_highlights())
@@ -155,6 +158,212 @@ func show_start_zones() -> void:
 			if is_instance_valid(c):
 				(c as Cell).team_mark = 0
 				(c as Cell).queue_redraw())
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  Passe 02 (01) — Phase de placement avant combat (façon Wakfu, comme en Aventure ISO)
+# ═══════════════════════════════════════════════════════════════════════════
+## Avant le tour 1, le joueur touche un héros puis une case verte du camp joueur pour le déplacer.
+## Les ennemis restent posés par les règles ; l'initiative est tirée à la validation (start_battle).
+## Même règle que l'ISO : cases de départ en plus par héros, état transitoire jamais sauvegardé.
+
+## Placement : cases de départ en plus par héros (même règle que l'ISO, IsoCombat.ALT_STARTS).
+const PLACEMENT_ALT_STARTS := 2
+## Rayon (distance de Tchebychev) du camp joueur, autour des positions tirées au lancement.
+const PLACEMENT_CAMP_R := 3
+
+var _placing: bool = false
+var _starts: Dictionary = {}          # case libre proposée -> true
+var _sel: Dictionary = {}             # héros sélectionné
+var _place_ui: CanvasLayer = null
+
+
+func begin_placement() -> void:
+	if _placing or game_manager == null or game_manager.players.is_empty():
+		return
+	_placing = true
+	game_manager.placement_phase = true
+	_roll_starts()
+	_sel = game_manager.players[0]
+	if DisplayServer.get_name() != "headless":
+		_build_place_ui()
+	_refresh_placement()
+
+
+## Cases de départ en plus : libres, dans le camp joueur, espacées d'au moins une case
+## (même tirage que l'ISO, IsoCombat._roll_starts).
+func _roll_starts() -> void:
+	_starts.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var camp: Array[Vector2i] = _camp_cells()
+	var taken: Dictionary = {}
+	for e: Dictionary in game_manager.all_entities():
+		taken[game_manager.pos_of(e)] = true
+	for i: int in range(game_manager.players.size() * PLACEMENT_ALT_STARTS):
+		var c: Vector2i = _random_spot(camp, taken, rng)
+		if c.x < 0:
+			break
+		_starts[c] = true
+		taken[c] = true
+
+
+## Camp joueur : cases libres autour des positions actuelles des héros
+## (repli : toutes les cases libres si le camp est trop exigu).
+func _camp_cells() -> Array[Vector2i]:
+	var camp: Array[Vector2i] = []
+	var free: Array[Vector2i] = []
+	for y: int in range(game_manager.grid_size):
+		for x: int in range(game_manager.grid_size):
+			var c := Vector2i(x, y)
+			if game_manager.obstacles.has(c) or game_manager.grid[c.y][c.x] != null:
+				continue
+			free.append(c)
+			for p: Dictionary in game_manager.players:
+				if maxi(absi(x - game_manager.pos_of(p).x), absi(y - game_manager.pos_of(p).y)) <= PLACEMENT_CAMP_R:
+					camp.append(c)
+					break
+	return camp if camp.size() >= game_manager.players.size() else free
+
+
+## Case libre la plus espacée des cases déjà prises (reprise d'IsoCombat._random_spot).
+func _random_spot(free: Array[Vector2i], taken: Dictionary, rng: RandomNumberGenerator) -> Vector2i:
+	for attempt: int in range(200):
+		var c: Vector2i = free[rng.randi_range(0, free.size() - 1)]
+		if taken.has(c) or game_manager.grid[c.y][c.x] != null:
+			continue
+		var lonely: bool = true
+		for q: Vector2i in taken.keys():
+			lonely = lonely and maxi(absi(q.x - c.x), absi(q.y - c.y)) >= 2
+		if lonely or attempt > 150:
+			return c
+	return Vector2i(-1, -1)
+
+
+func _placement_click(c: Vector2i) -> void:
+	if not _placing or not _valid(c):
+		return
+	var who: Dictionary = game_manager.entity_at(c)
+	if not who.is_empty() and (game_manager.players as Array).has(who):
+		_sel = who
+	elif _starts.has(c) and not _sel.is_empty():
+		var old: Vector2i = game_manager.pos_of(_sel)
+		_put(_sel, c)
+		_starts.erase(c)
+		_starts[old] = true
+		# héros suivant, comme en ISO
+		var k: int = ((game_manager.players as Array).find(_sel) + 1) % game_manager.players.size()
+		_sel = game_manager.players[k]
+	_refresh_placement()
+
+
+## Déplace une entité sur une case libre (même écriture grille qu'IsoCombat._put).
+func _put(e: Dictionary, c: Vector2i) -> void:
+	var p: Vector2i = game_manager.pos_of(e)
+	if game_manager._in_bounds(p) and (game_manager.grid[p.y] as Array)[p.x] == e:
+		(game_manager.grid[p.y] as Array)[p.x] = null
+	(game_manager.grid[c.y] as Array)[c.x] = e
+	e["x"] = c.x
+	e["y"] = c.y
+
+
+## Passe 02 (01) : pendant le placement, survoler un ennemi montre sa zone de menace
+## (déplacements possibles en orange, cases frappables en rouge — prévisualisation existante).
+func _placement_hover(c: Vector2i) -> void:
+	if game_manager == null:
+		return
+	if not _valid(c):
+		_threat_of = {}
+		return
+	var who: Dictionary = game_manager.entity_at(c)
+	_threat_of = who if not who.is_empty() and String(who.get("team", "")) == "enemy" else {}
+
+
+func _refresh_placement() -> void:
+	for row: Array in cell_nodes:
+		for c: Cell in row:
+			c.start_mark = _starts.has(c.grid_position)
+			c.queue_redraw()
+	update_entity_display()
+	refresh_highlights()
+	game_manager.state_changed.emit()      # HUD (timeline) : l'équipe réellement présente
+
+
+func _reroll() -> void:
+	if not _placing:
+		return
+	_roll_starts()
+	_sel = game_manager.players[0]
+	_refresh_placement()
+
+
+func placement_ready() -> void:
+	if not _placing:
+		return
+	_end_placement()
+	game_manager._refresh_grid()
+	game_manager.start_battle()
+
+
+## Repli : abandon du placement (redémarrage du combat, changement de scène…).
+func cancel_placement() -> void:
+	if not _placing:
+		return
+	_end_placement()
+
+
+func _end_placement() -> void:
+	_placing = false
+	_sel = {}
+	_starts.clear()
+	_threat_of = {}
+	if game_manager != null:
+		game_manager.placement_phase = false
+	for row: Array in cell_nodes:
+		for c: Cell in row:
+			c.start_mark = false
+			c.queue_redraw()
+	if _place_ui != null:
+		_place_ui.queue_free()
+		_place_ui = null
+
+
+func _build_place_ui() -> void:
+	_place_ui = CanvasLayer.new()
+	_place_ui.layer = 30
+	add_child(_place_ui)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	box.offset_top = -230.0
+	box.offset_bottom = -30.0
+	box.offset_left = -330.0
+	box.offset_right = 330.0
+	box.add_theme_constant_override("separation", 10)
+	_place_ui.add_child(box)
+	var lbl := Label.new()
+	lbl.text = "Placement : touchez un héros, puis une case verte pour l'y déplacer."
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", 26)
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	lbl.add_theme_constant_override("outline_size", 8)
+	box.add_child(lbl)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	box.add_child(row)
+	var again := Button.new()
+	again.text = "🎲 Relancer"
+	again.custom_minimum_size = Vector2(240, 84)
+	again.add_theme_font_size_override("font_size", 28)
+	again.pressed.connect(_reroll)
+	row.add_child(again)
+	var go := Button.new()
+	go.text = "⚔ Prêt !"
+	go.custom_minimum_size = Vector2(260, 84)
+	go.add_theme_font_size_override("font_size", 30)
+	go.pressed.connect(placement_ready)
+	row.add_child(go)
 
 
 func _make_glow_texture() -> void:
@@ -996,6 +1205,8 @@ func _set_hover(c: Vector2i) -> void:
 		return
 	hover_cell = c
 	hover_changed.emit(c)
+	if _placing:
+		_placement_hover(c)
 	refresh_highlights()
 
 
@@ -1037,6 +1248,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		var c: Vector2i = screen_to_grid(to_local(get_global_mouse_position()))
+		# Passe 02 (01) : pendant le placement, le clic pose le héros sélectionné (2 taps sur mobile).
+		if _placing:
+			if not _valid(c):
+				return
+			if _confirm_tap and c != hover_cell:
+				_set_hover(c)     # 1er tap : prévisualisation, 2e tap : confirmation
+				return
+			_set_hover(c)
+			_placement_click(c)
+			return
 		# Début d'un éventuel appui long sur un ennemi
 		_press_cell = c
 		_press_t = 0.0
