@@ -25,9 +25,12 @@ func _boot() -> void:
 		ui._spell_scale = sc
 		var h: float = ui._badge_height(10)
 		var sep: float = 6.0 * sc
-		var avail: float = ui._root.size.y - 244.0 - 20.0
+		# Passe UX : la barre commence à offset_top = 306 (FIN DU TOUR éloigné des sorts).
+		var top: float = float(ui._spell_scroll.offset_top)
+		var avail: float = ui._root.size.y - top - 20.0
 		check(10.0 * h + 9.0 * sep <= avail + 0.5, "échelle %.2f : 10 badges (h=%.1f) tiennent dans %.0f px" % [sc, h, avail])
 		check(h >= 44.0, "échelle %.2f : badge lisible (h=%.1f ≥ 44)" % [sc, h])
+		check(absf(top - 306.0) < 0.5, "échelle %.2f : la barre démarre sous le bouton FIN DU TOUR (y=%.0f)" % [sc, top])
 	ui._spell_scale = 1.0
 	check(is_equal_approx(ui._badge_height(3), 62.0), "peu de sorts : hauteur d'origine conservée")
 	pm.delete_save(4)
