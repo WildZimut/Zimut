@@ -141,6 +141,28 @@ static func duration(beh: String, rng: RandomNumberGenerator) -> float:
 	return rng.randf_range(1.5, 4.0)
 
 
+## Passe 02 (06) : comportement de NUIT — activité réduite, déterministe à heure fixe.
+## Le garde reste en ronde ; les autres rentrent (« maison ») ou se rassemblent au foyer
+## (« foyer »). La scène valide chaque case avec sa marche fine : le moteur propose.
+static func pick_night_behavior(rng: RandomNumberGenerator, metier: Dictionary) -> String:
+	if String(metier.get("id", "")) == "garde":
+		return "flaner" if rng.randf() < 0.7 else "pause"
+	var r: float = rng.randf()
+	if r < 0.55:
+		return "maison"
+	return "foyer" if r < 0.85 else "pause"
+
+
+## Durées de nuit : rester chez soi ou au foyer dure plus longtemps que les activités de jour.
+static func night_duration(beh: String, rng: RandomNumberGenerator) -> float:
+	match beh:
+		"maison":
+			return rng.randf_range(9.0, 18.0)
+		"foyer":
+			return rng.randf_range(6.0, 12.0)
+	return duration(beh, rng)
+
+
 ## Case libre au sens large du terrain (la marche fine et les objets posés sont vérifiés par la scène).
 static func cell_free(t: Dictionary, c: Vector2i) -> bool:
 	var size: Vector2i = t["size"]

@@ -18,13 +18,15 @@ const FULL := 7.0
 const HEAR := 26.0
 
 ## Volume de base (dB) par source ; la distance s'applique ensuite via l'audio 3D.
-const VOLUME_DB := {"vie": -14.0, "eau": -12.0, "forge": -8.0, "moutons": -10.0}
+## Passe 02 (06) : « nuit » = ambiance nocturne (grillons), volume piloté par la nuit du cycle.
+const VOLUME_DB := {"vie": -14.0, "eau": -12.0, "forge": -8.0, "moutons": -10.0, "nuit": -14.0}
 
 
 ## Sources sonores d'une carte, village par village (déterministes) :
 ##   • « vie » au centre du village (toujours) ;
 ##   • « forge » près d'une bâtisse, « eau » au bord de la rivière (quand le terrain en propose) ;
-##   • « moutons » près du mouton du village (sheep_cells : index de village → case du mouton).
+##   • « moutons » près du mouton du village (sheep_cells : index de village → case du mouton) ;
+##   • « nuit » (passe 02) près du foyer : grillons, audible seulement la nuit (la scène module).
 ## Les cellules renvoyées sont des propositions : la scène les valide avant de créer les joueurs.
 static func village_sources(t: Dictionary, rng: RandomNumberGenerator, sheep_cells: Dictionary) -> Array:
 	var out: Array = []
@@ -40,6 +42,7 @@ static func village_sources(t: Dictionary, rng: RandomNumberGenerator, sheep_cel
 			out.append({"kind": "eau", "cell": bord})
 		if sheep_cells.has(vi):
 			out.append({"kind": "moutons", "cell": sheep_cells[vi]})
+		out.append({"kind": "nuit", "cell": vc})
 	return out
 
 
@@ -54,9 +57,9 @@ static func attenuation(dist: float) -> float:
 	return (1.0 - k) * (1.0 - k)
 
 
-## true pour une boucle continue (« vie », « eau »), false pour une source à frappes.
+## true pour une boucle continue (« vie », « eau », « nuit »), false pour une source à frappes.
 static func is_loop(kind: String) -> bool:
-	return kind == "vie" or kind == "eau"
+	return kind == "vie" or kind == "eau" or kind == "nuit"
 
 
 ## Délai (s) avant la prochaine frappe d'une source ponctuelle ; 0.0 pour une boucle continue.
@@ -80,7 +83,29 @@ static func make_stream(kind: String) -> AudioStreamWAV:
 			return _wav(_bleat(), false)
 		"eau":
 			return _wav(_water_loop(), true)
+		"nuit":
+			return _wav(_crickets(), true)
 	return _wav(_village_loop(), true)
+
+
+## Passe 02 (06) : grillons nocturnes — stridulations aiguës en séries, boucle refermée (1,6 s).
+static func _crickets() -> PackedByteArray:
+	var dur: float = 1.6
+	var n: int = int(dur * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var phase: float = 0.0
+	for i: int in range(n):
+		var tt: float = float(i) / float(RATE)
+		# 4 séries de stridulation (3 impulsions chacune) réparties dans la boucle
+		var in_serie: float = fposmod(tt, 0.4)
+		var pulse: float = fposmod(in_serie, 0.05)
+		var on: float = 1.0 if in_serie < 0.15 and pulse < 0.028 else 0.0
+		phase += TAU * 4300.0 / float(RATE)
+		var s: float = (sin(phase) * 0.5 + signf(sin(phase)) * 0.2) * on
+		var env: float = on * (0.6 + 0.4 * sin(TAU * (in_serie / 0.05)))
+		data.encode_s16(i * 2, int(clampf(s * env * 0.5, -1.0, 1.0) * 32767.0))
+	return _seamless(data)
 
 
 ## Coup d'enclume : partiels métalliques à décroissance rapide, plus un souffle bref.

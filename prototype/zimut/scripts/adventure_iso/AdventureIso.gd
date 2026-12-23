@@ -29,6 +29,9 @@ var _used_sprites: Dictionary = {}    # rangs des PNJ dessinés déjà portés s
 var _villagers: Array = []            # figurants : [{node, home, target, wait, sheep, cool, line, village, metier, pname, beh, phase, acc, work, rest}]
 var _villager_target: int = -1        # figurant visé d'un toucher : on lui parle en arrivant à côté (P7.5)
 var _villager_rng := RandomNumberGenerator.new()   # tirages de comportement (déterministes par carte)
+## Passe 02 (06) : nuit des villages — halos de fenêtres allumés et plan de village en cache.
+var _night_windows: Array = []
+var _village_settlement: Dictionary = {}
 var _interiors: Array = []           # P7.2 : bâtisses visitables [{interior, kind, cell, door, village}]
 var _interior_target: int = -1       # bâtisse visée d'un toucher : l'intérieur s'ouvre à l'arrivée (P7.2)
 ## Hauteur d'un PNJ dessiné (m, avant l'échelle des personnages) et figurants.
@@ -741,6 +744,14 @@ func _update_village_audio(delta: float) -> void:
 		var pl: AudioStreamPlayer3D = e["player"]
 		var loin: bool = explorer == null \
 			or (explorer.position - (e["src"] as Vector3)).length() > AdvIsoVillageSound.HEAR
+		# Passe 02 (06) : les grillons ne s'entendent que la nuit (fondu avec la rampe du cycle).
+		if String(e["kind"]) == "nuit":
+			var nn: float = AdvIsoWorld.nightness()
+			if nn <= 0.02:
+				if pl.playing:
+					pl.stop()
+				continue
+			pl.volume_db = float(AdvIsoVillageSound.VOLUME_DB.get("nuit", -14.0)) - 18.0 * (1.0 - nn)
 		if loin or not Sfx.enabled:
 			if pl.playing:
 				pl.stop()
@@ -894,6 +905,10 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 				"frames": [] if sheep else AdvIsoVillagerLife.work_frames(String(metier.get("id", ""))),   # P7.3 : planches de pose (vides en repli)
 				"work": null if sheep else _villager_spot(AdvIsoVillagerLife.work_spot_for_role(terrain, settlement, home_cell, String(metier.get("id", "")), _villager_rng)),
 				"rest": null if sheep else _villager_spot(AdvIsoVillagerLife.rest_spot(terrain, home_cell, _villager_rng))})
+	# Passe 02 (06) : la nuit des villages — fenêtres allumées (modèle Conquête) et grillons.
+	if zone_id == "foret_sylve" and not settlement.is_empty():
+		_night_windows = AdvIsoWorld.add_night_windows(world_root, settlement)
+		_village_settlement = settlement
 
 
 ## Convertit un poste proposé par le moteur (case) en point du monde, validé par la marche fine
@@ -1089,18 +1104,23 @@ func _update_villagers(delta: float) -> void:
 
 ## P7.4 : comportement suivant d'un figurant, combiné à son métier et aux postes encore libres
 ## (les postes sont déjà des points du monde, validés au spawn puis à chaque choix).
+## Passe 02 (06) : la nuit, activité réduite — chacun rentre ou se rassemble au foyer ; le garde
+## reste en ronde. Les cases proposées restent validées par la marche fine (moteur propose).
 func _pick_villager_behavior(v: Dictionary) -> void:
 	var node: AdvIsoActor = v["node"]
 	var metier: Dictionary = v.get("metier", {})
+	var night: bool = AdvIsoWorld.is_night() and not (terrain.get("villages", []) as Array).is_empty() \
+		and not bool(v.get("sheep", false))
 	var work: Variant = v.get("work", null)
-	if work != null and not _villager_free(work):
-		work = null                 # le poste est occupé ou bloqué : on flânera à la place
+	if work != null and (night or not _villager_free(work)):
+		work = null                 # poste occupé, bloqué… ou il fait nuit : on flânera à la place
 	var rest: Variant = v.get("rest", null)
 	if rest != null and not _villager_free(rest):
 		rest = null
-	var beh: String = AdvIsoVillagerLife.pick_behavior(_villager_rng, metier, work != null, rest != null)
+	var beh: String = AdvIsoVillagerLife.pick_night_behavior(_villager_rng, metier) if night \
+		else AdvIsoVillagerLife.pick_behavior(_villager_rng, metier, work != null, rest != null)
 	v["beh"] = beh
-	v["wait"] = AdvIsoVillagerLife.duration(beh, _villager_rng)
+	v["wait"] = AdvIsoVillagerLife.night_duration(beh, _villager_rng) if night else AdvIsoVillagerLife.duration(beh, _villager_rng)
 	v["phase"] = 0.0
 	if node.model_key == "sprite":
 		var spr3 := _villager_sprite(v)
@@ -1120,6 +1140,12 @@ func _pick_villager_behavior(v: Dictionary) -> void:
 				var rl: String = AdvIsoVillagerLife.line_for(metier, "rest", _villager_rng)
 				if rl != "":
 					_bubble(node, rl)
+		"maison":
+			v["target"] = v["home"]                 # chacun rentre chez soi
+		"foyer":
+			# rassemblement au foyer : la place du village (repli : la maison)
+			var gather: Variant = _village_gather_spot(v)
+			v["target"] = gather if gather != null else v["home"]
 		"flaner":
 			var a: float = randf() * TAU
 			var p: Vector3 = (v["home"] as Vector3) + Vector3(cos(a), 0.0, sin(a)) * randf_range(0.8, VILLAGER_ROAM)
@@ -1127,6 +1153,40 @@ func _pick_villager_behavior(v: Dictionary) -> void:
 				v["target"] = p
 		"pause":
 			v["target"] = node.position
+
+
+## Passe 02 (06) : un point de rassemblement nocturne — une case libre de la place du village
+## (foyer/feu du plan), validée par la marche fine ; null si la place n'en propose pas.
+func _village_gather_spot(v: Dictionary) -> Variant:
+	var villages: Array = terrain.get("villages", [])
+	var vi: int = int(v.get("village", -1))
+	if vi < 0 or vi >= villages.size():
+		return null
+	var vc: Vector2i = villages[vi]
+	var plan: Dictionary = _village_settlement if not _village_settlement.is_empty() else AdvIsoWorld.settlement_plan(terrain)
+	if plan.is_empty():
+		return null
+	var best: Variant = null
+	var best_d: int = 1 << 20
+	for c: Variant in (plan.get("plaza", {}) as Dictionary):
+		var pc: Vector2i = c
+		var d: int = absi(pc.x - vc.x) + absi(pc.y - vc.y)
+		if d < best_d:
+			best_d = d
+			best = pc
+	return _villager_spot(best)
+
+
+## Passe 02 (06) : fenêtres des bâtisses allumées la nuit — l'alpha suit nightness() avec un léger vacillement.
+func _update_night_windows() -> void:
+	if _night_windows.is_empty():
+		return
+	var n: float = AdvIsoWorld.nightness()
+	var i: int = 0
+	for w: Variant in _night_windows:
+		if is_instance_valid(w):
+			(w as Sprite3D).modulate.a = (0.60 + 0.18 * sin(_anim_t * 5.0 + float(i) * 1.7)) * n
+		i += 1
 
 
 ## P7.5 : le héros a touché un habitant — dès qu'il est arrivé à côté, on lui parle.
@@ -1423,6 +1483,7 @@ func _process(delta: float) -> void:
 		AdvIsoWorld.set_focus(explorer.position)
 	if not _villagers.is_empty() and not _left:
 		_update_villagers(delta)
+		_update_night_windows()
 	if not _left:
 		_update_village_audio(delta)
 		_interior_when_close()
