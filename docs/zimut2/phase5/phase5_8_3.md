@@ -1,7 +1,7 @@
 # Phase 5.8.3 — Matrice runtime des familles VFX (issue #577)
 
-Sous-phase 5.8.3 de la charte [`mistral/REFERENCE_QUALITE_VISUELLE.md`](../../mistral/REFERENCE_QUALITE_VISUELLE.md)
-et de [`mistral/PHASE_05.md`](../../mistral/PHASE_05.md) : compléter les gaps runtime de la matrice
+Sous-phase 5.8.3 de la charte [`mistral/REFERENCE_QUALITE_VISUELLE.md`](../../../mistral/REFERENCE_QUALITE_VISUELLE.md)
+et de [`mistral/PHASE_05.md`](../../../mistral/PHASE_05.md) : compléter les gaps runtime de la matrice
 de couverture. **Aucune règle de jeu, aucun équilibrage, aucun asset ni modèle gelé modifié.**
 
 ## Écart comblé
@@ -59,8 +59,49 @@ de couverture. **Aucune règle de jeu, aucun équilibrage, aucun asset ni modèl
 - Une cellule « famille » prouve la sélection de la famille et la présence de la texture, pas la
   qualité du rendu en jeu ; les `action_speciale` exigent un contrôle visuel en combat.
 
-## Prochain livrable de 5.8.3 (PR distincte)
+## Prochain livrable de 5.8.3 — FX d’attaque expressifs et lisibles (PR distinctes)
 
-Proposer **un exemple original par classe** (comparatif Tactique/ISO, catalogue préservé, aperçus
-avant intégration) — artistique, nécessite des aperçus et la validation de Charlie ; cette PR ne
-traite que la couverture runtime.
+**Addendum de cadrage préparé sur `zimut-2.0` au head `91331eb2`.** Les résultats de la matrice ci-dessus sont conservés comme acquis ; ils ne sont pas rejoués pour cet addendum. Le prochain chantier porte sur le rendu réel des attaques, pas sur une nouvelle cartographie.
+
+### Acquis et limite à respecter
+
+- Réutiliser les **786 contextes**, les **32 familles sélectionnées**, les replis Économie intentionnels et le harnais `matrice_vfx_runtime.gd` de #648. Ne pas refaire cet inventaire.
+- Une famille et une texture sélectionnées ne prouvent ni l’intensité, ni la fluidité, ni la visibilité à l’écran. Les `action_speciale`, les obstacles, les invocations et les compositions denses doivent être contrôlés en combat.
+- À terme, produire **un exemple original significatif par classe**, avec comparatif Tactique/ISO et aperçus validés par Charlie. Commencer par un seul pilote, puis ouvrir une PR indépendante par classe ou famille ; ne pas livrer six refontes en une PR monolithique.
+
+### Règles non négociables
+
+- **Ne pas recréer, régénérer, remodeler ou refondre les personnages 3D actuels.** Ne modifier ni modèles, matériaux, textures, proportions, silhouettes, squelettes, skinning ou équipements. Le maximum reste de 45 000 triangles par personnage, sans décimation.
+- Le moteur reste l’unique autorité des résultats. Ne changer ni dégâts, PA/PM, portée, équilibrage, maîtrises, catalogue de 522 sorts, sauvegardes ou durées logiques dans une PR de FX.
+- La vidéo Dofus guide uniquement la fluidité et l’intensité. **Ne reproduire à l’identique aucun personnage, décor, sort, geste, trajectoire, FX, interface, son ou timing.** Créer des effets originaux de Zimut et documenter leur provenance.
+- Présenter les choix artistiques importants avant intégration. Toute proposition C1–C4 de #647 et tout alignement du rythme des salves de #651 reste soumis à une décision séparée.
+
+### Critères d’acceptation des exemples
+
+| Besoin | Critère mesurable en jeu |
+|---|---|
+| Personnages et invocations visibles | Lanceur, cible, alliés, ennemis et invocations identifiables ; barres de vie et statuts essentiels lisibles pendant le FX |
+| Intensité sans masque | FX expressif sans occulter cases, obstacles, timeline, PA/PM/PV, sélection ou dangers ; pas de simple accumulation de particules/flashs |
+| Code couleur Zimut | Vert `#126b14` pour les déplacements, bleu `#080f70` pour la portée des sorts, orange pour la zone d’effet et rouge pour le danger selon `BoardColors.gd`, sans recoloration par les FX |
+| Postures naturelles et dynamiques | Anticipation, transfert de poids, contact, réaction et récupération lisibles avec les clips externes existants, sans raideur ni animation orpheline |
+| Ancrage et proportions | Pieds et ombres de contact cohérents avec le sol ; échelle cohérente entre acteurs et décors, sans redimensionner les héros |
+| Articulation mouvement–FX | Préparation, geste, émission, trajectoire, impact, réaction et récupération continus, vérifiés par traces et captures à vitesse normale |
+| Options et performance | Repli lisible en Économie/Haute/Ultra et caméra désactivée ; mesures Android avant/après sur la même scène, sans seuil inventé |
+
+### Scénarios minimaux du pilote
+
+1. **Contact** : une attaque de mêlée avec cible unique, en Tactique et dans une salle ISO.
+2. **Projectile** : un tir avec trajectoire et point d’émission lisibles.
+3. **Zone multi-cible** : une salve avec plusieurs cibles et au moins une invocation présente.
+4. **Soutien** : un soin ou une protection, sans lui attribuer arbitrairement une famille d’attaque.
+5. **Temps fort** : un critique ou coup fatal, sans modifier le résultat du moteur.
+6. **Donjon dense** : la même action dans une salle avec meubles et effets d’ambiance, en composition dépassant huit vues pour tester le focus.
+
+Coordonner les postures avec la phase 4 et les réactions avec le cahier `docs/zimut2/phase5/phase5_8_2.md`, les décors avec `docs/zimut2/phase3/RECETTE_DONJON.md` et la recette appareil avec `docs/zimut2/phase4/RECETTE_ANDROID.md`. Ces documents sont livrés dans des PR dédiées ; leurs chemins sont donnés ici sans créer de dépendance de branche.
+
+### Preuves et livraison
+
+- Réutiliser `matrice_vfx_runtime.gd`, `trace_chronologie.gd`, `trace_transitions.gd`, `chronologie_verifie.py`, `test_vfx_sorts`, `test_vfx_tactique` et `test_dungeon_salles` dans les PR d’implémentation. **Ils ne sont pas rejoués pour cet addendum.**
+- Fournir des captures et vidéos originales de Zimut à vitesse normale, avec mêmes scène, graine, équipe, caméra et qualité avant/après. Ne jamais utiliser de capture Dofus comme preuve.
+- Remplir le tableau Android de [`mistral/REFERENCE_QUALITE_VISUELLE.md`](../../../mistral/REFERENCE_QUALITE_VISUELLE.md) : appareil, build/SHA, scène, FPS/frame-time p95, mémoire, draw calls, particules, chargement et stabilité restent « À mesurer » tant qu’ils ne sont pas relevés.
+- Présenter le pilote et ses écarts à Charlie, puis livrer une PR indépendante par classe ou famille avec tests, preuves et mesures. Ne généraliser qu’après validation du pilote.
