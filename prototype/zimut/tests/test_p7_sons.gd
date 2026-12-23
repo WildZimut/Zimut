@@ -61,13 +61,14 @@ func _boot() -> void:
 		kinds[kind] = true
 		var c: Vector2i = s["cell"]
 		match kind:
-			"vie":
+			"vie", "nuit":
 				cells_ok = cells_ok and c == Vector2i(6, 6)
 			"forge", "eau":
 				cells_ok = cells_ok and VL.cell_free(fake, c)
 			"moutons":
 				cells_ok = cells_ok and c == sheep_cell
-	check(kinds.size() == 4 and cells_ok, "les quatre sources du village sont proposées et posées juste (%s)" % [kinds.keys()])
+	# Passe 02 (06) : les grillons (« nuit ») s'ajoutent aux quatre sources d'origine.
+	check(kinds.size() == 5 and cells_ok, "les cinq sources du village sont proposées et posées juste (%s)" % [kinds.keys()])
 	var rng2 := RandomNumberGenerator.new()
 	rng2.seed = 777
 	var s2: Array = VS.village_sources(fake, rng2, {0: sheep_cell})
@@ -79,7 +80,8 @@ func _boot() -> void:
 	var vide := {"size": Vector2i(10, 10), "voids": {}, "water": {}, "obstacles": {}, "paths": {}, "pois": [Vector2i(5, 5)],
 		"gates": [], "dock_cells": {}, "bridge_clear": {}, "villages": [Vector2i(5, 5)]}
 	var s3: Array = VS.village_sources(vide, rng, {})
-	check(s3.size() == 1 and String(s3[0]["kind"]) == "vie", "sans bâtisse ni eau, la source est le village seul")
+	check(s3.size() == 2 and String(s3[0]["kind"]) == "vie" and String(s3[1]["kind"]) == "nuit",
+		"sans bâtisse ni eau, il reste la vie du village et les grillons")
 
 	# 3. Terrain réel : chaque village de la Sylve a au moins sa source de vie, cellules dans la zone.
 	var t: Dictionary = AT.zone_terrain("foret_sylve")

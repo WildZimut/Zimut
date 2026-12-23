@@ -1411,6 +1411,48 @@ static func advance_day(delta: float) -> void:
 	day_phase = fposmod(day_phase + delta / DAY_CYCLE, 1.0)
 	RenderingServer.global_shader_parameter_set(&"iso_day_phase", day_phase)
 
+
+# ── Passe 02 (06) : la nuit des villages ─────────────────────────────────────────────────────────
+## true pendant la nuit du cycle (crépuscule profond → veille de l'aube) ; déterministe à heure fixe.
+static func is_night(phase: float = day_phase) -> bool:
+	return phase >= 0.76 and phase < 0.97
+
+
+## Intensité nocturne 0..1 — la même rampe que la nuit bleutée du shader du sol :
+## monte au crépuscule (0.70→0.84), redescend avant l'aube (0.88→0.99).
+static func nightness(phase: float = day_phase) -> float:
+	return smoothstep(0.70, 0.84, clampf(phase, 0.0, 1.0)) * (1.0 - smoothstep(0.88, 0.99, clampf(phase, 0.0, 1.0)))
+
+
+## Fenêtres allumées la nuit (modèle : lanternes nocturnes de Conquête) : un halo chaud au seuil
+## de chaque bâtisse du plan (case de porte). La scène module l'alpha avec nightness() et un
+## léger vacillement. Aucun asset requis : halo radial dessiné par code.
+static func add_night_windows(root: Node3D, plan: Dictionary) -> Array:
+	var out: Array = []
+	if plan.is_empty() or root == null:
+		return out
+	var glow := Gradient.new()
+	glow.colors = PackedColorArray([Color(1.0, 0.86, 0.55, 1.0), Color(1.0, 0.72, 0.30, 0.0)])
+	glow.offsets = PackedFloat32Array([0.0, 1.0])
+	var tex := GradientTexture2D.new()
+	tex.gradient = glow
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 32
+	tex.height = 32
+	for c: Variant in (plan.get("doors", {}) as Dictionary):
+		var s := Sprite3D.new()
+		s.texture = tex
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.shaded = false
+		s.pixel_size = 0.055
+		s.position = Adv3DWorld.cell_center(c as Vector2i) + Vector3.UP * 1.15
+		s.modulate = Color(1.0, 0.82, 0.45, 0.0)
+		root.add_child(s)
+		out.append(s)
+	return out
+
 static func make_environment(parent: Node, background: Variant = null) -> void:
 	var da_b: String = String(parent.get_meta("da_biome", ""))
 	var cold: bool = da_b in ["Montagne", "Cristaux", "Brumes", "Aimants", "Vents"]
