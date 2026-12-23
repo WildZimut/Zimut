@@ -60,13 +60,11 @@ func run() -> void:
 	if all != null:
 		all.pressed.emit()
 		await process_frame
-		var dialog: AcceptDialog
-		for child in ui.get_children():
-			if child is AcceptDialog:
-				dialog = child
-		check(dialog != null and dialog.visible, "detail dialog opens")
-		if dialog != null:
-			dialog.queue_free()
+		# Passe UX : la pop-up de bonus est une modale du jeu (BonusOverlay), plus un AcceptDialog.
+		var overlay: Control = ui.find_child("BonusOverlay", true, false) as Control
+		check(overlay != null and overlay.visible, "detail dialog opens")
+		if overlay != null:
+			overlay.queue_free()
 			await process_frame
 	var pick: Button = ui.find_child("GearPick_arme", true, false)
 	check(pick != null, "weapon cell is present")
