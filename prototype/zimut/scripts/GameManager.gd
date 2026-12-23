@@ -1187,6 +1187,24 @@ var _chief_uid: int = -1
 var objective_cell: Vector2i = Vector2i(-1, -1)
 var _rune_lost: bool = false
 var _first_kill_uid: int = -1
+## Passe 02 (03) : objectif de victoire alternatif du combat en cours ({} = élimination de tous les
+## ennemis, rétro-compatible). Posé pendant la préparation (TeamSelection), jamais sauvegardé :
+## {kind: "survive"|"protect"|"hold", rounds: int, uid: int}. Il change la condition de fin,
+## pas les calculs du moteur.
+var combat_goal: Dictionary = {}
+var _goal_hold: int = 0          # rounds consécutifs où la rune est tenue (objectif « hold »)
+var _protect_uid: int = -1       # héros à protéger (objectif « protect »)
+
+
+## Passe 02 (03) : choisit l'objectif de victoire du prochain combat (préparation) ;
+## {} (ou kind inconnu) revient à l'élimination classique.
+func set_combat_goal(goal: Dictionary) -> void:
+	var kind: String = String(goal.get("kind", ""))
+	combat_goal = {} if not kind in ["survive", "protect", "hold"] else goal.duplicate()
+
+
+func clear_combat_goal() -> void:
+	combat_goal = {}
 
 
 ## Héros (ou entité) à qui attribuer une action : une invocation compte pour son invocateur.
@@ -1234,6 +1252,8 @@ func _setup_objective_and_synergies() -> void:
 			lab = "Vaincre en premier le chef : %s" % String(chief.get("name", "?"))
 			Combat.add_status(chief, "chief", 99, 0.0)
 		message_requested.emit("◆ Objectif : %s (%s)" % [lab, String(fight_objective.get("reward_text", ""))])
+	# Passe 02 (03) : objectif de victoire alternatif (survivre / protéger / tenir), s'il est posé.
+	_setup_combat_goal()
 	var classes: Array = []
 	for p: Dictionary in players:
 		classes.append(String(p.get("classe", "")))
@@ -1275,6 +1295,24 @@ func objectives_status() -> Array:
 		heal_total += int(stp.get("heal", 0))
 		if int(stp.get("dmg", 0)) > 0:
 			hit += 1
+	# Passe 02 (03) : l'objectif de victoire alternatif s'affiche en tête du panneau.
+	if not combat_goal.is_empty():
+		var g: Dictionary = {"icon": "⚑", "label": "", "reward": "Victoire", "state": "pending", "detail": ""}
+		match String(combat_goal.get("kind", "")):
+			"survive":
+				var n: int = maxi(1, int(combat_goal.get("rounds", GOAL_SURVIVE_ROUNDS)))
+				g["label"] = "Survivre %d rounds à l'assaut" % n
+				g["detail"] = "round %d / %d" % [clampi(turn_count - 1, 0, n), n]
+			"protect":
+				var prot: Dictionary = _entity_by_uid(_protect_uid)
+				g["label"] = "Protéger %s" % String(prot.get("name", "?"))
+				g["state"] = "ok" if (not prot.is_empty() and is_alive(prot)) else "ko"
+				g["detail"] = "en vie" if g["state"] == "ok" else "tombé"
+			"hold":
+				var n2: int = maxi(1, int(combat_goal.get("rounds", GOAL_HOLD_ROUNDS)))
+				g["label"] = "Tenir la rune dorée %d rounds de suite" % n2
+				g["detail"] = "%d / %d" % [mini(_goal_hold, n2), n2]
+		out.append(g)
 	if not fight_objective.is_empty():
 		var o: Dictionary = {"icon": "◆", "label": String(fight_objective.get("label", "")), "reward": String(fight_objective.get("reward_text", "")), "state": "pending", "detail": ""}
 		match String(fight_objective.get("kind", "")):
@@ -3852,10 +3890,100 @@ func _check_objective_hold() -> void:
 	state_changed.emit()
 
 
+# ── Passe 02 (03) : objectifs de victoire alternatifs ─────────────────────────────────────────────
+## survive : survivre N rounds à l'assaut · protect : un héros désigné doit survivre ·
+## hold : tenir la rune N rounds consécutifs. Condition de fin uniquement — aucun calcul modifié.
+
+const GOAL_SURVIVE_ROUNDS := 5
+const GOAL_HOLD_ROUNDS := 3
+
+
+func _setup_combat_goal() -> void:
+	_goal_hold = 0
+	_protect_uid = -1
+	if combat_goal.is_empty():
+		return
+	match String(combat_goal.get("kind", "")):
+		"survive":
+			var n: int = maxi(1, int(combat_goal.get("rounds", GOAL_SURVIVE_ROUNDS)))
+			message_requested.emit("⚑ Objectif de victoire : survivre %d rounds à l'assaut !" % n)
+		"protect":
+			var prot: Dictionary = _entity_by_uid(int(combat_goal.get("uid", -1)))
+			if prot.is_empty() and not players.is_empty():
+				prot = players[0]
+			if prot.is_empty():
+				combat_goal = {}
+				return
+			combat_goal["uid"] = int(prot["uid"])
+			combat_goal["name"] = String(prot.get("name", ""))
+			_protect_uid = int(prot["uid"])
+			message_requested.emit("⚑ Objectif de victoire : %s doit survivre au combat !" % String(prot.get("name", "?")))
+		"hold":
+			var n2: int = maxi(1, int(combat_goal.get("rounds", GOAL_HOLD_ROUNDS)))
+			if objective_cell.x < 0:
+				objective_cell = _pick_rune_cell()
+			message_requested.emit("⚑ Objectif de victoire : tenir la rune dorée %d rounds de suite !" % n2)
+
+
+## Fin de round : compte les rounds survécus / la rune tenue, et déclare la victoire si l'objectif est atteint.
+func _check_goal_rounds() -> void:
+	if game_over or combat_goal.is_empty():
+		return
+	match String(combat_goal.get("kind", "")):
+		"survive":
+			var n: int = maxi(1, int(combat_goal.get("rounds", GOAL_SURVIVE_ROUNDS)))
+			if turn_count - 1 >= n:
+				_win_by_goal("Objectif tenu : %d rounds survécus ! VICTOIRE !" % n)
+		"hold":
+			if objective_cell.x < 0:
+				return
+			if _rune_held():
+				_goal_hold += 1
+				var n2: int = maxi(1, int(combat_goal.get("rounds", GOAL_HOLD_ROUNDS)))
+				if _goal_hold >= n2:
+					_win_by_goal("Objectif tenu : rune gardée %d rounds ! VICTOIRE !" % n2)
+			else:
+				if _goal_hold > 0:
+					message_requested.emit("⚑ Rune non tenue ce round : le compteur repart de zéro.")
+				_goal_hold = 0
+
+
+## L'unité protégée est tombée : défaite immédiate (même si des héros restent debout).
+func _check_protect_goal() -> void:
+	if game_over or _protect_uid < 0:
+		return
+	var prot: Dictionary = _entity_by_uid(_protect_uid)
+	if prot.is_empty() or not is_alive(prot):
+		_lose_by_goal("%s est tombé : l'objectif de protection a échoué. DÉFAITE !" % String(prot.get("name", "Le protégé")))
+
+
+func _win_by_goal(text: String) -> void:
+	game_over = true
+	victory = true
+	if not active_save.is_empty() and active_slot >= 0:
+		ProgressionManager.register_victory(active_save, _combat_result_info())
+		ProgressionManager.write_save(active_slot, active_save)
+	SlowMo.reset()
+	game_ended.emit(true)
+	message_requested.emit(text)
+
+
+func _lose_by_goal(text: String) -> void:
+	game_over = true
+	victory = false
+	if not active_save.is_empty() and active_slot >= 0:
+		ProgressionManager.register_defeat(active_save, _combat_result_info())
+		ProgressionManager.write_save(active_slot, active_save)
+	SlowMo.reset()
+	game_ended.emit(false)
+	message_requested.emit(text)
+
+
 func _round_events() -> void:
 	if game_over:
 		return
 	_check_objective_hold()
+	_check_goal_rounds()
 	if not board_events:
 		return
 	if turn_count >= 2 and turn_count % 2 == 0 and orbs.size() < 2:
@@ -4065,6 +4193,8 @@ func _check_deaths() -> void:
 				message_requested.emit("☗ Chef abattu : ses troupes sont démoralisées (−10 % de dégâts, 2 tours).")
 	if not dead.is_empty():
 		check_game_over()
+		if not game_over:
+			_check_protect_goal()
 		if not game_over and not active_entity.is_empty() and not is_alive(active_entity):
 			active_entity = {}
 
@@ -4086,6 +4216,29 @@ func check_game_over() -> void:
 	for e: Dictionary in enemies:
 		if is_alive(e):
 			alive_e += 1
+	if alive_p == 0:
+		game_over = true
+		victory = false
+		if not active_save.is_empty() and active_slot >= 0:
+			ProgressionManager.register_defeat(active_save, _combat_result_info())
+			ProgressionManager.write_save(active_slot, active_save)
+		SlowMo.reset()
+		game_ended.emit(false)
+		message_requested.emit("Tous vos personnages sont tombés. DÉFAITE !")
+	elif alive_e == 0:
+		game_over = true
+		victory = true
+		if not active_save.is_empty() and active_slot >= 0:
+			ProgressionManager.register_victory(active_save, _combat_result_info())
+			ProgressionManager.write_save(active_slot, active_save)
+		SlowMo.reset()
+		game_ended.emit(true)
+		message_requested.emit("Tous les ennemis sont vaincus ! VICTOIRE !")
+
+
+## Passe 02 (03) : résultat du combat pour la progression (extrait de check_game_over) ;
+## y ajoute l'objectif de victoire alternatif (info only, équilibrage inchangé).
+func _combat_result_info() -> Dictionary:
 	var deaths: int = graveyard.size()   # héros tombés (retirés de players) — V63 : ils comptaient pour 0
 	for pl_d: Dictionary in players:
 		if not is_alive(pl_d):
@@ -4097,28 +4250,10 @@ func check_game_over() -> void:
 		heal_total += int(stp.get("heal", 0))
 		if int(stp.get("dmg", 0)) <= 0:
 			all_hit = false
-	var info: Dictionary = {"enemies": fight_enemies, "turns": turn_count, "boss": fight_is_boss, "deaths": deaths,
+	return {"enemies": fight_enemies, "turns": turn_count, "boss": fight_is_boss, "deaths": deaths,
 		"objective": fight_objective.duplicate(), "chief_first": _first_kill_uid >= 0 and _first_kill_uid == _chief_uid,
 		"heal_total": heal_total, "all_hit": all_hit, "nation_boss": fight_nation_boss, "biome": fight_biome,
-		"rune_held": not _rune_lost}
-	if alive_p == 0:
-		game_over = true
-		victory = false
-		if not active_save.is_empty() and active_slot >= 0:
-			ProgressionManager.register_defeat(active_save, info)
-			ProgressionManager.write_save(active_slot, active_save)
-		SlowMo.reset()
-		game_ended.emit(false)
-		message_requested.emit("Tous vos personnages sont tombés. DÉFAITE !")
-	elif alive_e == 0:
-		game_over = true
-		victory = true
-		if not active_save.is_empty() and active_slot >= 0:
-			ProgressionManager.register_victory(active_save, info)
-			ProgressionManager.write_save(active_slot, active_save)
-		SlowMo.reset()
-		game_ended.emit(true)
-		message_requested.emit("Tous les ennemis sont vaincus ! VICTOIRE !")
+		"rune_held": not _rune_lost, "goal": combat_goal.duplicate()}
 
 
 func _after_action() -> void:
