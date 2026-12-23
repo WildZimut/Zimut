@@ -1088,6 +1088,13 @@ func _refresh_minimap_markers() -> void:
 	for g: Dictionary in manager.mobs():
 		mobs.append(AdventureMobs.pos_of(g))
 	_minimap.set_markers(pois, gates, mobs)
+	_minimap.set_interiors(minimap_interiors())
+
+
+## Passe 02 (07) : bâtisses visitables sur la mini-carte (liste vide hors Aventure ISO,
+## qui la remplit depuis ses intérieurs ouverts).
+func minimap_interiors() -> Array:
+	return []
 
 
 func _on_look_input(event: InputEvent) -> void:

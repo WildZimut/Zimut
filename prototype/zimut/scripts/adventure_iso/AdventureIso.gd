@@ -642,6 +642,9 @@ func _spawn_npc() -> void:
 	var taken: Array[Vector2i] = []
 	for i: int in range(_npc_defs.size()):
 		var d: Dictionary = _npc_defs[i]
+		# Passe 02 (07) : l'artisan d'un intérieur se tient près du seuil sans jamais l'occuper.
+		if d.has("interior"):
+			d["avoid"] = d["village"]
 		var spot: Variant = _npc_spot(d, taken)
 		if spot == null:
 			continue
@@ -779,8 +782,16 @@ func _spawn_interiors() -> void:
 			mark.position = door
 			world_root.add_child(mark)
 		_interiors.append({"interior": d["interior"], "kind": d["kind"],
-			"cell": Adv3DWorld.cell_center(d["cell"] as Vector2i), "door": door,
-			"village": Adv3DWorld.cell_center(d["village"] as Vector2i), "mark": mark})
+			"cell": Adv3DWorld.cell_center(d["cell"] as Vector2i), "map_cell": d["cell"],
+			"door": door, "village": Adv3DWorld.cell_center(d["village"] as Vector2i), "mark": mark})
+
+
+## Passe 02 (07) : les intérieurs ouverts de la carte, identifiables sur la mini-carte (cases).
+func minimap_interiors() -> Array:
+	var out: Array = []
+	for d: Dictionary in _interiors:
+		out.append({"cell": d["map_cell"]})
+	return out
 
 
 ## P7.2 : une bâtisse a été touchée — dès que le héros atteint son seuil, on ouvre la pièce
@@ -1339,16 +1350,18 @@ func _npc_spot(d: Dictionary, taken: Array[Vector2i]) -> Variant:
 						ring.append(Vector2i(dx, dy))
 			rings.append(ring)
 	for strict: bool in [true, false]:
-		var found: Variant = _npc_spot_pass(ctr, rings, taken, strict)
+		var found: Variant = _npc_spot_pass(ctr, rings, taken, strict, d.get("avoid", null))
 		if found != null:
 			return found
 	return null
 
 
-func _npc_spot_pass(ctr: Vector2i, rings: Array, taken: Array[Vector2i], strict: bool) -> Variant:
+func _npc_spot_pass(ctr: Vector2i, rings: Array, taken: Array[Vector2i], strict: bool, avoid: Variant = null) -> Variant:
 	for ring: Array in rings:
 		for dd: Vector2i in ring:
 			var c: Vector2i = ctr + dd
+			if avoid != null and c == (avoid as Vector2i):
+				continue               # jamais sur le seuil d'un intérieur
 			if not AdventureTerrain.walkable(zone_id, c) or (terrain["paths"] as Dictionary).has(c):
 				continue
 			if terrain.get("dock_cells", {}).has(c) or terrain.get("bridge_clear", {}).has(c) or (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):

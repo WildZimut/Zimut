@@ -73,6 +73,16 @@ const CHAINS := [
 const ALDRIC_CHAIN := [{"kind": HUNT, "n": 1}, {"kind": MESSAGE, "n": 1}, {"kind": FIND, "n": 1}]
 const ALDRIC_ID := "aldric"
 
+## Passe 02 (07) : PNJ des intérieurs — un artisan par bâtisse visitable (forge, herboristerie,
+## boulangerie, boutique), qui donne ou reçoit des quêtes comme les autres PNJ (une chaîne active
+## à la fois, gérée par Quests.current). Les achats/ventes restent hors de ce chantier.
+const INTERIOR_NPCS := {
+	"forge": {"name": "Bram, forgeron", "model": "Tank"},
+	"herboristerie": {"name": "Isolde, herboriste", "model": "Géomancien"},
+	"boulangerie": {"name": "Nola, boulangère", "model": "Sylvain"},
+	"boutique": {"name": "Vidal, marchand", "model": "Artificier"},
+}
+
 
 static func _biome_key(biome: String) -> String:
 	return biome if VILLAGES.has(biome) else "Forêt"
@@ -80,7 +90,9 @@ static func _biome_key(biome: String) -> String:
 
 ## PNJ d'une carte : [{id, name, model, village, village_name, chain}] ; `village` = case du centre du village.
 ## Le PNJ d'un village se tient à côté de ce centre (la case exacte est choisie par la scène).
-static func npcs_of(zone: String, biome: String, villages: Array, start: Vector2i) -> Array:
+## Passe 02 (07) : `terrain` optionnel — quand il est fourni, un artisan de quête s'ajoute pour
+## chaque intérieur visitable (même tirage déterministe que les intérieurs ouverts, ancré au seuil).
+static func npcs_of(zone: String, biome: String, villages: Array, start: Vector2i, terrain: Dictionary = {}) -> Array:
 	var out: Array = []
 	var bk: String = _biome_key(biome)
 	if zone == "foret_sylve":
@@ -93,6 +105,18 @@ static func npcs_of(zone: String, biome: String, villages: Array, start: Vector2
 			mi = (mi + 1) % MODELS.size()
 		out.append({"id": "v%d" % i, "name": String(NAMES[bk][i]), "model": String(MODELS[mi]),
 			"village": villages[i], "village_name": String(VILLAGES[bk][i]), "chain": CHAINS[i % CHAINS.size()]})
+	if not terrain.is_empty():
+		for d: Dictionary in AdvIsoInterior.interior_doors(terrain):
+			var def: Dictionary = INTERIOR_NPCS.get(String(d["interior"]), {})
+			if def.is_empty():
+				continue
+			# id unique par bâtisse (plusieurs villages peuvent offrir le même atelier) :
+			# deux artisans distincts ne partagent jamais une chaîne de quêtes.
+			var vi: int = villages.find(d["village"])
+			var iid: String = String(d["interior"])
+			out.append({"id": "int_%s_%d" % [iid, vi], "name": String(def["name"]), "model": String(def["model"]),
+				"village": d["door"], "village_name": AdvIsoInterior.title(iid),
+				"chain": CHAINS[out.size() % CHAINS.size()], "interior": iid})
 	return out
 
 

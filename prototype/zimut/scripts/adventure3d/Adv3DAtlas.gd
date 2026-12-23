@@ -882,7 +882,10 @@ static func _npcs_of(zone: String) -> Array:
 			villages = AdventureTerrain._village_centers(size, pois, start, AdventureTerrain.voids_of(zone))
 	else:
 		start = BoardArt.start(zone)
-	var out: Array = Quests.npcs_of(zone, String(meta.get("biome", "Forêt")), villages, start)
+	# Passe 02 (07) : avec le terrain (hors planches dessinées), les artisans des intérieurs
+	# visitables portent aussi une chaîne de quêtes — mêmes cases que la vue ISO.
+	var terrain: Dictionary = AdventureTerrain.zone_terrain(zone) if BoardArt.def(zone).is_empty() else {}
+	var out: Array = Quests.npcs_of(zone, String(meta.get("biome", "Forêt")), villages, start, terrain)
 	_npcs_cache[zone] = out
 	return out
 

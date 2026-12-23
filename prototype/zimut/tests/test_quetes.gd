@@ -98,7 +98,17 @@ func _go() -> void:
 	sc = current_scene
 	ck(is_instance_valid(sc) and sc.explorer != null, "scène Iso ouverte")
 	if is_instance_valid(sc) and sc.explorer != null:
-		ck(sc._npcs.size() == 6, "6 PNJ placés dans la Sylve : Aldric + 5 villages (%d)" % sc._npcs.size())
+		# Passe 02 (07) : Aldric + un habitant par village + un artisan de quête par intérieur visitable.
+		ck(sc._npcs.size() >= 6, "PNJ placés dans la Sylve : Aldric + villages + artisans d'intérieur (%d)" % sc._npcs.size())
+		var base_npcs: int = 0
+		var artisans: int = 0
+		for e2: Dictionary in sc._npcs:
+			if String((sc._npc_defs[int(e2["index"])] as Dictionary).get("id", "")).begins_with("int_"):
+				artisans += 1
+			else:
+				base_npcs += 1
+		ck(base_npcs == 6, "PNJ de base : Aldric + 5 villages (%d)" % base_npcs)
+		ck(artisans >= 1, "chaque intérieur visitable a son artisan de quête (%d)" % artisans)
 		ck(sc._npc != null and String(sc._npc.model_key) == "Druide", "Aldric en premier")
 		ck(String((sc._npcs[1]["node"]).model_key) == "sprite", "habitants : PNJ dessinés (planche Mistral)")
 		ck(sc._villagers.size() >= 6, "figurants dans les villages (%d)" % sc._villagers.size())
