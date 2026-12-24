@@ -2678,6 +2678,8 @@ func _gear_info(agg: Dictionary, notes: PackedStringArray) -> Control:
 	var slots: Array[String] = Stones.slots_of(_save, _classe)
 	for i: int in range(slots.size()):
 		stones.add_child(_stone_socket(i, slots[i]))
+	box.add_child(_lbl("CONSOMMABLE", 14, C_DIM))
+	box.add_child(_consumable_socket())
 	return box
 
 
@@ -2785,6 +2787,135 @@ func _stone_socket(index: int, biome: String) -> Control:
 		refresh())
 	card.add_child(btn)
 	return card
+
+
+## Emplacement Consommable (sous les pierres) : le flacon que le héros boira à chaque combat,
+## même donnée que l'emplacement ⚗️ de la fenêtre Équipe (Passe 02 - 08). Clic : choisir ou retirer.
+func _consumable_socket() -> Control:
+	var card := PanelContainer.new()
+	card.name = "ConsoSocket"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cid: String = ProgressionManager.hero_consumable(_save, _classe)
+	var cdef: Dictionary = ProgressionManager.CONSUMABLES.get(cid, {}) if cid != "" else {}
+	var col: Color = Color(0.85, 0.62, 0.25) if not cdef.is_empty() else C_BORDER
+	card.add_theme_stylebox_override("panel", _box(C_CARD, col, 14, 3 if not cdef.is_empty() else 2, 8))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	card.add_child(row)
+	var icon := _lbl(String(cdef.get("icon", "⚗️")) if not cdef.is_empty() else "⚗️", 26,
+		col if not cdef.is_empty() else C_DIM)
+	icon.custom_minimum_size = Vector2(46, 46)
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 0)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(mid)
+	mid.add_child(_lbl("FLACON ÉQUIPÉ", 12, C_DIM))
+	if cdef.is_empty():
+		mid.add_child(_lbl("— vide —", 16, C_DIM))
+	else:
+		var nm := _lbl("%s ×%d" % [String(cdef["label"]), ProgressionManager.consumable_qty(_save, cid)],
+			15, col.lightened(0.25))
+		nm.clip_text = true
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		mid.add_child(nm)
+	var btn := Button.new()
+	btn.name = "ConsoPick"
+	btn.tooltip_text = "%s — l'effet se lance et se débite à chaque combat" % String(cdef.get("desc", "Choisir un consommable"))
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	btn.pressed.connect(func() -> void: _show_conso_picker())
+	card.add_child(btn)
+	return card
+
+
+## Choix du consommable (même liste que la fenêtre Équipe) : modale maison, fond assombri
+## cliquable, un bouton par flacon possédé plus « Retirer » et un grand FERMER.
+func _show_conso_picker() -> void:
+	if _classe == "":
+		return
+	var old: Control = find_child("ConsoOverlay", true, false) as Control
+	if old != null:
+		old.queue_free()
+	var overlay := ColorRect.new()
+	overlay.name = "ConsoOverlay"
+	overlay.color = Color(0, 0, 0, 0.6)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.gui_input.connect(func(ev: InputEvent) -> void:
+		var click: bool = ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed
+		var esc: bool = ev is InputEventKey and (ev as InputEventKey).pressed \
+			and (ev as InputEventKey).keycode == KEY_ESCAPE
+		if click or esc:
+			overlay.queue_free())
+	add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(640, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.add_theme_stylebox_override("panel", _box(C_CARD, Color(0.85, 0.62, 0.25), 18, 3, 24))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var title := _lbl("Consommables — %s" % _classe, 26, C_GOLD, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var sub := _lbl("L'effet se lance et se débite automatiquement à chaque combat (×1).", 16, C_DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
+	var list := ScrollContainer.new()
+	list.custom_minimum_size = Vector2(580, 300)
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.install(list)
+	box.add_child(list)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 6)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(rows)
+	for id: String in ProgressionManager.CONSUMABLES:
+		var qty: int = ProgressionManager.consumable_qty(_save, id)
+		if qty <= 0:
+			continue
+		var def: Dictionary = ProgressionManager.CONSUMABLES[id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		rows.add_child(row)
+		var lbl := _lbl("%s  %s ×%d\n%s" % [String(def["icon"]), String(def["label"]), qty, String(def["desc"])], 19, C_TXT)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lbl)
+		var take := _btn("Équiper", C_GOLD, 16, Vector2(150, 48))
+		take.pressed.connect(func() -> void:
+			ProgressionManager.equip_consumable(_save, _classe, id)
+			_persist()
+			overlay.queue_free()
+			refresh())
+		row.add_child(take)
+	if ProgressionManager.consumables(_save).is_empty():
+		var none := _lbl("Réserve vide — les monstres en laissent parfois tomber (6 % par combat).", 18, C_DIM)
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rows.add_child(none)
+	if ProgressionManager.hero_consumable(_save, _classe) != "":
+		var off := _btn("Retirer le flacon de %s" % _classe, C_BORDER, 17, Vector2(0, 52))
+		off.pressed.connect(func() -> void:
+			ProgressionManager.equip_consumable(_save, _classe, "")
+			_persist()
+			overlay.queue_free()
+			refresh())
+		box.add_child(off)
+	var close := _btn("FERMER", C_BORDER, 24, Vector2(0, 64))
+	close.name = "ConsoClose"
+	close.pressed.connect(func() -> void: overlay.queue_free())
+	box.add_child(close)
 
 
 ## Ouvre la Forge (par-dessus la fiche) : sur l'Atelier d'éclats, ou sur l'objet porté `slot` pour le fortifier.
