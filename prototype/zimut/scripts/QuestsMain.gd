@@ -37,13 +37,18 @@ static func _load() -> Dictionary:
 	return _data
 
 
-static func unlock_level() -> int:
+static func unlock_level(zone: String = "") -> int:
+	if zone != "":
+		var nat: Dictionary = _nation(zone)
+		if not nat.is_empty() and nat.has("unlock_level"):
+			return int(nat["unlock_level"])
 	return int(_load().get("unlock_level", UNLOCK_FALLBACK))
 
 
 ## La chaîne est-elle débloquée pour cette sauvegarde (niveau joueur) ?
-static func unlocked(save: Dictionary) -> bool:
-	return int(save.get("level", 1)) >= unlock_level()
+## Le seuil est celui de la nation (Sylve 10, Brasier 13) ou celui du fichier.
+static func unlocked(save: Dictionary, zone: String = "") -> bool:
+	return int(save.get("level", 1)) >= unlock_level(zone)
 
 
 static func _nation(zone: String) -> Dictionary:
@@ -130,7 +135,7 @@ static func _st(adv: Dictionary, zone: String) -> Dictionary:
 ## La quête courante, avec son état : {def..., st, have, need, giver_def} — {} si chaîne finie
 ## ou verrouillée (niveau joueur insuffisant).
 static func current(adv: Dictionary, zone: String, save: Dictionary = {}) -> Dictionary:
-	if not save.is_empty() and not unlocked(save):
+	if not save.is_empty() and not unlocked(save, zone):
 		return {}
 	var s: Dictionary = _st(adv, zone)
 	var qs: Array = _quests(zone)
@@ -152,7 +157,7 @@ static func current(adv: Dictionary, zone: String, save: Dictionary = {}) -> Dic
 
 ## Marque dorée d'un PNJ de quête principale : "?" à prendre, "!" remise attendue, "…" en cours, "" rien.
 static func mark_for(adv: Dictionary, zone: String, npc_id: String, save: Dictionary = {}) -> String:
-	if not save.is_empty() and not unlocked(save):
+	if not save.is_empty() and not unlocked(save, zone):
 		return ""
 	var q: Dictionary = current(adv, zone)
 	if q.is_empty():
@@ -338,8 +343,8 @@ static func turn_in(adv: Dictionary, zone: String) -> Dictionary:
 
 
 ## Déblocage non encore annoncé (l'annonce Gultur est décorative : la quête reste jouable sans elle).
-static func unlock_pending(save: Dictionary, adv: Dictionary) -> bool:
-	return unlocked(save) and not bool(adv.get("main_unlock_seen", false))
+static func unlock_pending(save: Dictionary, adv: Dictionary, zone: String = "") -> bool:
+	return unlocked(save, zone) and not bool(adv.get("main_unlock_seen", false))
 
 
 ## Pose l'élite de quête près de sa case (recherche en spirale d'une case libre, déterministe
