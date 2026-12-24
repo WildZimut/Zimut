@@ -30,31 +30,31 @@
 				{
 					"id": "orlane",
 					"nom": "Orlane, archiviste des Racines",
-					"modele": "Mage",
+					"modele": "NpcOrlane",
 					"village": 0
 				},
 				{
 					"id": "lisia",
 					"nom": "Lisia, apprentie druide",
-					"modele": "Druide",
+					"modele": "NpcLisia",
 					"village": 1
 				},
 				{
 					"id": "tudan",
 					"nom": "Tudan, gardien des Ponts",
-					"modele": "Sylvain",
+					"modele": "NpcTudan",
 					"village": 2
 				},
 				{
 					"id": "iarn",
 					"nom": "Capitaine Iarn, garde-milice",
-					"modele": "Tank",
+					"modele": "NpcIarn",
 					"village": 3
 				},
 				{
 					"id": "colporteur",
 					"nom": "Colporteur, marchand ambulant",
-					"modele": "Artificier",
+					"modele": "NpcColporteur",
 					"cell": [
 						45,
 						33
