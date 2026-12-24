@@ -36,7 +36,8 @@ jobs:
     runs-on: ubuntu-24.04
     # V506 : la suite compte ~150 tests à quelques secondes chacun ; 15 min de job et 10 min d'étape
     # suffisaient tout juste — un test de plus faisait tomber le verdict par expiration, pas par échec.
-    timeout-minutes: 25
+    # Passe 03 : l'import (~7 min sur runner lent) + la suite (~20 min) dépassent 25 min de job.
+    timeout-minutes: 40
     permissions:
       contents: write    # journal existant ci/journal-tests
     steps:
