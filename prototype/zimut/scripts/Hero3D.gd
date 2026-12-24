@@ -178,6 +178,68 @@ const MODELS := {
 			"hit":    {"clip": "Hit", "t0": 0.0, "t1": 0.5, "dur": 0.4, "loop": false, "key": 0.2},
 			"dead":   {"clip": "Dead", "t0": 0.0, "t1": 1.0, "dur": 1.0, "loop": false, "key": 0.0, "motion": "dead"},
 		}},
+	## PNJ des quêtes principales (passe 2, phase 3) : chibis générés par tools/gen_npc_quetes.py (bpy), Idle (4 s) + Talk (1,2 s),
+	## « walk » réutilise Idle (les PNJ ne se déplacent pas).
+	"NpcOrlane": {"path": "res://assets/npcs3d/orlane.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcLisia": {"path": "res://assets/npcs3d/lisia.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcTudan": {"path": "res://assets/npcs3d/tudan.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcIarn": {"path": "res://assets/npcs3d/iarn.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcColporteur": {"path": "res://assets/npcs3d/colporteur.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcHarska": {"path": "res://assets/npcs3d/harska.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcDulkan": {"path": "res://assets/npcs3d/dulkan.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcVexa": {"path": "res://assets/npcs3d/vexa.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcOrun": {"path": "res://assets/npcs3d/orun.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
+	"NpcMereCendre": {"path": "res://assets/npcs3d/mere_cendre.glb", "root_bone": "base", "gain": 1.0, "ref_cam": Vector2(4.45, 1.97), "ref_lum": 0.649,
+		"clips": {
+			"idle": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"walk": {"clip": "Idle", "t0": 0.0, "t1": 4.0, "dur": 4.0, "loop": true, "key": 0.0},
+			"talk": {"clip": "Talk", "t0": 0.0, "t1": 1.2, "dur": 1.2, "loop": true, "key": 0.0},
+		}},
 }
 ## Classe du joueur (nom interne) ou nom de boss -> modèle.
 ## Harpie (Meshy, sans squelette) : modèle « statique ». Pas d'AnimationPlayer : le corps bouge (vol, élan, recul) et les ailes

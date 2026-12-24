@@ -653,7 +653,10 @@ func _spawn_npc() -> void:
 		taken.append(spot)
 		var node: AdvIsoActor = null
 		var sprites: Array = AdvIsoWorld.npc_sprites(manager.zone_biome())
-		if String(d["id"]) != Quests.ALDRIC_ID and sprites.size() > AdvIsoWorld.NPC_SHEEP + 1:
+		if bool(d.get("main", false)):
+			# Quêtes principales : modèle 3D dédié (assets/npcs3d, généré par tools/gen_npc_quetes.py)
+			node = AdvIsoActor.hero(String(d["model"]), 1.9)
+		elif String(d["id"]) != Quests.ALDRIC_ID and sprites.size() > AdvIsoWorld.NPC_SHEEP + 1:
 			# habitants : PNJ dessinés de la Nation (planche Mistral), jamais le mouton
 			var si: int = (absi(hash(zone_id)) + i * 7) % sprites.size()
 			if si == AdvIsoWorld.NPC_SHEEP:
@@ -1628,6 +1631,9 @@ func _talk_npc(index: int = 0) -> void:
 	var title: String = String(d["name"]) + ((" · " + String(d["village_name"])) if String(d.get("village_name", "")) != "" else "")
 	var box: VBoxContainer = _modal(title, accent)
 	if bool(d.get("main", false)):
+		# PNJ principal riggé : petit hochement de tête pendant la conversation.
+		if node is AdvIsoActor:
+			(node as AdvIsoActor).play_role("talk")
 		_main_quest_dialog(d, box, accent)
 		return
 	var body: String = ""
