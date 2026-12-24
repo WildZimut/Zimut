@@ -102,13 +102,6 @@ func _run() -> void:
 	check(ui2._classe == "Chasseur", "ouverture depuis un combat (in_combat)")
 	check(_find_tab(ui2, "InventoryTab") != null, "onglet INVENTAIRE disponible aussi en combat")
 
-func _detail_text(detail: Node) -> String:
-	var out: String = ""
-	for l: Label in (detail as Node).find_children("*", "Label", true, false):
-		out += String(l.text) + "\n"
-	return out
-
-
 	print("")
 	if fails > 0:
 		print("ÉCHEC : %d test(s) en erreur." % fails)
@@ -116,6 +109,13 @@ func _detail_text(detail: Node) -> String:
 	else:
 		print("OK : tous les tests passent.")
 		quit(0)
+
+
+func _detail_text(detail: Node) -> String:
+	var out: String = ""
+	for l: Label in (detail as Node).find_children("*", "Label", true, false):
+		out += String(l.text) + "\n"
+	return out
 
 
 func _content_node(ui: Node, node_name: String) -> Node:
