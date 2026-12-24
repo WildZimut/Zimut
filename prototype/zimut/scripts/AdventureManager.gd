@@ -532,6 +532,8 @@ func complete_poi(key: String, kind: String) -> Array:
 	var revealed: Array = ProgressionManager.adventure_complete_poi(state, key, kind)
 	persist()
 	poi_completed.emit(key)
+	if QuestsMain.on_poi_completed(state, zone_id(), key) != "":
+		persist()
 	var city_ids: Array = []
 	for r: String in revealed:
 		if not String(r).begins_with("zone:"):
@@ -566,7 +568,16 @@ func ensure_mobs() -> Array:
 	var added: Array = AdventureMobs.ensure(state, zone_id(), hero_pos(), _mob_rng)
 	if not added.is_empty():
 		persist()
+	_ensure_quest_elite()
 	return added
+
+
+func _ensure_quest_elite() -> void:
+	var eg: Dictionary = QuestsMain.elite_to_spawn(state, zone_id())
+	if eg.is_empty():
+		return
+	if QuestsMain.place_elite(state, zone_id(), eg, hero_pos(), _mob_rng):
+		persist()
 
 ## Les groupes flânent après un pas du héros (le groupe visé ne bouge pas).
 func wander_mobs(frozen_id: int = -1) -> Array:
@@ -577,7 +588,7 @@ func start_mob_combat(g: Dictionary) -> void:
 	state["pending_challenge"] = AdventureMobs.challenge_key(zone_id(), int(g.get("id", -1)))
 	state["pending_level"] = int(g.get("level", 1))
 	state["pending_count"] = int(g.get("count", 3))
-	state["pending_name"] = AdventureMobs.label(g, zone_biome())
+	state["pending_name"] = "Élite de quête : %s" % String(g.get("quest_name", "")) if String(g.get("quest_elite", "")) != "" else AdventureMobs.label(g, zone_biome())
 	state["pending_boss"] = AdventureMobs.is_boss(g)     # V506 : combat de Gardien errant
 	persist()
 
@@ -605,7 +616,59 @@ func take_contract_reward() -> Dictionary:
 ## PNJ de la carte courante (déduits des villages de la carte).
 func quest_npcs() -> Array:
 	var t: Dictionary = AdventureTerrain.zone_terrain(zone_id())
-	return Quests.npcs_of(zone_id(), zone_biome(), t.get("villages", []), t.get("start", Vector2i.ZERO), t)
+	var out: Array = Quests.npcs_of(zone_id(), zone_biome(), t.get("villages", []), t.get("start", Vector2i.ZERO), t)
+	# Quêtes principales (QuestsMain) : leurs PNJ portent une chaîne vide (pas de quêtes secondaires).
+	for n: Dictionary in QuestsMain.npcs_of(zone_id(), t.get("villages", []) as Array):
+		n["chain"] = []
+		n["main"] = true
+		out.append(n)
+	return out
+
+
+## Quête principale courante de la carte ({} si verrouillée ou chaîne terminée).
+func main_quest() -> Dictionary:
+	return QuestsMain.current(state, zone_id(), save)
+
+
+func accept_main_quest() -> Dictionary:
+	var q: Dictionary = QuestsMain.current(state, zone_id(), save)
+	var done: bool = false
+	match String(q.get("kind", "")):
+		"explore":
+			done = poi_done(AdventureTerrain.parse(String(q.get("lieu_cle", ""))))
+		"dungeon":
+			done = Dungeons.clears(state, Dungeons.tier_key(zone_biome(), int(q.get("palier", 5)))) > 0
+	var r: Dictionary = QuestsMain.accept(state, zone_id(), done)
+	persist()
+	return r
+
+
+## Rend la quête principale : or, XP et butin garantis, versés une seule fois.
+func turn_in_main_quest() -> Dictionary:
+	var r: Dictionary = QuestsMain.turn_in(state, zone_id())
+	if r.is_empty():
+		return {}
+	save["gold"] = int(save.get("gold", 0)) + int(r["gold"])
+	award_exploration_xp(int(r["xp"]))
+	ProgressionManager.main_quest_loot(save, r)
+	persist()
+	return r
+
+
+## Conversation : les objectifs « parler » avancent quand on ouvre la fenêtre du PNJ visé.
+func talk_main_quest(npc_id: String) -> String:
+	var r: String = QuestsMain.on_talk(state, zone_id(), npc_id)
+	if r != "":
+		persist()
+	return r
+
+
+## Choix de dialogue d'une quête « choix » (0 = première option).
+func choose_main_quest(option: int) -> String:
+	var r: String = QuestsMain.make_choice(state, zone_id(), option)
+	if r != "":
+		persist()
+	return r
 
 ## Compteurs de la carte utilisés par les quêtes « lieux » et « trouvailles ».
 func quest_counts() -> Dictionary:

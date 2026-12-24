@@ -2558,3 +2558,13 @@ Tempo	Tempo
   ·  conseillé	  ·  suggested
   ·  emplacement %d	  ·  slot %d
 Ferveur +1 PA	Fervor +1 AP
+
+# ── Quêtes principales (passe Quêtes) ──────────────────────────────────────
+AU REVOIR	GOODBYE
+ACCEPTER	ACCEPT
+EN ROUTE	ON MY WAY
+RECEVOIR	CLAIM
+J'Y VAIS	ON IT
+Quêtes principales débloquées — cherchez les marques dorées.	Main quests unlocked — look for the golden marks.
+✦  QUÊTES PRINCIPALES	✦  MAIN QUESTS
+📜  QUÊTES DES VILLAGES	📜  VILLAGE QUESTS

@@ -2872,6 +2872,7 @@ func _apply_campaign_victory(data: Dictionary) -> void:
 				if AdventureMobs.is_boss(gone):
 					adventure["last_boss"] = adventure_boss_reward(data, mz)
 				Quests.on_mob_defeated(adventure, mz)     # quêtes de chasse des PNJ de la carte
+				QuestsMain.on_mob_defeated(adventure, mz, gone)   # quêtes principales : chasse, élite, rapport
 				var filled: Dictionary = AdventureMobs.progress(adventure, mz, gone)
 				if not filled.is_empty():
 					var rew: Dictionary = adventure_contract_reward(data, mz, filled)
@@ -2912,6 +2913,7 @@ func _dungeon_victory(data: Dictionary, adventure: Dictionary, key: String, biom
 	var nation: String = Dungeons.base(biome)   # V82 : « Forêt#2 » → « Forêt » (paliers de donjon)
 	var res: Dictionary = Dungeons.win_room(adventure, biome, _rng.randf(), Stones.has(data, nation))
 	if bool(res["cleared"]):
+		QuestsMain.on_dungeon_cleared(adventure, biome)   # quêtes principales : objectifs de donjon
 		if String(res["stone_roll"]) == "won" and Stones.grant(data, nation):
 			data["last_result"]["stone"] = nation
 			Achievements.bump(data, "stones")
@@ -4533,6 +4535,20 @@ func donjon_boss(data: Dictionary) -> String:
 	if room == "Donjon":
 		return "Roi Squelette"
 	return biome_boss(room)
+
+## Butin d'une quête principale (QuestsMain) : consommables et objet garanti de rareté donnée.
+## Mutile `r` en lui ajoutant l'objet réellement généré (« item_done »).
+func main_quest_loot(save: Dictionary, r: Dictionary) -> void:
+	for cid: String in (r.get("consommables", []) as Array):
+		add_consumable(save, cid, 1)
+	var spec: Dictionary = r.get("item", {}) as Dictionary
+	if not spec.is_empty():
+		var it: Dictionary = _random_item(maxi(1, int(spec.get("niveau", 1))))
+		if not it.is_empty():
+			it = ItemRules.apply_rarity(it, String(spec.get("rarete", "rare")), _rng)
+			save["inventory"].append(it)
+			r["item_done"] = it
+
 
 func _roll_loots(level: int, boss: bool = false, drop_bonus_pct: int = 0) -> Array:
 	var count: int = _rng.randi_range(1, 3)
