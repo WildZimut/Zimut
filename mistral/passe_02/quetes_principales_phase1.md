@@ -88,7 +88,7 @@ Son signe distinctif, qu'il laisse sans le savoir : des **pièces de monnaie fra
 | S14 | La clé de sève | Tudan | 📦 Rapporter 1 × Clé-de-sève *(butin du Bûcheron)* | Val-aux-Fougères | 240 | 150 | 1 × Gris-gris + 1 × Tonique de vie |
 | S15 | Tharok le Végétal — **fin d'acte III, boss** | Gultur | 🏰⚔️ Terminer le donjon de la Nation (libérer Tharok) | Donjon de la Nation Sylvestre | 400 | 320 | 1 objet **épique** garanti (niv 12-13) + 3 consommables |
 
-**Totaux Sylve : ≈ 3 905 or · ≈ 2 590 XP** (niveau 10 → ~13,5 avec les combats des quêtes).
+**Totaux Sylve : ≈ 3 905 or · ≈ 2 610 XP** (niveau 10 → ~13,5 avec les combats des quêtes).
 
 ### Terre des Cendres — « La mémoire en braise » (actes I-III, niveaux ~13 → ~18)
 
@@ -132,7 +132,7 @@ Son signe distinctif, qu'il laisse sans le savoir : des **pièces de monnaie fra
 
 **Calibration proposée (celle du tableau ci-dessus) :**
 - **Or et butin : règle respectée à la lettre** (×3, fin d'acte ×5) — aucune conséquence d'équilibre, l'or ne fait pas monter les niveaux.
-- **XP : ×1 une secondaire (fin d'acte ×2)** — les 15 quêtes Sylve totalisent ≈ 2 590 XP (fin de la Sylve vers le niveau 13,5, entrée dans le Brasier pile au début de sa bande) et les 15 quêtes Brasier ≈ 3 400 XP (fin vers 18, dans la bande). Les quêtes principales restent les objets les plus gratifiants du jeu par l'or, le butin garanti et l'histoire.
+- **XP : ×1 une secondaire (fin d'acte ×2)** — les 15 quêtes Sylve totalisent ≈ 2 610 XP (fin de la Sylve vers le niveau 13,5, entrée dans le Brasier pile au début de sa bande) et les 15 quêtes Brasier ≈ 3 400 XP (fin vers 18, dans la bande). Les quêtes principales restent les objets les plus gratifiants du jeu par l'or, le butin garanti et l'histoire.
 - Alternative si la règle XP ≥ 3× est non négociable : réduire à 5-6 quêtes principales par nation (seules 5-6 quêtes à ×3/×5 tiennent dans une bande) — à vos ordres.
 
 ---
