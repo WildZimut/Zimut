@@ -34,9 +34,6 @@ Thumbs.db
 # SVG source files (keep in repo)
 !*.svg
 
-# Previews des PNJ générés (outils de validation visuelle)
-!tools/previews/*.png
-!tools/blends/.gdignore
 
 # Generated textures from SVG (ignore)
 *.png
@@ -48,6 +45,7 @@ Thumbs.db
 !assets/**/*.png
 !assets/**/*.jpg
 !addons/**/*.png
+!tools/previews/*.png
 # modèle de build Android (installé par le workflow, V147)
 /android/
 
