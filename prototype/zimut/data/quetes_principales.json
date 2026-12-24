@@ -493,6 +493,506 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "brasier",
+			"zone": "brasier_cendres",
+			"biome": "Brasier",
+			"title": "La mémoire en braise",
+			"unlock_level": 13,
+			"debut": [
+				"La piste de Forge-Rouge, {pseudo}. Une facture signée, une pièce au pont-dans-la-brume… et une ville qui tousse.",
+				"Là-bas, la mémoire se fond en lingots. Retrouve qui achète les souvenirs — et pourquoi Kharaz ne voit plus."
+			],
+			"actes": [
+				{
+					"titre": "Braise et cendre",
+					"annonce": [
+						"La cendre parle, {pseudo}. Les braises s'embrasent seules, les lingots fêlent de l'intérieur.",
+						"Quelqu'un achète la mémoire du Brasier. Reste sur la piste : Forge-Rouge n'a pas brûlé toute seule."
+					]
+				},
+				{
+					"titre": "Le Collectionneur",
+					"annonce": [
+						"Maître Scorie paie cher ce qui ne s'achète pas. Le Ferrailleur fond les souvenirs, lingot après lingot.",
+						"Les cendres blanches ont un nom à crier : Kharaz. Il ne reste plus beaucoup de temps avant la Fumée."
+					]
+				},
+				{
+					"titre": "Kharaz",
+					"annonce": [
+						"C'est l'heure, {pseudo}. Kharaz le Flamboyant brûle de l'intérieur, aveuglé par la Fumée.",
+						"Apaise la fournaise, forge la clé de braise, et libère le Gardien. Les deux Pierres brillent déjà, au loin."
+					]
+				}
+			],
+			"pnjs": [
+				{
+					"id": "harska",
+					"nom": "Harska, crieuse des Cendres",
+					"modele": "NpcHarska",
+					"village": 0
+				},
+				{
+					"id": "mere_cendre",
+					"nom": "Mère Cendre, doyenne du Brasier",
+					"modele": "NpcMereCendre",
+					"village": 1
+				},
+				{
+					"id": "vexa",
+					"nom": "Vexa, chasseuse de primes",
+					"modele": "NpcVexa",
+					"village": 2
+				},
+				{
+					"id": "dulkan",
+					"nom": "Dulkan, maître de Forge-Rouge",
+					"modele": "NpcDulkan",
+					"village": 3
+				},
+				{
+					"id": "orun",
+					"nom": "Orun, guide des cratères",
+					"modele": "NpcOrun",
+					"village": 4
+				},
+				{
+					"id": "colporteur",
+					"nom": "Colporteur, marchand ambulant",
+					"modele": "NpcColporteur",
+					"cell": [
+						6,
+						7
+					],
+					"lieu": "Route des Cendres"
+				}
+			],
+			"quetes": [
+				{
+					"id": "b1",
+					"titre": "La ville qui tousse",
+					"acte": 1,
+					"donneur": "harska",
+					"kind": "talk",
+					"cible": "mere_cendre",
+					"or": 255,
+					"xp": 160,
+					"butin": {
+						"consommables": [
+							"tonique_vita"
+						]
+					},
+					"offre": [
+						"Ô toi qui descends du pont ! Harska je suis, crieuse : ce que je hurle, la ville le murmure.",
+						"Braiseval tousse. Les foyers se rallument seuls, les cendres remuent quand personne ne regarde.",
+						"Mère Cendre, à Cendrelune, voit dans la fumée ce que nos yeux refusent. Va la trouver, parle pour moi."
+					],
+					"rendu": [
+						"Alors c'est toi, l'invité dont parle la cendre. Assieds-toi, tu tousses presque comme nous."
+					],
+					"cible_dit": [
+						"Mère Cendre tourne la tête avant même que tu ne fasses un pas.",
+						"La cendre t'annonce, petit. Elle dit aussi que tu cherches des réponses. Tant mieux : j'en ai."
+					]
+				},
+				{
+					"id": "b2",
+					"titre": "Ce que voit la cendre",
+					"acte": 1,
+					"donneur": "mere_cendre",
+					"kind": "explore",
+					"lieu_cle": "12,8",
+					"lieu_nom": "Cratère-belvédère",
+					"or": 255,
+					"xp": 170,
+					"butin": {
+						"consommables": [
+							"elixir_force"
+						]
+					},
+					"offre": [
+						"Mes yeux voient la fumée, pas le monde. Toi, tu as des jambes et du regard.",
+						"Monte au Cratère-belvédère. Regarde la ville d'en haut : dis-moi ce que tu vois bouger.",
+						"Ce qui tousse ne tousse pas qu'en ville. La terre entière a pris froid, tout au bord du chaud."
+					],
+					"rendu": [
+						"Tu as vu les traînées près des forges. Moi aussi, dans la fumée : un homme au masque fêlé.",
+						"Il ramasse ce qui brûle. Et ce qui brûle ici, c'est la mémoire des gens."
+					]
+				},
+				{
+					"id": "b3",
+					"titre": "Chasse à la braise",
+					"acte": 1,
+					"donneur": "vexa",
+					"kind": "hunt",
+					"n": 5,
+					"or": 270,
+					"xp": 170,
+					"butin": {
+						"consommables": [
+							"philtre_intelligence"
+						]
+					},
+					"offre": [
+						"Vexa. Chasseuse de primes. On m'a dit que tu frappais juste — la prime le dira.",
+						"Des braises folles rôdent en meutes, hors des sentiers. Elles embrasent ce qu'elles touchent.",
+						"Cinq groupes de moins, et les routes de cendre redeviennent praticables. Cinq, pas quatre."
+					],
+					"rendu": [
+						"Cinq. J'ai compté les fumées de loin : plus rien ne bouge hors des sentiers.",
+						"Prends ce philtre. Chasseur à chasseur, on se doit ça."
+					]
+				},
+				{
+					"id": "b4",
+					"titre": "Les lingots fêlés",
+					"acte": 1,
+					"donneur": "dulkan",
+					"kind": "fetch",
+					"n": 3,
+					"objet": "lingot_fele",
+					"objet_nom": "Lingot fêlé",
+					"or": 285,
+					"xp": 180,
+					"butin": {
+						"consommables": [
+							"tonique_vita"
+						]
+					},
+					"offre": [
+						"Dulkan, maître de Forge-Rouge. Et avant que tu demandes : non, je ne me sens pas bien.",
+						"Mes lingots fêlent de l'intérieur. Pas la faute du feu : la faute de ce qu'il y a DEDANS.",
+						"Rapporte-moi trois lingots fêlés, tombés près des groupes qui rôdent. Je veux savoir ce que je coulais."
+					],
+					"rendu": [
+						"Trois. Regarde la tranche : des filaments, comme des veines. De la mémoire, coulée en métal.",
+						"Quelqu'un fond des souvenirs dans ma forge, {pseudo}. Et il paie bien pour ça."
+					]
+				},
+				{
+					"id": "b5",
+					"titre": "Le feu sous la cendre",
+					"acte": 1,
+					"donneur": "harska",
+					"kind": "dungeon",
+					"palier": 1,
+					"fin_dacte": true,
+					"or": 450,
+					"xp": 340,
+					"butin": {
+						"item": {
+							"rarete": "rare",
+							"niveau": 15
+						},
+						"consommables": [
+							"tonique_vita",
+							"elixir_force"
+						]
+					},
+					"offre": [
+						"Braiseval a craché son dernier granit, mais les Pilleurs creusent encore sous la ville.",
+						"Leur premier repaire est un donjon de palier un. Vide-le jusqu'au fond.",
+						"Ce qu'ils abandonneront en fuyant nous dira qui paie les lingots de Dulkan."
+					],
+					"rendu": [
+						"Le repaire est vide, la braise se tait. Écoute ce qu'ils ont oublié dans leur fuite…",
+						"Une facture. Signée « Maître Scorie, Forge-Rouge ». Personne ne connaît ce marchand. Tout le monde lui vend."
+					]
+				},
+				{
+					"id": "b6",
+					"titre": "La forge oubliée",
+					"acte": 2,
+					"donneur": "orun",
+					"kind": "explore",
+					"lieu_cle": "3,8",
+					"lieu_nom": "Forge abandonnée",
+					"or": 285,
+					"xp": 180,
+					"butin": {
+						"consommables": [
+							"gris_gris"
+						]
+					},
+					"offre": [
+						"Orun, guide des cratères. Je marche devant ceux qui veulent vivre jusqu'au prochain sommet.",
+						"Une forge oubliée fume encore, à l'ouest. On l'a fermée il y a dix étés, quand les souvenirs ont commencé à manquer.",
+						"Va voir ce qui s'y forge aujourd'hui. Marche derrière moi, pas devant."
+					],
+					"rendu": [
+						"Elle fume encore, hein ? Les enclumes chantent la nuit, disent les pierres.",
+						"C'est là que Scorie coule sa monnaie. Une monnaie qui a le goût des gens."
+					]
+				},
+				{
+					"id": "b7",
+					"titre": "Le Ferrailleur",
+					"acte": 2,
+					"donneur": "vexa",
+					"kind": "elite",
+					"elite": "ferrailleur",
+					"elite_nom": "le Ferrailleur",
+					"cell": [
+						9,
+						6
+					],
+					"niveau": 15,
+					"or": 285,
+					"xp": 180,
+					"butin": {
+						"item": {
+							"rarete": "rare",
+							"niveau": 15
+						}
+					},
+					"offre": [
+						"Maître Scorie a un ouvrier. Gros, patient, toujours au bord du cratère-forges : le Ferrailleur.",
+						"Il fond les souvenirs des voyageurs en lingots propres. Ceux qui s'en plaignent ne se plaignent jamais longtemps.",
+						"Fais tomber l'ouvrier, la prime est pour toi. Je veux juste voir la chaîne crier."
+					],
+					"rendu": [
+						"Il est tombé ? Bien. Regarde ses poches vides : un marchand l'a déjà vidé de sa prime, vois-tu.",
+						"Scorie achète tout, même le travail de ses monstres. Continue, tu grimpes la chaîne."
+					]
+				},
+				{
+					"id": "b8",
+					"titre": "Le prix des souvenirs",
+					"acte": 2,
+					"donneur": "colporteur",
+					"kind": "choice",
+					"choix": [
+						"Vendre le souvenir",
+						"Refuser"
+					],
+					"or": 300,
+					"xp": 190,
+					"butin": {
+						"consommables": [
+							"elixir_force"
+						]
+					},
+					"offre": [
+						"Ah, {pseudo} ! La braise de Braiseval, la terreur des Pilleurs. Vous voilà sur ma route des Cendres.",
+						"Maître Scorie paie, comptant, un souvenir de votre choix. Un seul. Marché honnête, prix honnête.",
+						"Refuser est un choix, vendre est un choix. Les deux disent qui l'on est, de la sorte."
+					],
+					"choix_dit": [
+						[
+							"Vendu. L'or a le goût de la cendre, mais il paie le pain. Scorie vous attend, un jour."
+						],
+						[
+							"Refusé ? Élégant. J'avoue un faible pour les têtus — la cendre garde mal les lâches, mais elle chérit les fidèles."
+						]
+					],
+					"rendu": [
+						"Peu importe votre choix, {pseudo} : la caisse est lourde et la route, longue. Nous nous recroiserons."
+					]
+				},
+				{
+					"id": "b9",
+					"titre": "Les cendres qui parlent",
+					"acte": 2,
+					"donneur": "mere_cendre",
+					"kind": "fetch",
+					"n": 3,
+					"objet": "cendre_blanche",
+					"objet_nom": "Cendre blanche",
+					"or": 300,
+					"xp": 190,
+					"butin": {
+						"consommables": [
+							"tonique_vita"
+						]
+					},
+					"offre": [
+						"La cendre blanche, au bord de la fournaise, retient ce que le feu oublie.",
+						"Rapporte-m'en trois poignées, prises près des groupes qui rôdent — pas de celle des gens.",
+						"Je les écouterai parler. La fumée cache, la cendre raconte. Toujours."
+					],
+					"rendu": [
+						"Écoute… « …Kharaz… ils vont l'aveugler… la Fumée dans les yeux… »",
+						"Le Gardien du Brasier est en danger, {pseudo}. Celui qui parle à travers Scorie veut ses Pierres. Toutes."
+					]
+				},
+				{
+					"id": "b10",
+					"titre": "Le coup de souffle",
+					"acte": 2,
+					"donneur": "dulkan",
+					"kind": "dungeon",
+					"palier": 2,
+					"fin_dacte": true,
+					"or": 500,
+					"xp": 380,
+					"butin": {
+						"item": {
+							"rarete": "epique",
+							"niveau": 16
+						},
+						"consommables": [
+							"tonique_vita",
+							"philtre_intelligence"
+						]
+					},
+					"offre": [
+						"La forge s'arrête, {pseudo}. Première fois en dix étés : mes braises refusent de chauffer.",
+						"Les Pilleurs ont un deuxième repaire, donjon de palier deux. C'est là qu'on coupe le souffle de la forge.",
+						"Baisse leur la pression, et mes enclumes te chanteront une épée digne de toi."
+					],
+					"rendu": [
+						"Le souffle est revenu ! Les braises remontent, l'acier chante de nouveau.",
+						"Prends cette pièce, sortie de mon meilleur feu. Et méfie-toi : on coule encore, au cratère-forges."
+					]
+				},
+				{
+					"id": "b11",
+					"titre": "L'appel de la fournaise",
+					"acte": 3,
+					"donneur": "harska",
+					"kind": "explore",
+					"lieu_cle": "9,6",
+					"lieu_nom": "Golem de lave",
+					"or": 315,
+					"xp": 200,
+					"butin": {
+						"consommables": [
+							"philtre_intelligence"
+						]
+					},
+					"offre": [
+						"La fournaise appelle, {pseudo}. Le colosse de lave veille sur le chemin qui descend au cœur.",
+						"Approche-toi. Écoute ce que le feu gronde. Kharaz est là-dessous, et il ne voit plus.",
+						"Quand la pierre chantera, ce sera le signal : la fournaise t'aura reconnu."
+					],
+					"rendu": [
+						"Tu es revenu, et la terre tremble doucement. La fournaise t'a reconnu, dit la fumée.",
+						"Descends avec précaution : un aveugle en colère ne distingue pas ses amis de ses flammes."
+					]
+				},
+				{
+					"id": "b12",
+					"titre": "La meute de scorie",
+					"acte": 3,
+					"donneur": "vexa",
+					"kind": "hunt",
+					"n": 8,
+					"or": 315,
+					"xp": 200,
+					"butin": {
+						"consommables": [
+							"corne_rituelle"
+						]
+					},
+					"offre": [
+						"Les braises folles grossissent, près de la fournaise : huit meutes, rien que sur ma carte.",
+						"Elles gardent le chemin de Kharaz, et aboient pour qui les paie.",
+						"Huit de moins, et la descente sera à nous. Prends cette corne : si ça tourne mal, salue pour moi."
+					],
+					"rendu": [
+						"Huit. La montagne respire mieux. La meute de scorie n'aboie plus pour personne.",
+						"Le chemin de Kharaz est dégagé. File — la Fumée, elle, ne chôme pas."
+					]
+				},
+				{
+					"id": "b13",
+					"titre": "La Salamandre-mère",
+					"acte": 3,
+					"donneur": "orun",
+					"kind": "elite",
+					"elite": "salamandre_mere",
+					"elite_nom": "la Salamandre-mère",
+					"cell": [
+						10,
+						2
+					],
+					"niveau": 17,
+					"grants": {
+						"objet": "oeil_braise",
+						"n": 1
+					},
+					"or": 315,
+					"xp": 200,
+					"butin": {
+						"item": {
+							"rarete": "rare",
+							"niveau": 17
+						}
+					},
+					"offre": [
+						"La fournaise souffre, {pseudo}. Sa mère brûle trop fort : la Salamandre-mère, près du brasero oraculaire.",
+						"Apaise-la. De sa chaleur naîtra un œil de braise — la seule flamme qui voit clair dans la Fumée.",
+						"Marche sur la roche, jamais sur la cendre. Elle entend la différence."
+					],
+					"rendu": [
+						"La fournaise respire. Regarde ce que la mère t'a laissé : un œil de braise, tiède et patient.",
+						"Il verra pour Kharaz ce que ses yeux ne peuvent plus. Porte-le à Dulkan, il saura le forger."
+					]
+				},
+				{
+					"id": "b14",
+					"titre": "La clé de braise",
+					"acte": 3,
+					"donneur": "dulkan",
+					"kind": "fetch",
+					"n": 1,
+					"objet": "oeil_braise",
+					"objet_nom": "Œil de braise",
+					"or": 330,
+					"xp": 210,
+					"butin": {
+						"consommables": [
+							"gris_gris",
+							"tonique_vita"
+						]
+					},
+					"offre": [
+						"Un œil de braise ! Vrai, le feu vivant. C'est la clé qu'il me faut — la seule qui ouvre la fournaise sans la briser.",
+						"Donne-le moi. Deux coups de marteau, trois prières aux enclumes, et la clé de braise chantera.",
+						"Descends ensuite, {pseudo}. Libère le Flamboyant — et salue mes braises, qu'il me rende."
+					],
+					"rendu": [
+						"La clé chante, tiède dans ta main. Elle verra pour toi quand la Fumée te fera cligner.",
+						"Le cœur du Brasier t'attend. Que tes pas soient lourds de respect et légers de peur."
+					]
+				},
+				{
+					"id": "b15",
+					"titre": "Kharaz le Flamboyant",
+					"acte": 3,
+					"donneur": "gultur",
+					"kind": "dungeon",
+					"palier": 5,
+					"fin_dacte": true,
+					"boss": true,
+					"or": 550,
+					"xp": 440,
+					"butin": {
+						"item": {
+							"rarete": "epique",
+							"niveau": 18
+						},
+						"consommables": [
+							"tonique_vita",
+							"elixir_force",
+							"philtre_intelligence"
+						]
+					},
+					"offre": [
+						"C'est l'heure, {pseudo}. Deux Pierres brillent, la troisième brûle au fond du Brasier.",
+						"Descends au donjon de la Nation. Traverse la Fumée, apaise Kharaz — puis libère-le.",
+						"Le Collectionneur te regarde, quelque part entre la cendre et la brume. Rends-lui sa fin : belle, et publique."
+					],
+					"rendu": [
+						"Kharaz voit clair de nouveau. La Pierre de Braise tient chaud dans ta poche, n'est-ce pas.",
+						"Un applaudissement, au loin, sur la route des Cendres. Puis une faille de brume, et une carte : « La Collection ne ferme jamais. »",
+						"Le pont-dans-la-brume, {pseudo}. Les Brumes nous attendent — et lui aussi."
+					]
+				}
+			]
 		}
 	]
 }

@@ -1,8 +1,8 @@
 extends SceneTree
-## Quêtes principales (Phase 2 — Sylve) : déblocage au niveau joueur 10, chaîne strictement
-## ordonnée, types d'objectifs (parler, explorer, rapporter, chasser, élite, donjon, choix),
-## récompense versée une seule fois, compatibilité anciennes sauvegardes, les 15 quêtes
-## terminables de bout en bout.
+## Quêtes principales (Phases 2 et 4 — Sylve et Terre des Cendres) : déblocage au niveau joueur
+## (10 Sylve, 13 Brasier), chaîne strictement ordonnée, types d'objectifs (parler, explorer,
+## rapporter, chasser, élite, donjon, choix), récompense versée une seule fois, compatibilité
+## anciennes sauvegardes, les 30 quêtes terminables de bout en bout.
 ##   godot --headless --path . -s tests/test_quetes_principales.gd
 
 var fails: int = 0
@@ -23,8 +23,8 @@ func _st(adv: Dictionary, zone: String) -> Dictionary:
 
 
 ## Joue la quête courante selon son type (actions simulées, comme le ferait le jeu).
-func _play(adv: Dictionary, zone: String, QM: GDScript) -> void:
-	var q: Dictionary = QM.current(adv, zone, {"level": 10})
+func _play(adv: Dictionary, zone: String, QM: GDScript, lvl: int = 10) -> void:
+	var q: Dictionary = QM.current(adv, zone, {"level": lvl})
 	match String(q["kind"]):
 		"talk":
 			QM.on_talk(adv, zone, String(q["cible"]))
@@ -203,7 +203,61 @@ func _go() -> void:
 	ck(total_or == 3905 and total_xp == 2610, "totaux conformes à la Phase 1 : %d or, %d XP" % [total_or, total_xp])
 	ck(total_xp < 2124 + 500, "l'XP de la chaîne ne fait pas sauter la tranche (10 → ~13) : %d XP" % total_xp)
 
-	# ── 12. Anciennes sauvegardes : aucun crash, aucun état parasite ────────────────
+	# ── 12. Terre des Cendres (Phase 4) : données, déblocage 13, 15 quêtes B ────────
+	var zc: String = "brasier_cendres"
+	var natb: Dictionary = QM.nation_def(zc)
+	ck(not natb.is_empty() and String(natb["id"]) == "brasier", "la nation Brasier se charge")
+	var qsb: Array = natb["quetes"] as Array
+	ck(qsb.size() == 15, "15 quêtes pour le Brasier (%d)" % qsb.size())
+	ck(int(natb.get("unlock_level", 10)) == 13, "le Brasier se débloque au niveau 13")
+	ck(int(QM.unlock_level("foret_sylve")) == 10 and int(QM.unlock_level(zc)) == 13,
+		"déblocage par nation : Sylve 10, Brasier 13")
+	ck(int(QM.unlock_level()) == 10, "déblocage par défaut inchangé (10)")
+	ck((QM.npcs_of(zc, [Vector2i(1, 1), Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 4), Vector2i(5, 5)]) as Array).size() == 6,
+		"6 PNJ de quêtes principales dans le Brasier (Colporteur compris)")
+	var orderb: bool = true
+	var prevb: int = 1
+	for qb: Dictionary in qsb:
+		if int(qb["acte"]) < prevb or int(qb["acte"]) > 3:
+			orderb = false
+		prevb = int(qb["acte"])
+	ck(orderb, "les actes Brasier se suivent en ordre (1, 2, 3)")
+	var dlgb: bool = true
+	for qb2: Dictionary in qsb:
+		if (qb2["offre"] as Array).size() < 3 or (qb2["offre"] as Array).size() > 5 \
+				or (qb2["rendu"] as Array).size() < 1 or (qb2["rendu"] as Array).size() > 3:
+			dlgb = false
+	ck(dlgb, "dialogues Brasier : 3-5 bulles à l'offre, 1-3 au rendu")
+	# POI réels de la zone (ProgressionManager.ADVENTURE_ZONES)
+	for qb3: Dictionary in qsb:
+		if String(qb3["kind"]) == "explore":
+			ck((pm.ADVENTURE_POIS.get(zc, {}) as Dictionary).has(String(qb3["lieu_cle"])),
+				"%s : le POI %s existe (%s)" % [String(qb3["id"]), String(qb3["lieu_cle"]), String(qb3.get("lieu_nom", ""))])
+	# déblocage niveau 12 verrouillé, 13 ouvert
+	var advb: Dictionary = {}
+	ck(QM.current(advb, zc, {"level": 12}).is_empty(), "niveau 12 : chaîne Brasier verrouillée")
+	ck(String(QM.current(advb, zc, {"level": 13}).get("id", "")) == "b1", "niveau 13 : la chaîne Brasier s'ouvre sur b1")
+	# les 15 quêtes Brasier terminables de bout en bout
+	var tot_orb: int = 0
+	var tot_xpb: int = 0
+	var n_doneb: int = 0
+	for i4: int in range(15):
+		var qc4: Dictionary = QM.current(advb, zc, {"level": 13})
+		ck(not qc4.is_empty() and String(qc4["st"]) == "offer", "quête %d/15 offerte (%s)" % [i4 + 1, String(qc4.get("id", "?"))])
+		QM.accept(advb, zc)
+		_play(advb, zc, QM, 13)
+		ck(String(_st(advb, zc)["st"]) == "ready", "quête %d/15 accomplie par le jeu simulé" % (i4 + 1))
+		var rb: Dictionary = QM.turn_in(advb, zc)
+		tot_orb += int(rb.get("gold", 0))
+		tot_xpb += int(rb.get("xp", 0))
+		n_doneb += 1
+	ck(n_doneb == 15 and QM.current(advb, zc, {"level": 13}).is_empty(),
+		"les 15 quêtes Brasier sont terminables de bout en bout")
+	ck(tot_orb == 5010 and tot_xpb == 3390, "totaux Brasier conformes à la Phase 1 : %d or, %d XP" % [tot_orb, tot_xpb])
+	ck(total_xp + tot_xpb < 6033 + 500, "l'XP des 30 quêtes ne fait pas sauter les tranches (~18 en fin de Brasier) : %d XP" % (total_xp + tot_xpb))
+	ck(n_done + n_doneb == 30, "les 30 quêtes principales sont terminables (%d)" % (n_done + n_doneb))
+
+	# ── 13. Anciennes sauvegardes : aucun crash, aucun état parasite ────────────────
 	var old_adv: Dictionary = {"quests": {"foret_sylve:v0:0": {"st": "done"}}, "zones_unlocked": ["foret_sylve"]}
 	var qold: Dictionary = QM.current(old_adv, zone, {"level": 12})
 	ck(String(qold.get("id", "")) == "s1", "ancienne sauvegarde : la chaîne démarre proprement")

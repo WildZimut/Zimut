@@ -126,6 +126,24 @@ func _go() -> void:
 		var mk2: String = String(node.get("model_key"))
 		ck(mk2 == String(expected[nid]), "Npc_%s : modèle %s (obtenu %s)" % [nid, expected[nid], mk2])
 
+	# ── 5. Idem en Terre des Cendres (Phase 4) ─────────────────────────────────────
+	var zoneb: String = "brasier_cendres"
+	pm.adventure_unlock_zone(adv, zoneb)
+	pm.adventure_enter_zone(adv, zoneb)
+	var scb: Node = (load("res://scenes/AdventureIso.tscn") as PackedScene).instantiate()
+	root.add_child(scb)
+	await create_timer(3.0).timeout
+	scb._close_modal()
+	var expectedb := {"harska": "NpcHarska", "mere_cendre": "NpcMereCendre", "vexa": "NpcVexa",
+		"dulkan": "NpcDulkan", "orun": "NpcOrun", "colporteur": "NpcColporteur"}
+	for nid2: String in expectedb.keys():
+		var node2: Node = scb.find_child("Npc_" + nid2, true, false)
+		if node2 == null:
+			ck(false, "Npc_%s posé sur la carte du Brasier" % nid2)
+			continue
+		var mk3: String = String(node2.get("model_key"))
+		ck(mk3 == String(expectedb[nid2]), "Npc_%s (Brasier) : modèle %s (obtenu %s)" % [nid2, expectedb[nid2], mk3])
+
 	print("")
 	if fails == 0:
 		print("test_pnjs_quetes : TOUT OK")

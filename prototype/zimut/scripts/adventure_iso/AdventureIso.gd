@@ -1534,7 +1534,7 @@ func _show_pending_rewards() -> void:
 	manager.refresh_quests()
 	var news: Array = Quests.take_news(manager.state)
 	# Quêtes principales : annonce de déblocage (niveau joueur 10) — décorative, jamais bloquante.
-	if QuestsMain.unlock_pending(manager.save, manager.state):
+	if QuestsMain.unlock_pending(manager.save, manager.state, zone_id):
 		manager.state["main_unlock_seen"] = true
 		manager.persist_soon()
 		var debut: Array = (QuestsMain.nation_def(zone_id).get("debut", []) as Array)
