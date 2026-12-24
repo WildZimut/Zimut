@@ -677,11 +677,11 @@ func _spawn_npc() -> void:
 		mark.no_depth_test = true
 		mark.fixed_size = true
 		mark.pixel_size = 0.0016
-		# Quêtes principales : marque dorée plus haute et plus visible que celle des villageois.
+		# Code couleur des quêtes : rouge = principales (marque plus haute), jaune = secondaires.
 		mark.font_size = 64 if bool(d.get("main", false)) else 48
 		mark.outline_size = 14 if bool(d.get("main", false)) else 12
-		mark.modulate = Color(1.0, 0.82, 0.25)
-		mark.outline_modulate = Color(0.25, 0.15, 0.02)
+		mark.modulate = Color(1.0, 0.40, 0.35) if bool(d.get("main", false)) else Color(1.0, 0.85, 0.30)
+		mark.outline_modulate = Color(0.24, 0.04, 0.03) if bool(d.get("main", false)) else Color(0.25, 0.18, 0.02)
 		var top: float = node.top_y() + 0.35          # juste au-dessus de la tête réelle du PNJ
 		mark.position = Vector3(0.0, top, 0.0)
 		mark.name = "Mark"
@@ -1462,12 +1462,12 @@ func _refresh_npc_marks() -> void:
 			continue
 		var m: String
 		if bool(d.get("main", false)):
-			# Quêtes principales : marque dorée gérée par QuestsMain (jamais bloquante).
+			# Quêtes principales : marque rouge gérée par QuestsMain (jamais bloquante).
 			m = QuestsMain.mark_for(manager.state, zone_id, String(d["id"]), manager.save)
-			mark.modulate = Color(1.0, 0.82, 0.25) if m != "…" else Color(0.75, 0.78, 0.85)
+			mark.modulate = Color(1.0, 0.40, 0.35) if m != "…" else Color(0.85, 0.55, 0.50)
 		else:
 			m = Quests.mark_for(manager.state, zone_id, biome, _npc_defs, int(e["index"]))
-			mark.modulate = Color(0.75, 0.78, 0.85) if m == "…" else Color(1.0, 0.85, 0.30)
+			mark.modulate = Color(0.85, 0.72, 0.28) if m == "…" else Color(1.0, 0.85, 0.30)
 		mark.text = m
 		mark.visible = m != ""
 	_refresh_quest_tracker()
@@ -1494,10 +1494,10 @@ func _refresh_quest_tracker() -> void:
 	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	head.pressed.connect(_open_quest_log)
 	_quest_box.add_child(head)
-	# Quêtes principales d'abord, en doré (rubrique séparée du suivi, comme dans le journal).
+	# Code couleur : principales en rouge, secondaires en jaune (comme dans le journal).
 	var mq: Dictionary = QuestsMain.current(manager.state, zone_id, manager.save)
 	if not mq.is_empty():
-		var ml: Label = U.lbl("✦ %s — %s" % [String(mq["titre"]), QuestsMain.progress_text(mq)], 20, Color(1.0, 0.82, 0.35))
+		var ml: Label = U.lbl("✦ %s — %s" % [String(mq["titre"]), QuestsMain.progress_text(mq)], 20, Color(1.0, 0.40, 0.35))
 		ml.name = "MainQuestTracker"
 		ml.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 		ml.add_theme_constant_override("outline_size", 5)
@@ -1508,7 +1508,7 @@ func _refresh_quest_tracker() -> void:
 		var prog: String = "✓ à rendre à %s" % Quests._short(String(q["npc_name"])) if ready else "%d/%d" % [int(q["have"]), int(q["need"])]
 		if String(q["kind"]) == Quests.MESSAGE and not ready:
 			prog = "en cours"
-		var l: Label = U.lbl("• %s — %s" % [String(q["title"]), prog], 19, Color(0.75, 1.0, 0.70) if ready else Color(0.92, 0.94, 0.98))
+		var l: Label = U.lbl("• %s — %s" % [String(q["title"]), prog], 19, Color(1.0, 0.85, 0.30) if ready else Color(0.85, 0.72, 0.28))
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 		l.add_theme_constant_override("outline_size", 5)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
