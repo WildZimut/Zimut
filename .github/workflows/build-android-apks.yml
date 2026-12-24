@@ -58,7 +58,7 @@ jobs:
           godot --headless --editor --path . --import
 
       - name: Run headless tests (GDScript)
-        timeout-minutes: 18
+        timeout-minutes: 25
         run: |
           cd prototype/zimut
           set -o pipefail

@@ -2681,23 +2681,59 @@ func _gear_info(agg: Dictionary, notes: PackedStringArray) -> Control:
 	return box
 
 
+## Pop-up « Tous les bonus et effets » — lisible et facile à fermer : fond assombri cliquable,
+## grand titre, une ligne par bonus (vert = caractéristiques, or = effets, gris = notes) et un
+## grand bouton FERMER. Échap ferme aussi.
 func _show_gear_bonuses(lines: PackedStringArray) -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "Bonus et effets de l'équipement"
-	dialog.ok_button_text = "Fermer"
-	add_child(dialog)
+	var overlay := ColorRect.new()
+	overlay.name = "BonusOverlay"
+	overlay.color = Color(0, 0, 0, 0.6)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.gui_input.connect(func(ev: InputEvent) -> void:
+		var click: bool = ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed
+		var esc: bool = ev is InputEventKey and (ev as InputEventKey).pressed \
+			and (ev as InputEventKey).keycode == KEY_ESCAPE
+		if click or esc:
+			overlay.queue_free())
+	add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(640, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.add_theme_stylebox_override("panel", _box(C_CARD, C_GOLD, 18, 3, 24))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var title := _lbl("Bonus et effets de l'équipement", 26, C_GOLD, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var sub := _lbl("%s — %d ligne(s)" % [_classe if _classe != "" else "—", lines.size()], 16, C_DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
 	var list := ScrollContainer.new()
-	list.custom_minimum_size = Vector2(560, 340)
+	list.custom_minimum_size = Vector2(580, clampf(52.0 * float(lines.size()) + 16.0, 160.0, 430.0))
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	TouchScroll.install(list)
-	dialog.add_child(list)
-	var label := _lbl("\n".join(lines), 20, C_TXT)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_child(label)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered()
+	box.add_child(list)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 4)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(rows)
+	for l: String in lines:
+		var col: Color = C_GOLD if l.begins_with("✦") else (C_TXT if l.begins_with("◈") else C_GOOD)
+		var row := _lbl(l, 22, col)
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rows.add_child(row)
+	var close := _btn("FERMER", C_BORDER, 24, Vector2(0, 64))
+	close.name = "BonusClose"
+	close.pressed.connect(func() -> void: overlay.queue_free())
+	box.add_child(close)
 
 
 func _stone_socket(index: int, biome: String) -> Control:
