@@ -39,6 +39,8 @@ var _spell_box: Container
 var _tip_panel: PanelContainer
 var _tip_label: Label
 var _end_btn: Button
+## Passe UX : FIN DU TOUR discret (ardoise) tant qu'il reste des PA/PM, or quand tout est dépensé.
+var _end_lit: bool = false
 var _pivot_btn: Button
 var _quit_btn: Button
 var _log_box: VBoxContainer
@@ -1330,7 +1332,7 @@ func _build_ui() -> void:
 	_spell_scroll.anchor_bottom = 1.0
 	_spell_scroll.offset_left = 18.0
 	_spell_scroll.offset_right = 18.0 + badge_w + 18.0
-	_spell_scroll.offset_top = 284.0
+	_spell_scroll.offset_top = 306.0        # Passe UX : descendue, loin du bouton FIN DU TOUR
 	_spell_scroll.offset_bottom = -20.0
 	_spell_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	var spell_panel := PanelContainer.new()
@@ -1340,7 +1342,7 @@ func _build_ui() -> void:
 	spell_panel.anchor_bottom = 1.0
 	spell_panel.offset_left = 10.0
 	spell_panel.offset_right = 18.0 + badge_w + 26.0
-	spell_panel.offset_top = 276.0
+	spell_panel.offset_top = 298.0
 	spell_panel.offset_bottom = -12.0
 	spell_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spell_panel.add_theme_stylebox_override("panel", _flat(Color(0.03, 0.05, 0.09, 0.30), Color(0.35, 0.48, 0.65, 0.35), 20, 1))
@@ -1388,11 +1390,9 @@ func _build_ui() -> void:
 	_end_btn = Button.new()
 	_end_btn.text = "FIN DU TOUR"
 	_end_btn.add_theme_font_size_override("font_size", 20)
-	_end_btn.add_theme_color_override("font_color", Color(0.25, 0.18, 0.08))
-	_end_btn.add_theme_color_override("font_hover_color", Color(0.15, 0.1, 0.02))
-	_end_btn.add_theme_stylebox_override("normal", _flat(Color(0.98, 0.86, 0.45), Color(0.72, 0.58, 0.28), 16, 3))
-	_end_btn.add_theme_stylebox_override("hover", _flat(Color(1.0, 0.92, 0.6), Color(0.85, 0.68, 0.3), 16, 3))
-	_end_btn.add_theme_stylebox_override("pressed", _flat(Color(0.9, 0.76, 0.35), Color(0.6, 0.48, 0.2), 16, 3))
+	# Passe UX : le bouton est DISCRET tant qu'il reste des PA ou des PM (il ne doit pas attirer
+	# l'œil près de la barre de sorts) ; il s'allume en or quand tout est dépensé (_style_end_btn).
+	_style_end_btn()
 	_end_btn.add_theme_stylebox_override("disabled", _flat(Color(0.12, 0.14, 0.2), Color(0.3, 0.35, 0.45), 16, 3))
 	# Intégré à la vignette du personnage actif (en haut à gauche) ;
 	# _refresh() le désactive pendant le tour adverse.
@@ -1400,11 +1400,12 @@ func _build_ui() -> void:
 	_end_btn.anchor_right = 0.0
 	_end_btn.anchor_top = 0.0
 	_end_btn.anchor_bottom = 0.0
-	# Bouton rentré dans la vignette (marge ≥ 14 px) pour ne plus chevaucher la jauge de temps.
+	# Passe UX : rangée des boutons sous les gemmes (marge 9 px), barre de sorts descendue plus bas —
+	# l'écart entre FIN DU TOUR et le premier sort passe de ~36 à ~60 px.
 	_end_btn.offset_left = 34.0
 	_end_btn.offset_right = 254.0
-	_end_btn.offset_top = 196.0
-	_end_btn.offset_bottom = 248.0
+	_end_btn.offset_top = 194.0
+	_end_btn.offset_bottom = 246.0
 	_end_btn.pressed.connect(func() -> void:
 		Sfx.play("click")
 		end_turn_requested.emit())
@@ -1428,8 +1429,8 @@ func _build_ui() -> void:
 	_pivot_btn.anchor_bottom = 0.0
 	_pivot_btn.offset_left = 262.0
 	_pivot_btn.offset_right = 440.0          # V557 : reste dans la vignette (18 → 458), marge de 18 px
-	_pivot_btn.offset_top = 196.0
-	_pivot_btn.offset_bottom = 248.0
+	_pivot_btn.offset_top = 194.0            # Passe UX : même rangée que FIN DU TOUR
+	_pivot_btn.offset_bottom = 246.0
 	_pivot_btn.pressed.connect(func() -> void:
 		Sfx.play("click")
 		pivot_requested.emit())
@@ -2010,7 +2011,7 @@ func _badge_height(count: int) -> float:
 	var vh: float = 1080.0
 	if _root != null and is_instance_valid(_root) and _root.size.y > 100.0:
 		vh = _root.size.y
-	var avail: float = vh - 244.0 - 20.0
+	var avail: float = vh - 326.0 - 20.0   # Passe UX : la barre commence à 306 (10 sorts : jamais de défilement)
 	var sep: float = 6.0 * _spell_scale
 	var fit: float = (avail - float(n - 1) * sep) / float(n)
 	return clampf(fit, 44.0, full)
@@ -2068,6 +2069,11 @@ func _refresh() -> void:
 		card.modulate = Color(1, 1, 1, 1.0 if my_turn else 0.5)
 		card.queue_redraw()
 	_end_btn.disabled = not my_turn
+	var spent: bool = my_turn and not e.is_empty() \
+		and int(e.get("current_pa", 0)) <= 0 and int(e.get("current_pm", 0)) <= 0
+	if spent != _end_lit:
+		_end_lit = spent
+		_style_end_btn()
 	if is_instance_valid(_pivot_btn):
 		# V494 : on ne grise plus PIVOTER faute de PM (le bouton semblait alors ne pas fonctionner) :
 		# le clic pivote ou annonce le manque de PM. Hors de son tour, il reste bloqué.
@@ -2091,9 +2097,28 @@ func _refresh() -> void:
 	_spell_scroll.modulate = Color(1, 1, 1, 1.0)
 
 
+## Passe UX : deux habillages pour FIN DU TOUR — ardoise discret tant qu'il reste des PA ou des
+## PM (l'action en cours est de jouer, pas de finir le tour), or seulement quand tout est dépensé :
+## le bouton attire l'œil au bon moment, jamais au milieu du choix d'un sort.
+func _style_end_btn() -> void:
+	if not is_instance_valid(_end_btn):
+		return
+	if _end_lit:
+		_end_btn.add_theme_color_override("font_color", Color(0.25, 0.18, 0.08))
+		_end_btn.add_theme_color_override("font_hover_color", Color(0.15, 0.1, 0.02))
+		_end_btn.add_theme_stylebox_override("normal", _flat(Color(0.98, 0.86, 0.45), Color(0.72, 0.58, 0.28), 16, 3))
+		_end_btn.add_theme_stylebox_override("hover", _flat(Color(1.0, 0.92, 0.6), Color(0.85, 0.68, 0.3), 16, 3))
+		_end_btn.add_theme_stylebox_override("pressed", _flat(Color(0.9, 0.76, 0.35), Color(0.6, 0.48, 0.2), 16, 3))
+	else:
+		_end_btn.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
+		_end_btn.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+		_end_btn.add_theme_stylebox_override("normal", _flat(Color(0.20, 0.27, 0.38), Color(0.35, 0.48, 0.65), 16, 3))
+		_end_btn.add_theme_stylebox_override("hover", _flat(Color(0.26, 0.35, 0.48), Color(0.45, 0.60, 0.80), 16, 3))
+		_end_btn.add_theme_stylebox_override("pressed", _flat(Color(0.16, 0.22, 0.32), Color(0.30, 0.42, 0.58), 16, 3))
+
+
 ## V162 : le chrono n'anime que la jauge du panneau du héros (plus de rafraîchissement complet à chaque image).
-func _on_timer_tick() -> void:
-	if is_instance_valid(_stats):
+func _on_timer_tick() -> void:	if is_instance_valid(_stats):
 		_stats.queue_redraw()
 
 

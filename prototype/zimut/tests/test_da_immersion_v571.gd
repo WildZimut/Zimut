@@ -51,11 +51,12 @@ func _boot() -> void:
 	var gt: Texture2D = GV._grid_texture_da()
 	var img: Image = gt.get_image()
 	check(img.get_pixel(32, 32).a < 0.01 and img.get_pixel(0, 32).a > 0.9, "grille : trait fin, intérieur vide")
-	# vignette du héros actif : les boutons passent sous la rangée PA / PM / tour
+	# vignette du héros actif : les boutons restent sous la rangée PA / PM / tour (Passe UX :
+	# 194 — la barre de sorts descend au-dessous, FIN DU TOUR n'est plus collé aux sorts).
 	var ui_src: String = FileAccess.get_file_as_string("res://scripts/UIManager.gd")
-	check(ui_src.contains("_end_btn.offset_top = 196.0") and ui_src.contains("var gy: float = 150.0"), "vignette réorganisée : rien ne se chevauche")
-	# 150 (centre des gemmes) + 21 (rayon) + 14 (haut de la vignette) < 196 (haut des boutons)
-	check(150.0 + 21.0 + 14.0 < 196.0, "gemmes PA / PM au-dessus des boutons")
+	check(ui_src.contains("_end_btn.offset_top = 194.0") and ui_src.contains("var gy: float = 150.0"), "vignette réorganisée : rien ne se chevauche")
+	# 150 (centre des gemmes) + 21 (rayon) + 14 (haut de la vignette) < 194 (haut des boutons)
+	check(150.0 + 21.0 + 14.0 < 194.0, "gemmes PA / PM au-dessus des boutons")
 	print("")
 	if failures > 0:
 		print("ÉCHECS : %d" % failures)
