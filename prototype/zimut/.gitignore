@@ -34,6 +34,10 @@ Thumbs.db
 # SVG source files (keep in repo)
 !*.svg
 
+# Previews des PNJ générés (outils de validation visuelle)
+!tools/previews/*.png
+!tools/blends/.gdignore
+
 # Generated textures from SVG (ignore)
 *.png
 *.jpg
