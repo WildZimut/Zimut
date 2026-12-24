@@ -390,7 +390,7 @@ func _tab_label(i: int) -> String:
 		return "🏆  Progression"
 	if id == TAB_QUESTS:
 		var n: int = 0
-		for e: Dictionary in quest_entries(_adv, _zone):
+		for e: Dictionary in quest_entries(_adv, _zone, _save):
 			if String(e["st"]) == "ready":
 				n += 1
 		return "📜  Quêtes" + (" (%d ✓)" % n if n > 0 else "")
@@ -913,7 +913,7 @@ const QUEST_ORDER := {"ready": 0, "active": 1, "offer": 2, "done_all": 3}
 
 ## Une entrée par PNJ de quête des nations découvertes (la nation courante d'abord) :
 ## {key, zone, zone_name, biome, index, npc, q (étape courante ou {}), st, step, steps, target (PNJ ou {})}.
-static func quest_entries(adv: Dictionary, current_zone: String) -> Array:
+static func quest_entries(adv: Dictionary, current_zone: String, save: Dictionary = {}) -> Array:
 	var pm: Node = _pm()
 	var zones: Array = []
 	var unlocked: Array = adv.get("zones_unlocked", ["foret_sylve"])
@@ -927,6 +927,13 @@ static func quest_entries(adv: Dictionary, current_zone: String) -> Array:
 		var zone: String = zones[zi]
 		var biome: String = String((pm.ADVENTURE_ZONES.get(zone, {}) as Dictionary).get("biome", "Forêt"))
 		var npcs: Array = _npcs_of(zone)
+		# Quêtes principales d'abord (rubrique séparée) : une seule entrée par nation.
+		var mq: Dictionary = QuestsMain.current(adv, zone, save)
+		if not mq.is_empty():
+			out.append({"key": "%s:main" % zone, "zone": zone, "zone_rank": zi,
+				"zone_name": pm.adventure_zone_name(zone), "biome": biome, "index": -1,
+				"npc": (mq["giver_def"] as Dictionary), "q": mq, "st": String(mq["st"]),
+				"step": 0, "steps": 1, "target": {}, "main": true})
 		for i: int in range(npcs.size()):
 			var npc: Dictionary = npcs[i]
 			var q: Dictionary = Quests.current(adv, zone, biome, npcs, i)
@@ -943,6 +950,10 @@ static func quest_entries(adv: Dictionary, current_zone: String) -> Array:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["zone_rank"]) != int(b["zone_rank"]):
 			return int(a["zone_rank"]) < int(b["zone_rank"])
+		var am: bool = bool(a.get("main", false))
+		var bm: bool = bool(b.get("main", false))
+		if am != bm:
+			return am
 		if int(QUEST_ORDER[a["st"]]) != int(QUEST_ORDER[b["st"]]):
 			return int(QUEST_ORDER[a["st"]]) < int(QUEST_ORDER[b["st"]])
 		return int(a["index"]) < int(b["index"]))
@@ -951,7 +962,7 @@ static func quest_entries(adv: Dictionary, current_zone: String) -> Array:
 
 ## PNJ d'une nation pour la carte : marque de quête (! ? …) au centre de leur village.
 ## `giver` / `target` : ids des PNJ à mettre en avant.
-static func npc_pins(adv: Dictionary, zone: String, giver: String = "", target: String = "") -> Array:
+static func npc_pins(adv: Dictionary, zone: String, giver: String = "", target: String = "", save: Dictionary = {}) -> Array:
 	var pm: Node = _pm()
 	var biome: String = String((pm.ADVENTURE_ZONES.get(zone, {}) as Dictionary).get("biome", "Forêt"))
 	var npcs: Array = _npcs_of(zone)
@@ -962,7 +973,31 @@ static func npc_pins(adv: Dictionary, zone: String, giver: String = "", target: 
 		out.append({"cell": n["village"], "name": Quests._short(String(n["name"])),
 			"mark": Quests.mark_for(adv, zone, biome, npcs, i),
 			"role": "giver" if id == giver else ("target" if id == target else "")})
+	# Quêtes principales : leurs PNJ portent la marque dorée (QuestsMain).
+	for n2: Dictionary in QuestsMain.npcs_of(zone, _villages_of(zone)):
+		var id2: String = String(n2["id"])
+		out.append({"cell": n2["village"], "name": Quests._short(String(n2["name"])),
+			"mark": QuestsMain.mark_for(adv, zone, id2, save),
+			"role": "giver" if id2 == giver else ("target" if id2 == target else "")})
 	return out
+
+
+## Villages d'une nation (même calcul que _npcs_of), pour les PNJ des quêtes principales.
+static func _villages_of(zone: String) -> Array:
+	var pm: Node = _pm()
+	var meta: Dictionary = pm.ADVENTURE_ZONES.get(zone, {})
+	var st: Array = meta.get("start", [1, 3])
+	var start := Vector2i(int(st[0]), int(st[1]))
+	var villages: Array = []
+	if BoardArt.def(zone).is_empty():
+		var sz: Array = meta.get("size", [14, 10])
+		var size := Vector2i(int(sz[0]), int(sz[1]))
+		if size.x >= AdventureTerrain.VILLAGE_MIN_W:
+			var pois: Array[Vector2i] = []
+			for k: String in pm.pois_of(zone).keys():
+				pois.append(AdventureTerrain.parse(k))
+			villages = AdventureTerrain._village_centers(size, pois, start, AdventureTerrain.voids_of(zone))
+	return villages
 
 
 func _ensure_quests() -> void:
@@ -998,14 +1033,24 @@ func _ensure_quests() -> void:
 	_quest_detail.add_theme_constant_override("separation", 8)
 	row.add_child(_quest_detail)
 
-	var entries: Array = quest_entries(_adv, _zone)
+	var entries: Array = quest_entries(_adv, _zone, _save)
 	_quest_rows.clear()
 	var last_zone: String = ""
+	var seen_main: bool = false
+	var seen_sec: bool = false
 	for e: Dictionary in entries:
 		if String(e["zone"]) != last_zone:
 			last_zone = String(e["zone"])
 			var zl: Label = U.lbl(("📍 " if last_zone == _zone else "🗺 ") + String(e["zone_name"]), 22, U.C_GOLD, true)
 			list.add_child(zl)
+		# Rubriques séparées : quêtes principales (dorées) puis quêtes des villages.
+		if bool(e.get("main", false)):
+			if not seen_main:
+				seen_main = true
+				list.add_child(U.lbl("✦  QUÊTES PRINCIPALES", 18, Color(1.0, 0.82, 0.35), true))
+		elif seen_main and not seen_sec:
+			seen_sec = true
+			list.add_child(U.lbl("📜  QUÊTES DES VILLAGES", 18, U.C_DIM, true))
 		var b: Button = _quest_row(e)
 		list.add_child(b)
 		_quest_rows.append({"entry": e, "button": b})
@@ -1030,13 +1075,16 @@ func _quest_row(e: Dictionary) -> Button:
 	var q: Dictionary = e["q"]
 	var title: String = String(q.get("title", "Toutes ses quêtes sont rendues"))
 	var prog: String = ""
-	if String(e["st"]) == "active" and String(q.get("kind", "")) != Quests.MESSAGE:
+	if bool(e.get("main", false)):
+		title = "✦ " + String(q.get("titre", title))
+		prog = "  " + QuestsMain.progress_text(q)
+	elif String(e["st"]) == "active" and String(q.get("kind", "")) != Quests.MESSAGE:
 		prog = "  %d/%d" % [int(q.get("have", 0)), int(q.get("need", 1))]
 	var b: Button = U.btn("%s  %s%s\n     %s · %s" % [String(st[0]), title, prog, Quests._short(String(e["npc"]["name"])),
 		String(st[1])], U.C_BORDER, 19, Vector2(0, 74))
 	b.name = "Quest_" + String(e["key"]).replace(":", "_")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_color_override("font_color", st[2])
+	b.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35) if bool(e.get("main", false)) else st[2])
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.button_down.connect(func() -> void: _quest_press_y = _quest_list_scroll.scroll_vertical)
 	b.pressed.connect(func() -> void:
@@ -1052,6 +1100,9 @@ func _select_quest(e: Dictionary) -> void:
 		_quest_detail.add_child(U.lbl("Les habitants des villages vous confieront des quêtes.", 21, U.C_DIM))
 		return
 	_quest_sel = String(e["key"])
+	if bool(e.get("main", false)):
+		_select_main_quest(e)
+		return
 	for r: Dictionary in _quest_rows:
 		var on: bool = String(r["entry"]["key"]) == _quest_sel
 		(r["button"] as Button).add_theme_stylebox_override("normal",
@@ -1100,6 +1151,42 @@ func _select_quest(e: Dictionary) -> void:
 
 const NPC_GOLD := Color(1.0, 0.82, 0.40)
 const NPC_BLUE := Color(0.55, 0.84, 1.0)
+
+
+## Fiche d'une quête principale (dorée) : état, texte de l'offre, récompense, carte avec le PNJ.
+func _select_main_quest(e: Dictionary) -> void:
+	var q: Dictionary = e["q"]
+	var npc: Dictionary = e["npc"]
+	var st: Array = QUEST_ST[String(e["st"])]
+	var card := _card(_quest_detail, "✦  %s" % String(q.get("titre", "Quête principale")))
+	card.get_parent().name = "QuestCard"
+	var status: String = String(st[1])
+	match String(e["st"]):
+		"offer":
+			status = "À prendre auprès de %s" % Quests._short(String(npc.get("name", "?")))
+		"active":
+			status = "En cours · %s" % QuestsMain.progress_text(q)
+		"ready":
+			status = "Objectif atteint · à rendre à %s" % Quests._short(String(npc.get("name", "?")))
+	_line(card, "%s · %s" % [status, String(e["zone_name"])], Color(1.0, 0.82, 0.35))
+	var offer: Array = q.get("offre", []) as Array
+	if not offer.is_empty():
+		var t: Label = _line(card, "« %s »" % String(offer[0]), U.C_TXT)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_line(card, "👤 Donneur : %s" % String(npc.get("name", "?")), NPC_GOLD)
+	_line(card, "🎁 Récompense : +%d or · +%d XP" % [int(q.get("or", 0)), int(q.get("xp", 0))], Color(0.75, 0.95, 0.80))
+	if String(e["st"]) in ["active", "ready"] and String(q.get("kind", "")) in ["hunt", "fetch"]:
+		card.add_child(_bar(float(q.get("have", 0)), float(maxi(1, int(q.get("n", 1)))), Color(1.0, 0.82, 0.25)))
+	var mm := Adv3DMinimap.new()
+	mm.name = "QuestMap"
+	mm.full = true
+	mm.player_portrait = _portrait
+	mm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mm.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mm.custom_minimum_size = Vector2(0, 300)
+	_quest_detail.add_child(mm)
+	_setup_nation_map(mm, String(e["zone"]))
+	mm.set_npcs(npc_pins(_adv, String(e["zone"]), String(npc.get("id", "")), String(q.get("cible", "")), _save))
 
 
 # ══════════════════════════════════════════════════════════════════════════

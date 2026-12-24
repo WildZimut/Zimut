@@ -23,6 +23,7 @@ const ARENA_TIME := 0.75
 
 var _npc: AdvIsoActor = null          # premier PNJ de la carte (Aldric dans la Sylve)
 var _npc_defs: Array = []             # Quests.npcs_of de la carte
+var _dialog_npc_index: int = 0        # PNJ de la fenêtre de dialogue ouverte (choix, acceptation)
 var _npcs: Array = []                 # [{index, node, talked}]
 var _quest_box: VBoxContainer = null
 var _used_sprites: Dictionary = {}    # rangs des PNJ dessinés déjà portés sur la carte
@@ -673,9 +674,10 @@ func _spawn_npc() -> void:
 		mark.no_depth_test = true
 		mark.fixed_size = true
 		mark.pixel_size = 0.0016
-		mark.font_size = 48
-		mark.outline_size = 12
-		mark.modulate = Color(1.0, 0.85, 0.30)
+		# Quêtes principales : marque dorée plus haute et plus visible que celle des villageois.
+		mark.font_size = 64 if bool(d.get("main", false)) else 48
+		mark.outline_size = 14 if bool(d.get("main", false)) else 12
+		mark.modulate = Color(1.0, 0.82, 0.25)
 		mark.outline_modulate = Color(0.25, 0.15, 0.02)
 		var top: float = node.top_y() + 0.35          # juste au-dessus de la tête réelle du PNJ
 		mark.position = Vector3(0.0, top, 0.0)
@@ -1451,13 +1453,20 @@ func _npc_spot_pass(ctr: Vector2i, rings: Array, taken: Array[Vector2i], strict:
 func _refresh_npc_marks() -> void:
 	var biome: String = manager.zone_biome()
 	for e: Dictionary in _npcs:
+		var d: Dictionary = _npc_defs[int(e["index"])]
 		var mark: Label3D = (e["node"] as Node3D).get_node_or_null("Mark")
 		if mark == null:
 			continue
-		var m: String = Quests.mark_for(manager.state, zone_id, biome, _npc_defs, int(e["index"]))
+		var m: String
+		if bool(d.get("main", false)):
+			# Quêtes principales : marque dorée gérée par QuestsMain (jamais bloquante).
+			m = QuestsMain.mark_for(manager.state, zone_id, String(d["id"]), manager.save)
+			mark.modulate = Color(1.0, 0.82, 0.25) if m != "…" else Color(0.75, 0.78, 0.85)
+		else:
+			m = Quests.mark_for(manager.state, zone_id, biome, _npc_defs, int(e["index"]))
+			mark.modulate = Color(0.75, 0.78, 0.85) if m == "…" else Color(1.0, 0.85, 0.30)
 		mark.text = m
 		mark.visible = m != ""
-		mark.modulate = Color(0.75, 0.78, 0.85) if m == "…" else Color(1.0, 0.85, 0.30)
 	_refresh_quest_tracker()
 
 
@@ -1482,6 +1491,15 @@ func _refresh_quest_tracker() -> void:
 	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	head.pressed.connect(_open_quest_log)
 	_quest_box.add_child(head)
+	# Quêtes principales d'abord, en doré (rubrique séparée du suivi, comme dans le journal).
+	var mq: Dictionary = QuestsMain.current(manager.state, zone_id, manager.save)
+	if not mq.is_empty():
+		var ml: Label = U.lbl("✦ %s — %s" % [String(mq["titre"]), QuestsMain.progress_text(mq)], 20, Color(1.0, 0.82, 0.35))
+		ml.name = "MainQuestTracker"
+		ml.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		ml.add_theme_constant_override("outline_size", 5)
+		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_quest_box.add_child(ml)
 	for q: Dictionary in list:
 		var ready: bool = String(q["st"]) == "ready"
 		var prog: String = "✓ à rendre à %s" % Quests._short(String(q["npc_name"])) if ready else "%d/%d" % [int(q["have"]), int(q["need"])]
@@ -1512,6 +1530,14 @@ func _show_pending_rewards() -> void:
 	super._show_pending_rewards()
 	manager.refresh_quests()
 	var news: Array = Quests.take_news(manager.state)
+	# Quêtes principales : annonce de déblocage (niveau joueur 10) — décorative, jamais bloquante.
+	if QuestsMain.unlock_pending(manager.save, manager.state):
+		manager.state["main_unlock_seen"] = true
+		manager.persist_soon()
+		var debut: Array = (QuestsMain.nation_def(zone_id).get("debut", []) as Array)
+		if not debut.is_empty():
+			Gultur.say(self, "qmain_debut_%s" % zone_id, debut)
+		news.append("✦ Quêtes principales débloquées — cherchez les marques dorées.")
 	if not news.is_empty():
 		manager.persist_soon()
 		_show_info("📜  Quête", "\n".join(PackedStringArray(news)), U.C_GOLD, 5.0)
@@ -1594,10 +1620,16 @@ func _talk_npc(index: int = 0) -> void:
 		node.rotation.y = atan2(to.x, to.z)
 	manager.refresh_quests()
 	var d: Dictionary = _npc_defs[index]
+	_dialog_npc_index = index
+	# Objectifs « parler » des quêtes principales : la conversation fait avancer (jamais bloquant).
+	manager.talk_main_quest(String(d["id"]))
 	var biome: String = manager.zone_biome()
 	var accent := Color(0.45, 0.80, 0.42)
 	var title: String = String(d["name"]) + ((" · " + String(d["village_name"])) if String(d.get("village_name", "")) != "" else "")
 	var box: VBoxContainer = _modal(title, accent)
+	if bool(d.get("main", false)):
+		_main_quest_dialog(d, box, accent)
+		return
 	var body: String = ""
 	var buttons: Array = []         # [texte, couleur, Callable]
 	var delivery: Dictionary = Quests.delivery_for(manager.state, zone_id, biome, _npc_defs, String(d["id"]))
@@ -1643,6 +1675,107 @@ func _talk_npc(index: int = 0) -> void:
 		var btn: Button = _btn(String(b[0]), b[1], 22, Vector2(240, 76))
 		btn.pressed.connect(b[2] as Callable)
 		row.add_child(btn)
+
+
+## Dialogue des quêtes principales (PNJ « main ») : offre 3-5 bulles, progression, choix de
+## dialogue, remise 1-3 bulles. Jamais bloquant : on peut refuser et revenir.
+func _main_quest_dialog(d: Dictionary, box: VBoxContainer, accent: Color) -> void:
+	var q: Dictionary = QuestsMain.current(manager.state, zone_id, manager.save)
+	var body: String = ""
+	var buttons: Array = []         # [texte, couleur, Callable]
+	var giver: Dictionary = (q.get("giver_def", {}) as Dictionary) if not q.is_empty() else {}
+	var giver_is_me: bool = String(d["id"]) == String(giver.get("id", ""))
+	if q.is_empty():
+		body = "La chaîne des quêtes principales est accomplie. Que les Pierres vous gardent !"
+		buttons.append(["AU REVOIR", accent, _close_modal])
+	else:
+		match String(q["st"]):
+			"offer":
+				if giver_is_me:
+					body = "\n".join(PackedStringArray(q["offre"] as Array))
+					body += "\n\nRécompense : %d or · %d XP" % [int(q["or"]), int(q["xp"])]
+					buttons.append(["ACCEPTER", Color(1.0, 0.82, 0.35), _accept_main_quest])
+					buttons.append(["PLUS TARD", U.C_BORDER, _close_modal])
+				else:
+					body = _idle_line(d) + "\n\nUne autre affaire attend, ailleurs."
+					buttons.append(["AU REVOIR", accent, _close_modal])
+			"active":
+				match String(q.get("kind", "")):
+					"talk":
+						body = "\n".join(PackedStringArray((q.get("cible_dit", []) as Array)))
+						buttons.append(["RETOURNER CHEZ %s" % Quests._short(String(giver.get("name", "?"))).to_upper(), accent, _close_modal])
+					"choice":
+						var mst: Dictionary = (manager.state.get("main_quests", {}) as Dictionary).get(zone_id, {}) as Dictionary
+						var opt: int = int(mst.get("choice", -1))
+						if opt >= 0:
+							var replies: Array = q.get("choix_dit", []) as Array
+							if opt < replies.size():
+								body = "\n".join(PackedStringArray((replies[opt] as Array)))
+						else:
+							body = "\n".join(PackedStringArray(q["offre"] as Array)) + "\n\nAlors, qu'en dites-vous ?"
+							for i: int in range((q.get("choix", []) as Array).size()):
+								buttons.append([String((q["choix"] as Array)[i]).to_upper(), Color(1.0, 0.82, 0.35), _choose_main.bind(i)])
+							buttons.append(["PLUS TARD", U.C_BORDER, _close_modal])
+					_:
+						body = "%s\n\n%s" % [String((q["offre"] as Array).back()), QuestsMain.progress_text(q)]
+						buttons.append(["EN ROUTE", accent, _close_modal])
+			"ready":
+				if String(q.get("kind", "")) == "talk" and String(d["id"]) == String(q.get("cible", "")):
+					body = "\n".join(PackedStringArray((q.get("cible_dit", []) as Array)))
+					buttons.append(["RETOURNER CHEZ %s" % Quests._short(String(giver.get("name", "?"))).to_upper(), accent, _close_modal])
+				elif giver_is_me:
+					body = "\n".join(PackedStringArray((q.get("rendu", []) as Array)))
+					body += "\n\nRécompense : %d or · %d XP" % [int(q["or"]), int(q["xp"])]
+					buttons.append(["RECEVOIR", Color(1.0, 0.82, 0.35), _turn_in_main_quest])
+				else:
+					body = "L'affaire est faite ? Retournez voir %s." % String(giver.get("name", "qui vous l'a confiée"))
+					buttons.append(["J'Y VAIS", accent, _close_modal])
+	var t: Label = U.lbl(body, 22, U.C_TXT)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(620, 0)
+	box.add_child(t)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	for b: Array in buttons:
+		var btn: Button = _btn(String(b[0]), b[1], 22, Vector2(240, 76))
+		btn.pressed.connect(b[2] as Callable)
+		row.add_child(btn)
+
+
+func _accept_main_quest() -> void:
+	manager.accept_main_quest()
+	_close_modal()
+	_show_info("✦  Quête principale acceptée", String((QuestsMain.current(manager.state, zone_id, manager.save)).get("titre", "")), Color(1.0, 0.82, 0.35), 3.5)
+	_refresh_npc_marks()
+
+
+func _choose_main(option: int) -> void:
+	manager.choose_main_quest(option)
+	_close_modal()
+	_talk_npc(_dialog_npc_index)
+
+
+func _turn_in_main_quest() -> void:
+	var r: Dictionary = manager.turn_in_main_quest()
+	_close_modal()
+	_refresh_info()
+	if not r.is_empty():
+		var lines: String = "+%d or · +%d XP" % [int(r["gold"]), int(r["xp"])]
+		for cid: String in (r.get("consommables", []) as Array):
+			lines += "\n+1 %s" % String((ProgressionManager.CONSUMABLES.get(cid, {}) as Dictionary).get("label", cid))
+		var it: Dictionary = r.get("item_done", {}) as Dictionary
+		if not it.is_empty():
+			lines += "\n+1 objet : %s" % String(it.get("name", "?"))
+		_show_info("✦  " + String(r.get("titre", "Quête principale")) + " — terminée", lines, Color(1.0, 0.82, 0.35), 5.0)
+		if bool(r.get("fin_dacte", false)):
+			var act: Dictionary = QuestsMain.act_to_announce(manager.state, zone_id)
+			if not act.is_empty():
+				QuestsMain.mark_act_announced(manager.state, zone_id, int(act["acte"]))
+				manager.persist_soon()
+				Gultur.say(self, "qmain_acte_%s_%d" % [zone_id, int(act["acte"])], act["annonce"])
+	_refresh_npc_marks()
 
 
 func _greeting(d: Dictionary) -> String:

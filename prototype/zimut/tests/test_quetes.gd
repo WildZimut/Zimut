@@ -107,7 +107,8 @@ func _go() -> void:
 				artisans += 1
 			else:
 				base_npcs += 1
-		ck(base_npcs == 6, "PNJ de base : Aldric + 5 villages (%d)" % base_npcs)
+		# Quêtes principales : 5 PNJ de plus (Orlane, Lisia, Tudan, Iarn, Colporteur).
+		ck(base_npcs == 6 + 5, "PNJ de base : Aldric + 5 villages + 5 PNJ des quêtes principales (%d)" % base_npcs)
 		ck(artisans >= 1, "chaque intérieur visitable a son artisan de quête (%d)" % artisans)
 		ck(sc._npc != null and String(sc._npc.model_key) == "Druide", "Aldric en premier")
 		ck(String((sc._npcs[1]["node"]).model_key) == "sprite", "habitants : PNJ dessinés (planche Mistral)")

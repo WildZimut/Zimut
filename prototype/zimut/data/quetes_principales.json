@@ -1,0 +1,498 @@
+{
+	"_doc": "Quêtes principales de Zimut — données (Phase 2 : Sylve). Moteur : scripts/QuestsMain.gd.",
+	"unlock_level": 10,
+	"nations": [
+		{
+			"id": "sylve",
+			"zone": "foret_sylve",
+			"biome": "Forêt",
+			"title": "Les cendres du Collectionneur",
+			"actes": [
+				{
+					"titre": "L'aube inquiète"
+				},
+				{
+					"titre": "La sève noire",
+					"annonce": [
+						"La sève noire s'étend, {pseudo}. Tudan et la milice tiennent les ponts, mais les Pilleurs gagnent du terrain.",
+						"Reste sur la piste : chaque fil tiré rapproche Tharok — ou l'étrangle."
+					]
+				},
+				{
+					"titre": "Le cœur de la Sylve",
+					"annonce": [
+						"C'est l'heure, {pseudo}. Le cœur de la Sylve bat sous la Racine-noire.",
+						"Libère Tharok, et la Pierre brillera de nouveau. Moi, je veillerai sur ta descente."
+					]
+				}
+			],
+			"pnjs": [
+				{
+					"id": "orlane",
+					"nom": "Orlane, archiviste des Racines",
+					"modele": "Mage",
+					"village": 0
+				},
+				{
+					"id": "lisia",
+					"nom": "Lisia, apprentie druide",
+					"modele": "Druide",
+					"village": 1
+				},
+				{
+					"id": "tudan",
+					"nom": "Tudan, gardien des Ponts",
+					"modele": "Sylvain",
+					"village": 2
+				},
+				{
+					"id": "iarn",
+					"nom": "Capitaine Iarn, garde-milice",
+					"modele": "Tank",
+					"village": 3
+				},
+				{
+					"id": "colporteur",
+					"nom": "Colporteur, marchand ambulant",
+					"modele": "Artificier",
+					"cell": [
+						45,
+						33
+					],
+					"lieu": "Halte des colporteurs"
+				}
+			],
+			"debut": [
+				"Te voilà niveau 10, {pseudo} ! Vous avez grandi plus vite que la mousse après la pluie.",
+				"J'ai passé les Annales au crible : les Pierres ne se sont pas envolées seules. Quelqu'un les a choisies.",
+				"Va voir Orlane, à Clairmousse : ses Annales sont trouées, et elle a peur. Les quêtes principales t'attendent — écrites en doré."
+			],
+			"quetes": [
+				{
+					"id": "s1",
+					"titre": "Les pages arrachées",
+					"acte": 1,
+					"donneur": "orlane",
+					"kind": "talk",
+					"cible": "colporteur",
+					"or": 210,
+					"xp": 130,
+					"butin": {
+						"consommables": [
+							"tonique_vita"
+						]
+					},
+					"offre": [
+						"Vous êtes l'étranger{e} ? Pardon. Orlane. Archiviste. Enfin… archiviste trouée.",
+						"Trois pages des Annales, arrachées net. Celles qui parlaient de la Pierre de la Sylve.",
+						"Un marchand est passé ce matin. Le Colporteur. Il sent… le froid.",
+						"Allez le voir, à la Halte des colporteurs, au sud. Dites-lui que quelqu'un a remarqué. Pardon. Merci."
+					],
+					"cible_dit": [
+						"Orlane, l'archiviste ? Charmante. Empathique. Et très, très observatrice.",
+						"Des pages ? Je ne vends que du léger : bougies, cartes, souvenirs qui ne servent plus.",
+						"Mais dites-lui que je passe souvent. Les routes sont longues, et moi, patient."
+					],
+					"rendu": [
+						"Il a ri ? Il a ri. C'est pire. Merci, voyageur."
+					]
+				},
+				{
+					"id": "s2",
+					"titre": "L'encre et la mousse",
+					"acte": 1,
+					"donneur": "orlane",
+					"kind": "explore",
+					"lieu_cle": "6,2",
+					"lieu_nom": "le Sanctuaire des runes",
+					"or": 210,
+					"xp": 130,
+					"butin": {
+						"consommables": [
+							"elixir_force"
+						]
+					},
+					"offre": [
+						"Les pages volées sont des copies ! Les vraies sont parties plus tôt, l'encre changeait déjà.",
+						"Au Sanctuaire des runes, on copiait les Annales à l'encre de lune. Si trace il y a…",
+						"Allez voir ce que la mousse a gardé."
+					],
+					"rendu": [
+						"Des semelles de botte, et cette poussière grise qui pique. Voilà notre voleur.",
+						"Grise… froide… comme la brume. Pardon. Lisez, vous verrez."
+					]
+				},
+				{
+					"id": "s3",
+					"titre": "Ce qui rôde sous la mousse",
+					"acte": 1,
+					"donneur": "lisia",
+					"kind": "hunt",
+					"n": 5,
+					"or": 210,
+					"xp": 140,
+					"butin": {
+						"consommables": [
+							"philtre_intelligence"
+						]
+					},
+					"offre": [
+						"Capitaine ! Enfin — vous n'êtes pas le capitaine. Vous êtes mieux !",
+						"Des rôdeurs voilés campent sous la mousse. Ils ne pillent pas : ils cherchent.",
+						"Cinq meutes, et les chemins redeviendront à nous."
+					],
+					"rendu": [
+						"Cinq ! Vous frappez comme un castor en colère.",
+						"Ils portaient des pièces étranges. Grises. Avec un pont dessous. J'ai rien dit, promis."
+					]
+				},
+				{
+					"id": "s4",
+					"titre": "Les bornes éteintes",
+					"acte": 1,
+					"donneur": "tudan",
+					"kind": "fetch",
+					"n": 3,
+					"objet": "resine_lumiere",
+					"objet_nom": "Résine-lumière",
+					"or": 225,
+					"xp": 140,
+					"butin": {
+						"consommables": [
+							"tonique_vita"
+						]
+					},
+					"offre": [
+						"Les bornes des ponts sont éteintes. Sans lumière, les Pilleurs passent la nuit.",
+						"La résine des vieux pins les rallume. Trois poignées suffiront.",
+						"Frappe les meutes sur les routes : elles en transportent. Va."
+					],
+					"rendu": [
+						"Hop. La borne boit, la borne luit.",
+						"Les ponts veillent encore. Les Pilleurs aussi. Méfie-toi des deux."
+					]
+				},
+				{
+					"id": "s5",
+					"titre": "Le premier fil",
+					"acte": 1,
+					"donneur": "iarn",
+					"kind": "dungeon",
+					"palier": 1,
+					"fin_dacte": true,
+					"or": 375,
+					"xp": 280,
+					"butin": {
+						"item": {
+							"rarete": "rare",
+							"niveau": 12
+						},
+						"consommables": [
+							"tonique_vita",
+							"elixir_force"
+						]
+					},
+					"offre": [
+						"Orlane parle, Tudan veille, l'apprentie compte. Moi, je frappe — mais il me faut une porte.",
+						"Le premier repaire des Pilleurs est creusé sous le vieux donjon. Palier un.",
+						"Nettoyez-le. Tout ce qu'ils cachent là nous dira qui les paie."
+					],
+					"rendu": [
+						"Bon travail. Leur tanière est vide, leurs cartes brûlées… presque toutes.",
+						"Regarde ça : une facture. « Forge-Rouge ». Ça ne dit rien, à vous ?"
+					]
+				},
+				{
+					"id": "s6",
+					"titre": "Les routes coupées",
+					"acte": 2,
+					"donneur": "iarn",
+					"kind": "hunt",
+					"n": 6,
+					"or": 225,
+					"xp": 140,
+					"butin": {
+						"consommables": [
+							"gris_gris"
+						]
+					},
+					"offre": [
+						"Les convois de résine sautent un pont sur deux. Les Pilleurs organisent, maintenant.",
+						"Six meutes sur les routes, pas une de plus. La milice tient le reste.",
+						"Si une caisse passe, laissez filer : l'or des Pilleurs sent mauvais."
+					],
+					"rendu": [
+						"Six. La milice respire.",
+						"Mais regardez-moi cette corde de soie grise. Ça ne pousse pas dans la Sylve, ça."
+					]
+				},
+				{
+					"id": "s7",
+					"titre": "La Ficelleuse",
+					"acte": 2,
+					"donneur": "iarn",
+					"kind": "elite",
+					"elite": "ficelleuse",
+					"elite_nom": "la Ficelleuse",
+					"cell": [
+						10,
+						3
+					],
+					"niveau": 12,
+					"or": 225,
+					"xp": 140,
+					"butin": {
+						"item": {
+							"rarete": "rare",
+							"niveau": 12
+						}
+					},
+					"offre": [
+						"Une élite des Pilleurs tient le Camp gobelin : la Ficelleuse. Elle marionnette les meutes.",
+						"Coupe les fils, et la Sylve respire. Prudence : elle danse bien, la sorcière.",
+						"Le camp est au nord-ouest. Frappez vite, avant que ses fils ne vous trouvent."
+					],
+					"rendu": [
+						"La Ficelleuse est tombée ? Alors les meutes redeviennent des bêtes, plus des pantins.",
+						"Elle portait le même masque que le marchand. Tiens… voilà qui est drôle. Ou pas."
+					]
+				},
+				{
+					"id": "s8",
+					"titre": "Une offre en règle",
+					"acte": 2,
+					"donneur": "colporteur",
+					"kind": "choice",
+					"choix": [
+						"Accepter la commission",
+						"Refuser"
+					],
+					"or": 225,
+					"xp": 140,
+					"butin": {
+						"consommables": [
+							"elixir_force"
+						]
+					},
+					"offre": [
+						"Ah, {pseudo} ! La terreur des Ficelleuses, la fierté d'Orlane. Entrez donc, tout juste.",
+						"Une commission, sans questions : cette caisse scellée, portée à Forge-Rouge. Payé en or, comptant.",
+						"Refuser est un choix, refuser est un droit. Les deux se paient, d'une manière ou d'une autre."
+					],
+					"choix_dit": [
+						[
+							"Sage. La caisse voyage, l'or aussi. Nous nous recroiserons."
+						],
+						[
+							"Un refus ? Voilà qui est rare. Voilà qui est précieux.",
+							"Gardez donc vos principes. Ils se conservent mieux que les Pierres, paraît-il."
+						]
+					],
+					"rendu": [
+						"Cela dit, une caisse scellée, un masque fêlé… Vous avez l'œil, {pseudo}. Méfiez-vous de moi.",
+						"On se recroisera. Les routes sont longues, et moi, patient."
+					]
+				},
+				{
+					"id": "s9",
+					"titre": "Teinture et vérité",
+					"acte": 2,
+					"donneur": "orlane",
+					"kind": "fetch",
+					"n": 3,
+					"objet": "poussiere_lune",
+					"objet_nom": "Poussière de lune",
+					"or": 240,
+					"xp": 150,
+					"butin": {
+						"consommables": [
+							"tonique_vita"
+						]
+					},
+					"offre": [
+						"L'encre de lune se révèle à la poussière de lune — cueillie sous les meutes nocturnes.",
+						"Trois pincées, et les pages volées nous diront qui signe les Pilleurs.",
+						"Les meutes nocturnes en gardent sous leur langue. Ou sous leur fourrure. Courage."
+					],
+					"rendu": [
+						"Voilà qui signe : un pont. Un pont dans la brume.",
+						"Je ne connais pas cette marque. Mais l'encre, elle, sent le froid."
+					]
+				},
+				{
+					"id": "s10",
+					"titre": "Le pont de la Discorde",
+					"acte": 2,
+					"donneur": "tudan",
+					"kind": "dungeon",
+					"palier": 2,
+					"fin_dacte": true,
+					"or": 400,
+					"xp": 300,
+					"butin": {
+						"item": {
+							"rarete": "epique",
+							"niveau": 12
+						},
+						"consommables": [
+							"tonique_vita",
+							"philtre_intelligence"
+						]
+					},
+					"offre": [
+						"Le grand pont du vieux donjon porte leurs caisses, maintenant. Palier deux, sous les ronces.",
+						"Délivre le pont. Les Pilleurs y rangent ce qu'ils savent de nous.",
+						"Et ne tombez pas du pont : la mousse, ici, ne rattrape personne."
+					],
+					"rendu": [
+						"Le pont respire. Regarde ce qu'ils y cachaient : des dessins. Des plans.",
+						"Du sanctuaire de Tharok. Ils préparent quelque chose. Vite."
+					]
+				},
+				{
+					"id": "s11",
+					"titre": "Là où la sève pleure",
+					"acte": 3,
+					"donneur": "orlane",
+					"kind": "explore",
+					"lieu_cle": "45,33",
+					"lieu_nom": "la Halte des colporteurs",
+					"or": 240,
+					"xp": 150,
+					"butin": {
+						"consommables": [
+							"philtre_intelligence"
+						]
+					},
+					"offre": [
+						"Les plans montrent des chemins vers le cœur de la Sylve. Et une halte, au sud.",
+						"La Halte des colporteurs — là où les marchands dorment. Quelqu'un y laisse la sève couler.",
+						"Allez voir ce qui pleure, là-bas."
+					],
+					"rendu": [
+						"La sève noire. La Racine — elle a pris racine à la Halte, et elle pousse vers Tharok.",
+						"Ce n'est pas une plante. C'est une laisse. On promène notre gardien."
+					]
+				},
+				{
+					"id": "s12",
+					"titre": "Les Racines-noires",
+					"acte": 3,
+					"donneur": "lisia",
+					"kind": "hunt",
+					"n": 8,
+					"or": 240,
+					"xp": 150,
+					"butin": {
+						"consommables": [
+							"corne_rituelle"
+						]
+					},
+					"offre": [
+						"La Racine-noire envoie ses spores dans les meutes ! Elles deviennent ses pattes.",
+						"Huit meutes, et la laisse se relâchera. Je viens ? Non. Bon. Je reste. Snif.",
+						"Huit, pas une de moins : la Racine compte mieux qu'un fiscaliste."
+					],
+					"rendu": [
+						"Huit ! La sève reflue, les bornes rebrillent.",
+						"Orlane dit que Tharok respire mieux. Moi je dis qu'il a faim. On y va ?"
+					]
+				},
+				{
+					"id": "s13",
+					"titre": "Le Bûcheron masqué",
+					"acte": 3,
+					"donneur": "iarn",
+					"kind": "elite",
+					"elite": "bucheron",
+					"elite_nom": "le Bûcheron masqué",
+					"cell": [
+						42,
+						30
+					],
+					"niveau": 13,
+					"grants": {
+						"objet": "cle_seve",
+						"n": 1
+					},
+					"or": 240,
+					"xp": 150,
+					"butin": {
+						"item": {
+							"rarete": "rare",
+							"niveau": 12
+						}
+					},
+					"offre": [
+						"Le chef des Pilleurs se cache à la vieille cabane : le Bûcheron masqué. C'est lui qui a planté la Racine.",
+						"Abats le bûcheron. Sans hache, pas de racine.",
+						"Il ne parle pas. Il scie. Vous entendrez, même de loin."
+					],
+					"rendu": [
+						"C'est fini ? Alors écoute : il criait des consignes. À quelqu'un. Au loin.",
+						"« La clé, au Colporteur. » Voilà tout ce que j'ai eu. La clé, il l'avait sur lui."
+					]
+				},
+				{
+					"id": "s14",
+					"titre": "La clé de sève",
+					"acte": 3,
+					"donneur": "tudan",
+					"kind": "fetch",
+					"n": 1,
+					"objet": "cle_seve",
+					"objet_nom": "Clé-de-sève",
+					"or": 240,
+					"xp": 150,
+					"butin": {
+						"consommables": [
+							"gris_gris",
+							"tonique_vita"
+						]
+					},
+					"offre": [
+						"La clé du Bûcheron ouvre le seuil du sanctuaire. Sans elle, la Racine resserre sa prise.",
+						"Porte-la moi. Et cours, {pseudo} : Tharok n'a plus beaucoup d'été.",
+						"Une clé, une course, un gardien. Tout va bien."
+					],
+					"rendu": [
+						"La clé chante. Le seuil s'ouvrira pour vous. Va, et que la sève te pardonne."
+					]
+				},
+				{
+					"id": "s15",
+					"titre": "Tharok le Végétal",
+					"acte": 3,
+					"donneur": "gultur",
+					"kind": "dungeon",
+					"palier": 5,
+					"fin_dacte": true,
+					"boss": true,
+					"or": 400,
+					"xp": 320,
+					"butin": {
+						"item": {
+							"rarete": "epique",
+							"niveau": 13
+						},
+						"consommables": [
+							"tonique_vita",
+							"elixir_force",
+							"philtre_intelligence"
+						]
+					},
+					"offre": [
+						"C'est l'heure, {pseudo}. Le cœur de la Sylve bat sous la Racine-noire.",
+						"Descends au donjon de la Nation. Traverse le Gardien qui souffre, arrache la laisse.",
+						"La Pierre t'attend — et derrière elle, une réponse. Moi, je veille sur ta descente."
+					],
+					"rendu": [
+						"Tharok respire. La Pierre de la Sylve brille encore, et moi, vieux Gultur, je vous dois une joie.",
+						"Mais regardez ce que le sanctuaire gardait : une pièce au pont-dans-la-brume, une facture de Forge-Rouge.",
+						"La piste brûle vers les Terres de Cendre. Reposez-vous, {pseudo}. Le feu, lui, n'attendra pas."
+					]
+				}
+			]
+		}
+	]
+}

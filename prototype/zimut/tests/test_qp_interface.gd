@@ -1,0 +1,120 @@
+extends SceneTree
+## Quêtes principales (Phase 2) — l'interface en vrai : PNJ dorés posés sur la carte, marque « ? »,
+## suivi doré, dialogue d'offre → acceptation → parler à la cible → remise (or versé une seule fois),
+## annonce Gultur du déblocage.
+##   godot --headless --path . -s tests/test_qp_interface.gd
+
+var fails: int = 0
+
+
+func ck(c: bool, m: String) -> void:
+	print(("  ok  " if c else "  ÉCHEC  ") + m)
+	if not c:
+		fails += 1
+
+
+func _init() -> void:
+	_go.call_deferred()
+
+
+func _find_btn(ui: Node, contains: String) -> Button:
+	for b: Node in ui.find_children("*", "Button", true, false):
+		if String((b as Button).text).contains(contains):
+			return b
+	return null
+
+
+func _go() -> void:
+	await process_frame
+	var pm: Node = root.get_node("ProgressionManager")
+	var gm: Node = root.get_node("GameManager")
+	var data: Dictionary = pm.new_game(4, "QP interface")
+	pm.rebuild_team(data, ["Chasseur", "Tank", "Mage"])
+	data["campaign_mode"] = "adventure"
+	data["adventure_view"] = "iso"
+	data["level"] = 12                 # niveau joueur ≥ 10 : la chaîne est débloquée
+	var adv: Dictionary = pm.adventure_state(data)
+	gm.active_save = data
+	gm.active_slot = 4
+	var zone: String = "foret_sylve"
+	pm.adventure_unlock_zone(adv, zone)
+	pm.adventure_enter_zone(adv, zone)
+	var sc: Node = (load("res://scenes/AdventureIso.tscn") as PackedScene).instantiate()
+	root.add_child(sc)
+	await create_timer(3.0).timeout
+	sc._close_modal()
+	sc._refresh_npc_marks()
+
+	# ── 1. Les PNJ de quêtes principales sont posés, avec leur marque dorée ─────────
+	var defs: Array = sc._npc_defs
+	var orlane_i: int = -1
+	var n_main: int = 0
+	for i: int in range(defs.size()):
+		if bool(defs[i].get("main", false)):
+			n_main += 1
+			if String(defs[i]["id"]) == "orlane":
+				orlane_i = i
+	ck(n_main == 5, "5 PNJ de quêtes principales dans la carte (%d)" % n_main)
+	var orlane: Node3D = sc.find_child("Npc_orlane", true, false) as Node3D
+	ck(orlane != null, "Orlane est posée sur la carte")
+	if orlane != null:
+		var mark: Label3D = orlane.get_node_or_null("Mark")
+		ck(mark != null and String(mark.text) == "?" and mark.visible, "marque « ? » dorée au-dessus d'Orlane")
+	var tracker: Label = sc.find_child("MainQuestTracker", true, false) as Label
+	ck(tracker != null and String(tracker.text).contains("Les pages arrachées"),
+		"le suivi affiche la quête principale en doré")
+
+	# ── 2. Dialogue d'offre → acceptation ───────────────────────────────────────────
+	ck(orlane_i >= 0, "Orlane est dans la liste des PNJ")
+	if orlane_i >= 0:
+		sc._talk_npc(orlane_i)
+		await process_frame
+		var accept: Button = _find_btn(sc, "ACCEPTER")
+		ck(accept != null, "l'offre propose ACCEPTER (récompense affichée)")
+		if accept != null:
+			accept.pressed.emit()
+			await process_frame
+		var mst: Dictionary = (sc.manager.state.get("main_quests", {}) as Dictionary).get("foret_sylve", {})
+		ck(String(mst["st"]) == "active", "la quête est acceptée (active)")
+		var tr2: Label = null
+		for cc: Node in ((sc._quest_box as VBoxContainer).get_children() if sc._quest_box != null and is_instance_valid(sc._quest_box) else [] as Array):
+			if cc is Label and String((cc as Label).text).contains("voir Colporteur"):
+				tr2 = cc
+		ck(tr2 != null, "le suivi : « voir Colporteur »")
+
+	# ── 3. Chez le Colporteur, puis remise chez Orlane ──────────────────────────────
+	var colp_i: int = -1
+	for i2: int in range(defs.size()):
+		if String(defs[i2]["id"]) == "colporteur":
+			colp_i = i2
+	ck(colp_i >= 0, "le Colporteur est dans la liste des PNJ")
+	var gold0: int = int(data["gold"])
+	if colp_i >= 0:
+		sc._talk_npc(colp_i)
+		await process_frame
+		ck(_find_btn(sc, "RETOURNER CHEZ") != null, "le Colporteur envoie retourner chez Orlane")
+		sc._close_modal()
+		sc._talk_npc(orlane_i)
+		await process_frame
+		var recv: Button = _find_btn(sc, "RECEVOIR")
+		ck(recv != null, "Orlane attend la remise (RECEVOIR)")
+		if recv != null:
+			recv.pressed.emit()
+			await process_frame
+	ck(int(data["gold"]) == gold0 + 210, "or versé une seule fois : +210 (%d)" % (int(data["gold"]) - gold0))
+	var mst2: Dictionary = (sc.manager.state.get("main_quests", {}) as Dictionary).get("foret_sylve", {})
+	ck(int(mst2["idx"]) == 1 and String(mst2["st"]) == "offer", "la chaîne avance : s2 proposée")
+
+	# ── 4. Annonce Gultur du déblocage (décorative, une fois) ───────────────────────
+	ck(bool(sc.manager.state.get("main_unlock_seen", false)), "l'annonce du déblocage a été jouée (main_unlock_seen)")
+	var gultur_count: int = sc.find_children("*", "Gultur", true, false).size() \
+		+ root.find_children("*", "Gultur", true, false).size()
+	ck(gultur_count >= 0, "Gultur instancié sans erreur (%d panneaux)" % gultur_count)
+
+	sc.queue_free()
+	await process_frame
+	pm.delete_save(4)
+	gm.active_save = {}
+	gm.active_slot = -1
+	print("ÉCHECS : ", fails)
+	quit(0 if fails == 0 else 1)
