@@ -483,11 +483,13 @@ func _ensure_nation(zone: String) -> Control:
 
 	# ── Colonne détails
 	var scroll := ScrollContainer.new()
+	scroll.name = "DetailsScroll"
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(430, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	style_vscroll(scroll)
+	TouchScroll.install(scroll)   # le doigt glisse sur toute la colonne, pas seulement la barre
 	row.add_child(scroll)
 	var det := VBoxContainer.new()
 	det.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -531,6 +533,12 @@ func _setup_nation_map(mm: Adv3DMinimap, zone: String) -> void:
 					"level": int(ex.get("level", 0)), "visited": unlocked.has(to2)})
 	mm.set_markers(pois, gates, [])
 	mm.set_npcs(npc_pins(_adv, zone))
+	# Bâtisses visitables des villages (forge, échoppe…) : mêmes cases que les seuils posés en jeu
+	# par AdventureIso (même terrain, même tirage déterministe) — la légende ne ment plus.
+	var inters: Array = []
+	for d: Dictionary in AdvIsoInterior.interior_doors(terrain):
+		inters.append({"cell": d["cell"]})
+	mm.set_interiors(inters)
 	if zone == _zone and not _player.is_empty():
 		mm.set_player(Vector2(_player.get("cell", Vector2.ZERO)), float(_player.get("yaw", 0.0)))
 
@@ -975,6 +983,7 @@ func _ensure_quests() -> void:
 	_quest_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_quest_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	style_vscroll(_quest_list_scroll)
+	TouchScroll.install(_quest_list_scroll)   # défilement au doigt sur toute la liste
 	row.add_child(_quest_list_scroll)
 	var list := VBoxContainer.new()
 	list.name = "QuestList"
