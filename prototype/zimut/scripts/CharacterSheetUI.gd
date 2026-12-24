@@ -3640,22 +3640,86 @@ func _spell_pick_card(sname: String, on: bool, rebuild: Callable) -> PanelContai
 #  Onglet INVENTAIRE (Passe 02 - 13) : tout ce qui n'est pas du stuff —
 #  consommables d'abord ; même structure de données que le chantier 08
 #  (piles data["consumables"], équipement par héros data["hero_consumables"]).
+#  Passe 03 : TOUT l'inventaire — consommables, objets libres, pierres et
+#  éclats, ressources de craft — avec filtres et tri (état conservé entre
+#  les rafraîchissements).
 # ═══════════════════════════════════════════════════════════════════════════
 
+var _inv_filter: String = "tout"      # tout | conso | stuff | pierres | res
+var _inv_sort: String = "categorie"   # categorie | nom | quantite
+
+const INV_FILTERS: Array = [["tout", "Tout"], ["conso", "Consommables"], ["stuff", "Équipement"],
+	["pierres", "Pierres & éclats"], ["res", "Ressources"]]
+const INV_SORTS: Array = [["categorie", "Catégorie"], ["nom", "Nom"], ["quantite", "Quantité"]]
+
+
 func _build_inventory() -> void:
+	_content.add_child(_note("Tout ce qui n'est pas du stuff. Le consommable équipé se lance et se débite automatiquement à chaque combat — l'emplacement ⚗️ de l'onglet ÉQUIPEMENTS règle la même chose.", 17, C_DIM))
 	var cs: Dictionary = ProgressionManager.consumables(_save)
 	var total: int = 0
 	for id: String in cs:
 		total += int(cs[id])
-	_content.add_child(_note("Tout ce qui n'est pas du stuff. Le consommable équipé se lance et se débite automatiquement à chaque combat — l'emplacement ⚗️ de l'onglet ÉQUIPEMENTS règle la même chose.", 17, C_DIM))
-	var summary := _note("%d flacon(s) en réserve — sélection : %s" % [total, _classe if _classe != "" else "aucun héros"], 19, C_GOLD)
+	var inv: Array = _save.get("inventory", []) as Array
+	var res: Dictionary = ProgressionManager.resources(_save)
+	var summary := _note("%d flacon(s) en réserve — sélection : %s   ·   %d objet(s) libre(s)   ·   %d ressource(s)" %
+		[total, _classe if _classe != "" else "aucun héros", inv.size(), res.size()], 19, C_GOLD)
 	summary.name = "InventorySummary"
 	_content.add_child(summary)
+
+	# ── Filtres et tri ──────────────────────────────────────────────────────────
+	var filters := HFlowContainer.new()
+	filters.name = "InvFilters"
+	filters.add_theme_constant_override("separation", 8)
+	_content.add_child(filters)
+	for f: Array in INV_FILTERS:
+		var on: bool = _inv_filter == f[0]
+		var b := _btn(String(f[1]), C_GOLD if on else C_BORDER, 16, Vector2(0, 44))
+		b.name = "InvFilter_" + String(f[0])
+		b.pressed.connect(func() -> void:
+			_inv_filter = String(f[0])
+			refresh())
+		filters.add_child(b)
+	var sorts := HFlowContainer.new()
+	sorts.name = "InvSorts"
+	sorts.add_theme_constant_override("separation", 8)
+	_content.add_child(sorts)
+	sorts.add_child(_lbl("Tri :", 15, C_DIM))
+	for s: Array in INV_SORTS:
+		var on2: bool = _inv_sort == s[0]
+		var b2 := _btn(String(s[1]), C_GOLD if on2 else C_BORDER, 16, Vector2(0, 44))
+		b2.name = "InvSort_" + String(s[0])
+		b2.pressed.connect(func() -> void:
+			_inv_sort = String(s[0])
+			refresh())
+		sorts.add_child(b2)
+
+	# ── Consommables (inchangé : mêmes lignes et boutons que le chantier 13) ────
+	if _inv_filter == "tout" or _inv_filter == "conso":
+		_inv_section_conso()
+
+	# ── Équipement libre ────────────────────────────────────────────────────────
+	if _inv_filter == "tout" or _inv_filter == "stuff":
+		_inv_section_stuff(inv)
+
+	# ── Pierres et éclats ───────────────────────────────────────────────────────
+	if _inv_filter == "tout" or _inv_filter == "pierres":
+		_inv_section_stones()
+
+	# ── Ressources de craft ─────────────────────────────────────────────────────
+	if _inv_filter == "tout" or _inv_filter == "res":
+		_inv_section_resources(res)
+
+
+func _inv_section_conso() -> void:
 	var shown: bool = false
 	for id: String in ProgressionManager.CONSUMABLES:
 		var qty: int = ProgressionManager.consumable_qty(_save, id)
 		if qty <= 0:
 			continue
+		if not shown:
+			var head := _lbl("⚗️ CONSOMMABLES — l'effet se débite à chaque combat", 14, C_DIM)
+			head.name = "InvSectionConso"
+			_content.add_child(head)
 		shown = true
 		var def: Dictionary = ProgressionManager.CONSUMABLES[id]
 		var porteurs: PackedStringArray = []
@@ -3689,9 +3753,153 @@ func _build_inventory() -> void:
 			row.add_child(on)
 		_content.add_child(row)
 	if not shown:
-		var none := _note("Réserve vide — les monstres en laissent parfois tomber.", 18, C_DIM)
+		var none := _note("Réserve vide — les monstres en laissent parfois tomber (6 % par combat).", 18, C_DIM)
 		none.name = "InventoryEmpty"
 		_content.add_child(none)
+
+
+## Objets libres de l'inventaire : pièces identiques regroupées (×N), couleur de rareté.
+## Les actions (équiper, vendre, broyer) restent dans les onglets ÉQUIPEMENTS et la Forge.
+func _inv_section_stuff(inv: Array) -> void:
+	var head := _lbl("🎒 ÉQUIPEMENT — objets libres de l'inventaire (équiper : onglet ÉQUIPEMENTS · vendre, broyer : Forge)", 14, C_DIM)
+	head.name = "InvSectionStuff"
+	_content.add_child(head)
+	if inv.is_empty():
+		_content.add_child(_note("Aucun objet libre — gagnez des combats pour looter du stuff.", 18, C_DIM))
+		return
+	var groups: Dictionary = {}
+	for it: Variant in inv:
+		var item: Dictionary = it
+		var key: String = "%s|%s|%s|%d" % [String(item.get("name", "?")), GearUi.slot_of(item),
+			String(item.get("rarity", "commun")), int(item.get("level", 1))]
+		if not groups.has(key):
+			groups[key] = {"it": item, "n": 0}
+		groups[key]["n"] = int(groups[key]["n"]) + 1
+	var entries: Array = []
+	for k: String in groups.keys():
+		entries.append(groups[k])
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ia: Dictionary = a["it"]
+		var ib: Dictionary = b["it"]
+		match _inv_sort:
+			"nom":
+				if String(ia.get("name", "")).to_lower() != String(ib.get("name", "")).to_lower():
+					return String(ia.get("name", "")).to_lower() < String(ib.get("name", "")).to_lower()
+			"quantite":
+				if int(a["n"]) != int(b["n"]):
+					return int(a["n"]) > int(b["n"])
+			_:
+				var sa: int = GearUi.SLOT_ORDER.find(GearUi.slot_of(ia))
+				var sb: int = GearUi.SLOT_ORDER.find(GearUi.slot_of(ib))
+				if sa != sb:
+					return sa < sb
+		if int(ib.get("level", 1)) != int(ia.get("level", 1)):
+			return int(ib.get("level", 1)) > int(ia.get("level", 1))
+		return String(ia.get("name", "")).to_lower() < String(ib.get("name", "")).to_lower())
+	for i: int in range(entries.size()):
+		var e: Dictionary = entries[i]
+		var it: Dictionary = e["it"]
+		var row := HBoxContainer.new()
+		row.name = "InvGearRow_%d" % i
+		row.add_theme_constant_override("separation", 10)
+		var lbl := _note("%s  %s ×%d\n%s · niveau %d · %s" % [_dot(String(it.get("rarity", "commun"))),
+			String(it.get("name", "?")), int(e["n"]), GearUi.slot_label(GearUi.slot_of(it)),
+			int(it.get("level", 1)), ItemRules.rarity_label(it)], 19, ItemRules.rarity_color(it))
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lbl)
+		_content.add_child(row)
+
+
+func _dot(rarity: String) -> String:
+	match rarity:
+		"legendaire":
+			return "🟠"
+		"epique":
+			return "🟣"
+		"rare":
+			return "🔵"
+	return "⚪"
+
+
+## Pierres de la Nation possédées (avec leur porteuse et leur niveau) et éclats en réserve.
+func _inv_section_stones() -> void:
+	var head := _lbl("💎 PIERRES & ÉCLATS", 14, C_DIM)
+	head.name = "InvSectionPierres"
+	_content.add_child(head)
+	var owned: Dictionary = Stones.owned(_save)
+	if owned.is_empty():
+		_content.add_child(_note("Aucune Pierre de la Nation — elles se gagnent en finissant les donjons.", 18, C_DIM))
+	for biome: String in owned.keys():
+		var lv: int = Stones.level(_save, biome)
+		var owner: String = Stones.owner_of(_save, biome)
+		var row := HBoxContainer.new()
+		row.name = "InvStoneRow_" + biome
+		row.add_theme_constant_override("separation", 10)
+		var lbl := _note("💎 %s ★%d%s\n%s" % [Stones.stone_name(biome), lv, "☆".repeat(Stones.MAX_LEVEL - lv),
+			"Équipée par %s" % owner if owner != "" else "Non équipée"], 19, C_TXT)
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lbl)
+		_content.add_child(row)
+	var shards: Dictionary = Shards.owned(_save)
+	for biome2: String in shards.keys():
+		var n: int = int(shards[biome2])
+		if n <= 0:
+			continue
+		var row2 := HBoxContainer.new()
+		row2.name = "InvShardRow_" + biome2
+		row2.add_theme_constant_override("separation", 10)
+		var lbl2 := _note("✦  Éclats — %s ×%d\nSert à éveiller la pierre (Forge, Atelier d'éclats)." % [Shards.shard_name(biome2), n], 19, C_TXT)
+		lbl2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row2.add_child(lbl2)
+		_content.add_child(row2)
+
+
+## Ressources de craft (Fer, Bois, Cuir, Magie, Venin — et leurs rangs supérieurs « R2 », « R3 »…).
+func _inv_section_resources(res: Dictionary) -> void:
+	var head := _lbl("🧱 RESSOURCES — servent à forger et améliorer (Forge)", 14, C_DIM)
+	head.name = "InvSectionRes"
+	_content.add_child(head)
+	if res.is_empty():
+		_content.add_child(_note("Aucune ressource — le butin de craft tombe après chaque combat.", 18, C_DIM))
+		return
+	var entries: Array = []
+	for k: String in res.keys():
+		if int(res[k]) <= 0:
+			continue
+		entries.append({"k": k, "n": int(res[k])})
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		match _inv_sort:
+			"quantite":
+				if a["n"] != b["n"]:
+					return a["n"] > b["n"]
+			"nom":
+				if _res_label_of(a["k"]).to_lower() != _res_label_of(b["k"]).to_lower():
+					return _res_label_of(a["k"]).to_lower() < _res_label_of(b["k"]).to_lower()
+			_:
+				if a["k"] != b["k"]:
+					return a["k"] < b["k"]
+		return a["n"] > b["n"])
+	for i: int in range(entries.size()):
+		var e: Dictionary = entries[i]
+		var row := HBoxContainer.new()
+		row.name = "InvResRow_" + String(e["k"]).replace("@", "_")
+		row.add_theme_constant_override("separation", 10)
+		var lbl := _note("%s ×%d" % [_res_label_of(String(e["k"])), int(e["n"])], 19, C_TXT)
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lbl)
+		_content.add_child(row)
+
+
+## « Fer » → « Fer », « Fer@2 » → « Fer R2 » (même convention que la Forge).
+func _res_label_of(k: String) -> String:
+	var tier: int = 1
+	var name: String = k
+	if k.contains("@"):
+		var parts: PackedStringArray = k.split("@")
+		name = parts[0]
+		tier = int(parts[1])
+	return name if tier <= 1 else "%s R%d" % [name, tier]
 
 
 func _save_inventory() -> void:
