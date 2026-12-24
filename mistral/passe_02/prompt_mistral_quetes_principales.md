@@ -41,7 +41,7 @@ Avant tout, lis : `Quests.gd`, `Gultur.gd`, `Dungeons.gd`, `Nations.gd`, `Progre
 ## PNJ 3D
 - 5 à 7 nouveaux PNJ par Nation, chacun avec un nom, un rôle, une personnalité et une silhouette reconnaissable. Des PNJ récurrents portent l'histoire.
 - Installe Blender et crée-les par script Python (reproductible). Livre les `.blend`, les `.glb` et les scripts.
-- Style chibi cohérent avec les héros existants (inspiration Dofus/Waven, sans copie).
+- Style chibi léger cohérent avec les PNJ existants (inspiration Dofus/Waven, sans copie).
 - **20 000 triangles maximum** par PNJ, une texture de 1024 px maximum, pieds à l'origine, squelette avec animation `idle` (et `talk` si possible).
 - Inspire-toi de `tools/blend_vers_glb.py`.
 - Pour chaque PNJ, fournis un rendu de face et de 3/4 et le nombre de triangles. Vérifie l'affichage en jeu et l'impact sur les performances.
