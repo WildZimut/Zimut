@@ -91,14 +91,14 @@ def prim(name, op, color, **kw):
     return obj
 
 
-def sph(name, loc, r, color, scale=(1, 1, 1), seg=16, ring=12):
+def sph(name, loc, r, color, scale=(1, 1, 1), seg=30, ring=22):
     o = prim(name, bpy.ops.mesh.primitive_uv_sphere_add, color,
              radius=r, segments=seg, ring_count=ring, location=loc)
     o.scale = scale
     return o
 
 
-def cyl(name, loc, r, depth, color, rot=(0, 0, 0), scale=(1, 1, 1), seg=12):
+def cyl(name, loc, r, depth, color, rot=(0, 0, 0), scale=(1, 1, 1), seg=26):
     o = prim(name, bpy.ops.mesh.primitive_cylinder_add, color,
              radius=r, depth=depth, location=loc, rotation=rot, vertices=seg)
     o.scale = scale
@@ -111,7 +111,7 @@ def box(name, loc, size, color, rot=(0, 0, 0)):
     return o
 
 
-def cone(name, loc, r1, r2, depth, color, rot=(0, 0, 0), seg=14):
+def cone(name, loc, r1, r2, depth, color, rot=(0, 0, 0), seg=30):
     o = prim(name, bpy.ops.mesh.primitive_cone_add, color,
              radius1=r1, radius2=r2, depth=depth, location=loc, rotation=rot, vertices=seg)
     return o
@@ -172,7 +172,7 @@ def build_npc(sp):
         parts.append(hand)
     # tête (grande, chibi)
     head_c = (0, 0.0, 0.86 + (0.0 if not sp.get("hunched") else 0.04))
-    head = sph("tete", head_c, 0.26 * s, SKIN, scale=(0.95, 0.95, 1.0), seg=20, ring=14)
+    head = sph("tete", head_c, 0.26 * s, SKIN, scale=(0.95, 0.95, 1.0), seg=40, ring=28)
     vgroup(head, "tete")
     parts.append(head)
     # yeux + bouche (devant = +y)
@@ -510,9 +510,9 @@ def render_previews(outdir, npc_id, obj):
     bpy.context.collection.objects.link(ground)
     gmat = mat("m_sol", (0.35, 0.42, 0.33))
     ground.data.materials.append(gmat)
-    top = obj.location.z + 1.55
+    top = obj.location.z + 1.75
     for tag, az in (("face", math.radians(90)), ("trois_quarts", math.radians(90 + 40))):
-        cam_o.location = (top * math.cos(az) * 1.35, top * math.sin(az) * 1.35, top * 0.80)
+        cam_o.location = (top * math.cos(az) * 1.55, top * math.sin(az) * 1.55, top * 0.82)
         direction = cam_o.location - obj.location
         cam_o.rotation_euler = direction.to_track_quat("Z", "Y").to_euler()
         sc.render.filepath = os.path.join(outdir, f"{npc_id}_{tag}.png")

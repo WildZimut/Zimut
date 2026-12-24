@@ -83,7 +83,7 @@ func _go() -> void:
 			if mesh != null:
 				tris += mesh.get_faces().size() / 3
 				mn_y = minf(mn_y, mesh.get_aabb().position.y + mi.position.y)
-		ck(tris > 0 and tris <= 20000, "%s : %d triangles (cap 20 000)" % [key, tris])
+		ck(tris >= 13500 and tris <= 22000, "%s : %d triangles (cible 15 000-20 000 ±10 %%)" % [key, tris])
 		ck(mn_y > -0.05, "%s : pieds à l'origine (min.y = %.3f)" % [key, mn_y])
 		# albédo raisonnable
 		var tex_ok: bool = true

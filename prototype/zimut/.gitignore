@@ -34,6 +34,7 @@ Thumbs.db
 # SVG source files (keep in repo)
 !*.svg
 
+
 # Generated textures from SVG (ignore)
 *.png
 *.jpg
@@ -44,6 +45,7 @@ Thumbs.db
 !assets/**/*.png
 !assets/**/*.jpg
 !addons/**/*.png
+!tools/previews/*.png
 # modèle de build Android (installé par le workflow, V147)
 /android/
 
