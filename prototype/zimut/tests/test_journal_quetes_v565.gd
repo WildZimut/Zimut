@@ -40,8 +40,8 @@ func _boot() -> void:
 	Q.accept(adv, q2, {"pois": 0, "pois_total": 9, "finds": 0, "finds_total": 9})
 	adv["quests"][q2["id"]]["st"] = "ready"
 
-	# ── Entrées du journal
-	var ent: Array = Atlas.quest_entries(adv, "foret_sylve")
+	# ── Entrées du journal (niveau joueur 1 : la chaîne principale est verrouillée, aucune entrée ✦)
+	var ent: Array = Atlas.quest_entries(adv, "foret_sylve", d)
 	check(ent.size() == npcs.size(), "une entrée par PNJ des nations découvertes (%d)" % ent.size())
 	check(String(ent[0]["st"]) == "ready", "les quêtes à rendre d'abord (%s)" % String(ent[0]["st"]))
 	var ald: Dictionary = {}
@@ -51,7 +51,8 @@ func _boot() -> void:
 	check(String(ald.get("st", "")) == "active" and int(ald["step"]) == 1, "Aldric : étape 2 en cours")
 	check(not (ald["target"] as Dictionary).is_empty(), "le destinataire du message est connu (%s)" % String(ald["target"].get("name", "")))
 	# ── Repères PNJ
-	var pins: Array = Atlas.npc_pins(adv, "foret_sylve", "aldric", String(ald["target"].get("id", "")))
+	var pins: Array = Atlas.npc_pins(adv, "foret_sylve", "aldric", String(ald["target"].get("id", "")), d)
+	check(pins.size() >= npcs.size() + 5, "les PNJ des quêtes principales figurent aussi (%d)" % pins.size())
 	var roles: Dictionary = {}
 	for p: Dictionary in pins:
 		roles[String(p["role"])] = int(roles.get(String(p["role"]), 0)) + 1
@@ -75,7 +76,7 @@ func _boot() -> void:
 			txt += (l as Label).text + "\n"
 	check(txt.contains("Destinataire") and txt.contains("Donneur") and txt.contains("Récompense"), "fiche : donneur, destinataire, récompense")
 	var qmap: Node = atlas.find_child("QuestMap", true, false)
-	check(qmap != null and (qmap._npcs as Array).size() == npcs.size(), "carte de la quête avec les PNJ")
+	check(qmap != null and (qmap._npcs as Array).size() >= npcs.size(), "carte de la quête avec les PNJ (%d)" % (qmap._npcs as Array).size())
 	check(qmap != null and not qmap._has_player, "pas de repère « Vous » sans position du héros")
 	# toucher une autre quête change la fiche
 	var other: Button = atlas.find_child("Quest_" + String(ent[0]["key"]).replace(":", "_"), true, false)
@@ -85,6 +86,12 @@ func _boot() -> void:
 		other.pressed.emit()
 		await process_frame
 		check(atlas._quest_sel == String(ent[0]["key"]), "toucher une ligne ouvre sa fiche")
+	# niveau joueur 10 : l'entrée « quête principale » dorée apparaît (rubrique séparée)
+	d["level"] = 10
+	var ent10: Array = Atlas.quest_entries(adv, "foret_sylve", d)
+	check(bool(ent10[0].get("main", false)) and String(ent10[0]["st"]) == "offer",
+		"niveau 10 : l'entrée quête principale ouvre le journal, avant les secondaires")
+	d["level"] = 1
 	# carte d'une nation : PNJ affichés
 	atlas.select_tab(1)
 	await process_frame
