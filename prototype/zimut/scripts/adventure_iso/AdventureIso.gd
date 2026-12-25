@@ -680,6 +680,7 @@ func _spawn_npc() -> void:
 		# Code couleur des quêtes : rouge = principales (marque plus haute), jaune = secondaires.
 		mark.font_size = 64 if bool(d.get("main", false)) else 48
 		mark.outline_size = 14 if bool(d.get("main", false)) else 12
+		mark.render_priority = 10          # toujours lisible, même devant un bâtiment
 		mark.modulate = Color(1.0, 0.40, 0.35) if bool(d.get("main", false)) else Color(1.0, 0.85, 0.30)
 		mark.outline_modulate = Color(0.24, 0.04, 0.03) if bool(d.get("main", false)) else Color(0.25, 0.18, 0.02)
 		var top: float = node.top_y() + 0.35          # juste au-dessus de la tête réelle du PNJ
@@ -811,7 +812,12 @@ func _interior_when_close() -> void:
 	var d: float = Vector2(((_interiors[_interior_target]["door"] as Vector3).x) - explorer.position.x,
 		((_interiors[_interior_target]["door"] as Vector3).z) - explorer.position.z).length()
 	if d > AdvIsoInterior.DOOR_REACH + 1.5:
-		_interior_target = -1        # visé puis abandonné en route
+		# En route vers le seuil : on n'abandonne que si le héros ne marche plus
+		# (cible changée, chemin introuvable) — pas parce qu'il est encore loin.
+		var ex := explorer as AdvIsoExplorer
+		if ex != null and ex.has_path():
+			return
+		_interior_target = -1
 		return
 	if d > AdvIsoInterior.DOOR_REACH:
 		return
@@ -1396,13 +1402,15 @@ func _npc_spot(d: Dictionary, taken: Array[Vector2i]) -> Variant:
 	var aldric: bool = String(d["id"]) == Quests.ALDRIC_ID
 	var rings: Array = [[Vector2i(2, -1), Vector2i(1, -2), Vector2i(2, 1), Vector2i(-1, -2), Vector2i(3, 0), Vector2i(0, 2)]] if aldric else []
 	if not aldric:
-		for r: int in [2, 3, 1, 4]:
+		for r: int in [2, 3, 1, 4, 5, 6]:
 			var ring: Array = []
 			for dy: int in range(-r, r + 1):
 				for dx: int in range(-r, r + 1):
 					if maxi(absi(dx), absi(dy)) == r:
 						ring.append(Vector2i(dx, dy))
 			rings.append(ring)
+	# la recherche stricte (place dégagée) s'étend jusqu'à 6 cases alentour : un PNJ
+	# caché par un bâtiment n'est accepté qu'en tout dernier recours.
 	for strict: bool in [true, false]:
 		var found: Variant = _npc_spot_pass(ctr, rings, taken, strict, d.get("avoid", null))
 		if found != null:
@@ -1692,7 +1700,10 @@ func _main_quest_dialog(d: Dictionary, box: VBoxContainer, accent: Color) -> voi
 	var giver: Dictionary = (q.get("giver_def", {}) as Dictionary) if not q.is_empty() else {}
 	var giver_is_me: bool = String(d["id"]) == String(giver.get("id", ""))
 	if q.is_empty():
-		body = "La chaîne des quêtes principales est accomplie. Que les Pierres vous gardent !"
+		if not QuestsMain.unlocked(manager.save, zone_id):
+			body = "%s\n\nReviens quand tu auras fait tes preuves, voyageur : les grandes affaires commencent au niveau %d." % [_idle_line(d), QuestsMain.unlock_level(zone_id)]
+		else:
+			body = "La chaîne des quêtes principales est accomplie. Que les Pierres vous gardent !"
 		buttons.append(["AU REVOIR", accent, _close_modal])
 	else:
 		match String(q["st"]):

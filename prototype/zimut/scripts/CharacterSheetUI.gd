@@ -365,6 +365,10 @@ func _build() -> void:
 	top.add_child(sp)
 	_res_label = _lbl("", 24, C_TXT)
 	top.add_child(_res_label)
+	var forge := _btn("⚒  FORGE", Color(0.95, 0.75, 0.30), 24, Vector2(150, 56))
+	forge.name = "ForgeButton"
+	forge.pressed.connect(func() -> void: _open_forge())
+	top.add_child(forge)
 	var close := _btn("✕  FERMER", Color(0.95, 0.75, 0.30), 24, Vector2(200, 56))
 	close.pressed.connect(func() -> void: closed.emit())
 	top.add_child(close)
@@ -3816,18 +3820,34 @@ func _build_inventory() -> void:
 	_content.add_child(summary)
 
 	# Deux zones : vignettes à gauche (3/4), détail de l'objet à droite (1/4).
+	# La page remplit toute la hauteur disponible : seule la colonne de gauche
+	# défile (à l'intérieur), le panneau de détail reste en place.
+	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_inv_entries.clear()
 	_inv_vg.clear()
 	var cols := HBoxContainer.new()
 	cols.name = "InvColumns"
 	cols.add_theme_constant_override("separation", 14)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content.add_child(cols)
 	var left := VBoxContainer.new()
 	left.name = "InvLeft"
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 3.0
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 8)
 	cols.add_child(left)
+	var list_scroll := ScrollContainer.new()
+	list_scroll.name = "InvListScroll"
+	list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.install(list_scroll)
+	left.add_child(list_scroll)
+	left = VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 8)
+	list_scroll.add_child(left)
 
 	# ── Filtres et tri (gauche) ────────────────────────────────────────────────
 	var filters := HFlowContainer.new()
@@ -3870,6 +3890,7 @@ func _build_inventory() -> void:
 	var right := PanelContainer.new()
 	right.name = "InvDetail"
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.0
 	right.add_theme_stylebox_override("panel", _box(C_PANEL, C_BORDER, 14, 2, 14))
 	cols.add_child(right)

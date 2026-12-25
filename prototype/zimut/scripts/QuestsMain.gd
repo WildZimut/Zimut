@@ -172,9 +172,13 @@ static func mark_for(adv: Dictionary, zone: String, npc_id: String, save: Dictio
 				"talk", "choice":
 					return "!" if npc_id == target else ""
 				"fetch":
-					return "!" if (npc_id == giver and int((q["items"] as Dictionary).get(String(q.get("objet", "")), 0)) >= int(q.get("n", 1))) else ""
+					if npc_id == giver and int((q["items"] as Dictionary).get(String(q.get("objet", "")), 0)) >= int(q.get("n", 1)):
+						return "!"
+					return "…" if npc_id == giver else ""
+				# chasse, exploration, élite, donjon : l'objectif est ailleurs — le donneur
+				# porte « … » pour qu'aucun PNJ de quête ne reste sans marque.
 				_:
-					return ""
+					return "…" if npc_id == giver else ""
 		"ready":
 			return "!" if npc_id == giver else ""
 	return ""

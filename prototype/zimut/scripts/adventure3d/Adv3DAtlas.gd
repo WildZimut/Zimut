@@ -621,6 +621,33 @@ func _fill_nation_details(det: VBoxContainer, zone: String) -> void:
 		for k4: String in dkeys:
 			dbox.add_child(_dungeon_row(defs, k4, zone))
 
+	# Bâtisses visitables (forge, échoppe…) : leur seuil est localisé sur la carte.
+	var inters: Array = AdvIsoInterior.interior_doors(AdventureTerrain.zone_terrain(zone))
+	if not inters.is_empty():
+		var ibox := _card(det, "🏠 Bâtisses (%d)" % inters.size())
+		for d2: Dictionary in inters:
+			var irow := HBoxContainer.new()
+			irow.mouse_filter = Control.MOUSE_FILTER_STOP
+			irow.tooltip_text = "Toucher pour localiser sur la carte"
+			var door: Vector2i = d2["door"] as Vector2i
+			var lbl2: Label = U.lbl("%s — %s" % [AdvIsoInterior.title(String(d2["interior"])),
+				"sur le seuil de la bâtisse"], 18, U.C_TXT)
+			lbl2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lbl2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			irow.add_child(lbl2)
+			var ipin: Label = U.lbl("📍", 16, U.C_DIM)
+			ipin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			irow.add_child(ipin)
+			var iz: String = zone
+			irow.gui_input.connect(func(ev: InputEvent) -> void:
+				if _is_press(ev):
+					_locate(iz, door))
+			ibox.add_child(irow)
+		var hint: Label = U.lbl("Entrez : touchez la bâtisse en jeu — le héros rejoint le seuil et la pièce s'ouvre.", 15, U.C_DIM)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ibox.add_child(hint)
+
 	# Portails.
 	var gates: Dictionary = ProgressionManager.adventure_gates(zone)
 	if not gates.is_empty():
