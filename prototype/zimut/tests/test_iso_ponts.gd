@@ -100,16 +100,44 @@ func _go() -> void:
 			if pn != Vector3.ZERO:
 				var ctr: Vector2 = b["ctr"]
 				var baxis := Vector2(1.0, 0.0) if String(b["dir"]) == "x" else Vector2(0.0, 1.0)
+				var tc: Vector3 = IW.TOWARD_CAM
+				var deck: Transform3D = Transform3D()
+				for key: String in IW.DECK_ANCHORS:
+					var tex0: Texture2D = IW.decor_texture(key)
+					if tex0 == null:
+						continue
+					var tr: Transform3D = IW._deck_transform(key, String(b["dir"]), Vector3(ctr.x, 0.0, ctr.y),
+						float(tex0.get_height()) / float(tex0.get_width()))
+					if tr.origin.distance_to(b["plane_o"]) < 0.01:
+						deck = tr
+						break
+				ck(deck != Transform3D(), "%s pont %s : image du tablier retrouvée" % [z, str(c0)])
 				var covered := true
-				var along: float = -IW.BRIDGE_LEN * AW.CELL * 0.5 - 0.6
-				while along <= IW.BRIDGE_LEN * AW.CELL * 0.5 + 0.6:
-					var lp := Vector3(ctr.x + baxis.x * along, 0.0, ctr.y + baxis.y * along)
-					var sh: float = IW.deck_cam_shift(t, lp)
-					var after: float = pn.dot(lp + IW.TOWARD_CAM * sh - (b["plane_o"] as Vector3))
-					var before: float = pn.dot(lp - (b["plane_o"] as Vector3))
-					if before < 0.0 and after < IW.DECK_FRONT_MARGIN - 0.01:
-						covered = false
-					along += 0.5
+				if deck != Transform3D():
+					# ombre au sol de l'image (parallélogramme) : c'est la zone d'écran où
+					# l'image cache ce qui est derrière son plan — le biais doit la couvrir
+					# en entier autour du tablier (entrées et sorties comprises)
+					var sh_of := func(q: Vector3) -> Vector2:
+						return Vector2(q.x, q.z) - Vector2(tc.x, tc.z) * (q.y / tc.y)
+					var sa: Vector2 = sh_of.call(deck * Vector3(-0.5, 0.0, 0.0))
+					var bu: Vector2 = sh_of.call(deck * Vector3(0.5, 0.0, 0.0)) - sa
+					var bv: Vector2 = sh_of.call(deck * Vector3(-0.5, 1.0, 0.0)) - sa
+					var det: float = bu.x * bv.y - bu.y * bv.x
+					for perp: float in [-1.4, -0.7, 0.0, 0.7, 1.4]:
+						var along: float = -IW.BRIDGE_LEN * AW.CELL * 0.5 - 3.0
+						while along <= IW.BRIDGE_LEN * AW.CELL * 0.5 + 3.0:
+							var lp := Vector3(ctr.x + baxis.x * along - baxis.y * perp, 0.0,
+								ctr.y + baxis.y * along + baxis.x * perp)
+							var rel: Vector2 = sh_of.call(lp) - sa
+							var u: float = (rel.x * bv.y - rel.y * bv.x) / det
+							var v: float = (bu.x * rel.y - bu.y * rel.x) / det
+							var before: float = pn.dot(lp - (b["plane_o"] as Vector3))
+							if before < 0.0 and u >= 0.0 and u <= 1.0 and v >= 0.0 and v <= 1.0:
+								var sh: float = IW.deck_cam_shift(t, lp)
+								var after: float = pn.dot(lp + tc * sh - (b["plane_o"] as Vector3))
+								if after < IW.DECK_FRONT_MARGIN - 0.01:
+									covered = false
+							along += 0.5
 				ck(covered, "%s pont %s : héros devant l'image du tablier sur toute la traversée" % [z, str(c0)])
 			# traversée d'une berge à l'autre
 			var a: Vector2i = c0 - axis
