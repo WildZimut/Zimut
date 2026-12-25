@@ -51,27 +51,33 @@ func _run() -> void:
 	# ── 1. Tout est visible par défaut ──────────────────────────────────────────────
 	check(_content_node(ui, "InvFilters") != null, "la rangée de filtres existe")
 	check(_content_node(ui, "InvSectionConso") != null, "section Consommables visible (tout)")
-	check(_content_node(ui, "InvRow_elixir_force") != null, "ligne consommable conservée (InvRow_elixir_force)")
+	check(_content_node(ui, "InvVg_conso_elixir_force") != null, "vignette consommable (InvVg_conso_elixir_force)")
 	check(_content_node(ui, "InvSectionStuff") != null, "section Équipement visible")
 	check(_content_node(ui, "InvSectionPierres") != null, "section Pierres & éclats visible")
-	check(_content_node(ui, "InvStoneRow_Forêt") != null, "la Pierre de la Sylve est listée")
-	check(_content_node(ui, "InvShardRow_Forêt") != null, "les éclats de la Sylve sont listés")
+	check(_content_node(ui, "InvVg_stone_Forêt") != null, "la Pierre de la Sylve est listée")
+	check(_content_node(ui, "InvVg_shard_Forêt") != null, "les éclats de la Sylve sont listés")
 	check(_content_node(ui, "InvSectionRes") != null, "section Ressources visible")
-	check(_content_node(ui, "InvResRow_Fer") != null, "le Fer est listé")
-	check(_content_node(ui, "InvResRow_Fer_2") != null, "le Fer R2 est listé")
+	check(_content_node(ui, "InvVg_res_Fer") != null, "le Fer est listé")
+	check(_content_node(ui, "InvVg_res_Fer_2") != null, "le Fer R2 est listé")
 
-	# ── 2. Les objets identiques sont regroupés ─────────────────────────────────────
+	# ── 2. Les objets identiques sont regroupés (une vignette, badge ×2) ───────────
 	var blades: int = 0
 	var total_blades: int = 0
-	for n: Node in (ui._content as Node).get_children():
-		if n is HBoxContainer and String(n.name).begins_with("InvGearRow_"):
-			var txt: String = str((n as HBoxContainer).find_children("*", "Label", true, false)[0].get("text"))
-			if txt.contains("Lame de test"):
-				blades += 1
-				if txt.contains("×2"):
-					total_blades += 1
-	check(blades == 1, "les deux Lames de test sont regroupées sur une ligne")
-	check(total_blades == 1, "la ligne affiche ×2")
+	for n: Node in (ui._content as Node).find_children("InvVg_stuff_*", "Button", true, false):
+		var txts: Array = (n as Button).find_children("*", "Label", true, false)
+		var txt: String = ""
+		var qty: String = ""
+		for l: Label in txts:
+			if String(l.name) != "" and String(l.text).contains("Lame de test"):
+				txt = String(l.text)
+			if String(l.text).begins_with("×"):
+				qty = String(l.text)
+		if txt != "":
+			blades += 1
+			if qty == "×2":
+				total_blades += 1
+	check(blades == 1, "les deux Lames de test sont regroupées sur une vignette")
+	check(total_blades == 1, "la vignette affiche ×2")
 
 	# ── 3. Le filtre Ressources cache le reste ──────────────────────────────────────
 	var bres: Button = _content_node(ui, "InvFilter_res") as Button
@@ -92,9 +98,8 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 	var order: PackedStringArray = []
-	for n2: Node in (ui._content as Node).get_children():
-		if n2 is HBoxContainer and String(n2.name).begins_with("InvResRow_"):
-			order.append(String(n2.name).trim_prefix("InvResRow_"))
+	for n2: Node in (ui._content as Node).find_children("InvVg_res_*", "Button", true, false):
+		order.append(String(n2.name).trim_prefix("InvVg_res_"))
 	check(order.size() == 4, "quatre ressources listées (%s)" % ", ".join(order))
 	if order.size() == 4:
 		check(order[0] == "Fer", "tri par quantité : le Fer (×12) est premier")

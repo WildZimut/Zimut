@@ -46,17 +46,23 @@ func _run() -> void:
 
 	var sum: Node = _content_node(ui, "InventorySummary")
 	check(sum != null and "4 flacon" in String((sum as Label).text), "résumé : 4 flacons en réserve")
-	check(_content_node(ui, "InvRow_elixir_force") != null, "ligne élixir de force (×3)")
-	check(_content_node(ui, "InvRow_tonique_vita") != null, "ligne tonique de vie (porté par Mage)")
-	check(_content_node(ui, "InvRow_gris_gris") == null, "les flacons non possédés ne sont pas listés")
+	check(_content_node(ui, "InvVg_conso_elixir_force") != null, "vignette élixir de force (×3)")
+	check(_content_node(ui, "InvVg_conso_tonique_vita") != null, "vignette tonique de vie (porté par Mage)")
+	check(_content_node(ui, "InvVg_conso_gris_gris") == null, "les flacons non possédés ne sont pas listés")
 
-	# Poser depuis l'onglet : bouton « Équiper sur Chasseur » de la ligne élixir.
-	var row: Node = _content_node(ui, "InvRow_elixir_force")
+	# Poser depuis l'onglet : vignette élixir sélectionnée → bouton « Équiper sur Chasseur » du détail.
+	var row: Node = _content_node(ui, "InvVg_conso_elixir_force")
+	check(row != null, "la vignette élixir est présente")
+	if row != null:
+		(row as Button).pressed.emit()
+		await process_frame
+	var detail: Node = _content_node(ui, "InvDetail")
+	check(detail != null and "Élixir de force" in _detail_text(detail), "le détail affiche l'élixir sélectionné")
 	var eq_btn: Button = null
-	for b: Node in (row as Node).find_children("*", "Button", true, false):
+	for b: Node in (detail as Node).find_children("*", "Button", true, false):
 		if "Équiper" in (b as Button).text:
 			eq_btn = b
-	check(eq_btn != null and not eq_btn.disabled, "bouton « Équiper sur Chasseur » actif")
+	check(eq_btn != null and not eq_btn.disabled, "bouton « Équiper sur Chasseur » actif (détail)")
 	if eq_btn != null:
 		eq_btn.pressed.emit()
 		await process_frame
@@ -65,15 +71,15 @@ func _run() -> void:
 	check(pm.load_save(4).get("hero_consumables", {}).get("Chasseur", "") == "elixir_force",
 		"l'équipement est écrit dans la sauvegarde")
 
-	# Après re-affichage, la ligne propose « Retirer ».
+	# Après re-affichage, le détail (sélection conservée) propose « Retirer ».
 	ui.refresh()
 	await process_frame
-	var row2: Node = _content_node(ui, "InvRow_elixir_force")
+	var detail2: Node = _content_node(ui, "InvDetail")
 	var off_btn: Button = null
-	for b2: Node in (row2 as Node).find_children("*", "Button", true, false):
+	for b2: Node in (detail2 as Node).find_children("*", "Button", true, false):
 		if "Retirer" in (b2 as Button).text:
 			off_btn = b2
-	check(off_btn != null, "la ligne équipée propose « Retirer »")
+	check(off_btn != null, "le détail de l'objet équipé propose « Retirer »")
 	if off_btn != null:
 		off_btn.pressed.emit()
 		await process_frame
@@ -105,8 +111,12 @@ func _run() -> void:
 		quit(0)
 
 
+func _detail_text(detail: Node) -> String:
+	var out: String = ""
+	for l: Label in (detail as Node).find_children("*", "Label", true, false):
+		out += String(l.text) + "\n"
+	return out
+
+
 func _content_node(ui: Node, node_name: String) -> Node:
-	for c: Node in (ui._content as Node).get_children():
-		if String(c.name) == node_name:
-			return c
-	return null
+	return (ui._content as Node).find_child(node_name, true, false)

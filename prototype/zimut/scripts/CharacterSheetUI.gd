@@ -3784,6 +3784,17 @@ const INV_FILTERS: Array = [["tout", "Tout"], ["conso", "Consommables"], ["stuff
 const INV_SORTS: Array = [["categorie", "Catégorie"], ["nom", "Nom"], ["quantite", "Quantité"]]
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+#  Onglet INVENTAIRE — deux zones : les items en vignettes à gauche (~3/4 de
+#  la largeur), le détail de l'item sélectionné à droite (~1/4). Sections :
+#  consommables, équipement libre, pierres et éclats, ressources de craft.
+# ═══════════════════════════════════════════════════════════════════════════
+
+var _inv_detail_key: String = ""      # clé de la vignette sélectionnée (détail à droite)
+var _inv_detail_box: VBoxContainer = null
+var _inv_vg: Dictionary = {}          # clé -> bouton vignette de la vue courante
+var _inv_entries: Dictionary = {}     # clé -> {kind, ...} des vignettes visibles
+
 func _build_inventory() -> void:
 	_content.add_child(_note("Tout ce qui n'est pas du stuff. Le consommable équipé se lance et se débite automatiquement à chaque combat — l'emplacement ⚗️ de l'onglet ÉQUIPEMENTS règle la même chose.", 17, C_DIM))
 	var cs: Dictionary = ProgressionManager.consumables(_save)
@@ -3797,11 +3808,25 @@ func _build_inventory() -> void:
 	summary.name = "InventorySummary"
 	_content.add_child(summary)
 
-	# ── Filtres et tri ──────────────────────────────────────────────────────────
+	# Deux zones : vignettes à gauche (3/4), détail de l'objet à droite (1/4).
+	_inv_entries.clear()
+	_inv_vg.clear()
+	var cols := HBoxContainer.new()
+	cols.name = "InvColumns"
+	cols.add_theme_constant_override("separation", 14)
+	_content.add_child(cols)
+	var left := VBoxContainer.new()
+	left.name = "InvLeft"
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 3.0
+	left.add_theme_constant_override("separation", 8)
+	cols.add_child(left)
+
+	# ── Filtres et tri (gauche) ────────────────────────────────────────────────
 	var filters := HFlowContainer.new()
 	filters.name = "InvFilters"
 	filters.add_theme_constant_override("separation", 8)
-	_content.add_child(filters)
+	left.add_child(filters)
 	for f: Array in INV_FILTERS:
 		var on: bool = _inv_filter == f[0]
 		var b := _btn(String(f[1]), C_GOLD if on else C_BORDER, 16, Vector2(0, 44))
@@ -3813,7 +3838,7 @@ func _build_inventory() -> void:
 	var sorts := HFlowContainer.new()
 	sorts.name = "InvSorts"
 	sorts.add_theme_constant_override("separation", 8)
-	_content.add_child(sorts)
+	left.add_child(sorts)
 	sorts.add_child(_lbl("Tri :", 15, C_DIM))
 	for s: Array in INV_SORTS:
 		var on2: bool = _inv_sort == s[0]
@@ -3824,25 +3849,103 @@ func _build_inventory() -> void:
 			refresh())
 		sorts.add_child(b2)
 
-	# ── Consommables (inchangé : mêmes lignes et boutons que le chantier 13) ────
+	# ── Sections (gauche) ──────────────────────────────────────────────────────
 	if _inv_filter == "tout" or _inv_filter == "conso":
-		_inv_section_conso()
-
-	# ── Équipement libre ────────────────────────────────────────────────────────
+		_inv_section_conso(left)
 	if _inv_filter == "tout" or _inv_filter == "stuff":
-		_inv_section_stuff(inv)
-
-	# ── Pierres et éclats ───────────────────────────────────────────────────────
+		_inv_section_stuff(left, inv)
 	if _inv_filter == "tout" or _inv_filter == "pierres":
-		_inv_section_stones()
-
-	# ── Ressources de craft ─────────────────────────────────────────────────────
+		_inv_section_stones(left)
 	if _inv_filter == "tout" or _inv_filter == "res":
-		_inv_section_resources(res)
+		_inv_section_resources(left, res)
+
+	# ── Détail (droite) ────────────────────────────────────────────────────────
+	var right := PanelContainer.new()
+	right.name = "InvDetail"
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_stretch_ratio = 1.0
+	right.add_theme_stylebox_override("panel", _box(C_PANEL, C_BORDER, 14, 2, 14))
+	cols.add_child(right)
+	_inv_detail_box = VBoxContainer.new()
+	_inv_detail_box.add_theme_constant_override("separation", 8)
+	right.add_child(_inv_detail_box)
+	if not _inv_entries.has(_inv_detail_key):
+		_inv_detail_key = String(_inv_entries.keys().front()) if not _inv_entries.is_empty() else ""
+	_inv_refresh_detail()
 
 
-func _inv_section_conso() -> void:
+## Vignette de la grille de gauche : icône, nom, sous-titre, badge de quantité,
+## bord coloré (rareté) et surbrillance dorée quand elle est sélectionnée.
+func _inv_vignette(key: String, icon_node: Control, name_txt: String, sub_txt: String,
+		qty: int, edge: Color) -> Button:
+	var b := Button.new()
+	b.name = "InvVg_" + key.replace("|", "_").replace("@", "_").replace(":", "_").replace(",", "_")
+	b.custom_minimum_size = Vector2(132, 124)
+	b.focus_mode = Control.FOCUS_NONE
+	var sel: bool = _inv_detail_key == key
+	b.add_theme_stylebox_override("normal", _box(C_CARD, C_GOLD if sel else edge.darkened(0.15), 12, 3 if sel else 2, 8))
+	b.add_theme_stylebox_override("hover", _box(C_CARD_HI, C_GOLD if sel else edge.lightened(0.2), 12, 3 if sel else 2, 8))
+	b.add_theme_stylebox_override("pressed", _box(C_CARD_HI, C_GOLD, 12, 3, 8))
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 6
+	v.offset_right = -6
+	v.offset_top = 8
+	v.offset_bottom = -8
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	icon_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(icon_node)
+	var nm := _lbl(name_txt, 13, C_TXT)
+	nm.custom_minimum_size = Vector2(118, 0)
+	nm.clip_text = true
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(nm)
+	if sub_txt != "":
+		var sb := _lbl(sub_txt, 11, C_DIM)
+		sb.custom_minimum_size = Vector2(118, 0)
+		sb.clip_text = true
+		sb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(sb)
+	if qty > 1:
+		var q := _lbl("×%d" % qty, 14, C_GOLD, true)
+		q.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		q.offset_left = -52
+		q.offset_right = -6
+		q.offset_top = 2
+		q.offset_bottom = 24
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(q)
+	b.pressed.connect(func() -> void:
+		_inv_detail_key = key
+		_inv_restyle_vignettes()
+		_inv_refresh_detail())
+	_inv_vg[key] = b
+	_inv_entries[key] = {"kind": "", "payload": {}}
+	return b
+
+
+func _inv_restyle_vignettes() -> void:
+	for k: String in _inv_vg.keys():
+		var b: Button = _inv_vg[k]
+		if not is_instance_valid(b):
+			continue
+		var e: Dictionary = _inv_entries.get(k, {}) as Dictionary
+		var it: Dictionary = e.get("it", {}) as Dictionary
+		var edge: Color = ItemRules.rarity_color(it) if not it.is_empty() else C_BORDER
+		var sel: bool = k == _inv_detail_key
+		b.add_theme_stylebox_override("normal", _box(C_CARD, C_GOLD if sel else edge.darkened(0.15), 12, 3 if sel else 2, 8))
+		b.add_theme_stylebox_override("hover", _box(C_CARD_HI, C_GOLD if sel else edge.lightened(0.2), 12, 3 if sel else 2, 8))
+
+
+func _inv_section_conso(left: VBoxContainer) -> void:
 	var shown: bool = false
+	var grid: GridContainer = null
 	for id: String in ProgressionManager.CONSUMABLES:
 		var qty: int = ProgressionManager.consumable_qty(_save, id)
 		if qty <= 0:
@@ -3850,53 +3953,28 @@ func _inv_section_conso() -> void:
 		if not shown:
 			var head := _lbl("⚗️ CONSOMMABLES — l'effet se débite à chaque combat", 14, C_DIM)
 			head.name = "InvSectionConso"
-			_content.add_child(head)
+			left.add_child(head)
+			grid = _inv_grid(left)
 		shown = true
 		var def: Dictionary = ProgressionManager.CONSUMABLES[id]
-		var porteurs: PackedStringArray = []
-		for m: Dictionary in _save.get("team", []) as Array:
-			var classe: String = String(m.get("classe", ""))
-			if ProgressionManager.hero_consumable(_save, classe) == id:
-				porteurs.append(classe)
-		var lbl := _note("%s  %s ×%d\n%s%s" % [String(def["icon"]), String(def["label"]), qty,
-			String(def["desc"]),
-			"\nÉquipé sur : %s" % ", ".join(porteurs) if not porteurs.is_empty() else ""], 19, C_TXT)
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.custom_minimum_size.x = 420.0
-		var row := HBoxContainer.new()
-		row.name = "InvRow_" + id
-		row.add_theme_constant_override("separation", 10)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
-		var has: String = ProgressionManager.hero_consumable(_save, _classe)
-		if has == id:
-			var off := _btn("Retirer de %s" % _classe, C_BORDER, 17, Vector2(190, 48))
-			off.pressed.connect(func() -> void:
-				ProgressionManager.equip_consumable(_save, _classe, "")
-				_save_inventory())
-			row.add_child(off)
-		else:
-			var on := _btn("Équiper sur %s" % _classe, C_GOLD, 17, Vector2(210, 48))
-			on.disabled = _classe == "" or qty <= 0
-			on.pressed.connect(func() -> void:
-				ProgressionManager.equip_consumable(_save, _classe, id)
-				_save_inventory())
-			row.add_child(on)
-		_content.add_child(row)
+		var key: String = "conso:" + id
+		var vg := _inv_vignette(key, _lbl(String(def["icon"]), 34, C_TXT), String(def["label"]), "", qty, C_GOOD)
+		_inv_entries[key] = {"kind": "conso", "id": id, "qty": qty}
+		grid.add_child(vg)
 	if not shown:
 		var none := _note("Réserve vide — les monstres en laissent parfois tomber (6 % par combat).", 18, C_DIM)
 		none.name = "InventoryEmpty"
-		_content.add_child(none)
+		left.add_child(none)
 
 
-## Objets libres de l'inventaire : pièces identiques regroupées (×N), couleur de rareté.
-## Les actions (équiper, vendre, broyer) restent dans les onglets ÉQUIPEMENTS et la Forge.
-func _inv_section_stuff(inv: Array) -> void:
+## Objets libres de l'inventaire : pièces identiques regroupées (×N) en vignettes,
+## bord à la couleur de rareté. Les actions restent dans ÉQUIPEMENTS et la Forge.
+func _inv_section_stuff(left: VBoxContainer, inv: Array) -> void:
 	var head := _lbl("🎒 ÉQUIPEMENT — objets libres de l'inventaire (équiper : onglet ÉQUIPEMENTS · vendre, broyer : Forge)", 14, C_DIM)
 	head.name = "InvSectionStuff"
-	_content.add_child(head)
+	left.add_child(head)
 	if inv.is_empty():
-		_content.add_child(_note("Aucun objet libre — gagnez des combats pour looter du stuff.", 18, C_DIM))
+		left.add_child(_note("Aucun objet libre — gagnez des combats pour looter du stuff.", 18, C_DIM))
 		return
 	var groups: Dictionary = {}
 	for it: Variant in inv:
@@ -3920,79 +3998,64 @@ func _inv_section_stuff(inv: Array) -> void:
 				if int(a["n"]) != int(b["n"]):
 					return int(a["n"]) > int(b["n"])
 			_:
-				var sa: int = GearUi.SLOT_ORDER.find(GearUi.slot_of(ia))
-				var sb: int = GearUi.SLOT_ORDER.find(GearUi.slot_of(ib))
+				var sa: String = GearUi.slot_of(ia)
+				var sb: String = GearUi.slot_of(ib)
 				if sa != sb:
-					return sa < sb
-		if int(ib.get("level", 1)) != int(ia.get("level", 1)):
-			return int(ib.get("level", 1)) > int(ia.get("level", 1))
+					return GearUi.SLOT_ORDER.find(sa) < GearUi.SLOT_ORDER.find(sb)
 		return String(ia.get("name", "")).to_lower() < String(ib.get("name", "")).to_lower())
-	for i: int in range(entries.size()):
-		var e: Dictionary = entries[i]
+	var grid := _inv_grid(left)
+	for e: Dictionary in entries:
 		var it: Dictionary = e["it"]
-		var row := HBoxContainer.new()
-		row.name = "InvGearRow_%d" % i
-		row.add_theme_constant_override("separation", 10)
-		var lbl := _note("%s  %s ×%d\n%s · niveau %d · %s" % [_dot(String(it.get("rarity", "commun"))),
-			String(it.get("name", "?")), int(e["n"]), GearUi.slot_label(GearUi.slot_of(it)),
-			int(it.get("level", 1)), ItemRules.rarity_label(it)], 19, ItemRules.rarity_color(it))
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
-		_content.add_child(row)
-
-
-func _dot(rarity: String) -> String:
-	match rarity:
-		"legendaire":
-			return "🟠"
-		"epique":
-			return "🟣"
-		"rare":
-			return "🔵"
-	return "⚪"
+		var key: String = "%s|%s|%s|%d" % [String(it.get("name", "?")), GearUi.slot_of(it),
+			String(it.get("rarity", "commun")), int(it.get("level", 1))]
+		var vg := _inv_vignette("stuff:" + key, GearUi.tile(GearUi.slot_of(it), 52.0),
+			ItemRules.display_name(it), String(GearUi.RARITY_LABEL.get(String(it.get("rarity", "commun")), "")),
+			int(e["n"]), ItemRules.rarity_color(it))
+		_inv_entries["stuff:" + key] = {"kind": "stuff", "it": it, "n": int(e["n"])}
+		grid.add_child(vg)
 
 
 ## Pierres de la Nation possédées (avec leur porteuse et leur niveau) et éclats en réserve.
-func _inv_section_stones() -> void:
+func _inv_section_stones(left: VBoxContainer) -> void:
 	var head := _lbl("💎 PIERRES & ÉCLATS", 14, C_DIM)
 	head.name = "InvSectionPierres"
-	_content.add_child(head)
+	left.add_child(head)
 	var owned: Dictionary = Stones.owned(_save)
 	if owned.is_empty():
-		_content.add_child(_note("Aucune Pierre de la Nation — elles se gagnent en finissant les donjons.", 18, C_DIM))
+		left.add_child(_note("Aucune Pierre de la Nation — elles se gagnent en finissant les donjons.", 18, C_DIM))
+	var grid: GridContainer = null
 	for biome: String in owned.keys():
+		if grid == null:
+			grid = _inv_grid(left)
 		var lv: int = Stones.level(_save, biome)
 		var owner: String = Stones.owner_of(_save, biome)
-		var row := HBoxContainer.new()
-		row.name = "InvStoneRow_" + biome
-		row.add_theme_constant_override("separation", 10)
-		var lbl := _note("💎 %s ★%d%s\n%s" % [Stones.stone_name(biome), lv, "☆".repeat(Stones.MAX_LEVEL - lv),
-			"Équipée par %s" % owner if owner != "" else "Non équipée"], 19, C_TXT)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
-		_content.add_child(row)
+		var key: String = "stone:" + biome
+		var vg := _inv_vignette(key, _lbl("💎", 34, C_TXT), Stones.stone_name(biome),
+			"★%d%s" % [lv, "☆".repeat(Stones.MAX_LEVEL - lv)], 1,
+			C_GOLD if owner != "" else C_BORDER)
+		_inv_entries[key] = {"kind": "stone", "biome": biome, "lv": lv, "owner": owner}
+		grid.add_child(vg)
 	var shards: Dictionary = Shards.owned(_save)
+	var grid2: GridContainer = null
 	for biome2: String in shards.keys():
 		var n: int = int(shards[biome2])
 		if n <= 0:
 			continue
-		var row2 := HBoxContainer.new()
-		row2.name = "InvShardRow_" + biome2
-		row2.add_theme_constant_override("separation", 10)
-		var lbl2 := _note("✦  Éclats — %s ×%d\nSert à éveiller la pierre (Forge, Atelier d'éclats)." % [Shards.shard_name(biome2), n], 19, C_TXT)
-		lbl2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row2.add_child(lbl2)
-		_content.add_child(row2)
+		if grid2 == null:
+			grid2 = _inv_grid(left)
+		var key2: String = "shard:" + biome2
+		var vg2 := _inv_vignette(key2, _lbl("✦", 34, C_TXT), Shards.shard_name(biome2), "Éclats", n, Color(0.55, 0.78, 1.0))
+		_inv_entries[key2] = {"kind": "shard", "biome": biome2, "n": n}
+		grid2.add_child(vg2)
 
 
 ## Ressources de craft (Fer, Bois, Cuir, Magie, Venin — et leurs rangs supérieurs « R2 », « R3 »…).
-func _inv_section_resources(res: Dictionary) -> void:
+func _inv_section_resources(left: VBoxContainer, res: Dictionary) -> void:
 	var head := _lbl("🧱 RESSOURCES — servent à forger et améliorer (Forge)", 14, C_DIM)
 	head.name = "InvSectionRes"
-	_content.add_child(head)
+	left.add_child(head)
 	if res.is_empty():
-		_content.add_child(_note("Aucune ressource — le butin de craft tombe après chaque combat.", 18, C_DIM))
+		left.add_child(_note("Aucune ressource — le butin de craft tombe après chaque combat.", 18, C_DIM))
 		return
 	var entries: Array = []
 	for k: String in res.keys():
@@ -4011,18 +4074,111 @@ func _inv_section_resources(res: Dictionary) -> void:
 				if a["k"] != b["k"]:
 					return a["k"] < b["k"]
 		return a["n"] > b["n"])
-	for i: int in range(entries.size()):
-		var e: Dictionary = entries[i]
-		var row := HBoxContainer.new()
-		row.name = "InvResRow_" + String(e["k"]).replace("@", "_")
-		row.add_theme_constant_override("separation", 10)
-		var lbl := _note("%s ×%d" % [_res_label_of(String(e["k"])), int(e["n"])], 19, C_TXT)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
-		_content.add_child(row)
+	var grid := _inv_grid(left)
+	for e: Dictionary in entries:
+		var key: String = "res:" + String(e["k"])
+		var vg := _inv_vignette(key, _lbl("🧱", 34, C_TXT), _res_label_of(String(e["k"])), "", int(e["n"]), C_BORDER)
+		_inv_entries[key] = {"kind": "res", "k": String(e["k"]), "n": int(e["n"])}
+		grid.add_child(vg)
 
 
-## « Fer » → « Fer », « Fer@2 » → « Fer R2 » (même convention que la Forge).
+## Grille de vignettes (5 colonnes) ajoutée à la colonne de gauche.
+func _inv_grid(left: VBoxContainer) -> GridContainer:
+	var g := GridContainer.new()
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	g.columns = 5
+	left.add_child(g)
+	return g
+
+
+func _inv_refresh_detail() -> void:
+	for c in _inv_detail_box.get_children():
+		_inv_detail_box.remove_child(c)
+		c.queue_free()
+	_inv_detail_box.add_child(_lbl("✦  DÉTAIL", 16, C_GOLD, true))
+	if not _inv_entries.has(_inv_detail_key):
+		_inv_detail_box.add_child(_note("Sélectionnez un objet à gauche pour voir son détail ici.", 17, C_DIM))
+		return
+	var e: Dictionary = _inv_entries[_inv_detail_key]
+	match String(e["kind"]):
+		"conso":
+			var def: Dictionary = ProgressionManager.CONSUMABLES[String(e["id"])]
+			var ic := _lbl(String(def["icon"]), 52, C_TXT)
+			ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_inv_detail_box.add_child(ic)
+			_inv_detail_box.add_child(_lbl("%s ×%d" % [String(def["label"]), int(e["qty"])], 22, C_TXT, true))
+			var d := _note(String(def["desc"]), 17, C_TXT)
+			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_inv_detail_box.add_child(d)
+			var porteurs: PackedStringArray = []
+			for m: Dictionary in _save.get("team", []) as Array:
+				var classe: String = String(m.get("classe", ""))
+				if ProgressionManager.hero_consumable(_save, classe) == String(e["id"]):
+					porteurs.append(classe)
+			if not porteurs.is_empty():
+				_inv_detail_box.add_child(_note("Équipé sur : %s" % ", ".join(porteurs), 17, C_GOOD))
+			var has: String = ProgressionManager.hero_consumable(_save, _classe)
+			if has == String(e["id"]):
+				var off := _btn("Retirer de %s" % _classe, C_BORDER, 17, Vector2(0, 48))
+				off.pressed.connect(func() -> void:
+					ProgressionManager.equip_consumable(_save, _classe, "")
+					_save_inventory())
+				_inv_detail_box.add_child(off)
+			else:
+				var on := _btn("Équiper sur %s" % _classe, C_GOLD, 17, Vector2(0, 48))
+				on.disabled = _classe == "" or int(e["qty"]) <= 0
+				on.pressed.connect(func() -> void:
+					ProgressionManager.equip_consumable(_save, _classe, String(e["id"]))
+					_save_inventory())
+				_inv_detail_box.add_child(on)
+		"stuff":
+			var it: Dictionary = e["it"]
+			var tile := GearUi.tile(GearUi.slot_of(it), 72.0)
+			tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			_inv_detail_box.add_child(tile)
+			var t := _lbl(ItemRules.display_name(it), 21, ItemRules.rarity_color(it).lightened(0.3), true)
+			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_inv_detail_box.add_child(t)
+			var mat: String = ItemRules.material_label(it)
+			_inv_detail_box.add_child(_lbl("%s · niv. %d%s" % [String(GearUi.RARITY_LABEL.get(String(it.get("rarity", "commun")), "")),
+				int(it.get("level", 0)), (" · " + mat) if mat != "" else ""], 16, C_DIM))
+			var st := _note(ItemRules.stat_line(it), 17, C_TXT)
+			st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_inv_detail_box.add_child(st)
+			var fx: Array[String] = ItemRules.fx_lines(ItemRules.parse_effect(String(it.get("effect", ""))))
+			for line: String in fx:
+				var fl := _note("✦ " + line, 16, C_GOLD)
+				fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_inv_detail_box.add_child(fl)
+			_inv_detail_box.add_child(_lbl("×%d en réserve" % int(e["n"]), 17, C_GOLD))
+			_inv_detail_box.add_child(_note("Équiper : onglet ÉQUIPEMENTS · Vendre ou broyer : Forge.", 15, C_DIM))
+		"stone":
+			var lv: int = int(e["lv"])
+			var ic2 := _lbl("💎", 52, C_TXT)
+			ic2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_inv_detail_box.add_child(ic2)
+			_inv_detail_box.add_child(_lbl(Stones.stone_name(String(e["biome"])), 21, C_TXT, true))
+			_inv_detail_box.add_child(_lbl("★%d%s" % [lv, "☆".repeat(Stones.MAX_LEVEL - lv)], 18, C_GOLD))
+			_inv_detail_box.add_child(_note("Équipée par %s" % String(e["owner"]) if String(e["owner"]) != "" else "Non équipée", 17,
+				C_GOOD if String(e["owner"]) != "" else C_DIM))
+			_inv_detail_box.add_child(_note("Améliorer : Forge (donjons de la Nation pour monter les étoiles).", 15, C_DIM))
+		"shard":
+			var ic3 := _lbl("✦", 52, Color(0.55, 0.78, 1.0))
+			ic3.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_inv_detail_box.add_child(ic3)
+			_inv_detail_box.add_child(_lbl("%s ×%d" % [Shards.shard_name(String(e["biome"])), int(e["n"])], 21, C_TXT, true))
+			_inv_detail_box.add_child(_note("Sert à éveiller la pierre (Forge, Atelier d'éclats).", 17, C_TXT))
+		"res":
+			var ic4 := _lbl("🧱", 52, C_TXT)
+			ic4.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_inv_detail_box.add_child(ic4)
+			_inv_detail_box.add_child(_lbl("%s ×%d" % [_res_label_of(String(e["k"])), int(e["n"])], 21, C_TXT, true))
+			_inv_detail_box.add_child(_note("Ressource de craft — sert à forger et améliorer à la Forge.", 17, C_TXT))
+		_:
+			_inv_detail_box.add_child(_note("Sélectionnez un objet à gauche pour voir son détail ici.", 17, C_DIM))
+
+
 func _res_label_of(k: String) -> String:
 	var tier: int = 1
 	var name: String = k
