@@ -119,6 +119,8 @@ func _go() -> void:
 
 	# ── 5. Chasser (s3) : comptage par victoire sur la carte, pas ailleurs ─────────
 	QM.accept(adv, zone)
+	ck(QM.mark_for(adv, zone, "lisia", {"level": 10}) == "…",
+		"chasse en cours : le donneur porte « … » (aucun PNJ de quête sans marque)")
 	QM.on_mob_defeated(adv, "brasier_cendres", {"id": 2})
 	ck(int(_st(adv, zone)["have"]) == 0, "victoire sur une autre carte : ne compte pas")
 	for i: int in range(5):
