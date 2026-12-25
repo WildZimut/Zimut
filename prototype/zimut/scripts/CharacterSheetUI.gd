@@ -333,7 +333,7 @@ func _build() -> void:
 		_root.queue_free()
 	_root = Control.new()
 	add_child(_root)
-	UiFit.apply(_root, 1.2, Vector2(1600, 900))   # lisible sur smartphone
+	UiFit.apply(_root, 1.2, Vector2(1180, 720))   # lisible sur smartphone ; min_size bas : le réglage « Taille du texte » agrandit vraiment
 	var bg := ColorRect.new()
 	bg.color = C_BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -3898,21 +3898,21 @@ func _inv_vignette(key: String, icon_node: Control, name_txt: String, sub_txt: S
 	b.add_child(v)
 	icon_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon_node)
-	var nm := _lbl(name_txt, 13, C_TXT)
+	var nm := _lbl(name_txt, 15, C_TXT)
 	nm.custom_minimum_size = Vector2(118, 0)
 	nm.clip_text = true
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(nm)
 	if sub_txt != "":
-		var sb := _lbl(sub_txt, 11, C_DIM)
+		var sb := _lbl(sub_txt, 13, C_DIM)
 		sb.custom_minimum_size = Vector2(118, 0)
 		sb.clip_text = true
 		sb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(sb)
 	if qty > 1:
-		var q := _lbl("×%d" % qty, 14, C_GOLD, true)
+		var q := _lbl("×%d" % qty, 16, C_GOLD, true)
 		q.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		q.offset_left = -52
 		q.offset_right = -6
@@ -4096,7 +4096,7 @@ func _inv_refresh_detail() -> void:
 	for c in _inv_detail_box.get_children():
 		_inv_detail_box.remove_child(c)
 		c.queue_free()
-	_inv_detail_box.add_child(_lbl("✦  DÉTAIL", 16, C_GOLD, true))
+	_inv_detail_box.add_child(_lbl("✦  DÉTAIL", 19, C_GOLD, true))
 	if not _inv_entries.has(_inv_detail_key):
 		_inv_detail_box.add_child(_note("Sélectionnez un objet à gauche pour voir son détail ici.", 17, C_DIM))
 		return
@@ -4107,7 +4107,7 @@ func _inv_refresh_detail() -> void:
 			var ic := _lbl(String(def["icon"]), 52, C_TXT)
 			ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_inv_detail_box.add_child(ic)
-			_inv_detail_box.add_child(_lbl("%s ×%d" % [String(def["label"]), int(e["qty"])], 22, C_TXT, true))
+			_inv_detail_box.add_child(_lbl("%s ×%d" % [String(def["label"]), int(e["qty"])], 24, C_TXT, true))
 			var d := _note(String(def["desc"]), 17, C_TXT)
 			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_inv_detail_box.add_child(d)
@@ -4137,7 +4137,7 @@ func _inv_refresh_detail() -> void:
 			var tile := GearUi.tile(GearUi.slot_of(it), 72.0)
 			tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			_inv_detail_box.add_child(tile)
-			var t := _lbl(ItemRules.display_name(it), 21, ItemRules.rarity_color(it).lightened(0.3), true)
+			var t := _lbl(ItemRules.display_name(it), 23, ItemRules.rarity_color(it).lightened(0.3), true)
 			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_inv_detail_box.add_child(t)
 			var mat: String = ItemRules.material_label(it)

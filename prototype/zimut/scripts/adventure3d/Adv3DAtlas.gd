@@ -171,6 +171,8 @@ func select_tab(i: int) -> void:
 # ══════════════════════════════════════════════════════════════════════════
 
 func _build() -> void:
+	# Taille du texte (Options) : la fenêtre entière suit le réglage, comme les autres écrans.
+	UiFit.apply(self, 1.0, Vector2(1250, 720))
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.03, 0.06, 0.94)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
