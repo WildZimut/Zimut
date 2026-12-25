@@ -56,21 +56,48 @@ func _init() -> void:
 			var t: float = float(i) / float(n - 1)
 			var pose: Dictionary = (c["fn"] as Callable).call(t)
 			for bn: String in pose.keys():
-				var bi: int = sk.find_bone(bn)
+				# clé « node:<nom>[+pos] » : piste du NŒUD (l'os racine, exporté en nœud glb, perd ses
+				# pistes au ré-import) ; clé « <os>+pos » : translation locale de l'os ; sinon rotation locale.
+				var is_pos: bool = bn.ends_with("+pos")
+				if bn.begins_with("node:"):
+					var node_name: String = bn.trim_prefix("node:").trim_suffix("+pos")
+					var nd: Node = scene.find_child(node_name, true, false)
+					if nd == null or not nd is Node3D:
+						if not missing.has(bn):
+							missing[bn] = true
+							push_warning("nœud introuvable : " + node_name)
+						continue
+					if not tracks.has(bn):
+						var trn: int = anim.add_track(Animation.TYPE_POSITION_3D if is_pos else Animation.TYPE_ROTATION_3D)
+						anim.track_set_path(trn, NodePath(str(scene.get_path_to(nd)) + (":position" if is_pos else ":rotation")))
+						tracks[bn] = trn
+					var n3 := nd as Node3D
+					if is_pos:
+						anim.position_track_insert_key(int(tracks[bn]), t * dur, (pose[bn] as Vector3) + n3.position)
+					else:
+						var en: Vector3 = (pose[bn] as Vector3) * (PI / 180.0)
+						anim.rotation_track_insert_key(int(tracks[bn]), t * dur, n3.quaternion * Quaternion.from_euler(en))
+					continue
+				var bone_name: String = bn.trim_suffix("+pos")
+				var bi: int = sk.find_bone(bone_name)
 				if bi < 0:
-					bi = sk.find_bone(bn.replace(".", "_"))   # glb déjà passé par Godot (« bras.l » devient « bras_l »)
+					bi = sk.find_bone(bone_name.replace(".", "_"))   # glb déjà passé par Godot (« bras.l » devient « bras_l »)
 				if bi < 0:
 					if not missing.has(bn):
 						missing[bn] = true
 						push_warning("os introuvable : " + bn)
 					continue
 				if not tracks.has(bn):
-					var tr: int = anim.add_track(Animation.TYPE_ROTATION_3D)
+					var tr: int = anim.add_track(Animation.TYPE_POSITION_3D if is_pos else Animation.TYPE_ROTATION_3D)
 					anim.track_set_path(tr, NodePath(sk_path + ":" + sk.get_bone_name(bi)))
 					tracks[bn] = tr
-				var e: Vector3 = (pose[bn] as Vector3) * (PI / 180.0)
-				var q: Quaternion = sk.get_bone_rest(bi).basis.get_rotation_quaternion() * Quaternion.from_euler(e)
-				anim.rotation_track_insert_key(int(tracks[bn]), t * dur, q)
+				if is_pos:
+					var v: Vector3 = (pose[bn] as Vector3) + sk.get_bone_rest(bi).origin
+					anim.position_track_insert_key(int(tracks[bn]), t * dur, v)
+				else:
+					var e: Vector3 = (pose[bn] as Vector3) * (PI / 180.0)
+					var q: Quaternion = sk.get_bone_rest(bi).basis.get_rotation_quaternion() * Quaternion.from_euler(e)
+					anim.rotation_track_insert_key(int(tracks[bn]), t * dur, q)
 		lib.add_animation(StringName(clip), anim)
 	ap.add_animation_library(&"", lib)
 	var gd := GLTFDocument.new()
@@ -286,10 +313,18 @@ func _preset(name: String) -> Dictionary:
 				"Walk": {"dur": 0.8, "loop": true, "fn": func(t: float) -> Dictionary:
 					var p: float = sin(t * TAU)
 					var q: float = cos(t * TAU)
+					# deux rebonds par cycle (un par pas), au plus haut au passage de la jambe ; buste qui
+					# se penche et se tord à l'opposé des jambes, tête qui compense en partie, coudes qui
+					# plient du côté du balancement (bras de l'arc plus sobre). Bassin : léger roulis + rebond.
+					var up: float = 0.5 - 0.5 * cos(t * TAU * 2.0)
 					return rest.call({"cuisse.l": Vector3(30.0 * p, 0, 0), "cuisse.r": Vector3(-30.0 * p, 0, 0),
 						"tibia.l": Vector3(-38.0 * maxf(0.0, -q), 0, 0), "tibia.r": Vector3(-38.0 * maxf(0.0, q), 0, 0),
-						"bras.l": Vector3(-10.0 * p, 0, 0), "bras.r": Vector3(18.0 * p, 0, 0),
-						"thorax": Vector3(-3.0, 6.0 * p, 0)})},
+						"bras.l": Vector3(-8.0 * p, 0, 0), "bras.r": Vector3(18.0 * p, 0, 0),
+						"avantbras.l": Vector3(-4.0 - 7.0 * maxf(0.0, -p), 0, 0),
+						"avantbras.r": Vector3(-6.0 - 12.0 * maxf(0.0, p), 0, 0),
+						"thorax": Vector3(-6.0, 8.0 * p, 0), "tete": Vector3(3.5, -4.5 * p, 0),
+						"node:Armature": Vector3(0, 0, 2.5 * sin(t * TAU)),
+						"node:Armature+pos": Vector3(0, 0.08 * (up - 0.5), 0)})},
 				"Attack": {"dur": 1.0, "loop": false, "fn": func(t: float) -> Dictionary:
 					# arc dans la main gauche tendue vers la cible, main droite ramenée à la joue puis relâchée (tir ≈ 0,55)
 					var bow: float = _curve([0, 0.8, 1, 1, 1, 0.55, 0], t)
