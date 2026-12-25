@@ -812,7 +812,12 @@ func _interior_when_close() -> void:
 	var d: float = Vector2(((_interiors[_interior_target]["door"] as Vector3).x) - explorer.position.x,
 		((_interiors[_interior_target]["door"] as Vector3).z) - explorer.position.z).length()
 	if d > AdvIsoInterior.DOOR_REACH + 1.5:
-		_interior_target = -1        # visé puis abandonné en route
+		# En route vers le seuil : on n'abandonne que si le héros ne marche plus
+		# (cible changée, chemin introuvable) — pas parce qu'il est encore loin.
+		var ex := explorer as AdvIsoExplorer
+		if ex != null and ex.has_path():
+			return
+		_interior_target = -1
 		return
 	if d > AdvIsoInterior.DOOR_REACH:
 		return

@@ -102,6 +102,33 @@ func _boot() -> void:
 	check(clicked >= 5, "des lignes cliquables existent dans les listes (%d)" % clicked)
 	check(located, "un clic sur la ligne « Sanctuaire des runes » localise (6, 2) sur la carte")
 
+	# ── 2 bis. Bâtisses visitables : listées et localisables ───────────────────────
+	var IT: GDScript = load("res://scripts/adventure_iso/AdvIsoInterior.gd")
+	var inters: Array = IT.interior_doors(AdventureTerrain.zone_terrain(zone))
+	var found_b: bool = false
+	var located_b: bool = false
+	for card_node: Node in (holder as Node).find_children("*", "Label", true, false):
+		if String((card_node as Label).text).begins_with("🏠 Bâtisses"):
+			found_b = true
+	if found_b and not inters.is_empty():
+		var door0: Vector2i = inters[0]["door"] as Vector2i
+		for r3: Node in (holder as Node).find_children("*", "HBoxContainer", true, false):
+			if String((r3 as Control).tooltip_text) != "Toucher pour localiser sur la carte":
+				continue
+			for l3: Label in (r3 as Control).find_children("*", "Label", true, false):
+				if String(l3.text).contains(AdvIsoInterior.title(String(inters[0]["interior"]))):
+					var ev3: InputEventMouseButton = InputEventMouseButton.new()
+					ev3.button_index = MOUSE_BUTTON_LEFT
+					ev3.pressed = true
+					(r3 as Control).gui_input.emit(ev3)
+					located_b = mmn != null and (mmn.highlight as Vector2i) == door0
+					break
+			if located_b:
+				break
+	check(found_b, "carte « 🏠 Bâtisses » présente dans les détails de la nation")
+	if not (inters as Array).is_empty():
+		check(located_b, "un clic sur une bâtisse localise son seuil %s" % [str(inters[0]["door"])])
+
 	# ── 3. Onglet Quêtes : la carte de la fiche localise le PNJ donneur ────────────
 	atlas.open_quests()
 	await process_frame
