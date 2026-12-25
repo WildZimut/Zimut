@@ -1972,6 +1972,18 @@ static func _store_bridge_plane(t: Dictionary, e: Array, deck: Transform3D) -> v
 		if absf(ctr.x - float(e[1])) < 0.01 and absf(ctr.y - float(e[2])) < 0.01:
 			b["plane_n"] = n
 			b["plane_o"] = deck.origin
+			# L'image déborde des appuis (rampes, poteaux) et son ombre portée s'étend
+			# encore plus loin : on mesure de combien elle dépasse le tablier le long
+			# de son axe pour couvrir les approches, pas seulement le tablier.
+			var axis := Vector2(1.0, 0.0) if String(b["dir"]) == "x" else Vector2(0.0, 1.0)
+			var half: float = Adv3DWorld.CELL * BRIDGE_LEN * 0.5
+			var reach: float = 0.65
+			for local: Vector3 in [Vector3(-0.5, 0.0, 0.0), Vector3(0.5, 0.0, 0.0),
+					Vector3(-0.5, 1.0, 0.0), Vector3(0.5, 1.0, 0.0)]:
+				var q: Vector3 = deck * local
+				var g: Vector2 = Vector2(q.x, q.z) - Vector2(TOWARD_CAM.x, TOWARD_CAM.z) * (q.y / TOWARD_CAM.y)
+				reach = maxf(reach, absf((g - ctr).dot(axis)) - half)
+			b["shadow_reach"] = reach
 			return
 
 
@@ -1991,7 +2003,7 @@ static func deck_cam_shift(t: Dictionary, p: Vector3) -> float:
 		var along: float = d.dot(axis)
 		var perp: float = absf(d.dot(Vector2(-axis.y, axis.x)))
 		var half: float = cs * BRIDGE_LEN * 0.5
-		if absf(along) > half + 0.65 or perp > cs * 0.5:
+		if absf(along) > half + float(b.get("shadow_reach", 0.65)) or perp > cs * 0.5:
 			continue
 		var s: float = n.dot(p - (b["plane_o"] as Vector3))
 		shift = maxf(shift, (DECK_FRONT_MARGIN - s) / n.dot(TOWARD_CAM))
