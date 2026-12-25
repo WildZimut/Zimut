@@ -50,6 +50,8 @@ func _run() -> void:
 
 	# ── 1. Tout est visible par défaut ──────────────────────────────────────────────
 	check(_content_node(ui, "InvFilters") != null, "la rangée de filtres existe")
+	check(ui._root.find_child("ForgeButton", true, false) != null, "bouton FORGE accessible depuis la fenêtre Personnage")
+	check(_content_node(ui, "InvListScroll") != null, "la liste de gauche a son propre défilement (InvListScroll)")
 	check(_content_node(ui, "InvSectionConso") != null, "section Consommables visible (tout)")
 	check(_content_node(ui, "InvVg_conso_elixir_force") != null, "vignette consommable (InvVg_conso_elixir_force)")
 	check(_content_node(ui, "InvSectionStuff") != null, "section Équipement visible")
