@@ -63,6 +63,7 @@ var _quest_rows: Array = []            # [{entry, button}]
 var _quest_detail: VBoxContainer = null
 var _quest_sel: String = ""            # "<zone>:<pnj>" choisi
 var _quest_list_scroll: ScrollContainer = null
+var _nation_maps: Dictionary = {}          # zone -> Adv3DMinimap plein écran de l'onglet nation
 var _quest_press_y: int = 0
 ## V563 : bande d'onglets défilante (flèches, glisser au doigt, molette, onglet actif toujours visible).
 var _tabs_scroll: ScrollContainer = null
@@ -472,7 +473,22 @@ func _ensure_nation(zone: String) -> Control:
 	mm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_col.add_child(mm)
+	_nation_maps[zone] = mm
 	_setup_nation_map(mm, zone)
+	var zrow := HBoxContainer.new()
+	zrow.name = "ZoomRow_" + zone
+	zrow.add_theme_constant_override("separation", 8)
+	map_col.add_child(zrow)
+	var zin := U.btn("＋ Zoom", U.C_BORDER, 17, Vector2(0, 40))
+	zin.pressed.connect(func() -> void: mm.zoom_step(1.3))
+	zrow.add_child(zin)
+	var zout := U.btn("－ Réduire", U.C_BORDER, 17, Vector2(0, 40))
+	zout.pressed.connect(func() -> void: mm.zoom_step(1.0 / 1.3))
+	zrow.add_child(zout)
+	var zre := U.btn("⟲ Vue d'ensemble", U.C_BORDER, 17, Vector2(0, 40))
+	zre.pressed.connect(func() -> void: mm.reset_view())
+	zrow.add_child(zre)
+	zrow.add_child(U.lbl("molette ou doigt : zoom et déplacement", 14, U.C_DIM))
 	var s: Dictionary = nation_summary(_adv, zone)
 	map_col.add_child(_bar(float(s["done"]), float(maxi(1, int(s["total"]))), Color(0.30, 0.90, 0.55)))
 	var line: Label = U.lbl("🧭 %d/%d lieux · 🏰 %d/%d donjons · 🧾 %d/%d quêtes" % [
@@ -601,7 +617,7 @@ func _fill_nation_details(det: VBoxContainer, zone: String) -> void:
 	if not dkeys.is_empty():
 		var dbox := _card(det, "🏰 Donjons (%d)" % dkeys.size())
 		for k4: String in dkeys:
-			dbox.add_child(_dungeon_row(defs, k4))
+			dbox.add_child(_dungeon_row(defs, k4, zone))
 
 	# Portails.
 	var gates: Dictionary = ProgressionManager.adventure_gates(zone)
@@ -612,8 +628,24 @@ func _fill_nation_details(det: VBoxContainer, zone: String) -> void:
 			var to: String = String(gi.get("to", ""))
 			var open: bool = ProgressionManager.adventure_gate_open(_adv, zone, to)
 			var dir: String = String(ProgressionManager.ADVENTURE_DIR_LABEL.get(String(gi.get("dir", "")), "?"))
-			_line(gbox, "→ %s (au %s) : %s" % [ProgressionManager.adventure_zone_name(to), dir,
-				"ouvert" if open else "scellé"], U.C_GOOD if open else U.C_BAD)
+			var grow := HBoxContainer.new()
+			grow.mouse_filter = Control.MOUSE_FILTER_STOP
+			grow.tooltip_text = "Toucher pour localiser sur la carte"
+			var gl: Label = U.lbl("→ %s (au %s) : %s" % [ProgressionManager.adventure_zone_name(to), dir,
+				"ouvert" if open else "scellé"], 18, U.C_GOOD if open else U.C_BAD)
+			gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			gl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			grow.add_child(gl)
+			var gpin: Label = U.lbl("📍", 16, U.C_DIM)
+			gpin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			grow.add_child(gpin)
+			var gz: String = zone
+			var gc := c
+			grow.gui_input.connect(func(ev: InputEvent) -> void:
+				if _is_press(ev):
+					_locate(gz, gc))
+			gbox.add_child(grow)
 			if not open:
 				var reason: String = ProgressionManager.adventure_gate_lock_reason(_adv, zone, to)
 				if reason != "":
@@ -632,7 +664,7 @@ func _fill_nation_details(det: VBoxContainer, zone: String) -> void:
 		var stt: String = String(q.get("st", ""))
 		var etat_q: String = "à rendre" if stt == "ready" else ("en cours" if stt == "active" else stt)
 		_line(qbox, "%s — %s (%s) · %d/%d · %s" % [String(q.get("npc_name", "")), String(q.get("title", "")), kind,
-			int(q.get("have", 0)), int(q.get("need", 1)), etat_q], U.C_GOLD if stt == "ready" else U.C_TXT)
+			int(q.get("have", 0)), int(q.get("need", 1)), etat_q], QCOL_SEC)
 
 
 func _poi_row(zone: String, key: String, poi: Dictionary) -> Control:
@@ -645,18 +677,28 @@ func _poi_row(zone: String, key: String, poi: Dictionary) -> Control:
 	var col: Color = U.C_GOOD if done else (U.C_BAD if locked else U.C_TXT)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.tooltip_text = "Toucher pour localiser sur la carte"
 	var ic: Label = U.lbl(String(POI_ICONS.get(kind, "•")), 20, col)
 	ic.custom_minimum_size = Vector2(30, 0)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(ic)
 	var txt: Label = U.lbl("%s — %s · niv %d · %s" % [String(poi.get("name", key)), String(POI_LABELS.get(kind, kind)),
 		int(poi.get("level", 1)), etat], 18, col)
 	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(txt)
+	var pin: Label = U.lbl("📍", 16, U.C_DIM)
+	pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pin)
+	row.gui_input.connect(func(ev: InputEvent) -> void:
+		if _is_press(ev):
+			_locate(zone, AdventureTerrain.parse(key)))
 	return row
 
 
-func _dungeon_row(defs: Dictionary, key: String) -> Control:
+func _dungeon_row(defs: Dictionary, key: String, zone: String = "") -> Control:
 	var poi: Dictionary = defs[key]
 	var guardian: String = String(poi.get("guardian", ""))
 	var clears: int = Dungeons.clears(_adv, guardian)
@@ -676,7 +718,22 @@ func _dungeon_row(defs: Dictionary, key: String) -> Control:
 	var txt: Label = U.lbl("%s · palier %d/5 · niv %d-%d · %s" % [String(poi.get("name", key)), Dungeons.tier(guardian),
 		Dungeons.room_level(guardian, 1), Dungeons.tier_top(guardian), etat], 18, col)
 	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return txt
+	if zone == "":
+		return txt
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.tooltip_text = "Toucher pour localiser sur la carte"
+	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(txt)
+	var pin: Label = U.lbl("📍", 16, U.C_DIM)
+	pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pin)
+	row.gui_input.connect(func(ev: InputEvent) -> void:
+		if _is_press(ev):
+			_locate(zone, AdventureTerrain.parse(key)))
+	return row
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -909,6 +966,9 @@ const QUEST_ST := {
 	"done_all": ["✓", "Terminée", Color(0.55, 0.60, 0.70)],
 }
 const QUEST_ORDER := {"ready": 0, "active": 1, "offer": 2, "done_all": 3}
+## Code couleur des quêtes (retour en jeu) : rouge = principales, jaune = secondaires.
+const QCOL_MAIN := Color(1.0, 0.40, 0.35)
+const QCOL_SEC := Color(1.0, 0.85, 0.30)
 
 
 ## Une entrée par PNJ de quête des nations découvertes (la nation courante d'abord) :
@@ -1047,10 +1107,10 @@ func _ensure_quests() -> void:
 		if bool(e.get("main", false)):
 			if not seen_main:
 				seen_main = true
-				list.add_child(U.lbl("✦  QUÊTES PRINCIPALES", 18, Color(1.0, 0.82, 0.35), true))
+				list.add_child(U.lbl("✦  QUÊTES PRINCIPALES", 18, QCOL_MAIN, true))
 		elif seen_main and not seen_sec:
 			seen_sec = true
-			list.add_child(U.lbl("📜  QUÊTES DES VILLAGES", 18, U.C_DIM, true))
+			list.add_child(U.lbl("📜  QUÊTES DES VILLAGES", 18, QCOL_SEC, true))
 		var b: Button = _quest_row(e)
 		list.add_child(b)
 		_quest_rows.append({"entry": e, "button": b})
@@ -1084,7 +1144,8 @@ func _quest_row(e: Dictionary) -> Button:
 		String(st[1])], U.C_BORDER, 19, Vector2(0, 74))
 	b.name = "Quest_" + String(e["key"]).replace(":", "_")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35) if bool(e.get("main", false)) else st[2])
+	var base_col: Color = QCOL_MAIN if bool(e.get("main", false)) else QCOL_SEC
+	b.add_theme_color_override("font_color", base_col.darkened(0.35) if String(e["st"]) == "done_all" else base_col)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.button_down.connect(func() -> void: _quest_press_y = _quest_list_scroll.scroll_vertical)
 	b.pressed.connect(func() -> void:
@@ -1147,6 +1208,9 @@ func _select_quest(e: Dictionary) -> void:
 	_quest_detail.add_child(mm)
 	_setup_nation_map(mm, zone)
 	mm.set_npcs(npc_pins(_adv, zone, String(npc["id"]), String(tg.get("id", ""))))
+	var go_to: Dictionary = tg if (String(e["st"]) != "offer" and not tg.is_empty()) else npc
+	if go_to.has("village"):
+		mm.locate(go_to["village"] as Vector2i)
 
 
 const NPC_GOLD := Color(1.0, 0.82, 0.40)
@@ -1187,11 +1251,43 @@ func _select_main_quest(e: Dictionary) -> void:
 	_quest_detail.add_child(mm)
 	_setup_nation_map(mm, String(e["zone"]))
 	mm.set_npcs(npc_pins(_adv, String(e["zone"]), String(npc.get("id", "")), String(q.get("cible", "")), _save))
+	var goal := Vector2i(-9999, -9999)
+	if String(e["st"]) == "active":
+		match String(q.get("kind", "")):
+			"explore":
+				goal = AdventureTerrain.parse(String(q.get("lieu_cle", "")))
+			"elite":
+				var qc: Array = q.get("cell", []) as Array
+				if qc.size() == 2:
+					goal = Vector2i(int(qc[0]), int(qc[1]))
+			"talk", "choice":
+				for n3: Dictionary in QuestsMain.npcs_of(String(e["zone"]), _villages_of(String(e["zone"]))):
+					if String(n3["id"]) == String(q.get("cible", "")):
+						goal = n3["village"] as Vector2i
+	if goal.x < 0 and npc.has("village"):
+		goal = npc["village"] as Vector2i
+	if goal.x >= 0:
+		mm.locate(goal)
 
 
 # ══════════════════════════════════════════════════════════════════════════
 #  Petits éléments d'interface
 # ══════════════════════════════════════════════════════════════════════════
+
+## Pression valide (souris relâchée hors glisser, ou doigt levé) — même convention que les onglets.
+func _is_press(ev: InputEvent) -> bool:
+	if ev is InputEventScreenTouch:
+		return not (ev as InputEventScreenTouch).pressed and not (ev as InputEventScreenTouch).canceled
+	var mb := ev as InputEventMouseButton
+	return mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+
+
+## Localise une case sur la carte de la nation (zoom + anneau pulsant).
+func _locate(zone: String, cell: Vector2i) -> void:
+	var mm: Adv3DMinimap = _nation_maps.get(zone)
+	if mm != null and is_instance_valid(mm):
+		mm.locate(cell)
+
 
 func _card(parent: VBoxContainer, title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()

@@ -30,6 +30,19 @@ var _has_player: bool = false
 var player_portrait: Texture2D = null
 var _yaw: float = 0.0
 
+## Plein écran : zoom (1 = toute la carte) et point focal en cases ; pan au doigt/souris,
+## molette et boutons +/−. `locate` centre la vue sur une case et la fait pulser (listes à droite).
+const ZOOM_MIN := 1.0
+const ZOOM_MAX := 6.0
+const ZOOM_LOCATE := 2.5
+var zoom: float = 1.0
+var _zoom_focus := Vector2(-1.0, -1.0)   # (-1, -1) = centre de la carte
+var highlight := Vector2i(-9999, -9999)  # case entourée d'un anneau pulsant
+var _pulse_t: float = 0.0
+var _dragging: bool = false
+var _last_cell: float = 1.0              # dernier pas de dessin (conversion écran ↔ cases)
+var _last_origin: Vector2 = Vector2.ZERO
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if full else Control.MOUSE_FILTER_STOP
@@ -39,6 +52,7 @@ func _ready() -> void:
 ## Un toucher / clic sur la mini-carte l'ouvre en plein écran.
 func _gui_input(event: InputEvent) -> void:
 	if full:
+		_input_full(event)
 		return
 	if event is InputEventScreenTouch:
 		if not (event as InputEventScreenTouch).pressed and not (event as InputEventScreenTouch).canceled:
@@ -145,6 +159,7 @@ func set_mode(m: int) -> void:
 
 
 func _apply_size() -> void:
+	clip_contents = full
 	if full:
 		queue_redraw()
 		return
@@ -158,6 +173,121 @@ func _apply_size() -> void:
 	queue_redraw()
 
 
+## ── Plein écran : zoom, pan et surbrillance ─────────────────────────────────
+
+func _input_full(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+			if mb.pressed:
+				zoom_step(1.15, mb.position)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
+			if mb.pressed:
+				zoom_step(1.0 / 1.15, mb.position)
+			accept_event()
+		elif mb.device != InputEvent.DEVICE_ID_EMULATION and mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mb.pressed
+			if mb.pressed:
+				_pan_start(mb.position)
+	if event is InputEventMouseMotion and _dragging:
+		_pan_by((event as InputEventMouseMotion).position)
+	elif event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		_dragging = t.pressed
+		if t.pressed:
+			_pan_start(t.position)
+	elif event is InputEventScreenDrag and _dragging:
+		_pan_by((event as InputEventScreenDrag).position)
+
+
+var _press_cell := Vector2.ZERO
+
+func _pan_start(screen_pos: Vector2) -> void:
+	_press_cell = _cell_at(screen_pos)
+
+
+## Glisse la carte : le point de départ suit le doigt (delta en cases).
+func _pan_by(screen_pos: Vector2) -> void:
+	if _last_cell <= 0.0:
+		return
+	var cur: Vector2 = _cell_at(screen_pos)
+	if _zoom_focus.x < 0.0:
+		_zoom_focus = Vector2(_size) * 0.5
+	_zoom_focus += _press_cell - cur
+	_press_cell = cur
+	queue_redraw()
+
+
+## Point (écran) converti en coordonnées cases, via le dernier dessin.
+func _cell_at(screen_pos: Vector2) -> Vector2:
+	if _last_cell <= 0.0:
+		return Vector2(_size) * 0.5
+	return (screen_pos - _last_origin) / _last_cell
+
+
+## Zone de dessin (même calcul que le _draw plein écran) : aire utile et pas de base.
+func _full_area() -> Array:
+	var pad := Vector2(8, 8)
+	var legend_h: float = _legend_height()
+	var area: Vector2 = size - pad * 2.0 - Vector2(0, legend_h)
+	var base_cell: float = minf(area.x / float(_size.x), area.y / float(_size.y))
+	return [pad, area, base_cell]
+
+
+## Change le zoom (facteur), ancré au point écran `at` (centre de la vue si absent).
+func zoom_step(factor: float, at: Vector2 = Vector2(-1, -1)) -> void:
+	if not full or _tex == null:
+		return
+	var fa: Array = _full_area()
+	var base_cell: float = float(fa[2])
+	if base_cell <= 0.0:
+		return
+	var old: float = zoom
+	var next: float = clampf(zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	if is_equal_approx(next, old):
+		return
+	var f: Vector2 = (_zoom_focus if _zoom_focus.x >= 0.0 else Vector2(_size) * 0.5)
+	if at.x >= 0.0 and _last_cell > 0.0:
+		# le point de la carte sous le curseur reste sous le curseur
+		var w: Vector2 = (at - _last_origin) / _last_cell
+		f = w - (w - f) * (old / next)
+	_zoom_focus = f
+	zoom = next
+	queue_redraw()
+
+
+## Centre la vue sur une case et fait pulser un anneau doré (depuis une liste à droite).
+func locate(cell: Vector2i) -> void:
+	highlight = cell
+	_zoom_focus = Vector2(cell) + Vector2(0.5, 0.5)
+	if zoom < ZOOM_LOCATE:
+		zoom = ZOOM_LOCATE
+	_pulse_t = 0.0
+	queue_redraw()
+
+
+## Vue d'ensemble : zoom 1, sans surbrillance.
+func reset_view() -> void:
+	zoom = 1.0
+	_zoom_focus = Vector2(-1.0, -1.0)
+	highlight = Vector2i(-9999, -9999)
+	queue_redraw()
+
+
+## Origine du dessin bornée : la carte ne quitte jamais le cadre (centrée si plus petite).
+func _clamp_origin(o: Vector2, map_size: Vector2, area: Vector2, pad: Vector2) -> Vector2:
+	if map_size.x <= area.x:
+		o.x = pad.x + (area.x - map_size.x) * 0.5
+	else:
+		o.x = clampf(o.x, pad.x + area.x - map_size.x, pad.x)
+	if map_size.y <= area.y:
+		o.y = pad.y + (area.y - map_size.y) * 0.5
+	else:
+		o.y = clampf(o.y, pad.y + area.y - map_size.y, pad.y)
+	return o
+
+
 func _draw() -> void:
 	if _tex == null or (mode == MODE_HIDDEN and not full):
 		return
@@ -167,9 +297,14 @@ func _draw() -> void:
 		return
 	var legend_h: float = _legend_height() if full else 0.0   # V563 : autant de lignes que la légende en demande
 	var area: Vector2 = size - pad * 2.0 - Vector2(0, legend_h)
-	var cell: float = minf(area.x / float(_size.x), area.y / float(_size.y))
+	var base_cell: float = minf(area.x / float(_size.x), area.y / float(_size.y))
+	var cell: float = base_cell * zoom
+	# point focal gardé au centre de la vue (origine bornée : la carte ne quitte jamais le cadre)
+	var focus: Vector2 = (_zoom_focus if _zoom_focus.x >= 0.0 else Vector2(_size) * 0.5)
 	var map_size: Vector2 = Vector2(float(_size.x), float(_size.y)) * cell
-	var origin: Vector2 = pad + (area - map_size) * 0.5
+	var origin: Vector2 = _clamp_origin(pad + area * 0.5 - focus * cell, map_size, area, pad)
+	_last_cell = cell
+	_last_origin = origin
 	# fond : cadre sombre translucide aux coins arrondis
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.06, 0.09, 0.14, 0.72)
@@ -201,6 +336,11 @@ func _draw() -> void:
 	if _has_player or not full:
 		var pl: Vector2 = origin + _player * cell
 		_draw_player_pin(pl, maxf(cell * 1.2, 9.0) if not full else clampf(cell * 1.1, 16.0, 30.0))
+	if full and highlight.x >= 0:
+		var hp: Vector2 = origin + (Vector2(highlight) + Vector2(0.5, 0.5)) * cell
+		var rr: float = sz * (0.95 + 0.22 * sin(_pulse_t * 5.5))
+		draw_arc(hp, rr, 0.0, TAU, 48, Color(1.0, 0.82, 0.25, 0.95), 3.5)
+		draw_arc(hp, rr + 6.0, 0.0, TAU, 48, Color(1.0, 0.82, 0.25, 0.35), 2.0)
 	if full:
 		_draw_legend(Vector2(pad.x + 10.0, size.y - legend_h + 6.0))
 
