@@ -39,6 +39,7 @@ var _islets: Node3D = null
 var _ambient: CPUParticles3D = null
 var _companion: Adv3DCompanion = null
 var _minimap: Adv3DMinimap = null
+var _top_btns: HBoxContainer = null      # Héros / Butin / Mes Parties (sous la mini-carte)
 var _map_btn: Button = null
 var _map_icon: Adv3DChevrons = null
 var _map_tick: float = 0.0
@@ -981,24 +982,19 @@ func _build_hud() -> void:
 	_resource_label.custom_minimum_size = Vector2(500, 24)
 	root.add_child(_resource_label)
 	_refresh_info()
-	# Boutons haut-droite : autres vues, héros, butin, menu
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
-	top.anchor_left = 1.0
-	top.anchor_right = 1.0
-	top.offset_left = -830.0
-	top.offset_right = -20.0
-	top.offset_top = 14.0
-	root.add_child(top)
+	# Boutons « Héros / Butin / Mes Parties » : sous la vignette de la carte (colonne de
+	# droite), ils ne chevauchent plus la bannière d'information du haut.
+	_top_btns = HBoxContainer.new()
+	_top_btns.add_theme_constant_override("separation", 8)
 	var heroes: Button = _btn("🧑 Héros", U.C_BORDER, 19, Vector2(140, 64))
 	heroes.pressed.connect(_open_heroes)
-	top.add_child(heroes)
+	_top_btns.add_child(heroes)
 	var loot: Button = _btn("🎒 Butin", U.C_BORDER, 19, Vector2(140, 64))
 	loot.pressed.connect(_open_loot)
-	top.add_child(loot)
+	_top_btns.add_child(loot)
 	var menu: Button = _btn("← Mes Parties", U.C_BORDER, 19, Vector2(170, 64))
 	menu.pressed.connect(func() -> void: _leave_to("res://scenes/SaveSlots.tscn"))
-	top.add_child(menu)
+	_top_btns.add_child(menu)
 	# Bouton d'action contextuel (bas, entre les deux sticks)
 	_act_btn = _btn("", Color(0.30, 0.55, 0.85), 27, Vector2(420, 100))
 	_act_btn.anchor_left = 0.56
@@ -1017,7 +1013,7 @@ func _build_hud() -> void:
 	map_box.add_theme_constant_override("separation", 8)
 	map_box.anchor_left = 1.0
 	map_box.anchor_right = 1.0
-	map_box.offset_left = -340.0
+	map_box.offset_left = -500.0
 	map_box.offset_right = -20.0
 	map_box.offset_top = 90.0
 	map_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1040,6 +1036,8 @@ func _build_hud() -> void:
 	_minimap_badge.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_minimap_badge.add_theme_constant_override("outline_size", 6)
 	map_box.add_child(_minimap_badge)
+	if _top_btns != null:
+		map_box.add_child(_top_btns)
 	_minimap.setup(terrain, Adv3DWorld.palette(String(terrain["biome"])))
 	_minimap.set_mode(Adv3DMinimap.mode)
 	_update_map_button()
