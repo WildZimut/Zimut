@@ -172,8 +172,19 @@ func run() -> void:
 				peak = maxi(peak,count_triangles(h))
 			HeroGearRig.apply(h,eq)
 			var prev := Vector3.ZERO
+			var hammer: MeshInstance3D
+			if cls=="Tank" and h.weapon_kind=="mace":
+				hammer = h.held[1].get_node("Arme") as MeshInstance3D
+				check(hammer.position.is_zero_approx(), "Tank marteau centré sur la prise")
 			for i in range(61):
 				h.combat_pose("attack",i/60.0)
+				if hammer:
+					# La tête du marteau occupe l'extrémité -Y du maillage.
+					var steel := -hammer.global_basis.y.normalized()
+					var wrist := h.wrists[1]
+					var thumb := wrist.get_bone_global_pose(wrist.find_bone("thumb")).origin
+					var little := wrist.get_bone_global_pose(wrist.find_bone("little")).origin
+					check(steel.dot(wrist.global_basis*(thumb-little))>0.0,"Tank acier côté pouce")
 				if cls in ["Chasseur","Tank"]:
 					check(h.ring.transform.is_equal_approx(h.wrists[1].get_bone_global_pose(5)),cls+" bague sur l'annulaire")
 				var hand := h.fores[1].to_global(h.palm(1))

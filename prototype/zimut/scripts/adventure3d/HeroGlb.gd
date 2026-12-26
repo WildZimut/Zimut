@@ -409,7 +409,11 @@ static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 			"staff": art.piece(n,"Baton","spear" if spear else kind,art.spear if spear else art.staff)
 			"axe","mace":
 				if classe=="Tank" and kind=="mace":
-					attach(n,parts(classe).Marteau,Vector3.ZERO,"Arme")
+					var hammer := attach(n,parts(classe).Marteau,Vector3.ZERO,"Arme")
+					# La tête est en -Y dans le maillage. À deux mains, la prise
+					# inverse déjà cet axe. À une main, retourner l'arme seule.
+					if not rig.two_handed:
+						hammer.rotation.z = PI
 				else:
 					art.piece(n,"Arme",kind,art.heavy.bind(kind))
 			_: art.piece(n,"Lame",kind,art.blade.bind(kind))
