@@ -1,6 +1,7 @@
 class_name HeroGlb
 extends RefCounted
-## Blender exports separate meshes at the origin, in character space (+Z forward).
+## Corps en coordonnées du personnage (+Z avant). Les nouvelles armes et
+## épaulières du duo sont modélisées dans le repère local de leur point de prise.
 ## Keep the existing action rig and equipment sockets, including two-bone fabric.
 const FILES := {
 	"Chasseur": "res://assets/heroes/Chasseur.glb",
@@ -35,8 +36,8 @@ const INK_SHADER := preload("res://scripts/adventure3d/hero_ink.gdshader")
 
 ## Cache one shared material per palette/ink variant. Geometry and skin stay
 ## shared; equipment variants only select a different tint.
-static func cel(pigment_srgb: bool = false, tint: Color = Color.WHITE, use_pigment: bool = true, ink: float = 0.55) -> ShaderMaterial:
-	var key := [pigment_srgb, tint, use_pigment, ink]
+static func cel(pigment_srgb: bool = false, tint: Color = Color.WHITE, use_pigment: bool = true, ink: float = 0.55, atelier: bool = false) -> ShaderMaterial:
+	var key := [pigment_srgb, tint, use_pigment, ink, atelier]
 	if not _ink_materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = INK_SHADER
@@ -44,6 +45,7 @@ static func cel(pigment_srgb: bool = false, tint: Color = Color.WHITE, use_pigme
 		mat.set_shader_parameter("tint_srgb", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("use_pigment", use_pigment)
 		mat.set_shader_parameter("ink_strength", ink)
+		mat.set_shader_parameter("atelier", atelier)
 		mat.set_shader_parameter("front_bias", 0.0)
 		_ink_materials[key] = mat
 	return _ink_materials[key]
@@ -68,7 +70,11 @@ static func attach(parent: Node3D, source: Mesh, pivot: Vector3, label: String) 
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = source
-	node.material_override = cel(false,Color.WHITE,true,0.0 if label == "EyesMesh" else 0.55)
+	var owner_rig: Node = parent
+	while owner_rig and not owner_rig.has_meta("hero_class"):
+		owner_rig = owner_rig.get_parent()
+	var atelier: bool = owner_rig != null and owner_rig.get_meta("hero_class") in ["Tank","Chasseur"]
+	node.material_override = cel(false,Color.WHITE,true,0.0 if label == "EyesMesh" else 0.55,atelier)
 	node.position = -pivot
 	parent.add_child(node)
 	return node
@@ -186,6 +192,11 @@ static func _paint(source: Mesh, label: String) -> Mesh:
 				shadow = 0.37*smoothstep(0.646,0.89,p.y)+0.28*(1.0-smoothstep(0.43,0.55,p.y))
 			"MancheL","MancheR":
 				shadow = 0.34*(1.0-smoothstep(1.208,1.365,p.y))
+			"Spalliere","Cuirasse","Arc","Marteau","Bouclier":
+				if c.r>0.48 or c.b>c.r*1.35:
+					c.a = 0.08 if c.r>0.48 else 0.53
+				if label=="Cuirasse": shadow = 0.52*smoothstep(1.29,1.62,p.y)
+				if label=="Spalliere": shadow = 0.37*(1.0-smoothstep(-0.11,0.13,p.y))
 			"Ceinture":
 				if c.r>0.42: c.a = 0.0
 			_: return source
@@ -270,12 +281,20 @@ static func dress(rig: Adv3DHeroRig, slot: String, kind: String, gesture: bool =
 		"armure":
 			rig.chest.get_node("Chest").hide()
 			var n := HeroGearRig._slot(rig.chest,label)
+			var tailored := (classe=="Tank" and kind=="fer") or (classe=="Chasseur" and kind=="cuir")
 			var body: Mesh = _meshes(GEAR_FILES[classe]).ArmureOption if GEAR_FILES.has(classe) else parts(classe).Pourpoint
 			art.piece(n,label,id,func():
 				art.include_mesh(body,Adv3DHeroModel.H_CHEST,slot)
-				art.tunic(true))
+				if tailored:
+					art.include_mesh(parts(classe).Cuirasse,Adv3DHeroModel.H_CHEST,"")
+				else:
+					art.tunic(true))
 			for arm in rig.arms:
-				art.piece(HeroGearRig._slot(arm,"Shoulder"),"Spalliere","shoulder/"+kind,art.shoulder)
+				var socket := HeroGearRig._slot(arm,"Shoulder")
+				if tailored:
+					attach(socket,parts(classe).Spalliere,Vector3.ZERO,"Spalliere")
+				else:
+					art.piece(socket,"Spalliere","shoulder/"+kind,art.shoulder)
 		"gants","bottes":
 			var hand := slot=="gants"
 			for i in range(2):
@@ -316,7 +335,10 @@ static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 		var material := EquipmentLook.material_kind(eq.bouclier)
 		var shield := HeroMetalwork.new(classe,material)
 		var socket := HeroGearRig._slot(rig.fores[0],"Shield")
-		shield.piece(socket,"Bouclier","shield/"+material,shield.shield)
+		if classe=="Tank" and material=="fer":
+			attach(socket,parts(classe).Bouclier,Vector3.ZERO,"Bouclier")
+		else:
+			shield.piece(socket,"Bouclier","shield/"+material,shield.shield)
 		rig.held[0] = socket
 	var kind: String = look.weapon
 	var weapon: Dictionary = eq.get("arme",{})
@@ -336,7 +358,12 @@ static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 		rig.held[i] = n
 		match kind:
 			"bow":
-				art.piece(n,"Arc",kind,art.bow)
+				if classe=="Chasseur":
+					attach(n,parts(classe).Arc,Vector3.ZERO,"Arc")
+					rig.nocked_arrow = art.piece(n,"Fleche","arrow",art.arrow)
+					rig.nocked_arrow.hide()
+				else:
+					art.piece(n,"Arc",kind,art.bow)
 				for s in range(2):
 					var cord := art.piece(n,"Corde" if s==0 else "CordeBasse","string",func():
 						art.rod(Vector3.ZERO,Vector3.UP,0.0045,Color("ffe7bb"),-1.0,6))
@@ -344,6 +371,10 @@ static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 				if classe=="Chasseur":
 					attach(HeroGearRig._slot(rig.chest,"Quiver"),parts(classe).Carquois,Adv3DHeroModel.H_CHEST,"Carquois")
 			"staff": art.piece(n,"Baton","spear" if spear else kind,art.spear if spear else art.staff)
-			"axe","mace": art.piece(n,"Arme",kind,art.heavy.bind(kind))
+			"axe","mace":
+				if classe=="Tank" and kind=="mace":
+					attach(n,parts(classe).Marteau,Vector3.ZERO,"Arme")
+				else:
+					art.piece(n,"Arme",kind,art.heavy.bind(kind))
 			_: art.piece(n,"Lame",kind,art.blade.bind(kind))
 	rig.sync_grips()

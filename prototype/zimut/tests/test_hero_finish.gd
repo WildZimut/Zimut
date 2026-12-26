@@ -53,12 +53,52 @@ func check_signature(h: Adv3DHeroRig, cls: String) -> void:
 			prev = now
 	HeroGearRig.apply(h,{})
 
+func check_duo(h: Adv3DHeroRig, cls: String) -> void:
+	var portrait := cls in ["Chasseur","Tank"]
+	for node: MeshInstance3D in h.find_children("*","MeshInstance3D",true,false):
+		var mat := node.material_override as ShaderMaterial
+		check(mat.get_shader_parameter("atelier")==portrait,cls+" rendu "+node.name)
+	if not portrait: return
+	var hunter := cls=="Chasseur"
+	var kit := {"armure":{"name":"cuir" if hunter else "fer"},"arme":{"name":"Arc" if hunter else "Marteau"}}
+	if not hunter: kit.bouclier = {"name":"fer"}
+	HeroGearRig.apply(h,kit)
+	var source := HeroGlb.parts(cls)
+	for pad in h.find_children("Spalliere","MeshInstance3D",true,false):
+		check(pad.mesh==source.Spalliere,cls+" épaulière de classe")
+	check(h.find_children("Spalliere","MeshInstance3D",true,false).size()==2,cls+" épaules")
+	if hunter:
+		check(h.find_child("Arc",true,false).mesh==source.Arc,"arc sculpté")
+		var last := Quaternion.IDENTITY
+		var worst := 0.0
+		for i in range(121):
+			var t := i/120.0
+			h.combat_pose("attack",t)
+			var q := h.fores[1].global_basis.orthonormalized().get_rotation_quaternion()
+			if i>0: worst = maxf(worst,last.angle_to(q))
+			last = q
+			check(h.nocked_arrow.visible==(t>=0.205 and t<0.49),"flèche sur la corde "+str(i))
+			for j in range(2):
+				var end := HeroMetalwork.NOCK
+				if j==1: end.y *= -1.0
+				check(h.strings[j].to_global(Vector3.UP).distance_to(h.held[0].to_global(end))<0.001,"encoche "+str(j))
+		check(worst<0.25,"continuité du tir "+str(worst))
+		h.combat_pose("attack",0.31)
+		h.animate(1.0/60,1.0,0.0)
+		check(not h.nocked_arrow.visible,"flèche rangée en aventure")
+	else:
+		check(h.find_child("Arme",true,false).mesh==source.Marteau,"marteau sculpté")
+		check(h.find_child("Bouclier",true,false).mesh==source.Bouclier,"bouclier sculpté")
+	HeroGearRig.apply(h,{})
+	check(not h.nocked_arrow and not h.find_child("Spalliere",true,false),cls+" retrait de la tenue")
+
 func run() -> void:
 	for cls: String in HeroGlb.FILES:
 		var h := HeroGearRig.build(cls,{},false)
 		root.add_child(h)
 		var base := count_triangles(h)
 		check_signature(h,cls)
+		check_duo(h,cls)
 		var hair: Mesh = h.head.get_node("Meches").mesh
 		var peak := base
 		var worst_grip := 0.0
@@ -84,13 +124,18 @@ func run() -> void:
 					for i in range(0,weights.size(),4):
 						if weights[i]>0.05 and weights[i]<0.95: mixed = true
 					check(mixed and mesh.skin!=null,cls+" pondération "+part)
+			if h.nocked_arrow: h.combat_pose("attack",0.33)
 			peak = maxi(peak,count_triangles(h))
 			# Certaines coiffures ont plus de triangles que leur casque.
 			var light := eq.duplicate(true)
 			light.erase("casque")
-			for outfit: String in ["armure","départ"]:
+			var outfits := ["armure","départ"]
+			if cls in ["Chasseur","Tank"]: outfits.insert(1,"cuir")
+			for outfit: String in outfits:
+				if outfit=="cuir": light.armure = {"name":"cuir","material":"cuir"}
 				if outfit=="départ": light.erase("armure")
 				HeroGearRig.apply(h,light)
+				if h.nocked_arrow: h.combat_pose("attack",0.33)
 				peak = maxi(peak,count_triangles(h))
 			HeroGearRig.apply(h,eq)
 			var prev := Vector3.ZERO

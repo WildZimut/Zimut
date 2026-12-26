@@ -5,6 +5,8 @@ import bpy,bmesh,math,os,sys,argparse
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import hero_atelier
+from duo_portrait import Portrait, finish_parts
+from duo_outfit import Outfit
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',default='prototype/zimut/assets/heroes')
 parser.add_argument('--blend-output')
@@ -225,6 +227,9 @@ K_TANK_ARM=PROPS[variant]['Tank']['arm_k']
 K_TANK_LEG=PROPS[variant]['Tank']['leg_k']
 def body():
  skin=('F2AF7D' if variant=='B' else 'F6C49D') if hunt else ('DBAC90' if variant=='B' else 'E4B38E');cloth='618A4B' if hunt else '4A78AD';linen='E4BE81' if hunt else 'E1D2B9';pants='3C6C60' if hunt else '3F5773'
+ if variant=='B':
+  pants='3D5043' if hunt else '413B50'
+  cloth='577342' if hunt else '354984'
  part('Bassin')
  loft(pants,[(.817,.164,.119,0),(.901,.219,.154,0),(1.02,.185,.126,0)])
  part('Pourpoint')
@@ -243,23 +248,31 @@ def body():
   sweep('933B36',[(-.146,1.558,.103),(-.057,1.522,.17),(.081,1.491,.187),(.172,1.53,.1)],[.016,.031,.029,.009])
   sweep(leather,[(-.207,1.486,.074),(-.142,1.386,.153),(-.015,1.259,.16),(.148,1.103,.09)],.033,.38)
   for y in [1.145,1.209,1.269]:ball(gold,(.048,y,.145),(.01,.012,.01),7,4)
-  part('Carquois')
-  sweep('5E3026',[(-.052,1.008,-.199),(.295,1.568,-.249)],[.076,.103],1,10)
-  sweep(strap,[(.268,1.527,-.245),(.296,1.571,-.25)],.112,1,10)
-  for j in range(3):
-   a=.237+.061*j;b=1.745+.042*(j%2)
-   sweep('B27B46',[(a,1.538,-.248),(a+.125,b,-.244)],.009,1,6)
-   plate('E5BF89',[(a+.045,b-.058,-.242),(a+.066,b+.014,-.242),(a+.127,b+.04,-.242),(a+.142,b-.022,-.242),(a+.1,b-.062,-.242)])
+  if variant!='B':
+   part('Carquois')
+   sweep('5E3026',[(-.052,1.008,-.199),(.295,1.568,-.249)],[.076,.103],1,10)
+   sweep(strap,[(.268,1.527,-.245),(.296,1.571,-.25)],.112,1,10)
+   for j in range(3):
+    a=.237+.061*j;b=1.745+.042*(j%2)
+    sweep('B27B46',[(a,1.538,-.248),(a+.125,b,-.244)],.009,1,6)
+    plate('E5BF89',[(a+.045,b-.058,-.242),(a+.066,b+.014,-.242),(a+.127,b+.04,-.242),(a+.142,b-.022,-.242),(a+.1,b-.062,-.242)])
+
  else:
   for s in [-1,1]:
    plate('516CAB',[(s*.118,1.585,.139),(s*.302,1.532,.184),(s*.186,1.456,.246),(s*.044,1.298,.251)],.038)
-   plate('425D9B',[(s*.008,1.063,.231),(s*.193,1.04,.186),(s*.269,.824,.154),(s*.103,.765,.236)],.055)
+   if variant!='B':plate('425D9B',[(s*.008,1.063,.231),(s*.193,1.04,.186),(s*.269,.824,.154),(s*.103,.765,.236)],.055)
    sweep(gold,[(s*.073,1.35,.265),(-s*.073,1.247,.247)],.012)
  part('Ceinture')
  w=.205 if hunt else .302;d=.164 if hunt else .234
+ if variant=='B':
+  w,d=(.229,.203) if hunt else (.327,.273)
  loft(leather,[(.988,w,d,0),(1.007,w+.01,d+.01,0),(1.1,w-.009,d,0),(1.11,w-.022,d-.011,0)],0,16)
- buckle(.018,1.052,d+.013,.067,.05)
- if hunt:
+ if variant=='B':
+  box('532C24',.018,1.049,d+.009,.081,.059,.014)
+  buckle(.018,1.049,d+.026,.075,.055)
+ else:
+  buckle(.018,1.052,d+.013,.067,.05)
+ if hunt and variant!="B":
   box(leather,-.159,.925,.16,.082,.101,.054,.021);box(strap,-.159,.978,.21,.084,.047,.015);box(gold,-.159,.94,.235,.014,.026,.008)
  for s in [-1,1]:
   side='L' if s<0 else 'R';x=s*(.247 if hunt else .419);k=1 if hunt else K_TANK_ARM
@@ -268,7 +281,7 @@ def body():
   # Chasseur = slope (cap lower, neck-to-shoulder line descends).
   if variant!='base':
    if hunt:
-    ball(cloth,(x,1.462,-.008),(.15,.128,.158),12,8)
+    ball(cloth,(x,1.462,-.008),(.132,.126,.133) if variant=='B' else (.15,.128,.158),12,8)
    else:
     ball(cloth,(x,1.505,-.008),(.19,.16,.20),12,8)
   def limb(c,rs,k=k,fold=0.0,hem=0.0):loft(c,[(y,w*k,d*k,z) for y,w,d,z in rs],x,10,fold=fold,hem=hem)
@@ -277,11 +290,28 @@ def body():
   limb('E7C993' if hunt else 'E2D4BF',[(1.232,.091,.092,0),(1.248,.118,.116,0),(1.308,.115,.111,0),(1.326,.098,.097,0)],fold=.004,hem=.009)
   part('Poignet'+side)
   limb(skin,[(.897,.052,.059,.039),(1.023,.053,.057,.005),(1.13,.067,.068,0)])
-  limb(leather,[(.943,.069,.073,.022),(1.037,.066,.071,0),(1.08,.082,.081,0)])
-  for y in [.965,1.053]:limb(strap,[(y,.076,.079,.014),(y+.021,.079,.081,.013)])
-  ball(leather if hunt else skin,(x,.913,.055),(.069*k,.085*k,.082*k))
-  for j in range(4):ball(skin,(x+(j-1.5)*.032*k,.887+.006*abs(j-1.5),.099*k),(.019*k,.043*k,.034*k),7,4)
-  ball(skin,(x-s*.048*k,.95,.111*k),(.029*k,.05*k,.034*k),8,4)
+  if variant!='B':limb(leather,[(.943,.069,.073,.022),(1.037,.066,.071,0),(1.08,.082,.081,0)])
+  for y in ([] if variant=='B' else [.965,1.053]):limb(strap,[(y,.076,.079,.014),(y+.021,.079,.081,.013)])
+  if variant=='B':
+   limb('673523',[(.934,.068,.071,.014),(.994,.069,.069,.009),(1.083,.073,.076,0)])
+   limb('915537',[(.956,.071,.072,.014),(.978,.072,.073,.014)])
+  if variant=='B':
+   # Doigts refermés en arc autour du manche. La paume reste centrée sur
+   # le pivot du rig, les phalanges se superposent dans l'axe de la prise.
+   ball(leather if hunt else skin,(x+s*.008*k,.91,.042),(.065*k,.082*k,.067*k),12,7)
+   for j in range(4):
+    y=.901+(.056-.036*j)*k
+    radius=(.021 if j!=3 else .0185)*k
+    sweep(skin,[(x+s*.055*k,y-.005,.077),(x+s*.047*k,y,.076+.038*k),
+                (x+s*.018*k,y+.001,.076+.057*k),(x-s*.023*k,y,.076+.056*k),
+                (x-s*.042*k,y-.007,.076+.036*k)],[radius*.76,radius,radius*1.04,radius,radius*.81],1.06,8,axis=(0,1,0))
+   sweep(skin,[(x-s*.037*k,.941,.073),(x-s*.059*k,.951,.083+.035*k),
+               (x-s*.051*k,.937,.097+.052*k),(x-s*.034*k,.924,.099+.054*k)],
+               [.034*k,.029*k,.026*k,.021*k],1,8,axis=(0,1,0))
+  else:
+   ball(leather if hunt else skin,(x,.913,.055),(.069*k,.085*k,.082*k))
+   for j in range(4):ball(skin,(x+(j-1.5)*.032*k,.887+.006*abs(j-1.5),.099*k),(.019*k,.043*k,.034*k),7,4)
+   ball(skin,(x-s*.048*k,.95,.111*k),(.029*k,.05*k,.034*k),8,4)
   x=s*(.113 if hunt else .166);k=1 if hunt else K_TANK_LEG
   part('Jambe'+side)
   limb(pants,[(.401,.062,.071,0),(.511,.079,.081,0),(.591,.079,.09,0),(.781,.106,.114,0),(.91,.101,.108,0),(.966,.074,.082,0)],k,fold=.009 if hunt else .012)
@@ -298,6 +328,7 @@ def body():
   limb(sole,[(.001,.113,.182,.067),(.012,.124,.194,.067),(.058,.123,.19,.067)],k)
   limb('78402A',[(.054,.116,.185,.065),(.119,.109,.177,.064),(.166,.098,.129,.034),(.193,.082,.099,.009)],k)
   limb('4E2921',[(.184,.095,.127,.016),(.222,.098,.116,.009)],k)
+ if variant=='B':return
  if hunt:
   part('Arc')
   x=-.247
@@ -332,17 +363,24 @@ def features(hunt):
 for hunt in [True,False]:
  parts={};name='Chasseur' if hunt else 'Tank'
  P=PROPS[variant][name]
- face();body();features(hunt)
+ if variant=='B':
+  Portrait(hunt,part,solid).build()
+  body()
+  Outfit(hunt,part,solid,box,plate).build()
+ else:
+  face();body();features(hunt)
  bpy.ops.object.select_all(action='DESELECT')
  count=0
  for key,(vs,fs,cs,ss) in parts.items():
+  local=variant=='B' and key in {'Marteau','Bouclier','Arc','Carquois','Cuirasse','Spalliere'}
   if key.startswith(("Jambe","Botte")):vs=[(x+(1 if key.endswith("R") else -1)*max(0,.92-y)*(.096 if hunt else .104),z,y) for x,z,y in vs]
-  if key in ["MancheL","MancheR","PoignetL","PoignetR","Arc","Corde","Marteau","Bouclier"]:vs=[(x+(1 if key.endswith("R") or key=="Marteau" else -1)*min(.06,max(0,1.48-y)*.105),z,y) for x,z,y in vs]
+  if not local and key in ["MancheL","MancheR","PoignetL","PoignetR","Arc","Corde","Marteau","Bouclier"]:vs=[(x+(1 if key.endswith("R") or key=="Marteau" else -1)*min(.06,max(0,1.48-y)*.105),z,y) for x,z,y in vs]
   # Whole-mesh coordinated proportions. Joint heights stay unchanged so that
   # all equipment and existing procedural animation remain compatible.
   head_parts={'Visage','Chevelure','Meches','Regard','Queue'}
   arm_parts={'MancheL','MancheR','PoignetL','PoignetR','Arc','Corde','Marteau','Bouclier'}
-  if key in head_parts:
+  if local:pass
+  elif key in head_parts and variant!='B':
    sx=P['head_sx'];sy=P['head_sy'];sz=P['head_sz']
    vs=[(x*sx,z*sz,1.60+(y-1.60)*sy) for x,z,y in vs]
   elif key in ('Pourpoint','Col','Ceinture','Bassin','Carquois'):
@@ -361,7 +399,7 @@ for hunt in [True,False]:
    sx=P['leg_sx']
    sz=P['leg_sz']
    vs=[(center+(x-center)*sx,z*sz,y) for x,z,y in vs]
-  if variant=='B':vs=hero_atelier.sculpt(name,key,vs)
+  if variant=='B' and not local and key not in head_parts:vs=hero_atelier.sculpt(name,key,vs)
   m=bpy.data.meshes.new(key);m.from_pydata(vs,[],fs);m.update()
   attr=m.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
   for p,c,soft in zip(m.polygons,cs,ss):
@@ -373,7 +411,14 @@ for hunt in [True,False]:
    hero_atelier.paint(m,key)
   m.materials.append(mat);o=bpy.data.objects.new(key,m);S.collection.objects.link(o);o.select_set(True)
   count+=sum(len(p.vertices)-2 for p in m.polygons)
+ if variant=='B':finish_parts(S)
  print(name,count)
- if blend_dir:bpy.ops.wm.save_as_mainfile(filepath=str(blend_dir/(name+'.blend')))
+ if blend_dir:
+  if variant=='B':
+   for key in ('Spalliere','Cuirasse','Carquois','Marteau','Bouclier','Arc'):
+    if key in parts:
+     o=bpy.data.objects[key];o.hide_set(True);o.hide_render=True
+  bpy.ops.wm.save_as_mainfile(filepath=str(blend_dir/(name+'.blend')),compress=True)
+  for o in S.objects:o.hide_set(False);o.hide_render=False;o.select_set(True)
  bpy.ops.export_scene.gltf(filepath=str(output/(name+'.glb')),export_format='GLB',use_selection=True,export_yup=True,export_vertex_color='ACTIVE',export_animations=False)
  for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)

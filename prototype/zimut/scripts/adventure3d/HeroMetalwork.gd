@@ -58,7 +58,7 @@ func piece(parent: Node3D, label: String, key: String, draw: Callable) -> MeshIn
 		draw.call()
 		cache[id] = finish()
 	var node := HeroGlb.attach(parent,cache[id],Vector3.ZERO,label)
-	node.material_override = HeroGlb.cel(true)
+	node.material_override = HeroGlb.cel(true,Color.WHITE,true,0.55,hero in ["Tank","Chasseur"])
 	return node
 
 func vertex(p: Vector3, n: Vector3, c: Color) -> void:
@@ -279,6 +279,22 @@ func shield() -> void:
 
 ## L'arc est construit dans le plan YZ, extrémités vers le tireur.
 const NOCK := Vector3(0,0.662,-0.202)
+func arrow() -> void:
+	# La flèche de visée partage le repère de la corde. Son origine est
+	# l'encoche, sa direction locale est +Z, comme celle du projectile.
+	rod(Vector3.ZERO,Vector3.BACK*0.647,0.011,Color("9e572b"))
+	rod(Vector3.BACK*0.603,Vector3.BACK*0.647,0.019,GOLD)
+	jewel(Vector3.BACK*0.676,Vector3(0.021,0.046,0.093),STEEL)
+	for side: float in [-1,1]:
+		var a := Vector3(0,0,0.025)
+		var b := Vector3(0,side*0.039,0.032)
+		var c := Vector3(0,side*0.021,0.139)
+		var d := Vector3(0,0,0.151)
+		for face: float in [-1,1]:
+			var center := Vector3.RIGHT*face
+			facet(a,b,c,center,PALE)
+			facet(a,c,d,center,PALE)
+
 func bow() -> void:
 	handle(-0.096,0.096,0.035)
 	for side: float in [-1,1]:
@@ -364,14 +380,18 @@ func include_mesh(source: Mesh, pivot: Vector3, slot: String) -> void:
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var cs: PackedColorArray = a[Mesh.ARRAY_COLOR]
-	indices.append_array(a[Mesh.ARRAY_INDEX])
+	var offset := v.size()
+	var elements: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	if offset:
+		for i in range(elements.size()): elements[i] += offset
+	indices.append_array(elements)
 	for i in range(pos.size()):
 		var p := pos[i]
 		var c := cs[i].linear_to_srgb()
 		if slot=="gants" and p.y<1.014:
 			var leather := plate if plate.a>0.5 else Color("5e3a34")
 			c = leather.darkened(0.27-0.10*ns[i].y)
-			if hero in ["Assassin","Chasseur"] and p.y<0.92 and p.z>0.086:
+			if (hero=="Assassin" and p.y<0.92 and p.z>0.086) or (hero in ["Tank","Chasseur"] and p.y<0.982 and p.z>0.101 and cs[i].g>0.16):
 				c = cs[i].linear_to_srgb()
 		elif slot=="bottes" and p.y>0.065:
 			if plate.a<0.5 and p.y<0.146:
@@ -385,7 +405,16 @@ func include_mesh(source: Mesh, pivot: Vector3, slot: String) -> void:
 func bracer(sign_x: float, pivot: Vector3, dressed: bool) -> void:
 	var r: float = FIT[hero].w
 	var p := Vector3(sign_x*0.049,1.013-pivot.y,0.013)
-	if dressed:
+	if dressed and hero in ["Tank","Chasseur"]:
+		var size := 1.18 if hero=="Tank" else 1.10
+		r *= size
+		loft(p,[[-0.064,r*0.86,r,0.012],[-0.034,r,r*1.06,0.01],[0.051,r*1.06,r*1.12,-0.008],[0.103,r*1.17,r*1.21,-0.012]],plate,12)
+		for y: float in [-0.038,0.066]:
+			var width := r*(1.08 if y<0 else 1.21)
+			var band := GRIP if y<0 or hero=="Tank" else GOLD
+			loft(p,[[y,width,width*1.05,-y*0.18],[y+0.01,width*1.02,width*1.06,-y*0.18],[y+0.032,width,width*1.05,-y*0.18]],band,12)
+		jewel(p+Vector3(0,0.023,r*1.085),Vector3(0.30,0.30,0.18)*r,GOLD)
+	elif dressed:
 		loft(p,[[-0.054,r*0.96,r,0.009],[0,r*1.06,r*1.12,0],[0.091,r*1.23,r*1.27,-0.01]],plate,12)
 		loft(p,[[0.059,r*1.24,r*1.27,-0.01],[0.077,r*1.265,r*1.30,-0.01]],GOLD,12)
 		setting(p+Vector3(0,0.012,r*1.14),r*0.45)
@@ -397,7 +426,19 @@ func boot(sign_x: float, pivot: Vector3, dressed: bool) -> void:
 	var k: float = SIZES[hero].x
 	var p := Vector3(sign_x*0.066,0.2-pivot.y,0)
 	loft(p,[[-0.027,0.11*k,0.14*k,0.021],[0.012,0.107*k,0.132*k,0.015]],GRIP,14)
-	jewel(p+Vector3(sign_x*0.054*k,0,0.141*k),Vector3(0.034,0.029,0.016)*k,GOLD)
+	if hero=="Chasseur" and dressed:
+		var b := p+Vector3(sign_x*0.009*k,0,0.134*k)
+		rod(b-Vector3.BACK*0.041,b,0.036,GRIP,0.039,6)
+		for side: float in [-1,1]:
+			var dy := Vector3.UP*0.031
+			var dx := Vector3.RIGHT*0.039
+			rod(b-dy+side*dx,b+dy+side*dx,0.007,GOLD)
+			rod(b-dx+side*dy,b+dx+side*dy,0.007,GOLD)
+		rod(b,b+Vector3.RIGHT*0.043,0.006,GOLD)
+	elif hero=="Tank":
+		jewel(p+Vector3(0,0.145,0.144*k),Vector3(0.036,0.045,0.019)*k,GOLD)
+	else:
+		jewel(p+Vector3(sign_x*0.054*k,0,0.141*k),Vector3(0.034,0.029,0.016)*k,GOLD)
 	# Deux rivets et une patte sur le côté extérieur du revers.
 	var flap := p+Vector3(sign_x*0.114*k,0.143,0.069*k)
 	rod(flap-Vector3.UP*0.04,flap+Vector3.UP*0.014,0.024*k,GRIP,0.021*k,5)
