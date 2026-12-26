@@ -1,5 +1,22 @@
 # Zimut 2.0 · Phase 4 — les six classes en tenue de départ (variante B retenue)
 
+## Nouvelle consigne du 26 décembre 2026 · Finition des six héros
+
+Charlie a validé six illustrations de référence puis demandé de lancer leur modélisation 3D. Cette autorisation concerne les six héros modulaires de cette passe, leurs équipements et leur animation. Le gel historique rappelé plus bas reste applicable aux autres travaux. Les anciens modèles de `assets/heroes3d` restent inchangés.
+
+Les fichiers Blender de ce dossier sont les sources modulaires en pose de construction. Les deux générateurs V4 utilisent `hero_atelier.py` pour la variante B. Les GLB du jeu se trouvent dans `prototype/zimut/assets/heroes`. Godot construit les articulations et les accessoires au chargement, en fonction des objets réellement portés. Une main ouverte supplémentaire est disponible dans les fichiers Gear de Heal et Mage.
+
+Pour reproduire cette passe dans une copie de travail avec Blender 4.3.2, depuis la racine du dépôt, écrire les résultats dans un dossier de comparaison avant intégration.
+
+```sh
+blender -b --python-exit-code 1 --python docs/zimut2/generate_heroes_duo_v4.py -- --variant B --output /tmp/zimut/glb --blend-output /tmp/zimut/blend
+blender -b --python-exit-code 1 --python docs/zimut2/generate_heroes_v4.py -- --variant B --output /tmp/zimut/glb --blend-output /tmp/zimut/blend
+```
+
+Après import, vérifier `test_hero_finish.gd`, `test_phase4_matrice.gd` et `test_glb_equipment.gd`. Le plafond de 45 000 triangles inclut les pièces visibles. Sur téléphone, contrôler le coût GPU et mémoire, le cadrage en fiche, le mouvement des coiffures, le port des armes et les contacts en marche et en combat.
+
+## Historique avant cette passe
+
 > **ARCHIVE HISTORIQUE — GEL ABSOLU DES HÉROS POUR ZIMUT 2.0.**
 > **NE PAS RECRÉER, REGÉNERER, REMODELER OU REFONDRE LES PERSONNAGES 3D.** Ne pas exécuter les générateurs Blender, scripts V4 ou commandes de ce document et ne modifier aucun GLB/BLEND, maillage, matériau, texture, proportion, silhouette, squelette, skinning ou équipement modulaire. Le style old-school/rétro actuel est assumé.
 >

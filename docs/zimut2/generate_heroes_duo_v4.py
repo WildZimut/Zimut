@@ -1,8 +1,10 @@
 # Blender 4.3+; generate the exact assets used by the game. Run from repository root:
-# blender -b --python docs/zimut2/generate_heroes_v3.py -- --output prototype/zimut/assets/heroes
+# blender -b --python docs/zimut2/generate_heroes_duo_v4.py -- --variant B --output prototype/zimut/assets/heroes
 # Optional --blend-output <directory> saves the editable Blender source files.
 import bpy,bmesh,math,os,sys,argparse
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import hero_atelier
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',default='prototype/zimut/assets/heroes')
 parser.add_argument('--blend-output')
@@ -102,7 +104,7 @@ def buckle(x,y,z,w,h):
 def face():
  global hair
  part('Visage')
- skin=('E9B083' if variant=='B' else 'F6C49D') if hunt else ('C4BDB2' if variant=='B' else 'E4B38E');hair=('8C8578' if variant=='B' else 'E2DBD8') if not hunt else 'C75A37';hi='F49A51' if hunt else 'FFF4DE';dark='A54932' if hunt else 'AEA3AA'
+ skin=('F2AF7D' if variant=='B' else 'F6C49D') if hunt else ('DBAC90' if variant=='B' else 'E4B38E');hair=('E2D6D0' if variant=='B' else 'E2DBD8') if not hunt else 'C44725';hi='F49A51' if hunt else 'FFF4DE';dark='A54932' if hunt else 'AEA3AA'
  rows=[(1.605,.04,.055,.139),(1.637,.119,.132,.086),(1.694,.19,.188,.055),(1.766,.245,.224,.022),(1.846,.263,.236,.006),(1.96,.269,.245,-.004),(2.067,.226,.211,-.014),(2.145,.122,.128,-.018),(2.165,.035,.04,-.015)]
  if not hunt:rows=[(y,w*1.1,d,z) for y,w,d,z in rows]
  rows=profile(rows,3)
@@ -122,7 +124,7 @@ def face():
   top=[(.042,1.811),(.077,1.856),(.126,1.874),(.17,1.872),(.201,1.854)] if hunt else [(.045,1.82),(.082,1.836),(.128,1.85),(.173,1.856),(.201,1.851)]
   bot=[(.042,1.811),(.077,1.79),(.126,1.781),(.17,1.795),(.201,1.854)] if hunt else [(.045,1.82),(.082,1.799),(.128,1.79),(.173,1.798),(.201,1.851)]
   for i in range(4):plate('FFF2DF',[(s*x,y,Z(x,y)+.007) for x,y in [top[i],top[i+1],bot[i+1],bot[i]]],.005)
-  for col,dx,dy,w,h,z in [('482029',0,0,.042,.044,.014),('F2A93B' if (hunt and variant=='B') else ('E48213' if hunt else ('7C93A8' if variant=='B' else '3293D2')),0,-.004,.036,.038,.019),('FFCB46' if hunt else '71DFFF',0,-.022,.028,.017,.024),('301923',0,.007,.022,.03,.028),('FFFAE5',-.012*s,.022,.011,.011,.036),('FFF0BB',.014*s,-.013,.005,.005,.036)]:
+  for col,dx,dy,w,h,z in [('482029',0,0,.042,.044,.014),('F2A93B' if (hunt and variant=='B') else ('E48213' if hunt else ('297CC3' if variant=='B' else '3293D2')),0,-.004,.036,.038,.019),('FFCB46' if hunt else '71DFFF',0,-.022,.028,.017,.024),('301923',0,.007,.022,.03,.028),('FFFAE5',-.012*s,.022,.011,.011,.036),('FFF0BB',.014*s,-.013,.005,.005,.036)]:
    cx=.121+dx;cy=(1.829 if hunt else 1.825)+dy
    if not hunt:h*=.78
    circle=[(cx+w*cos(k*pi/8),cy+h*sin(k*pi/8)) for k in range(16)]
@@ -196,12 +198,17 @@ def face():
   # Finer hair: Chasseur gets extra tail strands; Tank gets chunkier beard clumps.
   if hunt:
    part('Queue')
+   sweep('B63A24',[(-.10,2.12,-.15),(-.22,2.32,-.14),(-.38,2.42,-.125),(-.57,2.34,-.1),(-.67,2.11,-.04),(-.72,2.025,-.03),(-.79,2.094,-.04)],[.065,.149,.143,.129,.094,.054,.001],1.02,10)
+   sweep('E8592C',[(-.14,2.24,-.17),(-.23,2.41,-.09),(-.43,2.44,-.049),(-.625,2.307,-.032),(-.718,2.206,.008)],[.035,.10,.111,.078,.001],.89,9)
    sweep(hair,[(-.16,2.32,-.19),(-.31,2.5,-.16),(-.5,2.48,-.1),(-.62,2.3,-.02),(-.66,2.12,.06)],[.03,.09,.07,.04,.001],.7,8)
    sweep(hi,[(-.2,2.38,-.2),(-.36,2.56,-.17),(-.56,2.5,-.08)],[.02,.05,.001],.6)
    part('Meches')
    sweep('D9694B',[(.14,2.14,.16),(.28,2.1,.22),(.36,2.02,.16)],[.02,.04,.001],.6)
   else:
    part('Meches')
+   for s in (-1,1):
+    for j in range(3):
+     sweep(['DED1D0','F8E8DF','CDBEC0'][j],[(s*.16,2.10,-.04),(s*.261,2.02-.07*j,-.015),(s*.352,1.959-.095*j,-.038),(s*(.452-.01*j),2.021-.093*j,-.062)],[.037,.076,.047,.001],1,8)
    for x0,z0 in [(-.13,.09),(.13,.09),(0,.13)]:
     sweep('F5E5D9',[(x0,1.73,z0+.13),(x0*1.35,1.63,z0+.06),(x0*1.5,1.52,z0+.1),(x0*1.4,1.44,z0+.16)],[.03,.055,.045,.001],.7)
     sweep('E9DAD3',[(x0*.8,1.7,z0+.16),(x0*1.1,1.6,z0+.12),(x0*1.3,1.5,z0+.18)],[.02,.038,.001],.55)
@@ -217,7 +224,7 @@ PROPS={
 K_TANK_ARM=PROPS[variant]['Tank']['arm_k']
 K_TANK_LEG=PROPS[variant]['Tank']['leg_k']
 def body():
- skin=('E9B083' if variant=='B' else 'F6C49D') if hunt else ('C4BDB2' if variant=='B' else 'E4B38E');cloth='618A4B' if hunt else '4A78AD';linen='E4BE81' if hunt else 'E1D2B9';pants='3C6C60' if hunt else '3F5773'
+ skin=('F2AF7D' if variant=='B' else 'F6C49D') if hunt else ('DBAC90' if variant=='B' else 'E4B38E');cloth='618A4B' if hunt else '4A78AD';linen='E4BE81' if hunt else 'E1D2B9';pants='3C6C60' if hunt else '3F5773'
  part('Bassin')
  loft(pants,[(.817,.164,.119,0),(.901,.219,.154,0),(1.02,.185,.126,0)])
  part('Pourpoint')
@@ -282,6 +289,9 @@ def body():
    box('86604D',x,.608,.086,.046,.057,.009,.006)
    for a in [-1,1]:box('E5B781',x+.043*a,.608,.098,.016,.004,.004,.002)
   part('Botte'+side)
+  if variant=='B':
+   hero_atelier.boots(solid,x,k,name)
+   continue
   limb('643226',[(.074,.095,.123,.02),(.185,.083,.101,0),(.247,.081,.084,0),(.36,.101,.107,0),(.406,.115,.114,0)],k)
   limb('98512F',[(.32,.107,.116,0),(.406,.115,.121,0),(.423,.102,.11,0)],k)
   plate('AC5D34',[(x-.096*k,.39,.081*k),(x+.074*k,.41,.109*k),(x+.026*k,.265,.14*k)],.035)
@@ -351,12 +361,16 @@ for hunt in [True,False]:
    sx=P['leg_sx']
    sz=P['leg_sz']
    vs=[(center+(x-center)*sx,z*sz,y) for x,z,y in vs]
+  if variant=='B':vs=hero_atelier.sculpt(name,key,vs)
   m=bpy.data.meshes.new(key);m.from_pydata(vs,[],fs);m.update()
   attr=m.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
   for p,c,soft in zip(m.polygons,cs,ss):
    p.use_smooth=soft
    for j in p.loop_indices:attr.data[j].color=c
   bm=bmesh.new();bm.from_mesh(m);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(m);bm.free()
+  if variant=='B':
+   m.update()
+   hero_atelier.paint(m,key)
   m.materials.append(mat);o=bpy.data.objects.new(key,m);S.collection.objects.link(o);o.select_set(True)
   count+=sum(len(p.vertices)-2 for p in m.polygons)
  print(name,count)

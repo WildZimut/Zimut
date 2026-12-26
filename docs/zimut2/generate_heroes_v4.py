@@ -1,8 +1,10 @@
 # Blender 4.3+; generate the exact assets used by the game. Run from repository root:
-# blender -b --python docs/zimut2/generate_heroes_phase4.py -- --output prototype/zimut/assets/heroes
+# blender -b --python docs/zimut2/generate_heroes_v4.py -- --variant B --output prototype/zimut/assets/heroes
 # Optional --blend-output <directory> saves the editable Blender source files.
 import bpy,bmesh,math,os,sys,argparse
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import hero_atelier
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',default='prototype/zimut/assets/heroes')
 parser.add_argument('--blend-output')
@@ -127,10 +129,10 @@ VARIANTS={
       'Heal':((.245,.128,.936,.99,.236,.174),None),
       'Mage':((.284,.136,.965,1.00,.260,.178),None),
       'Sylvain':((.276,.130,.945,1.06,.250,.176),None)},
- 'B':{'Assassin':((.252,.114,.905,.95,.232,.160),'C6B6C6 B4A2B6 C9AEB9 241A28 332B49 514265 795A78 9E6FD8 C9A3F5'),
-      'Heal':((.237,.126,.936,.92,.226,.168),'F6DECC DE7958 EF9071 9C522C D98938 FBBE55 FFE39B 13867A 3FE0D0'),
-      'Mage':((.294,.136,.955,1.04,.266,.182),'D8C4CC BF6049 D37854 615A7C A4A2BE DCD7E5 FFF3DF 7E5BE0 B9A6FF'),
-      'Sylvain':((.282,.128,.94,1.08,.254,.174),'CFAF62 A94932 BF603C 48212A 773529 A44B29 E07432 6FA82F A3D24A')}}
+ 'B':{'Assassin':((.252,.114,.905,.95,.232,.160),'D7C1D8 BE8E9B C88C92 241A28 332B49 514265 795A78 9E6FD8 C9A3F5'),
+      'Heal':((.237,.126,.936,.92,.226,.168),'FFD4B3 ED8970 EF9071 9C522C D98938 FBBE55 FFE39B 13867A 3FE0D0'),
+      'Mage':((.294,.136,.955,1.04,.266,.182),'E4C6C9 C7837C D88A78 615A7C A4A2BE DCD7E5 FFF3DF 7E5BE0 B9A6FF'),
+      'Sylvain':((.282,.128,.94,1.08,.254,.174),'E4AF69 C45F33 BF603C 48212A 773529 A44B29 E07432 6FA82F A3D24A')}}
 if variant!='base':
  for n,(sz,pg) in VARIANTS[variant].items():
   if ONLY and n not in ONLY:continue
@@ -234,7 +236,12 @@ def face():
  sweep(nose,[(0,1.856,.234),(0,1.77,.25),(0,1.745,.271),(0,1.733,.249)],[.007,nose_w*.68,nose_w,nose_w*.46],1,9)
  h=[1.698,1.707,1.677,1.715][idx]
  line('802D27',[(-.082,h),(-.039,1.693),(.016,1.69),(.062,1.697),(.093,h+.012 if rogue else h)],[.001,.005,.007,.005,.001],.011)
- if mage:
+ if mage and variant=='B':
+  for s in (-1,1):
+   lock(hi,[(s*.004,1.718,.24,.009),(s*.067,1.714,.255,.028),(s*.133,1.689,.24,.025),(s*.181,1.701,.212,.018),(s*.20,1.733,.194,.001)])
+   lock(hi,[(s*.213,1.816,.113,.011),(s*.222,1.752,.13,.032),(s*.213,1.691,.158,.001)])
+  lock(light,[(0,1.641,.185,.033),(.008,1.584,.208,.058),(.024,1.515,.206,.037),(-.006,1.464,.198,.001)],.82)
+ elif mage:
   for s in (-1,1):
    lock(hair,[(s*.21,1.78,.115,.022),(s*.216,1.69,.13,.052),(s*.157,1.609,.17,.052),(s*.082,1.53,.174,.001)])
    lock(hi,[(s*.018,1.72,.24,.011),(s*.075,1.715,.241,.031),(s*.144,1.675,.218,.026),(s*.194,1.655,.177,.001)])
@@ -417,6 +424,16 @@ def outfit():
  w=waist*1.12;d=dep*1.048
  loft(leather,[(.986,w,d,0),(1.001,w+.01,d+.01,0),(1.082,w-.003,d,0),(1.1,w-.014,d-.009,0)],0,20)
  buckle(-.039,1.048,d+.009,.064,.044)
+ if variant=='B' and (mage or rogue):
+  box('532C2A',-.192,.96,.145,.076,.085,.044,.023)
+  box('86503A',-.192,.998,.184,.078,.049,.021,.015)
+  box(gold,-.192,.957,.204,.014,.023,.009,.003)
+ if variant=='B' and heal:
+  for i in (-1,1):
+   u=-.187+i*.037
+   loft('39BFC1',[(1.017,.026,.026,.171),(1.061,.026,.026,.171),(1.078,.015,.015,.171)],u,8)
+   loft(gold,[(1.074,.018,.018,.171),(1.088,.018,.018,.171)],u,8)
+   loft('B96432',[(1.087,.012,.012,.171),(1.102,.015,.015,.171)],u,7)
  box('934827',.081,1.048,d-.002,.014,.051,.016,.005)
  for x in [.118,.149]:ball(gold,(x,1.045,d*sqrt(1-(x/w)**2)+.009),(.008,.008,.009),7,4)
  if forest or heal:
@@ -450,11 +467,25 @@ def limbs(s):
   section(linen,[(low,.091,.092,0),(low+.058,.114,.114,0),(1.4,.109,.11,0),(1.475,.119,.114,0),(1.525,.101,.101,0),(1.563,.063,.071,0),(1.573,.018,.023,0)],14,.01,.014)
   section(trim,[(low-.019,.095,.096,0),(low-.005,.122,.124,0),(low+.045,.118,.116,0),(low+.069,.103,.105,0)],14,.004,.014)
   if mage or rogue:section(gold,[(low-.004,.124,.127,0),(low+.008,.125,.129,0)],14,0,.01)
+ def cuff():
+  section(skin,[(.89,.054,.055,.034),(.989,.055,.055,.023),(1.039,.061,.061,.009),(1.11,.073,.072,0),(1.16,.068,.07,0),(1.19,.044,.049,0)])
+  # Narrow linen turn-back at the wrist. Glove geometry is separate.
+  if not forest:
+   section(trim,[(.959,.062,.064,.025),(.976,.069,.067,.021),(1.011,.068,.067,.013),(1.02,.064,.064,.012)],12,.003,.006)
  part('Poignet'+side)
- section(skin,[(.89,.054,.055,.034),(.989,.055,.055,.023),(1.039,.061,.061,.009),(1.11,.073,.072,0),(1.16,.068,.07,0),(1.19,.044,.049,0)])
- # Narrow linen turn-back at the wrist. Glove geometry is separate.
- if not forest:
-  section(trim,[(.959,.062,.064,.025),(.976,.069,.067,.021),(1.011,.068,.067,.013),(1.02,.064,.064,.012)],12,.003,.006)
+ if variant=='B' and s<0 and (heal or mage):
+  # Same forearm for a relaxed casting hand. It lives with optional gear.
+  part('PoignetOption')
+  cuff()
+  ball(skin,(x,.918,.049),(.065*k,.07,.044),12,7)
+  for j in range(4):
+   dx=(j-1.5)*.029*k
+   end=[.825,.821,.814,.828][j] if heal else [.878,.869,.78,.785][j]
+   curl=.067 if mage and j<2 else .009
+   sweep(skin,[(x+dx,.905,.052),(x+dx*1.14,.873,.054),(x+dx*1.42,(.877+end)/2,.048+curl*.7),(x+dx*1.68,end,.061+curl)],[.016,.016,.014,.009],.97,8)
+  sweep(skin,[(x+.035,.947,.055),(x+.069,.926,.073),(x+.091,.898,.098)],[.026,.022,.012],1,8)
+  part('Poignet'+side)
+ cuff()
  # Empty hands with folded fingers, distinct thumbs and knuckles.
  ball(skin,(x,.912,.056),(.068*k,.084*k,.071*k),14,9)
  for j in range(4):
@@ -467,6 +498,9 @@ def limbs(s):
  if forest:
   section('304D41',[(.397,.092,.098,0),(.437,.115,.118,.005),(.501,.122,.128,.006)],12,.007,.013)
  part('Botte'+side)
+ if variant=='B':
+  hero_atelier.boots(solid,x,k,name)
+  return
  leather2='893D21' if not rogue else '572638'
  section('54262A',[(.076,.097,.136,.035),(.179,.092,.099,0),(.243,.081,.081,0),(.324,.103,.109,0),(.402,.107,.114,0)])
  section(leather2,[(.301,.116,.122,0),(.38,.13,.134,0),(.417,.109,.115,0)],14,.005,.024)
@@ -490,13 +524,25 @@ def equipment(d):
  width=t*[.76,.72,.84,.77][idx]
  rows=[(1.075,width*.99,dep*.98,0),(1.112,width*1.065,dep*1.04,0),(1.18,t*.91,dep*1.16,0),(1.36,t*1.04,dep*1.26,.006),(1.48,t*1.01,dep*1.14,0),(1.535,t*.76,dep*.89,0),(1.566,.113,.108,0)]
  loft('777583',rows,0,20,False)
- for sign in (-1,1):
-  edge=[]
-  for row,r in zip(rows[1:6],[.21,.405,.57,.60,.48]):
-   y,w,z,o=row
-   edge.append((sign*w*r,y,o+z*sqrt(1-r*r)+.004))
-  sweep(d['gold'],edge,[.008,.011,.012,.013,.008],.72,7)
-  ball(d['gold'],edge[2],(.021,.021,.015),8,4)
+ if variant=='B':
+  # Plastron en écaille. La bordure suit la section du torse.
+  for sign in (-1,1):
+   edge=[]
+   for row,r in zip(rows[1:6],[.0,.38,.80,.83,.68]):
+    y,w,z,o=row
+    edge.append((sign*w*r,y,o+z*sqrt(1-r*r)+.003))
+   sweep(d['gold'],edge,[.011,.013,.014,.011,.008],.72,7)
+  if heal:
+   for sign in (-1,1):
+    sweep('FFF0CE',[(sign*.122,1.53,.129),(sign*.085,1.49,.182),(0,1.398,.222),(-sign*.087,1.27,.189)],[.023,.022,.019,.016],.46,7)
+ else:
+  for sign in (-1,1):
+   edge=[]
+   for row,r in zip(rows[1:6],[.21,.405,.57,.60,.48]):
+    y,w,z,o=row
+    edge.append((sign*w*r,y,o+z*sqrt(1-r*r)+.004))
+   sweep(d['gold'],edge,[.008,.011,.012,.013,.008],.72,7)
+   ball(d['gold'],edge[2],(.021,.021,.015),8,4)
  # Discrete cap for a helmet: temples, nape and tails remain visible.
  part('CasqueOption')
  loft('A1A0AC',[(1.958,.299,.285,-.021),(2.020,.312,.299,-.018),(2.11,.278,.268,-.019),(2.175,.166,.167,-.019),(2.211,.065,.069,-.021)],0,20,False)
@@ -508,10 +554,9 @@ def equipment(d):
 def features():
  # Variant-only anatomy, added after outfit so it layers on the finished body.
  if variant=='B' and mage:
-  # Natural crystal crown growing from the back of the skull.
-  for i,(a,y0,y1,z1,r) in enumerate([(-.30,2.0,2.26,-.11,.018),(-.12,2.03,2.34,-.14,.02),(.10,2.02,2.32,-.13,.02),(.28,2.0,2.24,-.1,.016),(0,2.05,2.4,-.08,.017)]):
-   part('Chevelure')
-   sweep('D9CBFA' if i%2 else 'B7A6F2',[(a*.6,y0,-.09),(a,y0+.1,z1),(a*1.12,y1*.98,z1*.6),(a*1.2,y1,z1*.2)],r,1,5)
+  part('Chevelure')
+  for s in (-1,1):
+   sweep('A969E0',[(s*.272,2.008,.07),(s*.337,2.115,.093),(s*.368,2.192,.096)],[.018,.047,.001],1,5)
  if variant=='B' and forest:
   # Two slender antler twigs above the pointed ears.
   for s in (-1,1):
@@ -538,6 +583,7 @@ for idx,(name,dimensions) in enumerate(sizes.items()):
    vs=[(x+(1 if key.endswith('R') else -1)*min(.06,max(0,1.48-y)*.105),z,y) for x,z,y in vs]
   if key in {'Visage','Chevelure','Meches','Regard','Queue','CasqueOption'}:
    vs=[(x*d['head'],z*.89,1.60+(y-1.60)*.93) for x,z,y in vs]
+  if variant=='B':vs=hero_atelier.sculpt(name,key,vs)
   m=bpy.data.meshes.new(key);m.from_pydata(vs,[],fs);m.update()
   tri=sum(len(p.vertices)-2 for p in m.polygons)
   count+=tri
@@ -547,6 +593,9 @@ for idx,(name,dimensions) in enumerate(sizes.items()):
    p.use_smooth=soft
    for j in p.loop_indices:attr.data[j].color=c
   bm=bmesh.new();bm.from_mesh(m);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(m);bm.free()
+  if variant=='B':
+   m.update()
+   hero_atelier.paint(m,key)
   m.materials.append(mat);o=bpy.data.objects.new(key,m);S.collection.objects.link(o);o.select_set(True)
  print('TRI %s base=%d total=%d'%(name,bcount,count))
  def export_group(path,options):
@@ -556,7 +605,7 @@ for idx,(name,dimensions) in enumerate(sizes.items()):
  export_group(output/(name+'Gear.glb'),True)
  export_group(output/(name+'.glb'),False)
  if blend_dir:
-  for n in ('ArmureOption','CasqueOption'):
+  for n in (key for key in parts if key.endswith('Option')):
    bpy.data.objects[n].hide_set(True);bpy.data.objects[n].hide_render=True
   bpy.ops.wm.save_as_mainfile(filepath=str(blend_dir/(name+'.blend')),compress=True)
  for o in list(S.objects):bpy.data.objects.remove(o,do_unlink=True)

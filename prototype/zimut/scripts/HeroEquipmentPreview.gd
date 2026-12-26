@@ -4,6 +4,8 @@ extends SubViewportContainer
 var _figure: Adv3DHeroRig
 var _viewport: SubViewport
 var _camera: Camera3D
+const VIEW_YAW := 0.15
+const SWAY := 0.09
 var _idle_time := 0.0
 var _next_frame := 0.0
 
@@ -49,7 +51,7 @@ func setup(classe: String, equipment: Dictionary) -> void:
 	_figure = HeroGearRig.build(classe, equipment, false)
 	world.add_child(_figure)
 	_figure.combat_pose("idle", 0.0)
-	_figure.rotation.y = -0.10
+	_figure.rotation.y = VIEW_YAW
 	resized.connect(_fit_camera)
 	_fit_camera.call_deferred()
 
@@ -67,11 +69,17 @@ func _fit_camera() -> void:
 		if mesh.mesh == null or not mesh.is_visible_in_tree():
 			continue
 		var bounds := mesh.get_aabb()
-		for i in range(8):
-			var point := inv * (mesh.global_transform * bounds.get_endpoint(i))
-			var xy := Vector2(point.x,point.y)
-			bounds_2d = Rect2(xy,Vector2.ZERO) if first else bounds_2d.expand(xy)
-			first = false
+		# Inclure les extrêmes du balancement même si la fiche est
+		# redimensionnée en cours d'animation.
+		var local := _figure.global_transform.affine_inverse()*mesh.global_transform
+		for yaw: float in [VIEW_YAW-SWAY,VIEW_YAW,VIEW_YAW+SWAY]:
+			var model := Transform3D(Basis(Vector3.UP,yaw),_figure.position)
+			var to_camera := inv*_figure.get_parent_node_3d().global_transform*model*local
+			for i in range(8):
+				var point := to_camera*bounds.get_endpoint(i)
+				var xy := Vector2(point.x,point.y)
+				bounds_2d = Rect2(xy,Vector2.ZERO) if first else bounds_2d.expand(xy)
+				first = false
 	# Extra space for the tiny idle sway and the soft skinning bounds.
 	if first:
 		return
@@ -91,5 +99,5 @@ func _process(delta: float) -> void:
 		return
 	_next_frame = _idle_time + (0.17 if GfxQuality.low() else 0.083)
 	_figure.combat_pose("idle",fposmod(_idle_time/3.2,1.0))
-	_figure.rotation.y = -0.10+sin(_idle_time*0.65)*0.09
+	_figure.rotation.y = VIEW_YAW+sin(_idle_time*0.65)*SWAY
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
