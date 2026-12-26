@@ -137,7 +137,10 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 	attach(head,p.Meches,neck,"Meches")
 	attach(e,p.Regard,eyes,"EyesMesh")
 	if p.has("Queue"):
-		attach(head,p.Queue,neck,"Queue")
+		var tail := attach(head,p.Queue,neck,"Queue")
+		var pivot_y: float = {"Chasseur":0.55,"Heal":0.026,"Sylvain":0.63}[classe]
+		tail.position = Vector3.ZERO
+		rig.locks = cloth(head,p.Queue,neck,pivot_y,false,tail)
 	for sign_x: float in [-1.0,1.0]:
 		var suffix := "L" if sign_x < 0 else "R"
 		var widths: Vector2 = WIDTHS[classe]
@@ -210,10 +213,14 @@ static func _limb(art: HeroMetalwork, joint: Node3D, source: Mesh, pivot: Vector
 	_limb_mesh(art,joint,source,pivot,side,hand,sk,"")
 	return sk
 
-static func _limb_mesh(art: HeroMetalwork, parent: Node3D, source: Mesh, pivot: Vector3, side: float, hand: bool, sk: Skeleton3D, kind: String) -> void:
+static func _limb_mesh(art: HeroMetalwork, parent: Node3D, source: Mesh, pivot: Vector3, side: float, hand: bool, sk: Skeleton3D, kind: String, casting: bool = false) -> void:
 	var dressed := not kind.is_empty()
 	var label := ("Gant" if hand else "Botte") if dressed else ("Fore" if hand else "Shin")
-	var m := art.piece(parent,label,label+kind+str(side),func():
+	var style := label+kind+str(side)
+	if casting:
+		style += "/casting"
+		label = "MainLibre" if not dressed else "Gant"
+	var m := art.piece(parent,label,style,func():
 		art.include_mesh(source,pivot,("gants" if hand else "bottes") if dressed else "")
 		if hand: art.bracer(side,pivot,dressed)
 		else: art.boot(side,pivot,dressed))
@@ -237,7 +244,7 @@ static func _limb_mesh(art: HeroMetalwork, parent: Node3D, source: Mesh, pivot: 
 	m.skin = sk.create_skin_from_rest_transforms()
 	m.skeleton = m.get_path_to(sk)
 
-static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
+static func dress(rig: Adv3DHeroRig, slot: String, kind: String, gesture: bool = false) -> bool:
 	var classe := String(rig.get_meta("hero_class"))
 	var art := HeroMetalwork.new(classe,kind)
 	var label := slot.capitalize()
@@ -250,8 +257,9 @@ static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
 				var hair := (parts(classe).Meches as Mesh).surface_get_arrays(0)
 				var locks: PackedVector3Array = hair[Mesh.ARRAY_VERTEX]
 				for i in range(locks.size()):
-					var f := 1.0-0.33*smoothstep(1.86,1.98,locks[i].y)
+					var f := 1.0-0.56*smoothstep(1.845,1.97,locks[i].y)
 					locks[i] *= Vector3(f,1.0,f)
+					locks[i].y = minf(locks[i].y,2.185)
 				hair[Mesh.ARRAY_VERTEX] = locks
 				var tucked := ArrayMesh.new()
 				tucked.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,hair)
@@ -276,9 +284,12 @@ static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
 				var sk := rig.wrists[i] if hand else rig.ankles[i]
 				var width: Vector2 = WIDTHS[classe]
 				var pivot := Vector3(side*width.x,1.19,0) if hand else Vector3(side*width.y,0.52,0)
+				var casting := gesture and hand and i == 0
 				var source: Mesh = parts(classe)[("Poignet" if hand else "Botte")+("L" if i==0 else "R")]
+				if casting:
+					source = _meshes(GEAR_FILES[classe]).PoignetOption
 				joint.get_node("Fore" if hand else "Shin").hide()
-				_limb_mesh(art,HeroGearRig._slot(joint,label),source,pivot,side,hand,sk,kind)
+				_limb_mesh(art,HeroGearRig._slot(joint,label),source,pivot,side,hand,sk,kind,casting)
 		"cape":
 			# Suspension aux épaules plutôt qu'au bassin.
 			rig.mantle = HeroGearRig._slot(rig.chest,label)
@@ -287,6 +298,9 @@ static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
 			rig.hem = cloth(rig.mantle,cape.mesh,rig.mantle.position,-0.46,false,cape)
 		_: return false
 	return true
+
+static func has_gesture(classe: String, look: Dictionary, eq: Dictionary) -> bool:
+	return classe in ["Heal","Mage"] and look.weapon=="staff" and not look.shield and not ItemRules.is_two_handed(eq.arme)
 
 static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 	var classe := String(rig.get_meta("hero_class"))
@@ -306,7 +320,13 @@ static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 		rig.held[0] = socket
 	var kind: String = look.weapon
 	var weapon: Dictionary = eq.get("arme",{})
+	if look.gants=="" and has_gesture(classe,look,eq):
+		rig.fores[0].get_node("Fore").hide()
+		var pivot := Vector3(-WIDTHS[classe].x,1.19,0)
+		var source: Mesh = _meshes(GEAR_FILES[classe]).PoignetOption
+		_limb_mesh(art,HeroGearRig._slot(rig.fores[0],"Gesture"),source,pivot,-1,true,rig.wrists[0],"",true)
 	var spear := kind=="staff" and String(weapon.get("name","")).to_lower().contains("lance")
+	rig.has_ferrule = kind=="staff" and not spear
 	rig.two_handed = kind=="greatsword" or (kind in ["staff","axe","mace"] and ItemRules.is_two_handed(weapon))
 	for i in range(2):
 		if kind.is_empty(): break

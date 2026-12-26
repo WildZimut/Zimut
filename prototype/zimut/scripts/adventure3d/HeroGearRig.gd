@@ -242,9 +242,10 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 			rig.fores[i].get_node("Fore").show()
 			rig.shins[i].get_node("Shin").show()
 	var look := EquipmentLook.describe(eq)
+	var gesture := imported and HeroGlb.has_gesture(rig.get_meta("hero_class"),look,eq)
 	for slot in EquipmentLook.ARMOR_SLOTS:
 		if not String(look[slot]).is_empty():
-			if imported and HeroGlb.dress(rig,slot,String(look[slot])):
+			if imported and HeroGlb.dress(rig,slot,String(look[slot]),gesture):
 				continue
 			_armor(rig,slot,String(look[slot]))
 	var kind: String = look.weapon

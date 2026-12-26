@@ -854,7 +854,8 @@ func tip_px() -> Vector2:
 		var hand: Node3D = rig.fores[0 if left else 1]
 		var point := rig.palm(0 if left else 1)
 		if rig.weapon_kind=="staff":
-			point = rig.held[1].transform * Vector3(0,0.758,0) if rig.held[1] else Vector3(0,0.50,0.10)
+			var tip := HeroMetalwork.FOCUS if rig.has_ferrule else Vector3(0,0.934,0)
+			point = rig.held[1].transform * tip if rig.held[1] else Vector3(0,0.50,0.10)
 		return _cam.unproject_position(hand.to_global(point))
 	if not tip_ok or not ready_ok:
 		return Vector2(-1.0, -1.0)

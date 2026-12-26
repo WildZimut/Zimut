@@ -2,18 +2,18 @@ class_name HeroMetalwork
 extends RefCounted
 ## Petites pièces opaques, une surface par articulation. Couleurs sRGB.
 ## L'alpha des sommets code la finition (1 mat, 0 métal), jamais la transparence.
-const GOLD := Color("eab56600")
+const GOLD := Color("dba25800")
 const STEEL := Color("abbfda00")
 const DARK := Color("3b405600")
 const GRIP := Color("572e2a")
 const PALE := Color("fce2a000")
 const PALETTES := {
-	"Tank": ["243f68","6cb6fa","425974"],
+	"Tank": ["243f68","6cb6fa","334f81"],
 	"Chasseur": ["294939","ff8740","986042"],
 	"Assassin": ["39243e","fa5166","504660"],
-	"Heal": ["155963","54f4e1","72a7b2"],
+	"Heal": ["155963","54f4e1","52aca7"],
 	"Mage": ["402d66","c695ff","686290"],
-	"Sylvain": ["214e43","bcf261","638072"],
+	"Sylvain": ["214e43","bcf261","739781"],
 }
 
 var cloth: Color
@@ -142,7 +142,7 @@ func handle(y0: float, y1: float, radius: float) -> void:
 		rod(Vector3.UP*y,Vector3.UP*(y+0.012),radius*1.04,Color("a3603e"))
 
 func blade(kind: String) -> void:
-	var length := 0.43 if kind=="dagger" else (0.90 if kind=="greatsword" else 0.64)
+	var length := 0.41 if kind in ["dagger","dual"] else (0.90 if kind=="greatsword" else 0.64)
 	var width := 0.086 if kind=="greatsword" else (0.045 if kind=="dagger" else 0.058)
 	handle(-0.109,0.12,0.032)
 	jewel(Vector3(0,0.147,0),Vector3(0.053,0.056,0.043),GOLD,6)
@@ -151,7 +151,7 @@ func blade(kind: String) -> void:
 		rod(Vector3(0,-0.107,0),tip,0.037,GOLD,0.018)
 		rod(tip,tip+Vector3(s*0.026,-0.043,0),0.019,PALE,0.004)
 		var prev := Vector3.ZERO
-		for row: Array in [[0,0.78],[0.12,1.10],[0.21,0.88],[0.78,0.68],[1,0]]:
+		for row: Array in [[0,0.78],[0.12,1.21],[0.21,0.88],[0.78,0.68],[1,0]]:
 			var edge := Vector3(s*width*row[1],-0.122-length*row[0],0)
 			if prev != Vector3.ZERO:
 				for side: float in [-1,1]:
@@ -176,42 +176,74 @@ func spear() -> void:
 	jewel(Vector3(0,0.728,0),Vector3(0.086,0.208,0.033),STEEL)
 	setting(Vector3(0,0.60,0.037),0.034)
 
+## Cristaux avec faces colorées, table plus claire et culasse ombrée.
+const FOCUS := Vector3(0,0.939,0)
+const FERRULE := 1.073
+
+func crystal(p: Vector3, r: float, height: float, orb: bool) -> void:
+	var rings := [[-1.0,0.06],[-0.66,0.73],[0.06,1.0],[0.71,0.73],[0.98,0.28]] if orb else [[-1.0,0.01],[-0.18,1.0],[0.03,0.96],[1.0,0.01]]
+	var sides := 9 if orb else 6
+	var last := PackedVector3Array()
+	for j in range(rings.size()):
+		var ring := PackedVector3Array()
+		for i in range(sides):
+			var t := TAU*i/sides+0.29*j
+			ring.append(p+Vector3(cos(t)*r*rings[j][1],height*rings[j][0],sin(t)*r*rings[j][1]))
+		if j>0:
+			for i in range(sides):
+				var t := float(j)/rings.size()
+				var c := gem.darkened(0.52*(1.0-t)).lightened(0.19*t)
+				facet(last[i-1],last[i],ring[i],p,c)
+				facet(last[i-1],ring[i],ring[i-1],p,c.lightened(0.09 if i%3 else 0.3))
+		last = ring
+	# La facette haute de la sphère a une table plate.
+	for i in range(1,sides-1):
+		facet(last[0],last[i],last[i+1],p,gem.lightened(0.42))
+
 func staff() -> void:
-	rod(Vector3(0,-0.62,0),Vector3(0,0.64,0),0.022,GRIP,0.036,12)
-	handle(-0.135,0.135,0.033)
-	rod(Vector3(0,-0.65,0),Vector3(0,-0.56,0),0.016,GOLD,0.031)
-	loft(Vector3.ZERO,[[0.49,0.037,0.037,0],[0.53,0.057,0.057,0],[0.60,0.032,0.032,0],[0.64,0.075,0.075,0]],GOLD)
+	var heal := hero=="Heal"
+	var wood := Color("85482b") if heal else Color("4a2d37")
+	loft(Vector3.ZERO,[[-FERRULE,0.022,0.022,0],[-0.68,0.028,0.028,0],[-0.25,0.031,0.031,0],[0.37,0.034,0.034,0],[0.67,0.042,0.042,0]],wood,9)
+	handle(-0.141,0.145,0.037)
+	loft(Vector3.ZERO,[[-FERRULE,0.036,0.036,0],[-FERRULE+0.024,0.046,0.046,0],[-FERRULE+0.116,0.029,0.029,0],[-FERRULE+0.133,0.035,0.035,0]],GOLD,9)
+	loft(Vector3.ZERO,[[0.59,0.045,0.045,0],[0.62,0.065,0.065,0],[0.65,0.044,0.044,0],[0.71,0.062,0.062,0],[0.754,0.085,0.085,0]],GOLD,9)
 	for s: float in [-1,1]:
-		var knee := Vector3(s*0.118,0.734,0)
-		rod(Vector3(0,0.608,0),knee,0.031,plate,0.027)
-		rod(knee,Vector3(s*0.096,0.874,0),0.029,GOLD,0.002)
-	if hero=="Heal":
-		for s: float in [-1,1]:
-			rod(Vector3(s*0.119,0.742,0),Vector3(s*0.052,0.891,0),0.024,PALE,0.009)
-	elif hero=="Mage":
-		for s: float in [-1,1]:
-			jewel(Vector3(s*0.111,0.828,0),Vector3(0.028,0.089,0.032),gem)
-	var radius := 0.096 if hero=="Heal" else 0.076
-	jewel(Vector3(0,0.758,0),Vector3(radius,0.115,0.077),gem,10 if hero=="Heal" else 4)
-	setting(Vector3(0,0.61,0.055),0.038)
+		var root := Vector3(0,0.721,0)
+		if heal:
+			var prev := root
+			var radius := 0.058
+			for i in range(1,10):
+				var a := i*0.287
+				var next := Vector3(s*0.172*sin(a),0.914-0.193*cos(a),0)
+				var tip := lerpf(0.055,0.002,pow(i/9.0,2))
+				rod(prev,next,radius,GOLD,tip)
+				radius = tip
+				prev = next
+		else:
+			var fork := Vector3(s*0.155,0.858,0)
+			rod(root,fork,0.054,wood,0.037)
+			rod(fork-Vector3.UP*0.016,fork+Vector3.UP*0.042,0.052,GOLD,0.044)
+			crystal(fork+Vector3.UP*0.10,0.041,0.083,false)
+	crystal(FOCUS,0.136 if heal else 0.129,0.144 if heal else 0.204,heal)
+	setting(Vector3(0,0.725,0.047),0.062)
 
 func heavy(kind: String) -> void:
-	rod(Vector3(0,0.17,0),Vector3(0,-0.446,0),0.036,GRIP)
+	rod(Vector3(0,0.17,0),Vector3(0,-0.446,0),0.042,GRIP)
 	handle(-0.145,0.145,0.039)
-	var center := Vector3(0,-0.38,0)
+	var center := Vector3(0,-0.405,0)
 	var rot := Basis(Vector3.BACK,-PI/2)
 	if kind=="axe":
 		loft(center,[[-0.113,0.041,0.047,0],[-0.048,0.075,0.075,0],[0.085,0.078,0.065,0]],DARK,8,rot)
 	else:
-		loft(center,[[-0.148,0.079,0.08,0],[-0.112,0.104,0.11,0],[0.082,0.104,0.11,0],[0.135,0.078,0.08,0]],DARK,8,rot)
+		loft(center,[[-0.148,0.079,0.08,0],[-0.112,0.132,0.135,0],[0.082,0.132,0.135,0],[0.135,0.078,0.08,0]],DARK,8,rot)
 	for s: float in [-1,1]:
 		if kind=="axe" and s<0:
-			rod(center-Vector3.RIGHT*0.064,center-Vector3.RIGHT*0.234,0.072,STEEL,0.002)
+			rod(center-Vector3.RIGHT*0.064,center-Vector3.RIGHT*0.156,0.074,GOLD,0.016)
 			continue
 		var p := center+Vector3.RIGHT*s*(0.075 if kind=="axe" else 0.128)
-		rod(p,p+Vector3.RIGHT*s*0.025,0.116,GOLD,0.116)
+		rod(p,p+Vector3.RIGHT*s*0.025,0.143,GOLD,0.143)
 		if kind=="axe" and s>0:
-			var outline := [Vector2(0.10,0.072),Vector2(0.235,0.18),Vector2(0.276,0.095),Vector2(0.29,0),Vector2(0.276,-0.11),Vector2(0.211,-0.195),Vector2(0.10,-0.07)]
+			var outline := [Vector2(0.10,0.072),Vector2(0.196,0.207),Vector2(0.276,0.095),Vector2(0.29,0),Vector2(0.276,-0.11),Vector2(0.196,-0.222),Vector2(0.10,-0.07)]
 			var mid := center+Vector3(0.179,0,0)
 			for i in range(outline.size()):
 				var a: Vector3 = center+Vector3(outline[i].x,outline[i].y,0)
@@ -222,39 +254,39 @@ func heavy(kind: String) -> void:
 					var w := b.lerp(peak,0.26)
 					facet(a,b,u,mid,STEEL.lightened(0.28))
 					facet(b,u,w,mid,STEEL.lightened(0.28))
-					facet(u,w,peak,mid,plate)
+					facet(u,w,peak,mid,STEEL)
 		else:
-			rod(p+Vector3.RIGHT*s*0.025,p+Vector3.RIGHT*s*0.082,0.113,STEEL,0.132)
-	setting(center+Vector3.BACK*(0.068 if kind=="axe" else 0.107),0.067)
+			rod(p+Vector3.RIGHT*s*0.025,p+Vector3.RIGHT*s*0.082,0.139,STEEL,0.147)
+	setting(center+Vector3.BACK*(0.068 if kind=="axe" else 0.131),0.067)
 
 func shield() -> void:
-	var r := 0.365 if hero=="Tank" else 0.265
+	var r := 0.388 if hero=="Tank" else 0.276
 	var p := Vector3(0,0.024,0.107)
 	rod(Vector3.DOWN*0.084,Vector3.UP*0.095,0.032,GRIP)
 	for y: float in [-0.08,0.09]:
 		rod(Vector3.UP*y,Vector3(0,y,0.11),0.027,GOLD)
 	var rot := Basis(Vector3.RIGHT,PI/2)
 	loft(p,[[-0.039,r*0.96,r*0.96,0],[0,r,r,0],[0.039,r*0.98,r*0.98,0]],GOLD,24,rot)
-	loft(p,[[0.039,r*0.91,r*0.91,0],[0.054,r*0.86,r*0.86,0],[0.073,r*0.44,r*0.44,0]],plate,24,rot)
+	loft(p,[[0.039,r*0.87,r*0.87,0],[0.054,r*0.83,r*0.83,0],[0.073,r*0.44,r*0.44,0]],plate,24,rot)
 	for i in range(12):
 		var a := TAU*i/12
 		var dir := Vector3(cos(a),sin(a),0)
-		jewel(p+dir*r*0.938+Vector3.BACK*0.04,Vector3.ONE*0.014,PALE,6)
 		if i%3==0:
-			rod(p+Vector3.BACK*0.075,p+dir*r*0.83+Vector3.BACK*0.055,0.041,GOLD,0.004)
-	jewel(p+Vector3.BACK*0.075,Vector3(r*0.41,r*0.41,0.077),DARK,8)
+			jewel(p+dir*r*0.93+Vector3.BACK*0.043,Vector3.ONE*0.024,PALE,8)
+			rod(p+Vector3.BACK*0.075,p+dir*r*0.83+Vector3.BACK*0.055,0.063,GOLD,0.006)
+	jewel(p+Vector3.BACK*0.075,Vector3(r*0.42,r*0.42,0.077),GOLD,4)
 	setting(p+Vector3.BACK*0.123,r*0.31)
 
 ## L'arc est construit dans le plan YZ, extrémités vers le tireur.
-const NOCK := Vector3(0,0.585,-0.202)
+const NOCK := Vector3(0,0.662,-0.202)
 func bow() -> void:
 	handle(-0.096,0.096,0.035)
 	for side: float in [-1,1]:
 		var last := Vector3(0,0.09*side,0)
 		var radius := 0.036
-		for row: Array in [[0.172,0.042,0.048],[0.253,0.032,0.034],[0.38,-0.043,0.024],[0.495,-0.19,0.015],[0.55,-0.214,0.017],[NOCK.y,NOCK.z,0.008]]:
+		for row: Array in [[0.172,0.042,0.048],[0.253,0.032,0.034],[0.38,-0.035,0.033],[0.53,-0.154,0.022],[0.61,-0.224,0.019],[NOCK.y,NOCK.z,0.008]]:
 			var end := Vector3(0,row[0]*side,row[1])
-			rod(last,end,radius,GOLD if row[0]>0.49 else GRIP,row[2])
+			rod(last,end,radius,GOLD if row[0]>0.59 else Color("854526"),row[2])
 			rod(last+Vector3.BACK*radius,end+Vector3.BACK*row[2],0.007,PALE,0.004,6)
 			last = end
 			radius = row[2]
@@ -319,6 +351,8 @@ func helmet() -> void:
 func shoulder() -> void:
 	var r: float = FIT[hero].z
 	var p := Vector3(0,-0.018,0)
+	# Sous-lame cuir et ourlet sombre séparés du bord poli.
+	loft(p,[[-0.108,r*0.88,r*0.94,0],[-0.085,r,r,0],[-0.051,r*0.99,r*1.01,0]],cloth)
 	loft(p,[[-0.054,r*1.04,r*1.05,0],[0.017,r*1.075,r*1.06,0],[r*0.59,r*0.92,r*0.94,0],[r*0.9,r*0.66,r*0.66,0],[r*1.04,r*0.28,r*0.29,0]],plate)
 	loft(p,[[-0.067,r*1.07,r*1.075,0],[-0.048,r*1.11,r*1.085,0],[-0.035,r*1.08,r*1.078,0]],GOLD)
 	setting(p+Vector3(0,0.016,r*1.05),r*0.25)
@@ -335,9 +369,15 @@ func include_mesh(source: Mesh, pivot: Vector3, slot: String) -> void:
 		var p := pos[i]
 		var c := cs[i].linear_to_srgb()
 		if slot=="gants" and p.y<1.014:
-			c = cloth.lerp(plate,0.56).lightened(0.05*ns[i].y)
+			var leather := plate if plate.a>0.5 else Color("5e3a34")
+			c = leather.darkened(0.27-0.10*ns[i].y)
+			if hero in ["Assassin","Chasseur"] and p.y<0.92 and p.z>0.086:
+				c = cs[i].linear_to_srgb()
 		elif slot=="bottes" and p.y>0.065:
-			c = cloth.lerp(plate,0.42 if p.y<0.24 else 0.77)
+			if plate.a<0.5 and p.y<0.146:
+				c = plate.lerp(c,0.20)
+			elif p.y>0.285:
+				c = c.lerp(plate,0.22)
 		elif slot=="armure" and p.y>1.11 and absf(c.r-c.b)<0.14:
 			c = plate
 		vertex(p-pivot,ns[i],c)
@@ -358,7 +398,11 @@ func boot(sign_x: float, pivot: Vector3, dressed: bool) -> void:
 	var p := Vector3(sign_x*0.066,0.2-pivot.y,0)
 	loft(p,[[-0.027,0.11*k,0.14*k,0.021],[0.012,0.107*k,0.132*k,0.015]],GRIP,14)
 	jewel(p+Vector3(sign_x*0.054*k,0,0.141*k),Vector3(0.034,0.029,0.016)*k,GOLD)
-	if dressed:
+	# Deux rivets et une patte sur le côté extérieur du revers.
+	var flap := p+Vector3(sign_x*0.114*k,0.143,0.069*k)
+	rod(flap-Vector3.UP*0.04,flap+Vector3.UP*0.014,0.024*k,GRIP,0.021*k,5)
+	jewel(flap+Vector3.BACK*0.022*k,Vector3.ONE*0.015*k,GOLD,6)
+	if dressed and plate.a<0.5:
 		loft(p,[[0.153,0.133*k,0.137*k,0],[0.174,0.134*k,0.139*k,0]],GOLD,16)
 		jewel(p+Vector3(0,0.121,0.128*k),Vector3(0.079*k,0.11,0.037),plate)
 		setting(p+Vector3(0,0.128,0.155*k),0.029*k)
@@ -369,13 +413,22 @@ func tunic(dressed: bool) -> void:
 	if dressed and hero in ["Tank","Chasseur"]:
 		loft(Vector3.ZERO,[[-0.092,w*0.79,d*0.85,0],[0,w*0.83,d*0.91,0],[0.171,w,d,0],[0.245,w,d*0.982,0],[0.295,w*0.88,d*0.918,0],[0.345,w*0.53,d*0.69,0]],plate,20)
 	for s: float in [-1,1]:
-		if dressed:
+		if dressed and hero in ["Chasseur","Tank"]:
 			var a := Vector3(0,-0.043,d*0.92)
 			var b := Vector3(s*w*0.55,0.101,d*0.877)
 			var c := Vector3(s*w*0.64,0.262,d*0.752)
 			rod(a,b,0.013,GOLD)
 			rod(b,c,0.013,GOLD)
 			jewel(b,Vector3.ONE*0.025,PALE)
+	if hero=="Mage" and not dressed:
+		for side: float in [-1,1]:
+			var collar := Vector3(0.145*side,0.33,0.148)
+			rod(collar,Vector3(0,0.106,0.201),0.016,GOLD,0.011)
+			rod(collar,Vector3(0.164*side,0.392,0.088),0.017,GOLD,0.013)
+	if hero=="Assassin" and not dressed:
+		for i in range(3):
+			var a := Vector3(-0.123+0.019*i,-0.217-i*0.036,0.165)
+			rod(a,a+Vector3(0.047,-0.015,0.012),0.006,Color("be7961"),0.005,6)
 	var z := d+0.009 if dressed else d+0.002
 	badge(Vector3(0,0.078,z))
 
@@ -410,8 +463,10 @@ func mantle() -> void:
 				for k in range(4):
 					var u := float(i+k%2)/24.0
 					var h: float = t[j+int(k/2)]
-					var x := (u*2-1)*(width*0.92+0.153*h)
-					var y := 0.315-h*(0.95+0.083*sin(u*PI)+0.026*sin(5*TAU*u))
+					var flare := 0.21 if hero=="Tank" else 0.265
+					var x := (u*2-1)*(width*0.92+flare*h)-0.098*h*h
+					var fall := 1.105 if hero in ["Mage","Heal"] else 0.956
+					var y := 0.315-h*(fall+0.098*sin(u*PI)+0.024*sin(5*TAU*u)+0.12*(1.0-u))
 					var z := -depth+0.074*pow(2*u-1,2)-0.165*h+0.035*h*sin(u*TAU*5+h)
 					var n := side*Vector3(-0.94*h*cos(u*TAU*5+h),0.145,-1).normalized()
 					var c := GOLD if j in [1,7] or i in [0,23] else cloth.lerp(plate,0.26)

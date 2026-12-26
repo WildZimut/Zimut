@@ -39,8 +39,11 @@ var strings: Array[MeshInstance3D] = []
 var ring: Node3D
 var mantle: Node3D
 var hem: Skeleton3D
+var locks: Skeleton3D
 var two_handed := false
+var has_ferrule := false
 var _soles: Array[PackedVector3Array] = []
+var _guard_weight := 0.0
 var _aim := 0.0
 var _draw := 0.0
 
@@ -74,6 +77,7 @@ func reset_gear() -> void:
 	held = [null,null]
 	strings.clear()
 	two_handed = false
+	has_ferrule = false
 	ring = null
 	mantle = null
 	hem = null
@@ -139,6 +143,7 @@ func _two_hand_grip() -> Basis:
 
 func sync_grips() -> void:
 	if wrists.is_empty(): return
+	var trunk := hips.basis*torso.basis*chest.basis
 	var both := _two_hand_grip() if two_handed else Basis.IDENTITY
 	for i in range(2):
 		var palm_pos := palm(i)
@@ -147,24 +152,36 @@ func sync_grips() -> void:
 			ring.transform = Transform3D(rot,palm_pos)
 		var socket := held[i]
 		if not socket: continue
-		var forward := -0.56
+		var forward := -0.36
 		if i==0 and weapon_kind not in ["bow","dual"]:
-			socket.transform = Transform3D(Basis(Vector3.UP,-0.32),Vector3(-0.063,-0.25,0.077))
+			socket.transform = Transform3D(Basis(Vector3.RIGHT,0.58)*Basis(Vector3.UP,-0.23),Vector3(-0.08,-0.25,0.085))
 			continue
 		if two_handed:
 			rot = (arms[i].basis*fores[i].basis).transposed()*both
 			palm_pos += rot.y*(0.099 if weapon_kind=="staff" else -0.074)
 		elif weapon_kind=="staff" or weapon_kind=="bow":
 			# Maintenir le foyer et la corde à la verticale malgré la flexion du coude.
-			var arm_basis := hips.basis*torso.basis*chest.basis*arms[i].basis*fores[i].basis
-			var target := Basis(Vector3.RIGHT,0.14+0.78*_aim if weapon_kind=="staff" else 0.0)
-			if weapon_kind=="bow": target *= Basis(Vector3.UP,-0.93*(1.0-_aim))
-			target = target*Basis(Vector3.BACK,-0.14 if weapon_kind=="staff" else 0.10*(1.0-_aim))
-			rot = arm_basis.orthonormalized().transposed()*target
+			var arm_basis := trunk*arms[i].basis*fores[i].basis
+			var carrying := 0.58*(1.0-_guard_weight) if has_ferrule else 0.0
+			var target := Basis(Vector3.RIGHT,lerpf(0.06+carrying,0.92,_aim) if weapon_kind=="staff" else 0.0)
+			if weapon_kind=="bow": target *= Basis(Vector3.UP,-1.42*(1.0-_aim))
+			target = target*Basis(Vector3.BACK,-0.085 if weapon_kind=="staff" else 0.45*(1.0-_aim))
+			# Inverser aussi le léger changement d’échelle du thorax à chaque respiration.
+			rot = arm_basis.inverse()*target
 		else:
 			if weapon_kind=="greatsword": forward = -0.85
-			if weapon_kind=="axe": rot *= Basis(Vector3.UP,0.96)
 			rot = rot*Basis(Vector3.RIGHT,forward*(1.0-_aim)+0.29*_aim)
+			# Présenter le tranchant en garde. Transition continue vers
+			# l'axe du poignet pendant la course et les frappes.
+			if _guard_weight>0.0 and weapon_kind in ["axe","mace","dual"]:
+				var arm := (trunk*arms[i].basis*fores[i].basis).orthonormalized()
+				var pose := Basis(Vector3.BACK,0.82)
+				if weapon_kind=="axe":
+					pose = Basis(Vector3.BACK,1.14)
+				elif weapon_kind=="dual":
+					pose = Basis(Vector3.BACK,-2.62 if i==0 else 0.39)
+				rot = rot.slerp(arm.transposed()*pose,_guard_weight)
+			if weapon_kind=="axe": rot *= Basis(Vector3.UP,PI)
 		socket.transform = Transform3D(rot,palm_pos)
 	if strings.size()==2:
 		var pull := Vector3(0,0,HeroMetalwork.NOCK.z-0.157*_draw)
@@ -177,7 +194,7 @@ func sync_grips() -> void:
 
 ## Les phases sont évaluées en absolu (la fiche et le tactique peuvent sauter
 ## directement à une clé). Aucun retard accumulé ni interpolation dépendante des FPS.
-func _extremities(wave: float, stride_weight: float, action: float, pull: float, recoil: float) -> void:
+func _extremities(wave: float, stride_weight: float, action: float, pull: float, recoil: float, lift: float) -> void:
 	if wrists.is_empty(): return
 	_aim = action
 	_draw = pull
@@ -186,13 +203,29 @@ func _extremities(wave: float, stride_weight: float, action: float, pull: float,
 		var swing := sin(wave+float(i)*PI-0.43)*stride_weight
 		var bend := 0.086*swing+0.035*sin(wave)*(1.0-stride_weight)
 		bend += (0.32*pull-0.28*action if i==1 else -0.12*action)+0.15*recoil
-		wrists[i].set_bone_pose_rotation(1,Quaternion.from_euler(Vector3(bend,side*0.13*action,side*(0.058+0.075*swing))))
+		var angles := Vector3(bend,side*0.13*action,side*(0.058+0.075*swing))
+		if i==0 and weapon_kind=="staff" and not held[0] and not two_handed:
+			angles.x -= 0.29+0.21*action
+			angles.z -= 0.31
+		wrists[i].set_bone_pose_rotation(1,Quaternion.from_euler(angles))
 		var shin := hips.basis*legs[i].basis*shins[i].basis
 		var slope := atan2(-shin.z.y,shin.y.y)
 		var ankle := clampf(-slope*0.94+0.075*maxf(0.0,swing),-0.65,0.65)
 		ankles[i].set_bone_pose_rotation(1,Quaternion(Vector3.RIGHT,ankle))
+	if lift>=0.0: _plant_feet(lift)
+	if has_ferrule and not two_handed and _guard_weight>0.0:
+		# Au repos, placer la main à hauteur de la poignée une fois le
+		# bassin stabilisé. Le coude est libre de suivre la respiration.
+		var chest_pose := hips.transform*torso.transform*chest.transform
+		var point := chest_pose*(arms[1].position+Vector3(0.31,0,0.24))
+		point.y = HeroMetalwork.FERRULE*cos(0.06)*cos(0.085)+0.004
+		_reach(1,chest_pose.affine_inverse()*point,Vector3(0.4,-1,-0.75),_guard_weight)
 	if weapon_kind=="bow" and action>0.0:
 		_aim_bow()
+	if locks:
+		var lag := sin(wave-0.64)*(0.024+0.103*stride_weight)
+		var tilt := 0.075*action-0.105*recoil+lag
+		locks.set_bone_pose_rotation(1,Quaternion.from_euler(Vector3(tilt,0,lag*0.52)))
 	if mantle:
 		var flare := maxf(cape.rotation.x,0.0)
 		mantle.rotation = Vector3(0.12+flare*0.52+0.12*action+0.20*recoil,0,cape.rotation.z)
@@ -421,8 +454,7 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	pack.position = Vector3(0.0, Adv3DHeroModel.H_PACK.y - Adv3DHeroModel.H_CHEST.y + _pack_y, Adv3DHeroModel.H_PACK.z)
 	pack.rotation.x = -_pack_y * 2.0
 	_rest_guard(still * (1.0 - fid) * (1.0 - clampf(absf(_acc) * 0.04, 0.0, 0.8)), breath, cos(_t * 1.9))
-	_extremities(_phase+still*_t*1.9,_w,0.0,0.0,0.0)
-	_plant_feet(bounce)
+	_extremities(_phase+still*_t*1.9,_w,0.0,0.0,0.0,bounce)
 	_sync_fabric()
 
 
@@ -482,33 +514,34 @@ func stride() -> float:
 ## chest/head : bases de rotation ; shift/turn : déhanché et enrôlement du bassin.
 const CLASS_GUARDS := {
 	"Chasseur": {"shift": 0.065, "turn": 0.13, "drop": 0.009, "chest": Vector3(-0.06, -0.15, 0.035), "head": Vector3(0.0, 0.0, -0.08),
-		"thigh": [Vector3(-0.23, -0.16, 0.14), Vector3(0.18, 0.16, -0.025)],
-		"upper": [Vector3(0.07, -0.20, -0.37), Vector3(0.29, -0.22, 0.42)],
-		"lower": [Vector3(-0.43, -0.22, 0.20), Vector3(-0.89, -0.28, -0.39)], "knee": 0.21},
-	"Tank": {"shift": 0.055, "turn": -0.08, "drop": 0.012, "chest": Vector3(0.05, 0.10, 0.03), "head": Vector3(0.0, 0.06, -0.05),
-		"thigh": [Vector3(-0.23, -0.16, 0.16), Vector3(0.18, 0.16, -0.16)],
-		"upper": [Vector3(0.10, -0.24, -0.30), Vector3(0.26, -0.14, 0.34)],
-		"lower": [Vector3(-0.55, -0.10, 0.12), Vector3(-0.60, 0.10, 0.10)], "knee": 0.24},
+		"thigh": [Vector3(-0.33, -0.18, -0.21), Vector3(0.16, 0.18, 0.09)],
+		"upper": [Vector3(0.15, -0.17, -0.37), Vector3(0.36, -0.18, 0.61)],
+		"lower": [Vector3(-0.59, -0.18, 0.15), Vector3(-1.41, -0.52, -0.65)], "knee": 0.21},
+	"Tank": {"shift": 0.055, "turn": 0.015, "drop": 0.012, "chest": Vector3(0.05, 0.10, 0.03), "head": Vector3(0.0, 0.06, -0.05),
+		"thigh": [Vector3(-0.31, -0.23, -0.25), Vector3(0.25, 0.21, 0.23)],
+		"upper": [Vector3(0.03, -0.21, -0.35), Vector3(0.21, -0.22, 0.39)],
+		"lower": [Vector3(-0.86, -0.14, 0.12), Vector3(-0.53, 0.2, 0.09)], "knee": 0.24},
 	"Assassin": {"shift": -0.02, "turn": 0.24, "drop": 0.013, "chest": Vector3(0.075, -0.14, -0.07), "head": Vector3(-0.03, 0.02, 0.08),
-		"thigh": [Vector3(-0.28, -0.16, 0.12), Vector3(0.18, 0.16, -0.12)],
-		"upper": [Vector3(0.12, 0.26, -0.32), Vector3(0.10, -0.20, 0.38)],
-		"lower": [Vector3(-0.85, -0.10, 0.15), Vector3(-0.80, 0.05, -0.20)], "knee": 0.26},
+		"thigh": [Vector3(-0.31, -0.23, -0.28), Vector3(0.14, 0.28, 0.23)],
+		"upper": [Vector3(-0.23, -0.18, -0.39), Vector3(0.19, -0.17, 0.48)],
+		"lower": [Vector3(-1.41, -0.14, 0.19), Vector3(-0.54, 0.18, 0.06)], "knee": 0.26},
 	"Heal": {"shift": -0.03, "turn": 0.10, "drop": 0.011, "chest": Vector3(0.02, -0.12, -0.03), "head": Vector3(0.0, 0.08, 0.05),
-		"thigh": [Vector3(-0.23, -0.16, 0.09), Vector3(0.18, 0.16, -0.09)],
-		"upper": [Vector3(0.10, 0.30, -0.26), Vector3(0.14, -0.26, 0.28)],
-		"lower": [Vector3(-0.55, 0.0, 0.06), Vector3(-0.55, 0.10, 0.02)], "knee": 0.20},
+		"thigh": [Vector3(-0.24, -0.12, -0.14), Vector3(0.12, 0.18, 0.15)],
+		"upper": [Vector3(0.07, -0.24, -0.41), Vector3(-0.13, -0.19, 0.52)],
+		"lower": [Vector3(-1.24, -0.53, -0.26), Vector3(-1.02, 0.08, 0.08)], "knee": 0.20},
 	"Mage": {"shift": -0.035, "turn": 0.22, "drop": 0.011, "chest": Vector3(0.05, -0.12, -0.06), "head": Vector3(0.04, 0.04, 0.07),
-		"thigh": [Vector3(-0.23, -0.16, 0.10), Vector3(0.18, 0.16, -0.10)],
-		"upper": [Vector3(0.06, 0.24, -0.24), Vector3(0.22, -0.16, 0.30)],
-		"lower": [Vector3(-0.62, -0.06, 0.10), Vector3(-0.44, 0.20, 0.06)], "knee": 0.20},
+		"thigh": [Vector3(-0.26, -0.21, -0.21), Vector3(0.15, 0.16, 0.12)],
+		"upper": [Vector3(-0.08, -0.29, -0.39), Vector3(-0.12, -0.18, 0.48)],
+		"lower": [Vector3(-1.62, -0.52, -0.14), Vector3(-1.17, 0.17, 0.08)], "knee": 0.20},
 	"Sylvain": {"shift": -0.035, "turn": 0.19, "drop": 0.011, "chest": Vector3(0.035, -0.22, -0.055), "head": Vector3(0.0, 0.0, 0.065),
-		"thigh": [Vector3(-0.23, -0.16, 0.105), Vector3(0.18, 0.16, -0.105)],
-		"upper": [Vector3(0.04, 0.22, -0.19), Vector3(0.18, -0.10, 0.24)],
-		"lower": [Vector3(-0.67, -0.05, 0.08), Vector3(-0.50, 0.16, 0.045)], "knee": 0.21},
+		"thigh": [Vector3(-0.34, -0.14, -0.27), Vector3(0.17, 0.21, 0.19)],
+		"upper": [Vector3(0.03, -0.29, -0.34), Vector3(0.21, -0.2, 0.46)],
+		"lower": [Vector3(-0.94, -0.11, 0.1), Vector3(-0.59, 0.18, 0.08)], "knee": 0.21},
 }
 
 
 func _rest_guard(amount: float, breath: float, sway: float) -> void:
+	_guard_weight = amount
 	if amount <= 0.0 or not has_meta("glb_source"):
 		return
 	var g: Dictionary = CLASS_GUARDS.get(get_meta("hero_class", ""), CLASS_GUARDS["Sylvain"])
@@ -520,7 +553,7 @@ func _rest_guard(amount: float, breath: float, sway: float) -> void:
 	var cb: Vector3 = g["chest"]
 	chest.rotation = chest.rotation.lerp(Vector3(cb.x + 0.032 * breath, cb.y + 0.03 * sway, cb.z + 0.006 * sway), amount)
 	var hb: Vector3 = g["head"]
-	head.rotation += Vector3(hb.x - 0.035 + 0.016 * breath, hb.y + turn * 0.55 + 0.03 * sway, hb.z + 0.008 * sway) * amount
+	head.rotation += Vector3(hb.x - 0.129 + 0.016 * breath, hb.y - 0.135 + turn * 0.55 + 0.03 * sway, hb.z + 0.008 * sway) * amount
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		var thigh: Vector3 = g["thigh"][i]
@@ -530,6 +563,13 @@ func _rest_guard(amount: float, breath: float, sway: float) -> void:
 		shins[i].quaternion = shins[i].quaternion.slerp(shin.get_rotation_quaternion(), amount)
 		var upper: Vector3 = g["upper"][i]
 		var lower: Vector3 = g["lower"][i]
+		if weapon_kind=="staff" and i==1 and not two_handed:
+			upper.z += 0.16
+			lower.z += 0.22
+		if weapon_kind=="dual" and i==0:
+			upper.z -= 0.27
+		if weapon_kind=="bow" and i==0:
+			upper.z -= 0.20
 		upper.x += 0.012 * sway * side
 		upper.z += 0.008 * breath * side
 		lower.x += 0.015 * breath
@@ -654,6 +694,7 @@ func combat_pose(role: String, phase: float) -> void:
 			hips.position.y = HIP_Y*(1.0-p*0.78)
 			hips.rotation.z = p*1.35
 	# Appliquer la garde après les clés de tir qui imposent les angles du coude.
+	_guard_weight = 0.0
 	if not locomotion:
 		var edge := p if role == "dead" else minf(p, 1.0 - p)
 		var guard := 1.0 if role == "idle" else 1.0 - smoothstep(0.0, 0.22, edge)
@@ -676,6 +717,6 @@ func combat_pose(role: String, phase: float) -> void:
 	var flow := smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.60,1.0,p)) if strike else 0.0
 	var tension := smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.425,0.49,p)) if strike else 0.0
 	var recoil := beat if role in ["dodge","hit"] else 0.0
-	_extremities(p*TAU,1.0 if locomotion else 0.0,flow,tension,recoil)
-	if role!="dead": _plant_feet(0.038*(1.0-absf(step)) if role=="run" else 0.0)
+	var lift := 0.038*(1.0-absf(step)) if role=="run" else 0.0
+	_extremities(p*TAU,1.0 if locomotion else 0.0,flow,tension,recoil,-1.0 if role=="dead" else lift)
 	_sync_fabric()

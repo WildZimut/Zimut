@@ -24,11 +24,41 @@ func count_triangles(rig: Node) -> int:
 		total += (indexes.size() if indexes != null else arrays[Mesh.ARRAY_VERTEX].size())/3
 	return total
 
+func check_signature(h: Adv3DHeroRig, cls: String) -> void:
+	if cls in ["Chasseur","Heal","Sylvain"]:
+		check(h.locks!=null and h.locks.get_bone_count()==2,cls+" mèche articulée")
+		h.combat_pose("idle",0.0)
+		var rot := h.locks.get_bone_pose_rotation(1)
+		h.combat_pose("run",0.25)
+		check(rot.angle_to(h.locks.get_bone_pose_rotation(1))>0.02,cls+" mouvement de coiffure")
+	if cls in ["Mage","Heal"]:
+		var kit := {"arme":{"name":"Bâton"}}
+		HeroGearRig.apply(h,kit)
+		check(h.find_child("MainLibre",true,false)!=null,cls+" geste du sort")
+		for i in range(31):
+			h.combat_pose("idle",i/30.0)
+			var tip := h.held[1].to_global(Vector3.DOWN*HeroMetalwork.FERRULE)
+			check(absf(tip.y-0.004)<0.001,cls+" contact du bâton "+str(tip.y))
+		kit.bouclier = {"name":"Bois"}
+		HeroGearRig.apply(h,kit)
+		check(not h.find_child("MainLibre",true,false) and h.fores[0].get_node("Fore").visible,cls+" reprise du bouclier")
+	HeroGearRig.apply(h,{"arme":{"name":"Hache"}})
+	for role in ["cast","attack"]:
+		h.combat_pose(role,0)
+		var prev := h.held[1].global_basis.get_rotation_quaternion()
+		for i in range(1,91):
+			h.combat_pose(role,i/90.0)
+			var now := h.held[1].global_basis.get_rotation_quaternion()
+			check(prev.angle_to(now)<0.40,cls+" continuité de la hache "+role)
+			prev = now
+	HeroGearRig.apply(h,{})
+
 func run() -> void:
 	for cls: String in HeroGlb.FILES:
 		var h := HeroGearRig.build(cls,{},false)
 		root.add_child(h)
 		var base := count_triangles(h)
+		check_signature(h,cls)
 		var hair: Mesh = h.head.get_node("Meches").mesh
 		var peak := base
 		var worst_grip := 0.0
