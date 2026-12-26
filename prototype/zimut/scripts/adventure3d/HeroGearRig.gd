@@ -229,6 +229,7 @@ static func _shield(hand: Node3D, kind: String) -> void:
 
 ## Reapplying equipment replaces visuals instead of accumulating them.
 static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
+	rig.reset_gear()
 	_clear(rig)
 	var hair := rig.head.get_node_or_null("Hair") as Node3D
 	if hair != null: hair.show()
@@ -236,6 +237,7 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 	if tunic != null: tunic.show()
 	var imported := rig.has_meta("glb_source")
 	if imported:
+		rig.head.get_node("Meches").mesh = HeroGlb.parts(rig.get_meta("hero_class")).Meches
 		for i in range(2):
 			rig.fores[i].get_node("Fore").show()
 			rig.shins[i].get_node("Shin").show()
@@ -247,7 +249,8 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 			_armor(rig,slot,String(look[slot]))
 	var kind: String = look.weapon
 	rig.weapon_kind = kind
-	if imported and HeroGlb.weapon(rig,kind,look.shield):
+	if imported:
+		HeroGlb.equip(rig,eq,look)
 		return
 	match kind:
 		"dual":

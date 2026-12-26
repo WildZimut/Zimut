@@ -95,7 +95,8 @@ func _run() -> void:
 	# Instantiate the actual entry points used by gameplay, not just another rig.
 	for c in classes:
 		save.team = [{"classe":c,"equipment":eq}]
-		var explore := Adv3DExplorer.new()
+		# Charger après les autoloads, dont Sfx requis par les scènes ISO.
+		var explore = load("res://scripts/adventure3d/Adv3DExplorer.gd").new()
 		explore.hero_class = c
 		root.add_child(explore)
 		check(explore._rig != null and explore._rig.get_meta("glb_source","")==HeroGlb.FILES.get(c),c+" actual Aventure 3D explorer")

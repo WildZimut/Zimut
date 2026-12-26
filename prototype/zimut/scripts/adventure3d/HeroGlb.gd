@@ -29,6 +29,7 @@ const WIDTHS := {
 }
 static var _parts: Dictionary = {}
 static var _skins: Dictionary = {}
+static var _tucked: Dictionary = {}
 static var _ink_materials: Dictionary = {}
 const INK_SHADER := preload("res://scripts/adventure3d/hero_ink.gdshader")
 
@@ -58,7 +59,7 @@ static func _meshes(path: String) -> Dictionary:
 		var meshes := {}
 		for child in model.get_children():
 			if child is MeshInstance3D:
-				meshes[String(child.name)] = child.mesh
+				meshes[String(child.name)] = _paint(child.mesh,String(child.name))
 		model.free()
 		_parts[path] = meshes
 	return _parts[path]
@@ -72,7 +73,7 @@ static func attach(parent: Node3D, source: Mesh, pivot: Vector3, label: String) 
 	parent.add_child(node)
 	return node
 
-static func cloth(parent: Node3D, source: Mesh, pivot: Vector3, joint_y: float, sleeve: bool) -> Skeleton3D:
+static func cloth(parent: Node3D, source: Mesh, pivot: Vector3, joint_y: float, sleeve: bool, fabric: MeshInstance3D = null) -> Skeleton3D:
 	var key := source.get_instance_id()
 	if not _skins.has(key):
 		var a := source.surface_get_arrays(0)
@@ -81,7 +82,8 @@ static func cloth(parent: Node3D, source: Mesh, pivot: Vector3, joint_y: float, 
 		var weights := PackedFloat32Array()
 		for i in range(vertices.size()):
 			vertices[i] -= pivot
-			var w := 1.0 - smoothstep(joint_y - 0.095, joint_y + 0.095, vertices[i].y)
+			var radius := 0.28 if fabric else 0.095
+			var w := 1.0 - smoothstep(joint_y - radius, joint_y + radius, vertices[i].y)
 			bones.append_array(PackedInt32Array([0,1,0,0]))
 			weights.append_array(PackedFloat32Array([1.0-w,w,0.0,0.0]))
 		a[Mesh.ARRAY_VERTEX] = vertices
@@ -100,7 +102,11 @@ static func cloth(parent: Node3D, source: Mesh, pivot: Vector3, joint_y: float, 
 	sk.set_bone_rest(0,Transform3D.IDENTITY)
 	sk.set_bone_rest(1,Transform3D(Basis.IDENTITY,Vector3(0,joint_y,0)))
 	sk.reset_bone_poses()
-	var m := attach(parent,_skins[key],Vector3.ZERO,"ContinuousSleeve" if sleeve else "ContinuousTrousers")
+	var m := fabric
+	if m:
+		m.mesh = _skins[key]
+	else:
+		m = attach(parent,_skins[key],Vector3.ZERO,"ContinuousSleeve" if sleeve else "ContinuousTrousers")
 	m.skin = sk.create_skin_from_rest_transforms()
 	m.skeleton = m.get_path_to(sk)
 	return sk
@@ -120,7 +126,10 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 	Adv3DHeroModel._joint(h,"Cape",Adv3DHeroModel.H_CAPE,hips)
 	Adv3DHeroModel._joint(c,"Pack",Adv3DHeroModel.H_PACK,chest)
 	attach(h,p.Bassin,hips,"Pelvis")
-	attach(c,p.Pourpoint,chest,"Chest")
+	var art := HeroMetalwork.new(classe)
+	art.piece(c,"Chest","base/coat",func():
+		art.include_mesh(p.Pourpoint,chest,"")
+		art.tunic(false))
 	attach(c,p.Col,chest,"Col")
 	attach(c,p.Ceinture,chest,"Ceinture")
 	attach(head,p.Visage,neck,"HeadMesh")
@@ -138,69 +147,183 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 		var knee := Vector3(hip.x,0.52,0)
 		var arm := Adv3DHeroModel._joint(c,"Arm"+suffix,shoulder,chest)
 		var fore := Adv3DHeroModel._joint(arm,"Forearm"+suffix,elbow,shoulder)
-		# The resting forearm flares outwards by 0.06 at the palm.
-		# The two reference heroes already bake this into their GLB weapons.
-		if GEAR_FILES.has(classe):
-			fore.set_meta("grip_offset", Vector3(sign_x * 0.06, 0, 0))
 		var leg := Adv3DHeroModel._joint(h,"Leg"+suffix,hip,hips)
 		var shin := Adv3DHeroModel._joint(leg,"Shin"+suffix,knee,hip)
 		rig.sleeve_skeletons.append(cloth(arm,p["Manche"+suffix],shoulder,-0.30,true))
 		rig.trouser_skeletons.append(cloth(leg,p["Jambe"+suffix],hip,-0.43,false))
-		attach(fore,p["Poignet"+suffix],elbow,"Fore")
-		attach(shin,p["Botte"+suffix],knee,"Shin")
+		rig.wrists.append(_limb(art,fore,p["Poignet"+suffix],elbow,sign_x,true))
+		rig.ankles.append(_limb(art,shin,p["Botte"+suffix],knee,sign_x,false))
 	rig.setup()
 
-## Use the tailored garment as the equipped silhouette. Preserve the nape,
-## ponytail, beard or scarf. A removed item restores the unmodified base mesh.
+## Une fois par ressource. Conserver les pigments de l'artiste et dessiner des
+## ombres de contact (racines, menton, sous la ceinture et revers de manche).
+static func _paint(source: Mesh, label: String) -> Mesh:
+	var a := source.surface_get_arrays(0)
+	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in range(pos.size()):
+		var p := pos[i]
+		var shadow := 0.0
+		var c := colors[i]
+		match label:
+			"Visage":
+				var cheek := (1.0-smoothstep(0.0,0.082,absf(p.y-1.752)))*smoothstep(0.125,0.19,p.z)
+				c = c.lerp(Color(0.89,0.21,0.135),0.18*cheek)
+				shadow = 0.32*smoothstep(1.823,1.975,p.y)+0.26*(1.0-smoothstep(1.61,1.75,p.y))
+				# Adoucir l'arête du nez sans déplacer les yeux ou la barbe.
+				var nose := smoothstep(0.24,0.28,p.z)*(1.0-smoothstep(0.024,0.062,absf(p.x)))
+				p.z -= 0.013*nose*(1.0-smoothstep(0.032,0.073,absf(p.y-1.776)))
+			"Chevelure","Meches","Queue":
+				shadow = 0.31*(1.0-smoothstep(1.73,2.185,p.y))
+				var sheen := 1.0-smoothstep(0.0,0.08,absf(p.y-2.084+0.067*sin(11*p.x)))
+				c = c.lerp(Color(1.0,0.83,0.58),0.085*sheen)
+			"Pourpoint","Col","ArmureOption":
+				shadow = 0.44*smoothstep(1.385,1.59,p.y)+0.32*(1.0-smoothstep(0.957,1.228,p.y))
+			"JambeL","JambeR":
+				shadow = 0.37*smoothstep(0.646,0.89,p.y)+0.28*(1.0-smoothstep(0.43,0.55,p.y))
+			"MancheL","MancheR":
+				shadow = 0.34*(1.0-smoothstep(1.208,1.365,p.y))
+			"Ceinture":
+				if c.r>0.42: c.a = 0.0
+			_: return source
+		colors[i] = c*Color(1.0-shadow,1.0-shadow*1.07,1.0-shadow*0.68,1.0)
+		pos[i] = p
+	a[Mesh.ARRAY_VERTEX] = pos
+	a[Mesh.ARRAY_COLOR] = colors
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	result.surface_set_material(0,source.surface_get_material(0))
+	return result
+
+## Le poignet et la cheville ont chacun un os mobile. Même squelette et même
+## pivot pour les deux versions de la main ou de la botte, même après échange.
+static func _limb(art: HeroMetalwork, joint: Node3D, source: Mesh, pivot: Vector3, side: float, hand: bool) -> Skeleton3D:
+	var sk := Skeleton3D.new()
+	sk.name = "Wrist" if hand else "Ankle"
+	joint.add_child(sk)
+	var axis := Vector3(side*0.054,-0.218,0.032) if hand else Vector3(side*0.066,-0.342,0.0)
+	sk.add_bone("root")
+	sk.add_bone("hand" if hand else "foot")
+	sk.set_bone_parent(1,0)
+	sk.set_bone_rest(1,Transform3D(Basis.IDENTITY,axis))
+	sk.reset_bone_poses()
+	_limb_mesh(art,joint,source,pivot,side,hand,sk,"")
+	return sk
+
+static func _limb_mesh(art: HeroMetalwork, parent: Node3D, source: Mesh, pivot: Vector3, side: float, hand: bool, sk: Skeleton3D, kind: String) -> void:
+	var dressed := not kind.is_empty()
+	var label := ("Gant" if hand else "Botte") if dressed else ("Fore" if hand else "Shin")
+	var m := art.piece(parent,label,label+kind+str(side),func():
+		art.include_mesh(source,pivot,("gants" if hand else "bottes") if dressed else "")
+		if hand: art.bracer(side,pivot,dressed)
+		else: art.boot(side,pivot,dressed))
+	var key := m.mesh.get_instance_id()
+	if not _skins.has(key):
+		var a := m.mesh.surface_get_arrays(0)
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		var y := sk.get_bone_rest(1).origin.y
+		var radius := 0.039 if hand else 0.056
+		for point: Vector3 in a[Mesh.ARRAY_VERTEX]:
+			var w := smoothstep(y-radius,y+radius,point.y)
+			bones.append_array([0,1,0,0])
+			weights.append_array([w,1.0-w,0.0,0.0])
+		a[Mesh.ARRAY_BONES] = bones
+		a[Mesh.ARRAY_WEIGHTS] = weights
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		_skins[key] = mesh
+	m.mesh = _skins[key]
+	m.skin = sk.create_skin_from_rest_transforms()
+	m.skeleton = m.get_path_to(sk)
+
 static func dress(rig: Adv3DHeroRig, slot: String, kind: String) -> bool:
-	var nodes: Array[Node] = []
-	var label := ""
+	var classe := String(rig.get_meta("hero_class"))
+	var art := HeroMetalwork.new(classe,kind)
+	var label := slot.capitalize()
+	var id := slot+"/"+kind
 	match slot:
 		"casque":
-			nodes = [rig.head.get_node("Hair")]
-			label = "Casque"
+			rig.head.get_node("Hair").hide()
+			# Les mèches basses et la barbe restent en place sous la coiffe.
+			if not _tucked.has(classe):
+				var hair := (parts(classe).Meches as Mesh).surface_get_arrays(0)
+				var locks: PackedVector3Array = hair[Mesh.ARRAY_VERTEX]
+				for i in range(locks.size()):
+					var f := 1.0-0.33*smoothstep(1.86,1.98,locks[i].y)
+					locks[i] *= Vector3(f,1.0,f)
+				hair[Mesh.ARRAY_VERTEX] = locks
+				var tucked := ArrayMesh.new()
+				tucked.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,hair)
+				_tucked[classe] = tucked
+			rig.head.get_node("Meches").mesh = _tucked[classe]
+			var n := HeroGearRig._slot(rig.head,label)
+			art.piece(n,label,id,art.helmet).position = -Adv3DHeroModel.H_NECK
 		"armure":
-			nodes = [rig.chest.get_node("Chest")]
-			label = "Armure"
-		"gants", "bottes":
-			for joint in (rig.fores if slot=="gants" else rig.shins):
-				nodes.append(joint.get_node("Fore" if slot=="gants" else "Shin"))
-			label = "Gant" if slot=="gants" else "Botte"
+			rig.chest.get_node("Chest").hide()
+			var n := HeroGearRig._slot(rig.chest,label)
+			var body: Mesh = _meshes(GEAR_FILES[classe]).ArmureOption if GEAR_FILES.has(classe) else parts(classe).Pourpoint
+			art.piece(n,label,id,func():
+				art.include_mesh(body,Adv3DHeroModel.H_CHEST,slot)
+				art.tunic(true))
+			for arm in rig.arms:
+				art.piece(HeroGearRig._slot(arm,"Shoulder"),"Spalliere","shoulder/"+kind,art.shoulder)
+		"gants","bottes":
+			var hand := slot=="gants"
+			for i in range(2):
+				var side := -1.0 if i==0 else 1.0
+				var joint := rig.fores[i] if hand else rig.shins[i]
+				var sk := rig.wrists[i] if hand else rig.ankles[i]
+				var width: Vector2 = WIDTHS[classe]
+				var pivot := Vector3(side*width.x,1.19,0) if hand else Vector3(side*width.y,0.52,0)
+				var source: Mesh = parts(classe)[("Poignet" if hand else "Botte")+("L" if i==0 else "R")]
+				joint.get_node("Fore" if hand else "Shin").hide()
+				_limb_mesh(art,HeroGearRig._slot(joint,label),source,pivot,side,hand,sk,kind)
+		"cape":
+			# Suspension aux épaules plutôt qu'au bassin.
+			rig.mantle = HeroGearRig._slot(rig.chest,label)
+			rig.mantle.position = Vector3(0,0.315,-HeroMetalwork.FIT[classe].y)
+			var cape := art.piece(rig.mantle,label,id,art.mantle)
+			rig.hem = cloth(rig.mantle,cape.mesh,rig.mantle.position,-0.46,false,cape)
 		_: return false
-	var classe := String(rig.get_meta("hero_class"))
-	var class_parts := {}
-	if slot in ["casque", "armure"] and GEAR_FILES.has(classe):
-		class_parts = _meshes(GEAR_FILES[classe])
-	for node in nodes:
-		var base := node as MeshInstance3D
-		base.hide()
-		var item := HeroGearRig._slot(base.get_parent(),label)
-		var replacement: Mesh = base.mesh
-		if slot == "casque" and class_parts.has("CasqueOption"):
-			replacement = class_parts["CasqueOption"]
-		elif slot == "armure" and class_parts.has("ArmureOption"):
-			replacement = class_parts["ArmureOption"]
-		var copy := attach(item,replacement,-base.position,label)
-		var tint: Color = {"fer": Color("#bdcafa"),"cuir": Color("#ffcdab"),"tissu": Color("#d3f0d7")}.get(kind,Color.WHITE)
-		if slot=="casque":
-			copy.material_override = cel(false, HeroGearRig._color(kind), false)
-		else:
-			copy.material_override = cel(false, tint)
 	return true
 
-static func weapon(rig: Adv3DHeroRig, kind: String, shield: bool) -> bool:
+static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 	var classe := String(rig.get_meta("hero_class"))
-	var p := parts(classe)
-	if classe=="Chasseur" and kind=="bow":
-		var bow := HeroGearRig._slot(rig.fores[0],"Bow")
-		attach(bow,p.Arc,Vector3(-0.237,1.19,0),"Arc")
-		attach(bow,p.Corde,Vector3(-0.237,1.19,0),"Corde")
-		attach(HeroGearRig._slot(rig.chest,"Quiver"),p.Carquois,Adv3DHeroModel.H_CHEST,"Carquois")
-		return true
-	if classe=="Tank":
-		if shield:
-			attach(HeroGearRig._slot(rig.fores[0],"Shield"),p.Bouclier,Vector3(-0.377,1.19,0),"Bouclier")
-		if kind=="mace":
-			attach(HeroGearRig._slot(rig.fores[1],"Heavy"),p.Marteau,Vector3(0.377,1.19,0),"Arme")
-			return true
-	return false
+	var art := HeroMetalwork.new(classe)
+	if not (eq.get("collier",{}) as Dictionary).is_empty():
+		art.piece(HeroGearRig._slot(rig.chest,"Pendant"),"Collier","collar",art.necklace)
+	if not (eq.get("boucle_oreille",{}) as Dictionary).is_empty():
+		art.piece(HeroGearRig._slot(rig.head,"Earring"),"Boucle","ear",art.earring)
+	if not (eq.get("bague",{}) as Dictionary).is_empty():
+		rig.ring = HeroGearRig._slot(rig.fores[1],"Ring")
+		art.piece(rig.ring,"Bague","ring",art.ring)
+	if look.shield:
+		var material := EquipmentLook.material_kind(eq.bouclier)
+		var shield := HeroMetalwork.new(classe,material)
+		var socket := HeroGearRig._slot(rig.fores[0],"Shield")
+		shield.piece(socket,"Bouclier","shield/"+material,shield.shield)
+		rig.held[0] = socket
+	var kind: String = look.weapon
+	var weapon: Dictionary = eq.get("arme",{})
+	var spear := kind=="staff" and String(weapon.get("name","")).to_lower().contains("lance")
+	rig.two_handed = kind=="greatsword" or (kind in ["staff","axe","mace"] and ItemRules.is_two_handed(weapon))
+	for i in range(2):
+		if kind.is_empty(): break
+		if kind!="dual" and i!=(0 if kind=="bow" else 1): continue
+		var label: String = {"staff":"Staff","bow":"Bow","axe":"Heavy","mace":"Heavy"}.get(kind,"Weapon")
+		var n := HeroGearRig._slot(rig.fores[i],label)
+		rig.held[i] = n
+		match kind:
+			"bow":
+				art.piece(n,"Arc",kind,art.bow)
+				for s in range(2):
+					var cord := art.piece(n,"Corde" if s==0 else "CordeBasse","string",func():
+						art.rod(Vector3.ZERO,Vector3.UP,0.0045,Color("ffe7bb"),-1.0,6))
+					rig.strings.append(cord)
+				if classe=="Chasseur":
+					attach(HeroGearRig._slot(rig.chest,"Quiver"),parts(classe).Carquois,Adv3DHeroModel.H_CHEST,"Carquois")
+			"staff": art.piece(n,"Baton","spear" if spear else kind,art.spear if spear else art.staff)
+			"axe","mace": art.piece(n,"Arme",kind,art.heavy.bind(kind))
+			_: art.piece(n,"Lame",kind,art.blade.bind(kind))
+	rig.sync_grips()

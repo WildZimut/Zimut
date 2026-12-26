@@ -32,6 +32,174 @@ var shins: Array[Node3D] = []
 var sleeve_skeletons: Array[Skeleton3D] = []
 var trouser_skeletons: Array[Skeleton3D] = []
 var weapon_kind: String = ""
+var wrists: Array[Skeleton3D] = []
+var ankles: Array[Skeleton3D] = []
+var held: Array[Node3D] = [null,null]
+var strings: Array[MeshInstance3D] = []
+var ring: Node3D
+var mantle: Node3D
+var hem: Skeleton3D
+var two_handed := false
+var _soles: Array[PackedVector3Array] = []
+var _aim := 0.0
+var _draw := 0.0
+
+## Les contacts sont prélevés une fois sur la semelle de chaque botte.
+## On peut ensuite les transformer avec l'os du pied sans relire un maillage.
+func _measure_soles() -> void:
+	for joint in shins:
+		var shoe := joint.get_node("Shin") as MeshInstance3D
+		var sole := PackedVector3Array()
+		for p: Vector3 in shoe.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if p.y < -0.5 and not sole.has(p):
+				sole.append(p)
+		_soles.append(sole)
+
+func _plant_feet(lift: float = 0.0) -> void:
+	if _soles.is_empty(): return
+	var floor_y := INF
+	for i in range(2):
+		var sk := ankles[i]
+		var ankle := sk.get_bone_rest(1).origin
+		var rot := Basis(sk.get_bone_pose_rotation(1))
+		var pose := hips.transform*legs[i].transform*shins[i].transform*Transform3D(rot,ankle-rot*ankle)
+		var vertical := pose.basis.transposed().y
+		var lowest := INF
+		for point in _soles[i]:
+			lowest = minf(lowest,vertical.dot(point))
+		floor_y = minf(floor_y,lowest+pose.origin.y)
+	hips.position.y += lift-floor_y
+
+func reset_gear() -> void:
+	held = [null,null]
+	strings.clear()
+	two_handed = false
+	ring = null
+	mantle = null
+	hem = null
+	_aim = 0.0
+	_draw = 0.0
+
+## Repère commun main / poignée / effet de sort. La main et ses bijoux
+## pivotent au poignet, le bouclier reste sanglé à l'avant-bras.
+func palm(i: int) -> Vector3:
+	var side := -1.0 if i==0 else 1.0
+	var center := Vector3(side*0.058,-0.281,0.076)
+	if wrists.is_empty(): return center
+	var pivot := wrists[i].get_bone_rest(1).origin
+	return pivot+wrists[i].get_bone_pose_rotation(1)*(center-pivot)
+
+## Solveur analytique dans le repère du thorax. Le coude suit le plan choisi
+## par le pôle, sans étirer les membres si la cible sort de portée.
+func _reach(i: int, target: Vector3, pole: Vector3, blend: float) -> void:
+	var from := arms[i].position
+	var delta := target-from
+	var axis := delta.normalized()
+	var upper := fores[i].position
+	var lower := palm(i)
+	var a := upper.length()
+	var b := lower.length()
+	var d := clampf(delta.length(),absf(a-b)+0.001,a+b-0.001)
+	var projection := (a*a+d*d-b*b)/(2.0*d)
+	var away := (pole-axis*axis.dot(pole)).normalized()
+	var elbow := axis*projection+away*sqrt(maxf(0,a*a-projection*projection))
+	var arm_q := Quaternion(upper.normalized(),elbow.normalized())
+	var hand_dir := arm_q.inverse()*(axis*d-elbow).normalized()
+	var fore_q := Quaternion(lower.normalized(),hand_dir)
+	arms[i].quaternion = arms[i].quaternion.slerp(arm_q,blend)
+	fores[i].quaternion = fores[i].quaternion.slerp(fore_q,blend)
+
+func _aim_bow() -> void:
+	var chest_space := (hips.basis*torso.basis*chest.basis).inverse()
+	# Rapprocher la corde pour les épaules larges, sans allonger l'avant-bras.
+	var width := absf(arms[0].position.x)-0.233
+	var left := arms[0].position+chest_space*Vector3(0.148+1.4*width,0.10,0.544-1.10*width)
+	_reach(0,left,Vector3(-1,-1,0),_aim)
+	var grip := arms[0].transform*fores[0].transform*palm(0)
+	var nock := grip+chest_space*Vector3(0,0,HeroMetalwork.NOCK.z-0.157*_draw)
+	var release := _aim*(1.0-_draw)
+	_reach(1,nock+chest_space*Vector3(0.13,0.04,-0.36)*release,Vector3(1,0.39,0.18),_aim)
+
+## Les deux poings partagent un manche. Les cibles sont exprimées dans le
+## thorax pour accompagner sa torsion, y compris entre deux pas.
+func _two_hand_grip() -> Basis:
+	var long_staff := weapon_kind=="staff"
+	var swing := _aim-_draw
+	var direction := Vector3(-0.74+0.64*swing,0.57-0.65*swing+0.28*_draw,0.45+0.53*swing).normalized()
+	var mid := Vector3(0,0.018+0.12*_aim,0.323+0.077*_aim-0.44*maxf(0.0,arms[1].position.x-0.3))
+	if long_staff:
+		direction = Vector3(-0.52,0.81-0.6*swing,0.37+0.53*swing).normalized()
+	var spacing := 0.099 if long_staff else 0.074
+	for i in range(2):
+		var side := -1.0 if i==0 else 1.0
+		_reach(i,mid-direction*side*spacing,Vector3(side,-1.0,-0.16),1.0)
+	var up := direction if long_staff else -direction
+	var x := up.cross(Vector3.BACK).normalized()
+	return Basis(x,up,x.cross(up))
+
+func sync_grips() -> void:
+	if wrists.is_empty(): return
+	var both := _two_hand_grip() if two_handed else Basis.IDENTITY
+	for i in range(2):
+		var palm_pos := palm(i)
+		var rot := Basis(wrists[i].get_bone_pose_rotation(1))
+		if i==1 and ring:
+			ring.transform = Transform3D(rot,palm_pos)
+		var socket := held[i]
+		if not socket: continue
+		var forward := -0.56
+		if i==0 and weapon_kind not in ["bow","dual"]:
+			socket.transform = Transform3D(Basis(Vector3.UP,-0.32),Vector3(-0.063,-0.25,0.077))
+			continue
+		if two_handed:
+			rot = (arms[i].basis*fores[i].basis).transposed()*both
+			palm_pos += rot.y*(0.099 if weapon_kind=="staff" else -0.074)
+		elif weapon_kind=="staff" or weapon_kind=="bow":
+			# Maintenir le foyer et la corde à la verticale malgré la flexion du coude.
+			var arm_basis := hips.basis*torso.basis*chest.basis*arms[i].basis*fores[i].basis
+			var target := Basis(Vector3.RIGHT,0.14+0.78*_aim if weapon_kind=="staff" else 0.0)
+			if weapon_kind=="bow": target *= Basis(Vector3.UP,-0.93*(1.0-_aim))
+			target = target*Basis(Vector3.BACK,-0.14 if weapon_kind=="staff" else 0.10*(1.0-_aim))
+			rot = arm_basis.orthonormalized().transposed()*target
+		else:
+			if weapon_kind=="greatsword": forward = -0.85
+			if weapon_kind=="axe": rot *= Basis(Vector3.UP,0.96)
+			rot = rot*Basis(Vector3.RIGHT,forward*(1.0-_aim)+0.29*_aim)
+		socket.transform = Transform3D(rot,palm_pos)
+	if strings.size()==2:
+		var pull := Vector3(0,0,HeroMetalwork.NOCK.z-0.157*_draw)
+		for i in range(2):
+			var end := HeroMetalwork.NOCK
+			if i==1: end.y *= -1.0
+			var dir := end-pull
+			var b := Basis(Quaternion(Vector3.UP,dir.normalized())).scaled_local(Vector3(1,dir.length(),1))
+			strings[i].transform = Transform3D(b,pull)
+
+## Les phases sont évaluées en absolu (la fiche et le tactique peuvent sauter
+## directement à une clé). Aucun retard accumulé ni interpolation dépendante des FPS.
+func _extremities(wave: float, stride_weight: float, action: float, pull: float, recoil: float) -> void:
+	if wrists.is_empty(): return
+	_aim = action
+	_draw = pull
+	for i in range(2):
+		var side := -1.0 if i==0 else 1.0
+		var swing := sin(wave+float(i)*PI-0.43)*stride_weight
+		var bend := 0.086*swing+0.035*sin(wave)*(1.0-stride_weight)
+		bend += (0.32*pull-0.28*action if i==1 else -0.12*action)+0.15*recoil
+		wrists[i].set_bone_pose_rotation(1,Quaternion.from_euler(Vector3(bend,side*0.13*action,side*(0.058+0.075*swing))))
+		var shin := hips.basis*legs[i].basis*shins[i].basis
+		var slope := atan2(-shin.z.y,shin.y.y)
+		var ankle := clampf(-slope*0.94+0.075*maxf(0.0,swing),-0.65,0.65)
+		ankles[i].set_bone_pose_rotation(1,Quaternion(Vector3.RIGHT,ankle))
+	if weapon_kind=="bow" and action>0.0:
+		_aim_bow()
+	if mantle:
+		var flare := maxf(cape.rotation.x,0.0)
+		mantle.rotation = Vector3(0.12+flare*0.52+0.12*action+0.20*recoil,0,cape.rotation.z)
+		var flutter := (0.04+0.115*stride_weight)*sin(wave*2.0-0.8)
+		hem.set_bone_pose_rotation(1,Quaternion.from_euler(Vector3(0.62*flare+flutter+0.16*recoil,0,0.065*sin(wave))))
+	sync_grips()
+
 
 func _sync_fabric() -> void:
 	for i in range(sleeve_skeletons.size()):
@@ -89,9 +257,13 @@ func setup() -> void:
 		var l: Node3D = hips.get_node("Leg" + side)
 		legs.append(l)
 		shins.append(l.get_node("Shin" + side))
+	if not ankles.is_empty(): _measure_soles()
 	_head_base = head.position + Vector3(0.0, 0.0, 0.03)   # tête légèrement en avant (cou naturel)
 	_thigh_len = absf(shins[0].position.y)
 	for m: MeshInstance3D in shins[0].find_children("*", "MeshInstance3D", true, false):
+		if m.name == &"Shin" and not ankles.is_empty():
+			_toe_ext = m.get_aabb().end.z
+			break
 		if m.position.y < -0.1:
 			_shin_len = absf(m.position.y)
 			var bb := m.get_aabb()
@@ -178,6 +350,12 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 		# Genou : flexion au balancier (c < 0, le pied se lève au lieu de fouir le sol),
 		# appui presque tendu (c > 0, le tibia ne doit pas se redresser sous la hanche).
 		var knee: float = 0.07 + _w * (0.08 + _r * 0.12) - maxf(0.0, -c) * (0.60 + 0.40 * _r) * _w + maxf(0.0, c) * 0.12 * _w + free * 0.2 + maxf(accel_lean, 0.0) * 0.65
+		if not ankles.is_empty():
+			# +Z vers l'avant. Quand la cuisse revient (cos > 0), le talon
+			# passe derrière le genou, puis la jambe s'étend pour le contact.
+			var swing := maxf(0.0,c)*_w
+			knee = 0.09+0.12*_w+free*0.2+(0.52+0.57*_r)*swing*swing
+			legs[i].rotation.x -= 0.52*knee
 		shins[i].rotation = Vector3(knee, 0, 0)
 		# Point le plus bas de la botte : plante (0,52 sous le genou) + bout/heel qui pivote (±0,28).
 		var ang: float = legs[i].rotation.x + knee
@@ -192,9 +370,10 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	for i: int in range(2):
 		var sgn: float = -1.0 if i == 0 else 1.0
 		var s2: float = sin(_phase + float(i) * PI)
+		var carry := 0.36 if (i==0 and weapon_kind=="bow") or (i==1 and weapon_kind=="staff") else 1.0
 		var idle_sway: float = sin(_t * 1.9 + float(i) * 0.8) * 0.03 * still
-		arms[i].rotation = Vector3(s2 * arm_amp + idle_sway - 0.05 + lean * 0.3, -sgn * 0.12 * still, sgn * (0.09 + 0.05 * _r + breath * 0.012 * still) + st * 0.03)
-		fores[i].rotation = Vector3(-(0.28 + 0.12 * _w + 0.85 * _r + maxf(0.0, -s2) * 0.25 * _w), sgn * 0.25 * still, 0.0)
+		arms[i].rotation = Vector3(s2 * arm_amp * carry + idle_sway - 0.05 + lean * 0.3, -sgn * 0.12 * still, sgn * (0.09 + 0.05 * _r + breath * 0.012 * still) + st * 0.03)
+		fores[i].rotation = Vector3(-(0.28 + 0.12 * _w + 0.85 * _r * carry + maxf(0.0, -s2) * 0.25 * _w), sgn * 0.25 * still, 0.0)
 
 	# ── étirement : après un long repos, le héros lève les bras, se cambre et lève le nez
 	var fid: float = _update_fidget(delta)
@@ -242,6 +421,8 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	pack.position = Vector3(0.0, Adv3DHeroModel.H_PACK.y - Adv3DHeroModel.H_CHEST.y + _pack_y, Adv3DHeroModel.H_PACK.z)
 	pack.rotation.x = -_pack_y * 2.0
 	_rest_guard(still * (1.0 - fid) * (1.0 - clampf(absf(_acc) * 0.04, 0.0, 0.8)), breath, cos(_t * 1.9))
+	_extremities(_phase+still*_t*1.9,_w,0.0,0.0,0.0)
+	_plant_feet(bounce)
 	_sync_fabric()
 
 
@@ -344,7 +525,7 @@ func _rest_guard(amount: float, breath: float, sway: float) -> void:
 		var side := -1.0 if i == 0 else 1.0
 		var thigh: Vector3 = g["thigh"][i]
 		legs[i].rotation = legs[i].rotation.lerp(thigh, amount)
-		# La botte est solidaire du tibia. Compenser le roulis de la cuisse.
+		# Compenser le roulis de la cuisse avant de régler la cheville.
 		var shin := Basis.from_euler(thigh).transposed() * Basis(Vector3.UP, side * float(g["knee"]))
 		shins[i].quaternion = shins[i].quaternion.slerp(shin.get_rotation_quaternion(), amount)
 		var upper: Vector3 = g["upper"][i]
@@ -383,6 +564,10 @@ func combat_pose(role: String, phase: float) -> void:
 		fores[i].rotation = Vector3(-0.23-0.10*i-maxf(0.0,step*sign_i)*0.35+0.05*breath,sign_i*0.12,0)
 		legs[i].rotation = Vector3(-0.07-step*sign_i*gait,0.04*sign_i,sign_i*0.04)
 		shins[i].rotation = Vector3(0.11+maxf(0.0,step*sign_i)*0.65,0,0)
+		if locomotion and not ankles.is_empty():
+			var swing := maxf(0.0,cos(p*TAU)*sign_i)
+			shins[i].rotation.x = 0.19+swing*swing*(1.12 if role=="run" else 0.56)
+			legs[i].rotation.x -= 0.49*shins[i].rotation.x
 	if locomotion:
 		hips.position = Vector3(step*0.018,HIP_Y-0.04-absf(step)*0.08,0)
 		hips.rotation.y = step*0.10
@@ -391,6 +576,7 @@ func combat_pose(role: String, phase: float) -> void:
 		head.rotation.y = 0
 		cape.rotation.x = 0.24 if role=="run" else 0.13
 	# Anticipation → release near the existing keyframe → follow-through.
+	var aim_weight := smoothstep(0.0,0.24,p)*(1.0-smoothstep(0.58,1.0,p))
 	var wind := smoothstep(0.0,0.24,p)*(1.0-smoothstep(0.24,0.49,p))
 	var release := smoothstep(0.25,0.49,p)*(1.0-smoothstep(0.58,1.0,p))
 	match role:
@@ -399,9 +585,9 @@ func combat_pose(role: String, phase: float) -> void:
 			chest.rotation.y += -0.34*wind+0.55*release
 			if weapon_kind=="bow":
 				# Bow hand reaches toward target, rear hand draws then releases.
-				arms[0].rotation = arms[0].rotation.lerp(Vector3(-1.32,-0.27,-0.18),maxf(wind,release))
-				fores[0].rotation.x = lerpf(-0.24,-0.10,maxf(wind,release))
-				arms[1].rotation = arms[1].rotation.lerp(Vector3(-0.82,0.45,0.55),maxf(wind,release))
+				arms[0].rotation = arms[0].rotation.lerp(Vector3(-1.32,-0.27,-0.18),aim_weight)
+				fores[0].rotation.x = lerpf(-0.24,-0.10,aim_weight)
+				arms[1].rotation = arms[1].rotation.lerp(Vector3(-0.82,0.45,0.55),aim_weight)
 				fores[1].rotation.x = -0.30-1.42*wind-0.48*release
 			elif role in ["ranged","volley"]:
 				# No phantom bow: a projectile spell is cast from a free hand
@@ -468,8 +654,28 @@ func combat_pose(role: String, phase: float) -> void:
 			hips.position.y = HIP_Y*(1.0-p*0.78)
 			hips.rotation.z = p*1.35
 	# Appliquer la garde après les clés de tir qui imposent les angles du coude.
-	if not locomotion and role != "dodge":
+	if not locomotion:
 		var edge := p if role == "dead" else minf(p, 1.0 - p)
 		var guard := 1.0 if role == "idle" else 1.0 - smoothstep(0.0, 0.22, edge)
 		_rest_guard(guard, breath, cos(p * TAU))
+	if weapon_kind=="bow" and role in ["attack","volley","ranged"]:
+		chest.rotation.y = lerpf(chest.rotation.y,0.66-hips.rotation.y-torso.rotation.y,aim_weight)
+		head.rotation.y = lerpf(head.rotation.y,-0.66,aim_weight)
+	elif role in ["attack","volley","ranged"] and not wrists.is_empty():
+		# La rotation s'amortit à la poitrine pour que la frappe reste face à la cible.
+		chest.rotation.y -= 0.71*release
+		head.rotation.y -= 0.14*release
+	# Reporter l'abaissement du bassin sur les genoux pour garder la semelle au sol.
+	if not ankles.is_empty() and not locomotion and role!="dead":
+		var bend := 0.34*wind+0.18*release if role in ["attack","volley","ranged"] else 0.0
+		if role in ["dodge","hit"]: bend = 0.34*beat
+		for i in range(2):
+			legs[i].rotation.x -= bend
+			shins[i].rotation.x += 1.95*bend
+	var strike := role in ["attack","volley","ranged","cast"]
+	var flow := smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.60,1.0,p)) if strike else 0.0
+	var tension := smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.425,0.49,p)) if strike else 0.0
+	var recoil := beat if role in ["dodge","hit"] else 0.0
+	_extremities(p*TAU,1.0 if locomotion else 0.0,flow,tension,recoil)
+	if role!="dead": _plant_feet(0.038*(1.0-absf(step)) if role=="run" else 0.0)
 	_sync_fabric()

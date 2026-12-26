@@ -15,6 +15,26 @@ func check(ok: bool, message: String) -> void:
 func _initialize() -> void:
 	_run.call_deferred()
 
+## Les coins de l'AABB au repos ne suivent pas la flexion de la cheville.
+## Recalcul indépendant à partir des poids réels des sommets de chaque botte.
+func lowest_sole(rig: Adv3DHeroRig) -> float:
+	var lowest := INF
+	for shin in rig.shins:
+		var shoe := shin.get_node("Shin") as MeshInstance3D
+		var sk := shoe.get_node(shoe.skeleton) as Skeleton3D
+		var a := shoe.mesh.surface_get_arrays(0)
+		var transforms: Array[Transform3D] = []
+		for b in range(sk.get_bone_count()):
+			transforms.append(sk.global_transform*sk.get_bone_global_pose(b)*sk.get_bone_global_rest(b).affine_inverse())
+		for i in range(a[Mesh.ARRAY_VERTEX].size()):
+			var p := Vector3.ZERO
+			for j in range(4):
+				var weight: float = a[Mesh.ARRAY_WEIGHTS][4*i+j]
+				if weight>0:
+					p += weight*(transforms[a[Mesh.ARRAY_BONES][4*i+j]]*a[Mesh.ARRAY_VERTEX][i])
+			lowest = minf(lowest,p.y)
+	return lowest
+
 func _run() -> void:
 	var perf_lines: Array = []
 	for cls: String in CLASSES:
@@ -42,23 +62,17 @@ func _run() -> void:
 				rig.animate(DT, float(mode[1]), 0.0)
 				if f % 6 != 0:
 					continue
-				var lowest := 100.0
-				var highest := -100.0
-				for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
-					if not m.is_visible_in_tree():
-						continue
-					var aabb: AABB = m.global_transform * m.get_aabb()
-					for corner in range(8):
-						var y: float = aabb.get_endpoint(corner).y
-						lowest = minf(lowest, y)
-						highest = maxf(highest, y)
-				check(lowest > -0.03, cls + " " + String(mode[0]) + " pied enterré: " + str(snappedf(lowest, 0.001)))
-				check(lowest < 0.12, cls + " " + String(mode[0]) + " pieds flottants: " + str(snappedf(lowest, 0.001)))
+				var lowest := lowest_sole(rig)
+				check(lowest > -0.005, cls + " " + String(mode[0]) + " pied enterré: " + str(snappedf(lowest, 0.001)))
+				check(lowest < 0.055, cls + " " + String(mode[0]) + " pieds flottants: " + str(snappedf(lowest, 0.001)))
 
 		# Poses de combat : aucun crash, et retour propre à la garde.
 		for role: String in ["idle", "attack", "volley", "ranged", "cast", "hit", "dodge", "dead", "walk", "run"]:
 			for ph: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
 				rig.combat_pose(role, ph)
+				if role!="dead":
+					var contact := lowest_sole(rig)
+					check(contact > -0.005 and contact < 0.045,cls+" appui "+role+" "+str(contact))
 		rig.combat_pose("idle", 0.0)
 		for i in range(2):
 			var down2: Vector3 = (rig.fores[i].global_position - rig.arms[i].global_position).normalized()

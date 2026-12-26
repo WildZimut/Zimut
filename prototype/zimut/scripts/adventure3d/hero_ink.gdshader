@@ -34,16 +34,24 @@ void fragment() {
 	// A stable, camera-relative illustration key: no per-light band popping.
 	// Use a small derivative-aware transition to avoid shimmering on mobile.
 	float lit = dot(n, normalize(vec3(-0.45, 0.64, 0.62)));
-	float aa = clamp(fwidth(lit) * 0.65, 0.01, 0.055);
+	float aa = clamp(fwidth(lit) * 0.65, 0.038, 0.105);
 	float middle = smoothstep(-0.06-aa, -0.06+aa, lit);
 	float highlight = smoothstep(0.43-aa, 0.43+aa, lit);
-	vec3 shade = mix(vec3(0.68, 0.61, 0.72), vec3(0.91, 0.84, 0.87), middle);
-	shade = mix(shade, vec3(1.045, 1.025, 0.975), highlight);
+	vec3 shade = mix(vec3(0.64, 0.59, 0.72), vec3(0.88, 0.82, 0.87), middle);
+	shade = mix(shade, vec3(1.04, 1.015, 0.98), highlight);
 	vec3 paint = clamp(base * shade, vec3(0.0), vec3(1.0));
 	// Tone-on-tone drawn edge. Single pass, no expanded mesh or extra draw.
 	float facing = max(dot(n, VIEW), 0.0);
-	float edge = (1.0 - smoothstep(0.07, 0.18, facing)) * ink_strength;
+	// Le métal capte une bande claire et un reflet froid sur les biseaux.
+	float metal = 1.0 - COLOR.a;
+	float glint = dot(n, vec3(-0.253, 0.431, 0.866));
+	float band = smoothstep(0.79-aa,0.84+aa,glint);
+	float sky = smoothstep(0.18,0.84,n.y);
+	float rim = (1.0-smoothstep(0.14,0.50,facing))*sky;
+	paint *= 0.90 + 0.12 * sky + 0.055 * lit;
+	paint += vec3(0.78,0.88,1.0) * (rim * 0.16 + metal * (0.075 * sky + 0.265 * band));
+	float edge = (1.0 - smoothstep(0.09, 0.24, facing)) * ink_strength;
 	vec3 ink = paint * vec3(0.5, 0.45, 0.55);
-	paint = mix(paint, ink, edge);
+	paint = clamp(mix(paint, ink, edge), vec3(0.0), vec3(1.0));
 	ALBEDO = OUTPUT_IS_SRGB ? paint : to_linear(paint);
 }
