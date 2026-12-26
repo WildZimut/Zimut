@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import hero_atelier
 from duo_portrait import Portrait, finish_parts
 from duo_outfit import Outfit
+from duo_hands import sculpt_hand
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',default='prototype/zimut/assets/heroes')
 parser.add_argument('--blend-output')
@@ -68,6 +69,12 @@ def loft(c,rows,x=0,n=12,dense=None,fold=0.0,hem=0.0):
    t=2*pi*k/n
    ridge=fold*sin(pi*u)*(.58*sin(3*t+5.0*u+side*.8)+.42*cos(5*t-6*u+side*1.1))
    drape=hem*(1-u)**2*(.64*cos(t+.43)+.36*sin(3*t-.7))
+   if variant=='B' and part_name.startswith('Manche') and low>1.2:
+    drape+=.022*sin(t+side*.65)*sin(pi*.83*u+.25)
+    ridge+=.011*sin(pi*u)*sin(4*t+side*2.7*u+.64)
+   if variant=='B' and part_name.startswith('Jambe'):
+    ridge+=.008*sin(3*t+side*6.4*u)*sin(pi*u)
+    drape+=.012*sin(t*3+u*5)*sin(pi*u)
    ring.append((x+(w+ridge)*cos(t),y+drape,(d+ridge)*sin(t)+z))
   rings.append(ring)
  solid(rings,c,True)
@@ -295,20 +302,7 @@ def body():
   if variant=='B':
    limb('673523',[(.934,.068,.071,.014),(.994,.069,.069,.009),(1.083,.073,.076,0)])
    limb('915537',[(.956,.071,.072,.014),(.978,.072,.073,.014)])
-  if variant=='B':
-   # Doigts refermés en arc autour du manche. La paume reste centrée sur
-   # le pivot du rig, les phalanges se superposent dans l'axe de la prise.
-   ball(leather if hunt else skin,(x+s*.008*k,.91,.042),(.065*k,.082*k,.067*k),12,7)
-   for j in range(4):
-    y=.901+(.056-.036*j)*k
-    radius=(.021 if j!=3 else .0185)*k
-    sweep(skin,[(x+s*.055*k,y-.005,.077),(x+s*.047*k,y,.076+.038*k),
-                (x+s*.018*k,y+.001,.076+.057*k),(x-s*.023*k,y,.076+.056*k),
-                (x-s*.042*k,y-.007,.076+.036*k)],[radius*.76,radius,radius*1.04,radius,radius*.81],1.06,8,axis=(0,1,0))
-   sweep(skin,[(x-s*.037*k,.941,.073),(x-s*.059*k,.951,.083+.035*k),
-               (x-s*.051*k,.937,.097+.052*k),(x-s*.034*k,.924,.099+.054*k)],
-               [.034*k,.029*k,.026*k,.021*k],1,8,axis=(0,1,0))
-  else:
+  if variant!='B':
    ball(leather if hunt else skin,(x,.913,.055),(.069*k,.085*k,.082*k))
    for j in range(4):ball(skin,(x+(j-1.5)*.032*k,.887+.006*abs(j-1.5),.099*k),(.019*k,.043*k,.034*k),7,4)
    ball(skin,(x-s*.048*k,.95,.111*k),(.029*k,.05*k,.034*k),8,4)
@@ -400,12 +394,20 @@ for hunt in [True,False]:
    sz=P['leg_sz']
    vs=[(center+(x-center)*sx,z*sz,y) for x,z,y in vs]
   if variant=='B' and not local and key not in head_parts:vs=hero_atelier.sculpt(name,key,vs)
+  tags=None
+  if variant=='B' and key.startswith('Poignet'):
+   parts[key]=(vs,fs,cs,ss)
+   part(key)
+   tags=sculpt_hand(solid,vs,side,P['arm_x'],hunt)
   m=bpy.data.meshes.new(key);m.from_pydata(vs,[],fs);m.update()
   attr=m.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
   for p,c,soft in zip(m.polygons,cs,ss):
    p.use_smooth=soft
    for j in p.loop_indices:attr.data[j].color=c
   bm=bmesh.new();bm.from_mesh(m);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(m);bm.free()
+  if tags:
+   uv=m.uv_layers.new(name='FingerRig')
+   for loop in m.loops:uv.data[loop.index].uv=tags[loop.vertex_index]
   if variant=='B':
    m.update()
    hero_atelier.paint(m,key)

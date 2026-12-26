@@ -209,8 +209,30 @@ static func _paint(source: Mesh, label: String) -> Mesh:
 	result.surface_set_material(0,source.surface_get_material(0))
 	return result
 
-## Le poignet et la cheville ont chacun un os mobile. Même squelette et même
-## pivot pour les deux versions de la main ou de la botte, même après échange.
+## La paume et les doigts partagent une seule surface avec le poignet.
+## Chaque doigt possède une base et une articulation de flexion distale.
+## Pivots en coordonnées de la prise définie dans duo_hands.py.
+static func _hand_joints(sk: Skeleton3D, side: float, wrist: Vector3, hunter: bool) -> void:
+	var center := Vector3(side*0.058,-0.281,0.076)
+	sk.add_bone("grip")
+	sk.set_bone_parent(2,1)
+	sk.set_bone_rest(2,Transform3D(Basis.IDENTITY,center-wrist))
+	var size := 1.0 if hunter else 1.36
+	var names := ["index","middle","ring","little","thumb"]
+	for j in range(10):
+		var finger := j%5
+		var height: float = [0.054,0.016,-0.022,-0.057,0.051][finger]
+		var base := Vector3(side*0.061,height,0.005)
+		var end := Vector3(side*0.009,height,0.06)
+		if finger==4:
+			base = Vector3(-side*0.059,height,-0.01)
+			end = Vector3(-side*0.062,height,0.064)
+		var joint := sk.add_bone(names[finger]+("_tip" if j>=5 else ""))
+		sk.set_bone_parent(joint,3+finger if j>=5 else 2)
+		sk.set_bone_rest(joint,Transform3D(Basis.IDENTITY,(end-base if j>=5 else base)*size))
+
+## Main nue et gantée ou pied chaussé et nu partagent le même squelette
+## et le même pivot après un échange d’équipement.
 static func _limb(art: HeroMetalwork, joint: Node3D, source: Mesh, pivot: Vector3, side: float, hand: bool) -> Skeleton3D:
 	var sk := Skeleton3D.new()
 	sk.name = "Wrist" if hand else "Ankle"
@@ -220,6 +242,8 @@ static func _limb(art: HeroMetalwork, joint: Node3D, source: Mesh, pivot: Vector
 	sk.add_bone("hand" if hand else "foot")
 	sk.set_bone_parent(1,0)
 	sk.set_bone_rest(1,Transform3D(Basis.IDENTITY,axis))
+	if hand and art.hero in ["Tank","Chasseur"]:
+		_hand_joints(sk,side,axis,art.hero=="Chasseur")
 	sk.reset_bone_poses()
 	_limb_mesh(art,joint,source,pivot,side,hand,sk,"")
 	return sk
@@ -242,8 +266,20 @@ static func _limb_mesh(art: HeroMetalwork, parent: Node3D, source: Mesh, pivot: 
 		var weights := PackedFloat32Array()
 		var y := sk.get_bone_rest(1).origin.y
 		var radius := 0.039 if hand else 0.056
-		for point: Vector3 in a[Mesh.ARRAY_VERTEX]:
-			var w := smoothstep(y-radius,y+radius,point.y)
+		# L'import glTF inverse V. Lire le masque avant les vertex du
+		# brassard ajouté par include_mesh. Le maillage final ne garde pas les UV.
+		var tags := PackedVector2Array()
+		if hand and sk.get_bone_count()>2:
+			tags = source.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+		var vertices: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for idx in range(vertices.size()):
+			if idx<tags.size() and tags[idx].x>=1.9:
+				var joint := floori(tags[idx].x+0.01)
+				var influence := clampf(tags[idx].y,0,1)
+				bones.append_array([sk.get_bone_parent(joint),joint,0,0])
+				weights.append_array([1.0-influence,influence,0.0,0.0])
+				continue
+			var w := smoothstep(y-radius,y+radius,vertices[idx].y)
 			bones.append_array([0,1,0,0])
 			weights.append_array([w,1.0-w,0.0,0.0])
 		a[Mesh.ARRAY_BONES] = bones

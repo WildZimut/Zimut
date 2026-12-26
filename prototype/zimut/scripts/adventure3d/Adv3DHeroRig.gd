@@ -156,6 +156,38 @@ func _two_hand_grip() -> Basis:
 	var x := up.cross(Vector3.BACK).normalized()
 	return Basis(x,up,x.cross(up))
 
+## Les doigts sont orientés après les deux solveurs de bras. Toute rotation
+## du faisceau se fait autour de la prise et ne déplace jamais l'arme.
+func _pose_fingers(i: int, both: Basis) -> void:
+	var sk := wrists[i]
+	if sk.get_bone_count()==2: return
+	var side := -1.0 if i==0 else 1.0
+	var axis := Vector3.UP
+	var openness := 0.0
+	var wrist := Basis(sk.get_bone_pose_rotation(1))
+	var fore := arms[i].basis*fores[i].basis*wrist
+	if two_handed:
+		axis = fore.inverse()*both.y
+		if weapon_kind!="staff": axis = -axis
+	elif held[i]:
+		axis = wrist.inverse()*held[i].basis.y
+	elif weapon_kind=="bow" and i==1:
+		# Libérer d'abord l'index et le majeur. L'annulaire et l'auriculaire
+		# restent plus courbés pendant le retour à la bandoulière.
+		var up := (hips.basis*torso.basis*chest.basis*fore).inverse()*Vector3.UP
+		axis = Vector3.UP.lerp(up,_aim)
+		openness = 0.18*(1.0-_guard_weight)+0.87*_aim-1.28*_draw
+	else:
+		axis = Vector3(0,0.68,0.73)
+		openness = 0.82+0.38*_aim
+	var grip := Quaternion(Vector3.UP,axis.normalized())
+	sk.set_bone_pose_rotation(2,grip)
+	for j in range(5):
+		var spread: float = [1.0,0.86,0.64,0.47,-0.64][j]
+		var turn := side*openness*spread
+		sk.set_bone_pose_rotation(3+j,Quaternion(Vector3.UP,turn*0.56))
+		sk.set_bone_pose_rotation(8+j,Quaternion(Vector3.UP,turn*0.84))
+
 func sync_grips() -> void:
 	if wrists.is_empty(): return
 	var trunk := hips.basis*torso.basis*chest.basis
@@ -163,11 +195,10 @@ func sync_grips() -> void:
 	for i in range(2):
 		var palm_pos := palm(i)
 		var rot := Basis(wrists[i].get_bone_pose_rotation(1))
-		if i==1 and ring:
-			ring.transform = Transform3D(rot,palm_pos)
 		var socket := held[i]
 		if not socket: continue
-		var forward := -0.36
+		var hammer: bool = weapon_kind=="mace" and get_meta("hero_class","")=="Tank"
+		var forward := 0.63 if hammer else -0.36
 		if i==0 and weapon_kind not in ["bow","dual"]:
 			socket.transform = Transform3D(Basis(Vector3.RIGHT,0.58)*Basis(Vector3.UP,-0.23),Vector3(-0.08,-0.25,0.085))
 			continue
@@ -188,19 +219,30 @@ func sync_grips() -> void:
 			rot = arm_basis.inverse()*target
 		else:
 			if weapon_kind=="greatsword": forward = -0.85
-			rot = rot*Basis(Vector3.RIGHT,forward*(1.0-_aim)+0.29*_aim)
+			rot = rot*Basis(Vector3.RIGHT,lerpf(forward,0.67 if hammer else 0.29,_aim))
 			# Présenter le tranchant en garde. Transition continue vers
 			# l'axe du poignet pendant la course et les frappes.
 			if _guard_weight>0.0 and weapon_kind in ["axe","mace","dual"]:
 				var arm := (trunk*arms[i].basis*fores[i].basis).orthonormalized()
 				var pose := Basis(Vector3.BACK,0.82)
-				if weapon_kind=="axe":
+				if hammer:
+					# Sortir le pommeau du brassard, y compris au retour en garde.
+					pose = Basis(Vector3.BACK,0.91)*Basis(Vector3.RIGHT,0.47)
+				elif weapon_kind=="axe":
 					pose = Basis(Vector3.BACK,1.14)
 				elif weapon_kind=="dual":
 					pose = Basis(Vector3.BACK,-2.62 if i==0 else 0.39)
 				rot = rot.slerp(arm.transposed()*pose,_guard_weight)
 			if weapon_kind=="axe": rot *= Basis(Vector3.UP,PI)
 		socket.transform = Transform3D(rot,palm_pos)
+	for i in range(2):
+		_pose_fingers(i,both)
+	if ring:
+		var sk := wrists[1]
+		if sk.get_bone_count()>2:
+			ring.transform = sk.get_bone_global_pose(5)
+		else:
+			ring.transform = Transform3D(Basis(sk.get_bone_pose_rotation(1)),palm(1))
 	if strings.size()==2:
 		var pull := Vector3(0,0,HeroMetalwork.NOCK.z-0.157*_draw)
 		if nocked_arrow:

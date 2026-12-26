@@ -380,6 +380,9 @@ func include_mesh(source: Mesh, pivot: Vector3, slot: String) -> void:
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var cs: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var tags := PackedVector2Array()
+	if slot=="gants" and hero in ["Tank","Chasseur"]:
+		tags = a[Mesh.ARRAY_TEX_UV]
 	var offset := v.size()
 	var elements: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	if offset:
@@ -388,10 +391,16 @@ func include_mesh(source: Mesh, pivot: Vector3, slot: String) -> void:
 	for i in range(pos.size()):
 		var p := pos[i]
 		var c := cs[i].linear_to_srgb()
-		if slot=="gants" and p.y<1.014:
+		if i<tags.size() and tags[i].x>=1.9:
+			# Mitaines. Conserver les couleurs des doigts et de leurs ongles,
+			# y compris sur les extrémités repliées derrière le manche.
+			if tags[i].x-floorf(tags[i].x+0.01)>0.12:
+				var hide := plate if plate.a>0.5 else Color("60392c")
+				c = hide.darkened(clampf(0.61-0.46*c.g-0.07*ns[i].y,0.15,0.53))
+		elif slot=="gants" and p.y<1.014:
 			var leather := plate if plate.a>0.5 else Color("5e3a34")
 			c = leather.darkened(0.27-0.10*ns[i].y)
-			if (hero=="Assassin" and p.y<0.92 and p.z>0.086) or (hero in ["Tank","Chasseur"] and p.y<0.982 and p.z>0.101 and cs[i].g>0.16):
+			if hero=="Assassin" and p.y<0.92 and p.z>0.086:
 				c = cs[i].linear_to_srgb()
 		elif slot=="bottes" and p.y>0.065:
 			if plate.a<0.5 and p.y<0.146:
@@ -487,6 +496,14 @@ func earring() -> void:
 	setting(p-Vector3.UP*0.061,0.027)
 
 func ring() -> void:
+	if hero in ["Tank","Chasseur"]:
+		# Repère de la première phalange de l'annulaire.
+		var size := 1.0 if hero=="Chasseur" else 1.36
+		var center := Vector3(-0.027,0.004,0.049)*size
+		var half := Vector3(0.008,0,-0.003)*size
+		rod(center-half,center+half,0.022*size,GOLD)
+		setting(center+Vector3(0.007,0,0.021)*size,0.012*size)
+		return
 	var r: float = FIT[hero].w
 	var p := Vector3(0,-0.016,r*0.77)
 	rod(p-Vector3.UP*0.011,p+Vector3.UP*0.011,0.025,GOLD)
