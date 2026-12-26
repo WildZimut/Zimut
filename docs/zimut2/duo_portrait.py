@@ -1,4 +1,4 @@
-"""Sculpture des portraits du duo, en coordonnées du personnage (+Y haut, +Z avant)."""
+"""Sculpture des portraits, en coordonnées du personnage (+Y haut, +Z avant)."""
 from math import cos, sin, pi, exp
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -109,51 +109,11 @@ class Portrait:
             # Courbure commune aux cils, à la cornée et aux pigments.
             # Elle évite que la joue ne traverse l'iris en plongée.
             return (.244 if h else .26)-(1.99 if h else 1.75)*x*x-.08*(y-1.785)
-        def contour(col,path,lift,depth=.54):
-            self.lock(col,[(x,y,eye_z(x,y)+lift,r) for x,y,r in path],depth)
-        def band(a,b,col,delta):
-            rings=[]
-            for (x,y),(_,v) in zip(a,b):
-                u=eye_z(x,y)+delta
-                w=eye_z(x,v)+delta
-                rings.append([(x,y,u),(x,v,w),(x,v,w-.003),(x,y,u-.003)])
-            self.solid(rings,col)
-        shade=[(x,.74*y+.26*v) for (x,y),(_,v) in zip(top,bot)]
-        band(top,bot,'FFEFDC',0)
-        band(top,shade,'D1A293',.0021)
-        # Disques courbés et imbriqués sous la paupière. Garder les reflets du
-        # même côté sur les deux yeux, y compris au clignement.
         cx=(.108 if h else .104)*s-.004
         cy=(1.812 if s<0 else 1.807) if h else 1.808
-        def disc(col,x0,y0,rx,ry,z):
-            ring=[]
-            for i in range(20):
-                a=TAU*i/20
-                x=x0+rx*cos(a)
-                y=y0+ry*sin(a)
-                for l,r in zip(shape,shape[1:]):
-                    if l[0]<=abs(x)<=r[0]:
-                        f=(abs(x)-l[0])/(r[0]-l[0])
-                        y=min(y,l[1]+f*(r[1]-l[1])-.001)
-                        break
-                ring.append((x,y,eye_z(x,y)+z))
-            # Petits triangles de l'anneau vers le centre pour épouser la joue.
-            core=[(x0+.025*(x-x0),y0+.025*(y-y0),eye_z(x0,y0)+z+.0004) for x,y,_ in ring]
-            self.solid([[(x,y,w-.002) for x,y,w in ring],ring,core],col)
-        w=.038 if h else .033
-        r=.043 if h else .033
-        disc('481920' if h else '242138',cx,cy,w,r,.0042)
-        disc('8D3A11' if h else '255984',cx,cy-.002,w*.885,r*.89,.0063)
-        disc('DA7219' if h else '378FCA',cx,cy-r*.214,w*.817,r*.664,.0084)
-        disc('FFBA37' if h else '70D6FD',cx,cy-r*.46,w*.67,r*.345,.010)
-        disc('33151D' if h else '18283D',cx-.001,cy+.005,w*.483,r*.635,.012)
-        disc('FFFEF8',cx-.012,cy+.012,.0095,.0094,.014)
-        disc('FFF7DB',cx+.015,cy-.012,.0036,.0036,.015)
-        edge=[.0006,.002,.004,.006,.008,.009,.011,.012,.011,.009]
-        eyelash=[(x,y+.002,r if h else r*.77) for (x,y),r in zip(top,edge)]
+        colors=('481920','8D3A11','DA7219','FFBA37','33151D') if h else ('242138','255984','378FCA','70D6FD','18283D')
         wing=[(s*.216,1.845,.007),(s*.232,1.868,.0008)] if h else [(s*.214,1.844,.004),(s*.224,1.854,.0005)]
-        contour('321521' if h else '421F20',eyelash+wing,.015,.69)
-        contour('A8543A',[(x,y,rr) for (x,y),rr in zip(bot,[.0004,.0008,.001,.0013,.0017,.002,.002,.003,.004,.008])],.004)
+        contour=self.cornea(shape,top,bot,eye_z,cx,cy,.038 if h else .033,.043 if h else .033,colors,wing,h)
         if h:
             contour('381522',[(s*.168,1.855,.005),(s*.189,1.851,.008),(s*.212,1.868,.001)],.017)
             self.line('B15C42',[(s*.055,1.831,.001),(s*.093,1.861,.003),(s*.135,1.876,.0032),(s*.173,1.869,.0005)],.007)
@@ -174,6 +134,50 @@ class Portrait:
             self.line(PEARL,[(s*.024,1.834,.002),(s*.061,1.855,.018),(s*.119,1.897,.020),(s*.169,1.926,.013),(s*.226,1.92,.001)],.064,.51)
             self.line(IVORY,[(s*.052,1.861,.007),(s*.098,1.892,.015),(s*.138,1.941,.0005)],.048,.86)
             self.line('A95742',[(s*.026,1.863,.001),(s*.013,1.895,.004),(s*.022,1.924,.0005)],.007)
+
+    def cornea(self,shape,top,bot,eye_z,cx,cy,w,r,palette,wing,bold):
+        """Même bombé pour l'iris, les reflets et les cils, sous les paupières."""
+        def contour(col,path,lift,depth=.54):
+            self.lock(col,[(x,y,eye_z(x,y)+lift,r) for x,y,r in path],depth)
+        def band(a,b,col,delta):
+            rings=[]
+            for (x,y),(_,v) in zip(a,b):
+                u=eye_z(x,y)+delta
+                w=eye_z(x,v)+delta
+                rings.append([(x,y,u),(x,v,w),(x,v,w-.003),(x,y,u-.003)])
+            self.solid(rings,col)
+        shade=[(x,.74*y+.26*v) for (x,y),(_,v) in zip(top,bot)]
+        band(top,bot,'FFEFDC',0)
+        band(top,shade,'D1A293',.0021)
+        # Disques courbés et imbriqués sous la paupière. Garder les reflets du
+        # même côté sur les deux yeux, y compris au clignement.
+        def disc(col,x0,y0,rx,ry,z):
+            ring=[]
+            for i in range(20):
+                a=TAU*i/20
+                x=x0+rx*cos(a)
+                y=y0+ry*sin(a)
+                for l,r in zip(shape,shape[1:]):
+                    if l[0]<=abs(x)<=r[0]:
+                        f=(abs(x)-l[0])/(r[0]-l[0])
+                        y=min(y,l[1]+f*(r[1]-l[1])-.001)
+                        break
+                ring.append((x,y,eye_z(x,y)+z))
+            # Petits triangles de l'anneau vers le centre pour épouser la joue.
+            core=[(x0+.025*(x-x0),y0+.025*(y-y0),eye_z(x0,y0)+z+.0004) for x,y,_ in ring]
+            self.solid([[(x,y,w-.002) for x,y,w in ring],ring,core],col)
+        disc(palette[0],cx,cy,w,r,.0042)
+        disc(palette[1],cx,cy-.002,w*.885,r*.89,.0063)
+        disc(palette[2],cx,cy-r*.214,w*.817,r*.664,.0084)
+        disc(palette[3],cx,cy-r*.46,w*.67,r*.345,.010)
+        disc(palette[4],cx-.001,cy+.005,w*.483,r*.635,.012)
+        disc('FFFEF8',cx-.012,cy+.012,.0095,.0094,.014)
+        disc('FFF7DB',cx+.015,cy-.012,.0036,.0036,.015)
+        edge=[.0006,.002,.004,.006,.008,.009,.011,.012,.011,.009]
+        eyelash=[(x,y+.002,r if bold else r*.77) for (x,y),r in zip(top,edge)]
+        contour('321521' if bold else '421F20',eyelash+wing,.015,.69)
+        contour('A8543A',[(x,y,rr) for (x,y),rr in zip(bot,[.0004,.0008,.001,.0013,.0017,.002,.002,.003,.004,.008])],.004)
+        return contour
 
     def spot(self,col,x,y,r,lift):
         perimeter=[(x+r*cos(i*TAU/9),y+.79*r*sin(i*TAU/9)) for i in range(9)]

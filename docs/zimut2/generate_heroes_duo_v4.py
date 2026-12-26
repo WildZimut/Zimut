@@ -398,7 +398,7 @@ for hunt in [True,False]:
   if variant=='B' and key.startswith('Poignet'):
    parts[key]=(vs,fs,cs,ss)
    part(key)
-   tags=sculpt_hand(solid,vs,side,P['arm_x'],hunt)
+   tags=sculpt_hand(solid,vs,side,P['arm_x'],name)
   m=bpy.data.meshes.new(key);m.from_pydata(vs,[],fs);m.update()
   attr=m.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
   for p,c,soft in zip(m.polygons,cs,ss):

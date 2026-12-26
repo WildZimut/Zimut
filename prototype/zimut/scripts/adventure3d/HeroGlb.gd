@@ -70,11 +70,7 @@ static func attach(parent: Node3D, source: Mesh, pivot: Vector3, label: String) 
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = source
-	var owner_rig: Node = parent
-	while owner_rig and not owner_rig.has_meta("hero_class"):
-		owner_rig = owner_rig.get_parent()
-	var atelier: bool = owner_rig != null and owner_rig.get_meta("hero_class") in ["Tank","Chasseur"]
-	node.material_override = cel(false,Color.WHITE,true,0.0 if label == "EyesMesh" else 0.55,atelier)
+	node.material_override = cel(false,Color.WHITE,true,0.0 if label == "EyesMesh" else 0.55,true)
 	node.position = -pivot
 	parent.add_child(node)
 	return node
@@ -212,12 +208,11 @@ static func _paint(source: Mesh, label: String) -> Mesh:
 ## La paume et les doigts partagent une seule surface avec le poignet.
 ## Chaque doigt possède une base et une articulation de flexion distale.
 ## Pivots en coordonnées de la prise définie dans duo_hands.py.
-static func _hand_joints(sk: Skeleton3D, side: float, wrist: Vector3, hunter: bool) -> void:
+static func _hand_joints(sk: Skeleton3D, side: float, wrist: Vector3, size: float) -> void:
 	var center := Vector3(side*0.058,-0.281,0.076)
 	sk.add_bone("grip")
 	sk.set_bone_parent(2,1)
 	sk.set_bone_rest(2,Transform3D(Basis.IDENTITY,center-wrist))
-	var size := 1.0 if hunter else 1.36
 	var names := ["index","middle","ring","little","thumb"]
 	for j in range(10):
 		var finger := j%5
@@ -242,8 +237,8 @@ static func _limb(art: HeroMetalwork, joint: Node3D, source: Mesh, pivot: Vector
 	sk.add_bone("hand" if hand else "foot")
 	sk.set_bone_parent(1,0)
 	sk.set_bone_rest(1,Transform3D(Basis.IDENTITY,axis))
-	if hand and art.hero in ["Tank","Chasseur"]:
-		_hand_joints(sk,side,axis,art.hero=="Chasseur")
+	if hand:
+		_hand_joints(sk,side,axis,HeroMetalwork.HAND_SCALE[art.hero])
 	sk.reset_bone_poses()
 	_limb_mesh(art,joint,source,pivot,side,hand,sk,"")
 	return sk
@@ -415,6 +410,11 @@ static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 					if not rig.two_handed:
 						hammer.rotation.z = PI
 				else:
-					art.piece(n,"Arme",kind,art.heavy.bind(kind))
-			_: art.piece(n,"Lame",kind,art.blade.bind(kind))
+					var weapon_mesh := art.piece(n,"Arme",kind,art.heavy.bind(kind))
+					if kind=="axe" and classe=="Sylvain" and not rig.two_handed:
+						weapon_mesh.rotation.z = PI
+			_:
+				var knife := art.piece(n,"Lame",kind,art.blade.bind(kind))
+				if kind=="dual" and classe=="Assassin" and i==0:
+					knife.rotation.z = PI
 	rig.sync_grips()

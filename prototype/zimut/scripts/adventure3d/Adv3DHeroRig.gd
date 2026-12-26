@@ -180,13 +180,48 @@ func _pose_fingers(i: int, both: Basis) -> void:
 	else:
 		axis = Vector3(0,0.68,0.73)
 		openness = 0.82+0.38*_aim
+		if i==0 and weapon_kind=="staff":
+			# Déployer les doigts de la main qui lance le sort.
+			axis = Vector3(0.64,0.39,0.68)
+			openness = 1.17+0.51*_aim-0.18*_draw
 	var grip := Quaternion(Vector3.UP,axis.normalized())
+	if i==1 and weapon_kind=="staff" and not two_handed and held[i]:
+		# La verticale seule ne définit pas la torsion du poignet quand
+		# le coude dépasse la paume. Laisser le pouce suivre le fût.
+		grip = (wrist.inverse()*held[i].basis).orthonormalized().get_rotation_quaternion()
 	sk.set_bone_pose_rotation(2,grip)
 	for j in range(5):
 		var spread: float = [1.0,0.86,0.64,0.47,-0.64][j]
+		if i==0 and weapon_kind=="staff" and not held[0] and not two_handed:
+			if get_meta("hero_class","")=="Mage" and j in [2,3]:
+				spread *= 0.46
+			elif get_meta("hero_class","")=="Heal":
+				spread = [0.98,0.94,0.87,0.77,-0.72][j]
 		var turn := side*openness*spread
 		sk.set_bone_pose_rotation(3+j,Quaternion(Vector3.UP,turn*0.56))
 		sk.set_bone_pose_rotation(8+j,Quaternion(Vector3.UP,turn*0.84))
+
+func _is_heavy_grip() -> bool:
+	var hero: String = get_meta("hero_class","")
+	return (weapon_kind=="mace" and hero=="Tank") or (weapon_kind=="axe" and hero=="Sylvain")
+
+## Orienter le marteau dans le repère du thorax. Le manche pivote dans
+## la paume sans tirer le coude. Le pouce suit l'axe de la tête en acier.
+func _hammer_frame() -> Basis:
+	var impact := maxf(_aim-_draw,0.0)
+	var up := Vector3(0.57,0.78,0.44)
+	up = up.lerp(Vector3(0.91,0.48,0.45),1.0-_guard_weight)
+	up = up.lerp(Vector3(0.78,0.63,0.10),_draw)
+	up = up.lerp(Vector3(0.63,-0.49,0.81),impact)
+	# Quand le coude plie, éviter de rabattre le pommeau sur l'avant-bras.
+	var fore := (arms[1].basis*fores[1].basis*palm(1)).normalized()
+	up -= fore*maxf(0.0,up.dot(fore)-0.12)*0.84
+	up.x = maxf(up.x,0.61)
+	up = up.normalized()
+	var edge := up.cross(Vector3.BACK).normalized()
+	up = (up-fore*maxf(0.0,up.dot(fore)-0.05)).normalized()
+	edge = (edge-up*edge.dot(up)).normalized()
+	return Basis(edge,up,edge.cross(up))
 
 func sync_grips() -> void:
 	if wrists.is_empty(): return
@@ -197,14 +232,22 @@ func sync_grips() -> void:
 		var rot := Basis(wrists[i].get_bone_pose_rotation(1))
 		var socket := held[i]
 		if not socket: continue
-		var hammer: bool = weapon_kind=="mace" and get_meta("hero_class","")=="Tank"
-		var forward := 0.63 if hammer else -0.36
 		if i==0 and weapon_kind not in ["bow","dual"]:
 			socket.transform = Transform3D(Basis(Vector3.RIGHT,0.58)*Basis(Vector3.UP,-0.23),Vector3(-0.08,-0.25,0.085))
 			continue
 		if two_handed:
 			rot = (arms[i].basis*fores[i].basis).transposed()*both
 			palm_pos += rot.y*(0.099 if weapon_kind=="staff" else -0.074)
+		elif _is_heavy_grip():
+			rot = (arms[i].basis*fores[i].basis).inverse()*_hammer_frame()
+			if weapon_kind=="axe": rot *= Basis(Vector3.UP,PI)
+		elif weapon_kind=="dual" and get_meta("hero_class","")=="Assassin":
+			# Lame de parade à gauche, lame en prise inversée à droite.
+			var side := -1.0 if i==0 else 1.0
+			var axis := Vector3(side*0.62,0.74,0.48 if i==0 else -0.14)
+			var slash := Vector3(side*0.56,0.35,1.0 if i==0 else -1.0)
+			axis = axis.lerp(slash,_aim).normalized()
+			rot = (arms[i].basis*fores[i].basis).inverse()*Basis(Quaternion(Vector3.UP,axis))
 		elif weapon_kind=="staff" or weapon_kind=="bow":
 			# Maintenir le foyer et la corde à la verticale malgré la flexion du coude.
 			var arm_basis := trunk*arms[i].basis*fores[i].basis
@@ -218,17 +261,14 @@ func sync_grips() -> void:
 			# Inverser aussi le léger changement d’échelle du thorax à chaque respiration.
 			rot = arm_basis.inverse()*target
 		else:
-			if weapon_kind=="greatsword": forward = -0.85
-			rot = rot*Basis(Vector3.RIGHT,lerpf(forward,0.67 if hammer else 0.29,_aim))
+			var forward := -0.85 if weapon_kind=="greatsword" else -0.36
+			rot = rot*Basis(Vector3.RIGHT,lerpf(forward,0.29,_aim))
 			# Présenter le tranchant en garde. Transition continue vers
 			# l'axe du poignet pendant la course et les frappes.
 			if _guard_weight>0.0 and weapon_kind in ["axe","mace","dual"]:
 				var arm := (trunk*arms[i].basis*fores[i].basis).orthonormalized()
 				var pose := Basis(Vector3.BACK,0.82)
-				if hammer:
-					# Sortir le pommeau du brassard, y compris au retour en garde.
-					pose = Basis(Vector3.BACK,0.91)*Basis(Vector3.RIGHT,0.47)
-				elif weapon_kind=="axe":
+				if weapon_kind=="axe":
 					pose = Basis(Vector3.BACK,1.14)
 				elif weapon_kind=="dual":
 					pose = Basis(Vector3.BACK,-2.62 if i==0 else 0.39)
@@ -274,6 +314,9 @@ func _extremities(wave: float, stride_weight: float, action: float, pull: float,
 		var slope := atan2(-shin.z.y,shin.y.y)
 		var ankle := clampf(-slope*0.94+0.075*maxf(0.0,swing),-0.65,0.65)
 		ankles[i].set_bone_pose_rotation(1,Quaternion(Vector3.RIGHT,ankle))
+	if _is_heavy_grip() and not two_handed:
+		# Laisser passer le manche devant le flanc pendant le balancement.
+		arms[1].rotation.z += 0.19*stride_weight
 	if lift>=0.0: _plant_feet(lift)
 	if has_ferrule and not two_handed and _guard_weight>0.0:
 		# Au repos, placer la main à hauteur de la poignée une fois le
@@ -282,6 +325,12 @@ func _extremities(wave: float, stride_weight: float, action: float, pull: float,
 		var point := chest_pose*(arms[1].position+Vector3(0.31,0,0.24))
 		point.y = HeroMetalwork.FERRULE*cos(0.06)*cos(0.085)+0.004
 		_reach(1,chest_pose.affine_inverse()*point,Vector3(0.4,-1,-0.75),_guard_weight)
+	if has_ferrule and not two_handed and action>0.0 and get_meta("hero_class","") in ["Heal","Mage"]:
+		# Garder le coude sous la poignée, même lorsque le foyer se
+		# projette en avant. Le bâton ne bascule pas autour du poignet.
+		var launch := arms[1].position+Vector3(0.26,0.04,0.46)
+		launch += Vector3(0.058,0.047,-0.23)*pull
+		_reach(1,launch,Vector3(0.62,-1,-0.42),action)
 	if weapon_kind=="bow" and _guard_weight>0.0 and get_meta("hero_class","")=="Chasseur":
 		# La main libre se pose sur la bandoulière et la lâche avant le tir.
 		_reach(1,Vector3(0.149,0.236,0.224),Vector3(0.56,-1,0.44),_guard_weight,-2.16)
@@ -784,6 +833,11 @@ func combat_pose(role: String, phase: float) -> void:
 	var strike := role in ["attack","volley","ranged","cast"]
 	var flow := smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.60,1.0,p)) if strike else 0.0
 	var tension := smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.425,0.49,p)) if strike else 0.0
+	if strike and _is_heavy_grip() and not two_handed:
+		# L'inertie de la tête lourde répartit le changement de direction
+		# sur toute la frappe, au lieu du bref instant de décoche de l'arc.
+		flow = smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.51,0.88,p))
+		tension = smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.27,0.57,p))
 	if nocked_arrow:
 		# La trajectoire au-delà de l'arc reste gérée par le combat.
 		nocked_arrow.visible = strike and p>=0.205 and p<0.49

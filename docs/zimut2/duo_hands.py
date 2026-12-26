@@ -1,4 +1,4 @@
-"""Mains du Tank et de la Chasseuse. Axe de la poignée +Y, regard +Z.
+"""Mains des six héros de Zimut. Axe de la poignée +Y, regard +Z.
 
 Les coordonnées de peau sont exprimées autour du point de prise de palm().
 La première couche UV est réservée au rig. Le canal U donne l'articulation
@@ -9,13 +9,20 @@ from mathutils import Vector
 from math import cos, sin, pi
 
 
-def sculpt_hand(solid, verts, side, arm, hunter):
-    k = 1.0 if hunter else 1.36
+# Échelle par rapport au centre de prise, peau, coussinets, plis, ongles.
+HANDS = {
+    'Tank':     (1.36, 'DE8A5E', 'D57A50', 'B35E3B', 'E99D76'),
+    'Chasseur': (1.00, 'F5A269', 'EE995F', 'C4663D', 'FFC18C'),
+    'Assassin': (1.02, 'CEADCC', 'B697B6', '814F77', 'E8CDE3'),
+    'Heal':     (1.00, 'FFBB8C', 'F3A178', 'B66B53', 'FFDAC0'),
+    'Mage':     (1.10, 'DFACA2', 'D1998A', '965465', 'F2CDBC'),
+    'Sylvain':  (1.14, 'D59048', 'BF733E', 'A34F2B', 'F8B86B'),
+}
+
+
+def sculpt_hand(solid, verts, side, arm, hero):
+    k, skin, pad, pressure, nail = HANDS[hero]
     cx = side*(arm+.058)
-    skin = 'F5A269' if hunter else 'DE8A5E'
-    pad = 'EE995F' if hunter else 'D57A50'
-    pressure = 'C4663D' if hunter else 'B35E3B'
-    nail = 'FFC18C' if hunter else 'E99D76'
     tags = [(0.,1.)] * len(verts)
 
     def convert(p):

@@ -58,7 +58,7 @@ func piece(parent: Node3D, label: String, key: String, draw: Callable) -> MeshIn
 		draw.call()
 		cache[id] = finish()
 	var node := HeroGlb.attach(parent,cache[id],Vector3.ZERO,label)
-	node.material_override = HeroGlb.cel(true,Color.WHITE,true,0.55,hero in ["Tank","Chasseur"])
+	node.material_override = HeroGlb.cel(true,Color.WHITE,true,0.55,true)
 	return node
 
 func vertex(p: Vector3, n: Vector3, c: Color) -> void:
@@ -167,6 +167,12 @@ func blade(kind: String) -> void:
 					facet(d,prev,edge,center,Color("edf7ff00"))
 			prev = edge
 	setting(Vector3(0,-0.124,0.032),0.051)
+	if hero=="Assassin" and kind=="dual":
+		for side: float in [-1,1]:
+			var root := Vector3(0,-0.25,side*0.026)
+			rod(root,Vector3(0,-0.455,side*0.013),0.008,cloth,0.001,5)
+		rod(Vector3.UP*0.126,Vector3.UP*0.15,0.051,cloth,0.049,8)
+		setting(Vector3(0,0.15,0.041),0.024)
 
 func spear() -> void:
 	rod(Vector3(0,-0.68,0),Vector3(0,0.618,0),0.025,GRIP,0.032,10)
@@ -226,6 +232,15 @@ func staff() -> void:
 			crystal(fork+Vector3.UP*0.10,0.041,0.083,false)
 	crystal(FOCUS,0.136 if heal else 0.129,0.144 if heal else 0.204,heal)
 	setting(Vector3(0,0.725,0.047),0.062)
+	if hero in ["Heal","Mage"]:
+		# Deux nervures continues depuis le serti, alignées sur le bois.
+		for side: float in [-1,1]:
+			var root := Vector3(0,0.38,0.034)
+			var tip := Vector3(side*0.036,0.56,0.014)
+			rod(root,tip,0.003,GOLD,0.008,6)
+			rod(tip,Vector3(side*0.041,0.633,0.033),0.008,GOLD,0.005,6)
+		rod(Vector3(0,0.237,0),Vector3(0,0.253,0),0.04,cloth,0.041)
+		setting(Vector3(0,0.26,0.035),0.024)
 
 func heavy(kind: String) -> void:
 	rod(Vector3(0,0.17,0),Vector3(0,-0.446,0),0.042,GRIP)
@@ -258,6 +273,14 @@ func heavy(kind: String) -> void:
 		else:
 			rod(p+Vector3.RIGHT*s*0.025,p+Vector3.RIGHT*s*0.082,0.139,STEEL,0.147)
 	setting(center+Vector3.BACK*(0.068 if kind=="axe" else 0.131),0.067)
+	if hero=="Sylvain" and kind=="axe":
+		# Filet du tranchant et nervure bronze, sur les deux faces.
+		for side: float in [-1,1]:
+			var ridge := center+Vector3(0.179,0,side*0.055)
+			for sy: float in [-1,1]:
+				rod(ridge,center+Vector3(0.196,sy*0.19,side*0.007),0.009,GOLD,0.001,6)
+		rod(Vector3(0,-0.253,0),Vector3(0,-0.22,0),0.056,GOLD,0.05)
+		jewel(Vector3(0,0.166,0),Vector3(0.057,0.044,0.057),GOLD)
 
 func shield() -> void:
 	var r := 0.388 if hero=="Tank" else 0.276
@@ -268,6 +291,27 @@ func shield() -> void:
 	var rot := Basis(Vector3.RIGHT,PI/2)
 	loft(p,[[-0.039,r*0.96,r*0.96,0],[0,r,r,0],[0.039,r*0.98,r*0.98,0]],GOLD,24,rot)
 	loft(p,[[0.039,r*0.87,r*0.87,0],[0.054,r*0.83,r*0.83,0],[0.073,r*0.44,r*0.44,0]],plate,24,rot)
+	if hero=="Sylvain":
+		# Bouclier de la Sylve. Les feuilles suivent la courbure du bois.
+		var hub := p+Vector3.BACK*0.075
+		for i in range(6):
+			var angle := TAU*i/6.0
+			var axis := Vector3(sin(angle),cos(angle),0)
+			var tangent := Vector3(axis.y,-axis.x,0)
+			var tip := hub+axis*0.224-Vector3.BACK*0.016
+			var ridge := hub+axis*0.135+Vector3.BACK*0.023
+			var root := hub+axis*0.028
+			for side: float in [-1,1]:
+				var u := hub+axis*0.134+tangent*side*0.052-Vector3.BACK*0.002
+				var tint := cloth if side<0 else cloth.lightened(0.13)
+				facet(root,ridge,u,p,tint)
+				facet(u,ridge,tip,p,tint)
+			rod(root,ridge,0.008,GOLD,0.006,5)
+			rod(ridge,tip,0.006,GOLD,0.001,5)
+			jewel(hub+axis*0.255-Vector3.BACK*0.031,Vector3.ONE*0.015,PALE,6)
+		jewel(hub,Vector3(0.083,0.096,0.059),GOLD,6)
+		setting(hub+Vector3.BACK*0.041,0.058)
+		return
 	for i in range(12):
 		var a := TAU*i/12
 		var dir := Vector3(cos(a),sin(a),0)
@@ -317,6 +361,10 @@ const FIT := {
 	"Heal": Vector4(0.235,0.218,0.136,0.074),
 	"Mage": Vector4(0.277,0.235,0.153,0.084),
 	"Sylvain": Vector4(0.264,0.225,0.149,0.087)
+}
+# Même échelle que la sculpture de la main dans duo_hands.py.
+const HAND_SCALE := {
+	"Tank":1.36, "Chasseur":1.0, "Assassin":1.02, "Heal":1.0, "Mage":1.10, "Sylvain":1.14
 }
 const SIZES := {
 	"Tank": Vector3(1.47,0.315,0.26), "Chasseur": Vector3(0.93,0.302,0.239),
@@ -371,7 +419,19 @@ func shoulder() -> void:
 	loft(p,[[-0.108,r*0.88,r*0.94,0],[-0.085,r,r,0],[-0.051,r*0.99,r*1.01,0]],cloth)
 	loft(p,[[-0.054,r*1.04,r*1.05,0],[0.017,r*1.075,r*1.06,0],[r*0.59,r*0.92,r*0.94,0],[r*0.9,r*0.66,r*0.66,0],[r*1.04,r*0.28,r*0.29,0]],plate)
 	loft(p,[[-0.067,r*1.07,r*1.075,0],[-0.048,r*1.11,r*1.085,0],[-0.035,r*1.08,r*1.078,0]],GOLD)
-	setting(p+Vector3(0,0.016,r*1.05),r*0.25)
+	if hero in ["Heal","Sylvain","Mage","Assassin"]:
+		# Plan médian éclairé et deux pans en retrait au bord de la lame.
+		var peak := p+Vector3(0,r*0.78,r*0.84)
+		var lower := p+Vector3(0,-r*0.58,r*1.04)
+		var ridge := p+Vector3(0,r*0.14,r*1.22)
+		for s: float in [-1,1]:
+			var wing := p+Vector3(s*r*0.66,r*0.08,r*0.91)
+			facet(peak,ridge,wing,p,plate.lightened(0.05))
+			facet(lower,ridge,wing,p,cloth.lerp(plate,0.40))
+			rod(wing,lower,0.006,GOLD,0.01,6)
+		setting(ridge,r*0.24)
+	else:
+		setting(p+Vector3(0,0.016,r*1.05),r*0.25)
 
 ## Ramène le modèle importé dans le repère de l'articulation. Les nouvelles pièces
 ## fusionnées avec lui se déforment avec la même pondération.
@@ -381,7 +441,7 @@ func include_mesh(source: Mesh, pivot: Vector3, slot: String) -> void:
 	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var cs: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	var tags := PackedVector2Array()
-	if slot=="gants" and hero in ["Tank","Chasseur"]:
+	if slot=="gants":
 		tags = a[Mesh.ARRAY_TEX_UV]
 	var offset := v.size()
 	var elements: PackedInt32Array = a[Mesh.ARRAY_INDEX]
@@ -424,9 +484,11 @@ func bracer(sign_x: float, pivot: Vector3, dressed: bool) -> void:
 			loft(p,[[y,width,width*1.05,-y*0.18],[y+0.01,width*1.02,width*1.06,-y*0.18],[y+0.032,width,width*1.05,-y*0.18]],band,12)
 		jewel(p+Vector3(0,0.023,r*1.085),Vector3(0.30,0.30,0.18)*r,GOLD)
 	elif dressed:
+		# Manchette biseautée, revers contrasté et pierre de classe.
 		loft(p,[[-0.054,r*0.96,r,0.009],[0,r*1.06,r*1.12,0],[0.091,r*1.23,r*1.27,-0.01]],plate,12)
 		loft(p,[[0.059,r*1.24,r*1.27,-0.01],[0.077,r*1.265,r*1.30,-0.01]],GOLD,12)
-		setting(p+Vector3(0,0.012,r*1.14),r*0.45)
+		loft(p,[[-0.047,r*1.04,r*1.10,0.007],[-0.035,r*1.08,r*1.12,0.006],[-0.021,r*1.07,r*1.12,0.005]],cloth,12)
+		setting(p+Vector3(0,0.012,r*1.14),r*0.41)
 	else:
 		loft(p,[[-0.04,r*1.03,r*1.08,0.009],[-0.014,r*1.06,r*1.1,0.005]],cloth,12)
 		jewel(p+Vector3(0,-0.024,r*1.14),Vector3.ONE*0.018,GOLD)
@@ -435,7 +497,7 @@ func boot(sign_x: float, pivot: Vector3, dressed: bool) -> void:
 	var k: float = SIZES[hero].x
 	var p := Vector3(sign_x*0.066,0.2-pivot.y,0)
 	loft(p,[[-0.027,0.11*k,0.14*k,0.021],[0.012,0.107*k,0.132*k,0.015]],GRIP,14)
-	if hero=="Chasseur" and dressed:
+	if hero!="Tank" and dressed:
 		var b := p+Vector3(sign_x*0.009*k,0,0.134*k)
 		rod(b-Vector3.BACK*0.041,b,0.036,GRIP,0.039,6)
 		for side: float in [-1,1]:
@@ -480,6 +542,22 @@ func tunic(dressed: bool) -> void:
 			var a := Vector3(-0.123+0.019*i,-0.217-i*0.036,0.165)
 			rod(a,a+Vector3(0.047,-0.015,0.012),0.006,Color("be7961"),0.005,6)
 	var z := d+0.009 if dressed else d+0.002
+	if dressed and hero in ["Assassin","Heal","Mage","Sylvain"]:
+		# Col chanfreiné, haut de plastron et fermoir dans la palette de classe.
+		var clasp := Vector3(0,0.19,d+0.028)
+		var low := Vector3(0,0.13,d+0.035)
+		for side: float in [-1,1]:
+			var neck := Vector3(side*w*0.51,0.347,d*0.67)
+			var rim := Vector3(side*w*0.83,0.267,d*0.68)
+			var fold := Vector3(side*w*0.41,0.254,d*1.021)
+			facet(neck,rim,fold,Vector3.ZERO,cloth)
+			facet(neck,clasp,fold,Vector3.ZERO,cloth.lightened(0.12))
+			facet(rim,low,fold,Vector3.ZERO,plate.darkened(0.19))
+			facet(fold,clasp,low,Vector3.ZERO,cloth)
+			rod(neck,fold,0.015,GOLD,0.012,7)
+			rod(fold,clasp,0.012,GOLD,0.014,7)
+		setting(clasp,0.041)
+		z += 0.012
 	badge(Vector3(0,0.078,z))
 
 func necklace() -> void:
@@ -496,18 +574,12 @@ func earring() -> void:
 	setting(p-Vector3.UP*0.061,0.027)
 
 func ring() -> void:
-	if hero in ["Tank","Chasseur"]:
-		# Repère de la première phalange de l'annulaire.
-		var size := 1.0 if hero=="Chasseur" else 1.36
-		var center := Vector3(-0.027,0.004,0.049)*size
-		var half := Vector3(0.008,0,-0.003)*size
-		rod(center-half,center+half,0.022*size,GOLD)
-		setting(center+Vector3(0.007,0,0.021)*size,0.012*size)
-		return
-	var r: float = FIT[hero].w
-	var p := Vector3(0,-0.016,r*0.77)
-	rod(p-Vector3.UP*0.011,p+Vector3.UP*0.011,0.025,GOLD)
-	setting(p+Vector3.BACK*0.019,0.015)
+	# Repère de la première phalange de l'annulaire.
+	var size: float = HAND_SCALE[hero]
+	var center := Vector3(-0.027,0.004,0.049)*size
+	var half := Vector3(0.008,0,-0.003)*size
+	rod(center-half,center+half,0.022*size,GOLD)
+	setting(center+Vector3(0.007,0,0.021)*size,0.012*size)
 
 ## Le haut reste fixé au dos. Les plis s'élargissent et se décalent vers l'ourlet.
 func mantle() -> void:
