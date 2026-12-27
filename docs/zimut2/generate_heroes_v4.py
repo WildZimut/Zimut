@@ -6,7 +6,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import hero_atelier
 from duo_hands import sculpt_hand
-from duo_portrait import Portrait, finish_parts
+from duo_portrait import finish_parts
+from hero_portraits import HeroPortrait
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',default='prototype/zimut/assets/heroes')
 parser.add_argument('--blend-output')
@@ -184,20 +185,11 @@ def face():
   part('Visage')
   if forest:
    lock(skin,[(s*.219,1.775,0,.056),(s*.302,1.8,-.012,.079),(s*.389,1.842,-.03,.057),(s*.479,1.904,-.075,.001)],.62,ridge=False)
-   if variant=='B':
-    # Longer, more expressive pointed ears for the affirmed Sylvain.
-    lock(ear,[(s*.267,1.771,.04,.019),(s*.339,1.804,.032,.04),(s*.452,1.858,-.014,.03),(s*.544,1.918,-.066,.018),(s*.612,1.966,-.126,.001)],.24,ridge=False)
-   else:
-    lock(ear,[(s*.267,1.771,.04,.019),(s*.319,1.802,.036,.036),(s*.412,1.863,-.007,.001)],.25,ridge=False)
+   lock(ear,[(s*.267,1.771,.04,.019),(s*.319,1.802,.036,.036),(s*.412,1.863,-.007,.001)],.25,ridge=False)
   else:
    ball(skin,(s*.266,1.792,-.008),(.066,.09,.056),14,9)
-   if heal and variant=='B':
-    # Palm-shaped ear fins swept back, plus a pearly inner fan (Marées lineage).
-    lock(ear,[(s*.262,1.782,.008,.024),(s*.325,1.796,-.028,.052),(s*.418,1.826,-.078,.036),(s*.49,1.864,-.124,.001)],.2,ridge=False)
-    lock(mix(ear,'FFFFFF',.5),[(s*.272,1.775,.026,.014),(s*.322,1.779,-.004,.03),(s*.396,1.8,-.048,.018),(s*.45,1.824,-.088,.001)],.16,ridge=False)
-   else:
-    ball(ear,(s*.282,1.789,.018),(.039,.057,.032),10,7)
-    sweep(skin,[(s*.287,1.812,.049),(s*.271,1.794,.054),(s*.285,1.764,.048)],[.006,.012,.002],.68)
+   ball(ear,(s*.282,1.789,.018),(.039,.057,.032),10,7)
+   sweep(skin,[(s*.287,1.812,.049),(s*.271,1.794,.054),(s*.285,1.764,.048)],[.006,.012,.002],.68)
   part('Regard')
   # Different lid angles, corners and iris sizes. Ink and whites follow the face.
   a,b,c,d,lo,cy,rad=[
@@ -205,47 +197,25 @@ def face():
    (1.811,1.872,1.878,1.847,1.781,1.830,.046),
    (1.808,1.857,1.864,1.85,1.784,1.823,.039),
    (1.805,1.863,1.876,1.86,1.776,1.823,.044)][idx]
-  if variant=='B':
-   # Paupières tendues de l'Assassin, œil plus rond de la Soigneuse,
-   # regard grave du Mage et œil en amande du Sylvain.
-   shape=[(.037,a,a-.001),(.055,a+.012,lo+.012),(.073,b-.016,lo+.005),
-          (.097,b-.005,lo),(.122,b,lo+.001),(.148,(b+c)*.5,lo+.005),
-          (.17,c,lo+.011),(.19,c+.002,lo+.022),(.204,(c+d)*.5,lo+.035),
-          (.215,d,d-.001)]
-   eye=Portrait(heal,part,solid)
-   top=[(s*x,y) for x,y,_ in shape]
-   bot=[(s*x,y) for x,_,y in shape]
-   wing=[(s*.23,d+.008,.007),(s*.247,d+(.029 if heal else .018),.0004)]
-   def lens(x,y):
-    return .266-1.94*x*x-.095*(y-1.80)
-   palette=('321B32',mix(iris,'15102F',.46),iris,glow,'25172D')
-   eye.cornea(shape,top,bot,lens,.117*s-.004,cy-.002,rad*.92,rad,palette,wing,heal or rogue)
-   line(mix(ear,dark,.31),[(s*.066,b+.002),(s*.119,b+.024),(s*.174,c+.019),(s*.209,d+.024)],
-        [.0005,.0029,.003,.0004],.009)
-   if heal:line('47202D',[(s*.177,1.869),(s*.218,1.861),(s*.244,1.89)],[.005,.009,.001],.031)
-  else:
-   top=[(.044,a),(.079,b-.012),(.124,b),(.172,c),(.21,d)]
-   bot=[(.044,a),(.077,lo+.01),(.124,lo),(.17,lo+.012),(.21,d)]
-   for j in range(4):
-    plate('FFF3DC',[(s*x,y,z(x,y)+.007) for x,y in (top[j],top[j+1],bot[j+1],bot[j])],.004)
-   for color,dx,dy,r,h,dz in [('451D26',0,0,1,.99,.013),(iris,0,-.002,.86,.87,.018),(glow,0,-rad*.49,.66,.37,.022),('241727',0,.006,.47,.70,.026),('FFFEF6',-.012*s,rad*.34,.26,.25,.033),('FFEBAC',.013*s,-rad*.44,.119,.119,.035)]:
-    points=[]
-    for j in range(20):
-     t=j*pi/10;x=.121+dx+rad*r*cos(t);y=min(b-.002,cy+dy+rad*h*sin(t))
-     points.append((s*x,y,z(x,y)+dz))
-    plate(color,points,.002)
-   line('331520',[(s*x,y) for x,y in top+[(.246,d+(.026 if heal else .015))]],[.003,.009,.012,.016,.013,.001],.034)
-   line('732F2A',[(s*x,y) for x,y in bot],[.001,.002,.003,.005,.009],.013)
-   if heal:line('47202D',[(s*.174,1.864),(s*.216,1.862),(s*.239,1.884)],[.006,.009,.001],.032)
+  top=[(.044,a),(.079,b-.012),(.124,b),(.172,c),(.21,d)]
+  bot=[(.044,a),(.077,lo+.01),(.124,lo),(.17,lo+.012),(.21,d)]
+  for j in range(4):
+   plate('FFF3DC',[(s*x,y,z(x,y)+.007) for x,y in (top[j],top[j+1],bot[j+1],bot[j])],.004)
+  for color,dx,dy,r,h,dz in [('451D26',0,0,1,.99,.013),(iris,0,-.002,.86,.87,.018),(glow,0,-rad*.49,.66,.37,.022),('241727',0,.006,.47,.70,.026),('FFFEF6',-.012*s,rad*.34,.26,.25,.033),('FFEBAC',.013*s,-rad*.44,.119,.119,.035)]:
+   points=[]
+   for j in range(20):
+    t=j*pi/10;x=.121+dx+rad*r*cos(t);y=min(b-.002,cy+dy+rad*h*sin(t))
+    points.append((s*x,y,z(x,y)+dz))
+   plate(color,points,.002)
+  line('331520',[(s*x,y) for x,y in top+[(.246,d+(.026 if heal else .015))]],[.003,.009,.012,.016,.013,.001],.034)
+  line('732F2A',[(s*x,y) for x,y in bot],[.001,.002,.003,.005,.009],.013)
+  if heal:line('47202D',[(s*.174,1.864),(s*.216,1.862),(s*.239,1.884)],[.006,.009,.001],.032)
   part('Visage')
   brow=[[(.033,1.867),(.099,1.895),(.188,1.927),(.23,1.913)],
         [(.045,1.919),(.116,1.944),(.167,1.946),(.21,1.922)],
         [(.026,1.887),(.102,1.915),(.191,1.939),(.253,1.912)],
         [(.032,1.88),(.1,1.916),(.176,1.935),(.226,1.909)]][idx]
   sizes_b=[.009,.02,.014,.001] if not mage else [.012,.032,.029,.001]
-  if variant=='B':
-   sizes_b=[.006,.015,.011,.001] if heal else ([.013,.032,.023,.001] if mage else [.01,.021,.014,.001])
-   if s>0 and (rogue or forest):brow=[(x,y+.011*(1-i/3)) for i,(x,y) in enumerate(brow)]
   lock(hi if mage else (dark if not heal else '894028'),[(s*x,y+(.014 if rogue and s<0 else 0),z(x,y)+.035,r) for (x,y),r in zip(brow,sizes_b)],.58,ridge=False)
   if heal or forest:
    for x,y in [(.104,1.748),(.143,1.742),(.168,1.76),(.196,1.748),(.122,1.763)]:
@@ -253,33 +223,12 @@ def face():
   if mage:
    line(ear,[(s*.154,1.786),(s*.185,1.775),(s*.222,1.785)],[.001,.004,.0005],.006)
   if rogue and s==1:
-   line('5A3A78' if variant=='B' else '943D34',[(.189,1.797),(.159,1.748),(.147,1.706)],[.001,.008,.001])
-   if variant=='B':
-    line('5A3A78',[(s*.196,1.9),(s*.228,1.862),(s*.236,1.818)],[.001,.006,.001])
+   line('943D34',[(.189,1.797),(.159,1.748),(.147,1.706)],[.001,.008,.001])
  nose_w=[.039,.024,.052,.033][idx]
  sweep(nose,[(0,1.856,.234),(0,1.77,.25),(0,1.745,.271),(0,1.733,.249)],[.007,nose_w*.68,nose_w,nose_w*.46],1,9)
  h=[1.698,1.707,1.677,1.715][idx]
- if variant=='B':
-  # Une commissure soulignée et un plan de lèvre inférieur éclairé.
-  left=h+(.008 if forest else -.004)
-  right=h+(.014 if rogue else 0)
-  line('712637',[(-.081,left),(-.057,1.696),(-.019,1.69),(.013,1.688),(.053,1.694),(.079,right-.006),(.086,right)],
-       [.001,.0035,.004,.0045,.004,.0026,.0005],.012)
-  line(mix(ear,skin,.39),[(-.052,1.683),(-.011,1.677),(.017,1.677),(.045,1.682)],[.0005,.006,.005,.001],.007)
-  line(mix(skin,'FFF1DC',.64),[(-.019,1.677),(.006,1.677),(.023,1.679)],[.0004,.002,.0005],.012)
-  for sign in (-1,1):
-   sweep(mix(ear,dark,.26),[(sign*nose_w*.44,1.737,.27),(sign*nose_w*.73,1.741,.266),(sign*nose_w*.89,1.745,.262)],[.001,.003,.0004],.56,6)
- else:
-  line('802D27',[(-.082,h),(-.039,1.693),(.016,1.69),(.062,1.697),(.093,h+.012 if rogue else h)],[.001,.005,.007,.005,.001],.011)
- if mage and variant=='B':
-  for s in (-1,1):
-   lock(hi,[(s*.004,1.718,.24,.009),(s*.067,1.714,.255,.028),(s*.133,1.689,.24,.025),(s*.181,1.701,.212,.018),(s*.20,1.733,.194,.001)])
-   lock(hi,[(s*.213,1.816,.113,.011),(s*.222,1.752,.13,.032),(s*.213,1.691,.158,.001)])
-  for s in (-1,1):
-   lock(light,[(s*.017,1.716,.267,.009),(s*.073,1.716,.275,.015),(s*.129,1.69,.258,.009),(s*.173,1.697,.227,.001)],.55)
-   lock(hi,[(s*.045,1.623,.172,.028),(s*.065,1.581,.184,.023),(s*.052,1.548,.196,.001)],.77)
-  lock(light,[(0,1.641,.185,.033),(.008,1.584,.208,.058),(.024,1.515,.206,.037),(-.006,1.464,.198,.001)],.82)
- elif mage:
+ line('802D27',[(-.082,h),(-.039,1.693),(.016,1.69),(.062,1.697),(.093,h+.012 if rogue else h)],[.001,.005,.007,.005,.001],.011)
+ if mage:
   for s in (-1,1):
    lock(hair,[(s*.21,1.78,.115,.022),(s*.216,1.69,.13,.052),(s*.157,1.609,.17,.052),(s*.082,1.53,.174,.001)])
    lock(hi,[(s*.018,1.72,.24,.011),(s*.075,1.715,.241,.031),(s*.144,1.675,.218,.026),(s*.194,1.655,.177,.001)])
@@ -407,8 +356,20 @@ def outfit():
   # gradually to the neck, instead of holding full width up to 1.471.
   rows=[(hem,width,dep*1.13,0),(.94,width*.94,dep*1.09,0),(1.025,waist*1.055,dep*.94,0),(1.113,waist,dep*.90,0),(1.213,waist*1.045,dep*.936,0),(1.35,t*.945,dep*1.03,.008),(1.44,t,dep*.97,0),(1.50,t*.80,dep*.86,.004),(1.535,t*.52,dep*.66,0),(1.558,.12,.099,0)]
  loft(cloth,rows,0,20,fold=.013 if variant!='base' else .008,hem=.028 if variant!='base' else .021)
+ # Suivre les mêmes sections que la tunique, surtout à la naissance du cou.
+ sections=profile(rows) if variant=='B' else rows
+ def collar_sections(points):
+  if variant!='B' or rogue or points[0][-1]<1.4:return points
+  result=[]
+  for a,b in zip(points,points[1:]):
+   result.append(a)
+   for y,*_ in reversed(sections):
+    if y>1.33 and b[-1]+.001<y<a[-1]-.001:
+     u=(a[-1]-y)/(a[-1]-b[-1])
+     result.append(tuple(v+(w-v)*u for v,w in zip(a,b)))
+  return result+[points[-1]]
  def front(x,y,offset=.01):
-  for a,b in zip(rows,rows[1:]):
+  for a,b in zip(sections,sections[1:]):
    if y<=b[0]:
     f=max(0,(y-a[0])/(b[0]-a[0]))
     w,d,o=[a[k]+(b[k]-a[k])*f for k in range(1,4)]
@@ -417,12 +378,12 @@ def outfit():
  def flap(c,pts,off=.015):
   # Tailored strip, front and reverse bent to fit the underlying coat.
   rings=[]
-  for l,r,y in pts:
+  for l,r,y in collar_sections(pts):
    a=[(l+(r-l)*i/6,y,front(l+(r-l)*i/6,y,off)) for i in range(7)]
    rings.append(a+[(x,y,z-.016) for x,y,z in a[::-1]])
   solid(rings,c,False)
  def piping(c,xy,r=.008,off=.026):
-  sweep(c,[(x,y,front(x,y,off)) for x,y in xy],r,.72,8)
+  sweep(c,[(x,y,front(x,y,off)) for x,y in collar_sections(xy)],r,.72,8)
  part('Col')
  loft(skin,[(1.45,.111,.094,0),(1.57,.087,.088,0),(1.701,.107,.099,.009)])
  if rogue:
@@ -436,14 +397,14 @@ def outfit():
   piping('AA6267',[(.177,1.47),(.164,1.408),(.087,1.306),(-.02,1.2),(-.131,1.1)])
   for i in range(3):
    x=.027-i*.039;y=1.301-i*.041
-   piping(gold,[(x-.022,y+.023),(x+.015,y-.013)],.008,.038)
+   piping('AE8069' if variant=='B' else gold,[(x-.022,y+.023),(x+.015,y-.013)],.008,.038)
   flap('4D3453',[(-.03,.187,1.02),(.004,.218,.939),(.061,.191,.859),(.152,.155,.765)])
  elif heal:
   part('Pourpoint')
-  flap('FCE1AC',[(-.143,.143,1.529),(-.099,.098,1.44),(-.074,.074,1.366),(-.004,.005,1.236)])
+  flap('FCE1AC',[(-.143,.143,1.529),(-.099,.098,1.44),(-.074,.074,1.366),(-.004,.005,1.236)],.024 if variant=='B' else .015)
   for s in (-1,1):
    flap('49BBA8',[(s*.11,s*.15,1.525),(s*.074,s*.163,1.458),(s*.044,s*.116,1.37),(0,s*.034,1.231),(0,s*.005,1.201)],.027)
-   piping('FFE3A0',[(s*.117,1.524),(s*.071,1.45),(s*.045,1.368),(0,1.241)],.008,.037)
+   piping('AFD9BF' if variant=='B' else 'FFE3A0',[(s*.117,1.524),(s*.071,1.45),(s*.045,1.368),(0,1.241)],.008,.037)
    flap('22837A',[(s*.045,s*.185,1.004),(s*.068,s*.211,.919),(s*.106,s*.224,.831),(s*.169,s*.174,.742)])
   for y in [1.207,1.147]:ball(gold,(.003,y,front(0,y,.024)),(.017,.017,.01),9,5)
   part('Pourpoint')
@@ -454,16 +415,16 @@ def outfit():
   part('Pourpoint')
   for s in (-1,1):
    flap('443477',[(s*.113,s*.193,1.518),(s*.102,s*.233,1.421),(s*.071,s*.148,1.319),(.0,s*.052,1.18),(0,s*.017,1.1)],.021)
-   piping(gold,[(s*.186,1.511),(s*.211,1.441),(s*.176,1.376),(s*.124,1.311),(s*.032,1.184)],.008,.032)
+   piping('95719E' if variant=='B' else gold,[(s*.186,1.511),(s*.211,1.441),(s*.176,1.376),(s*.124,1.311),(s*.032,1.184)],.008,.032)
   part('Pourpoint')
   for s in [-1,1]:
    flap('493779',[(s*.003,s*.146,1.01),(s*.017,s*.182,.93),(s*.032,s*.224,.819),(s*.049,s*.197,.737),(s*.084,s*.089,.651)])
    piping('C6844C',[(s*.02,.98),(s*.025,.928),(s*.041,.838),(s*.06,.727),(s*.084,.676)],.008,.026)
   for s in (-1,1):
-   piping(gold,[(s*.052,1.28),(-s*.052,1.195)],.009,.035)
+   piping('C39C7D' if variant=='B' else gold,[(s*.052,1.28),(-s*.052,1.195)],.009,.035)
  else:
   part('Pourpoint')
-  flap(skin,[(-.129,.119,1.54),(-.071,.09,1.432),(-.018,.032,1.337),(-.011,-.008,1.31)])
+  flap(skin,[(-.129,.119,1.54),(-.071,.09,1.432),(-.018,.032,1.337),(-.011,-.008,1.31)],.024 if variant=='B' else .015)
   flap('A64C1D',[(.105,.149,1.533),(.065,.127,1.447),(-.016,.057,1.326),(-.115,-.047,1.215),(-.202,-.158,1.115)],.023)
   piping('FDC451',[(.136,1.523),(.092,1.435),(.019,1.327),(-.086,1.209),(-.178,1.11)],.008,.035)
   part('Pourpoint')
@@ -478,12 +439,6 @@ def outfit():
   box('532C2A',-.192,.96,.145,.076,.085,.044,.023)
   box('86503A',-.192,.998,.184,.078,.049,.021,.015)
   box(gold,-.192,.957,.204,.014,.023,.009,.003)
- if variant=='B' and heal:
-  for i in (-1,1):
-   u=-.187+i*.037
-   loft('39BFC1',[(1.017,.026,.026,.171),(1.061,.026,.026,.171),(1.078,.015,.015,.171)],u,8)
-   loft(gold,[(1.074,.018,.018,.171),(1.088,.018,.018,.171)],u,8)
-   loft('B96432',[(1.087,.012,.012,.171),(1.102,.015,.015,.171)],u,7)
  box('934827',.081,1.048,d-.002,.014,.051,.016,.005)
  for x in [.118,.149]:ball(gold,(x,1.045,d*sqrt(1-(x/w)**2)+.009),(.008,.008,.009),7,4)
  if forest or heal:
@@ -516,7 +471,7 @@ def limbs(s):
   low=[1.298,1.245,1.18,1.38][idx]
   section(linen,[(low,.091,.092,0),(low+.058,.114,.114,0),(1.4,.109,.11,0),(1.475,.119,.114,0),(1.525,.101,.101,0),(1.563,.063,.071,0),(1.573,.018,.023,0)],14,.01,.014)
   section(trim,[(low-.019,.095,.096,0),(low-.005,.122,.124,0),(low+.045,.118,.116,0),(low+.069,.103,.105,0)],14,.004,.014)
-  if mage or rogue:section(gold,[(low-.004,.124,.127,0),(low+.008,.125,.129,0)],14,0,.01)
+  if variant!='B' and (mage or rogue):section(gold,[(low-.004,.124,.127,0),(low+.008,.125,.129,0)],14,0,.01)
  def cuff():
   section(skin,[(.89,.054,.055,.034),(.989,.055,.055,.023),(1.039,.061,.061,.009),(1.11,.073,.072,0),(1.16,.068,.07,0),(1.19,.044,.049,0)])
   # Narrow linen turn-back at the wrist. Glove geometry is separate.
@@ -617,7 +572,10 @@ for idx,(name,dimensions) in enumerate(sizes.items()):
   '332C46 574155 87364C 242138','187E7D FBE3B0 F5C373 224555',
   '61478C CCB5CB 4D396F 38314C','E39425 FCE0A9 FFBD47 395E4D'][idx].split()
  d=dict(head=head_w,torso=t,depth=dep,gold=gold)
- parts={};face();hairdo();outfit();features();equipment(d)
+ parts={}
+ if variant=="B": HeroPortrait(name,pigments[name].split(),part,solid).face()
+ else: face()
+ hairdo();outfit();features();equipment(d)
  bpy.ops.object.select_all(action='DESELECT')
  count=0;bcount=0
  for key,(vs,fs,cs,ss) in parts.items():
@@ -647,6 +605,7 @@ for idx,(name,dimensions) in enumerate(sizes.items()):
    for loop in m.loops:uv.data[loop.index].uv=tags[loop.vertex_index]
   if variant=='B':
    m.update()
+   if key=='Visage': HeroPortrait.paint(m,skin,nose,rgb)
    hero_atelier.paint(m,key)
   m.materials.append(mat);o=bpy.data.objects.new(key,m);S.collection.objects.link(o);o.select_set(True)
  if variant=='B':finish_parts(S)

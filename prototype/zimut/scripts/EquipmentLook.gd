@@ -1,11 +1,11 @@
 class_name EquipmentLook
 extends RefCounted
 ## Pure visual description, never changes equipment or stats. Shared by preview and future rig adapters.
-const PILOT_CLASSES: Array[String] = ["Assassin", "Chasseur"]
+const HERO_CLASSES: Array[String] = ["Tank", "Chasseur", "Assassin", "Heal", "Mage", "Sylvain"]
 const ARMOR_SLOTS: Array[String] = ["casque", "armure", "gants", "bottes", "cape"]
 
 static func supports(classe: String) -> bool:
-	return PILOT_CLASSES.has(classe)
+	return HERO_CLASSES.has(classe)
 
 static func weapon_kind(item: Dictionary) -> String:
 	if item.is_empty():
@@ -45,7 +45,7 @@ static func material_kind(item: Dictionary) -> String:
 static func describe(equipment: Dictionary) -> Dictionary:
 	var weapon: Dictionary = equipment.get("arme", {})
 	var kind := weapon_kind(weapon)
-	var look := {"weapon": kind, "shield": not (equipment.get("bouclier", {}) as Dictionary).is_empty() and kind not in ["dual", "bow", "greatsword"] and not String(weapon.get("type", "")).contains("2 mains")}
+	var look := {"weapon": kind, "shield": not (equipment.get("bouclier", {}) as Dictionary).is_empty() and kind not in ["dual", "bow", "greatsword"] and not ItemRules.is_two_handed(weapon)}
 	for slot in ARMOR_SLOTS:
 		look[slot] = material_kind(equipment.get(slot, {}))
 	return look

@@ -339,6 +339,23 @@ func arrow() -> void:
 			facet(a,b,c,center,PALE)
 			facet(a,c,d,center,PALE)
 
+## Carquois porté avec l'arc. L'écartement suit la profondeur du buste.
+func quiver() -> void:
+	var start := Vector3(-0.035,-0.085,-FIT[hero].y-0.023)
+	var rim := start+Vector3(FIT[hero].x+0.14,0.54,-0.089)
+	var axis := (rim-start).normalized()
+	rod(start,rim,0.063,GRIP,0.088,10)
+	for t: float in [0.15,0.61]:
+		var hook := start.lerp(rim,t)
+		rod(hook,hook+Vector3(-0.074,0.03,0.168),0.041,GRIP,0.035,6)
+	rod(rim-axis*0.066,rim,0.091,Color("965434"),0.093,10)
+	rod(rim-axis*0.01,rim+axis*0.005,0.096,GOLD,0.096,10)
+	for i in [-1,0,1]:
+		var root := rim+Vector3(0.038,-0.022,0.014)*float(i)
+		var end := root+axis*(0.223+0.031*float(i))+Vector3.RIGHT*0.036*float(i)
+		rod(root,end,0.008,Color("b67c50"),-1.0,6)
+		rod(end-axis*0.084,end,0.014,PALE,0.034,4)
+
 func bow() -> void:
 	handle(-0.096,0.096,0.035)
 	for side: float in [-1,1]:
@@ -489,15 +506,13 @@ func bracer(sign_x: float, pivot: Vector3, dressed: bool) -> void:
 		loft(p,[[0.059,r*1.24,r*1.27,-0.01],[0.077,r*1.265,r*1.30,-0.01]],GOLD,12)
 		loft(p,[[-0.047,r*1.04,r*1.10,0.007],[-0.035,r*1.08,r*1.12,0.006],[-0.021,r*1.07,r*1.12,0.005]],cloth,12)
 		setting(p+Vector3(0,0.012,r*1.14),r*0.41)
-	else:
-		loft(p,[[-0.04,r*1.03,r*1.08,0.009],[-0.014,r*1.06,r*1.1,0.005]],cloth,12)
-		jewel(p+Vector3(0,-0.024,r*1.14),Vector3.ONE*0.018,GOLD)
 
 func boot(sign_x: float, pivot: Vector3, dressed: bool) -> void:
+	if not dressed: return
 	var k: float = SIZES[hero].x
 	var p := Vector3(sign_x*0.066,0.2-pivot.y,0)
 	loft(p,[[-0.027,0.11*k,0.14*k,0.021],[0.012,0.107*k,0.132*k,0.015]],GRIP,14)
-	if hero!="Tank" and dressed:
+	if hero!="Tank":
 		var b := p+Vector3(sign_x*0.009*k,0,0.134*k)
 		rod(b-Vector3.BACK*0.041,b,0.036,GRIP,0.039,6)
 		for side: float in [-1,1]:
@@ -506,15 +521,13 @@ func boot(sign_x: float, pivot: Vector3, dressed: bool) -> void:
 			rod(b-dy+side*dx,b+dy+side*dx,0.007,GOLD)
 			rod(b-dx+side*dy,b+dx+side*dy,0.007,GOLD)
 		rod(b,b+Vector3.RIGHT*0.043,0.006,GOLD)
-	elif hero=="Tank":
-		jewel(p+Vector3(0,0.145,0.144*k),Vector3(0.036,0.045,0.019)*k,GOLD)
 	else:
-		jewel(p+Vector3(sign_x*0.054*k,0,0.141*k),Vector3(0.034,0.029,0.016)*k,GOLD)
+		jewel(p+Vector3(0,0.145,0.144*k),Vector3(0.036,0.045,0.019)*k,GOLD)
 	# Deux rivets et une patte sur le côté extérieur du revers.
 	var flap := p+Vector3(sign_x*0.114*k,0.143,0.069*k)
 	rod(flap-Vector3.UP*0.04,flap+Vector3.UP*0.014,0.024*k,GRIP,0.021*k,5)
 	jewel(flap+Vector3.BACK*0.022*k,Vector3.ONE*0.015*k,GOLD,6)
-	if dressed and plate.a<0.5:
+	if plate.a<0.5:
 		loft(p,[[0.153,0.133*k,0.137*k,0],[0.174,0.134*k,0.139*k,0]],GOLD,16)
 		jewel(p+Vector3(0,0.121,0.128*k),Vector3(0.079*k,0.11,0.037),plate)
 		setting(p+Vector3(0,0.128,0.155*k),0.029*k)
@@ -532,17 +545,11 @@ func tunic(dressed: bool) -> void:
 			rod(a,b,0.013,GOLD)
 			rod(b,c,0.013,GOLD)
 			jewel(b,Vector3.ONE*0.025,PALE)
-	if hero=="Mage" and not dressed:
-		for side: float in [-1,1]:
-			var collar := Vector3(0.145*side,0.33,0.148)
-			rod(collar,Vector3(0,0.106,0.201),0.016,GOLD,0.011)
-			rod(collar,Vector3(0.164*side,0.392,0.088),0.017,GOLD,0.013)
-	if hero=="Assassin" and not dressed:
-		for i in range(3):
-			var a := Vector3(-0.123+0.019*i,-0.217-i*0.036,0.165)
-			rod(a,a+Vector3(0.047,-0.015,0.012),0.006,Color("be7961"),0.005,6)
-	var z := d+0.009 if dressed else d+0.002
-	if dressed and hero in ["Assassin","Heal","Mage","Sylvain"]:
+	if not dressed:
+		# La tunique de départ reste en toile, sans insigne ni sertissage.
+		return
+	var z := d+0.009
+	if hero in ["Assassin","Heal","Mage","Sylvain"]:
 		# Col chanfreiné, haut de plastron et fermoir dans la palette de classe.
 		var clasp := Vector3(0,0.19,d+0.028)
 		var low := Vector3(0,0.13,d+0.035)

@@ -389,30 +389,30 @@ static func equip(rig: Adv3DHeroRig, eq: Dictionary, look: Dictionary) -> void:
 		rig.held[i] = n
 		match kind:
 			"bow":
+				var back := HeroGearRig._slot(rig.chest,"Quiver")
 				if classe=="Chasseur":
 					attach(n,parts(classe).Arc,Vector3.ZERO,"Arc")
-					rig.nocked_arrow = art.piece(n,"Fleche","arrow",art.arrow)
-					rig.nocked_arrow.hide()
+					attach(back,parts(classe).Carquois,Adv3DHeroModel.H_CHEST,"Carquois")
 				else:
 					art.piece(n,"Arc",kind,art.bow)
+					art.piece(back,"Carquois","quiver",art.quiver)
+				rig.nocked_arrow = art.piece(n,"Fleche","arrow",art.arrow)
+				rig.nocked_arrow.hide()
 				for s in range(2):
 					var cord := art.piece(n,"Corde" if s==0 else "CordeBasse","string",func():
 						art.rod(Vector3.ZERO,Vector3.UP,0.0045,Color("ffe7bb"),-1.0,6))
 					rig.strings.append(cord)
-				if classe=="Chasseur":
-					attach(HeroGearRig._slot(rig.chest,"Quiver"),parts(classe).Carquois,Adv3DHeroModel.H_CHEST,"Carquois")
 			"staff": art.piece(n,"Baton","spear" if spear else kind,art.spear if spear else art.staff)
 			"axe","mace":
+				var heavy: MeshInstance3D
 				if classe=="Tank" and kind=="mace":
-					var hammer := attach(n,parts(classe).Marteau,Vector3.ZERO,"Arme")
-					# La tête est en -Y dans le maillage. À deux mains, la prise
-					# inverse déjà cet axe. À une main, retourner l'arme seule.
-					if not rig.two_handed:
-						hammer.rotation.z = PI
+					heavy = attach(n,parts(classe).Marteau,Vector3.ZERO,"Arme")
 				else:
-					var weapon_mesh := art.piece(n,"Arme",kind,art.heavy.bind(kind))
-					if kind=="axe" and classe=="Sylvain" and not rig.two_handed:
-						weapon_mesh.rotation.z = PI
+					heavy = art.piece(n,"Arme",kind,art.heavy.bind(kind))
+				# Le fer est en -Y dans les deux familles de maillages.
+				# À deux mains, le solveur a déjà inversé le manche.
+				if not rig.two_handed:
+					heavy.rotation.z = PI
 			_:
 				var knife := art.piece(n,"Lame",kind,art.blade.bind(kind))
 				if kind=="dual" and classe=="Assassin" and i==0:
