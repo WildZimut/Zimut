@@ -1044,8 +1044,10 @@ const QUEST_ST := {
 	"done_all": ["✓", "Terminée", Color(0.55, 0.60, 0.70)],
 }
 const QUEST_ORDER := {"ready": 0, "active": 1, "offer": 2, "done_all": 3}
-## Code couleur des quêtes (retour en jeu) : doré = principales, jaune = secondaires.
+## Code couleur des lignes (retour en jeu) : rouge = principales, jaune = secondaires.
+const QCOL_MAIN := Color(1.0, 0.40, 0.35)
 const QCOL_SEC := Color(1.0, 0.85, 0.30)
+## Le nouveau cadre principal se distingue par son doré, sans changer le code couleur historique.
 const QCOL_MAIN_GOLD := Color(1.0, 0.82, 0.35)
 
 
@@ -1320,7 +1322,7 @@ func _quest_row(e: Dictionary) -> Button:
 	b.name = "Quest_" + String(e["key"]).replace(":", "_")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var base_col: Color = QCOL_MAIN_GOLD if is_main else QCOL_SEC
+	var base_col: Color = QCOL_MAIN if is_main else QCOL_SEC
 	b.add_theme_color_override("font_color", base_col.darkened(0.35) if String(e["st"]) == "done_all" else base_col)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.button_down.connect(func() -> void: _quest_press_y = _quest_list_scroll.scroll_vertical)

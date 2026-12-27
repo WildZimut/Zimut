@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   diagnostic:
-    name: Capturer la suite GDScript dans un commentaire
+    name: Capturer les tests quêtes et carte dans un commentaire
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -28,7 +28,7 @@ jobs:
           chmod +x Godot_v4.7.2-stable_linux.x86_64
           sudo mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
 
-      - name: Capturer import et suite complète sans interrompre le diagnostic
+      - name: Capturer import et tests ciblés sans interrompre le diagnostic
         run: |
           cd prototype/zimut
           mkdir -p /tmp/diag-passe04
@@ -46,14 +46,9 @@ jobs:
             timeout 60 godot --headless -s "tests/$t.gd" --path . > "$log" 2>&1 || rc=$?
             echo "${n}|${t}|${rc}" >> /tmp/diag-passe04/results.txt
           }
-          for t in test_combat test_progression test_talents test_timer test_builds test_playtime test_fiche_stats test_noms_bonus test_sprites_detourage test_sprites_marche_2d test_adventure_mode_isolation test_scenery test_visual_polish test_hero_unlock test_heros_classes test_monde_ouvert_v82 test_planche_2d test_planche_sylvestre_v2 test_fiche_pierres test_arbre_talents test_sylvestre_depth test_fiche_sorts test_cloud_save test_void_pits test_tree test_ville_sprites test_spell_icons_unique test_conquest_roads test_gultur_conquete test_conquest_ui_v64 test_deblocage_persistant test_continuer_mes_parties test_turn_badge test_spell_levels test_amelioration_joueur test_ia_balises test_ia_mecanismes test_xp_pacing test_difficulte test_replay; do
+          for t in test_carte_zoom test_qp_interface test_passe04_quetes_principales test_quetes_principales test_passe03_deblocage_joueur test_journal_quetes_v565 test_atlas_interieurs test_interieurs_quetes test_pnjs_quetes; do
             run_test "$t"
           done
-          for f in tests/ci/*.ci; do
-            [ -e "$f" ] || continue
-            run_test "$(basename "$f" .ci)"
-          done
-          run_test test_sprite_animation_coverage
           exit 0
 
       - name: Publier les échecs et erreurs script dans la PR
@@ -90,7 +85,7 @@ jobs:
                   lines = [line for line in log.splitlines() if re.search(r'SCRIPT ERROR|Parse Error|Invalid access|Failed to compile|Failed to load script', line)]
                   warnings.append((name, rc, lines[:4]))
           parts = [
-              '## Diagnostic complet temporaire - Passe 04 quêtes',
+              '## Diagnostic ciblé temporaire - Passe 04 quêtes',
               '',
               f"Commit de tête : `{os.environ.get('HEAD_SHA', '')}`  ",
               f"Run : `{os.environ.get('GITHUB_RUN_ID', '')}`",

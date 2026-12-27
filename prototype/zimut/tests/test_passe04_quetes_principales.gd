@@ -229,6 +229,22 @@ func _boot() -> void:
 				if atlas != null:
 					var qmap: Adv3DMinimap = _named(atlas, "QuestMap") as Adv3DMinimap
 					ck(qmap != null and qmap.highlight == Atlas.main_giver_cell("foret_sylve"), "pression Me guider : carte centrée sur Orlane")
+					# Régression Passe 04 : le registre vivant stocke `name`, pas `interior`.
+					# Comparer les portes évite qu'une SCRIPT ERROR laisse quand même un test vert.
+					var nation_map: Adv3DMinimap = atlas._nation_maps.get("foret_sylve") as Adv3DMinimap
+					var expected_doors: Array = sc.minimap_interiors()
+					var actual_doors: Array = nation_map._interiors if nation_map != null else []
+					var doors_ok: bool = not expected_doors.is_empty() and actual_doors.size() == expected_doors.size()
+					for expected: Dictionary in expected_doors:
+						var found: bool = false
+						for actual: Dictionary in actual_doors:
+							if actual.get("cell") == expected.get("cell") and String(actual.get("name", "")) == String(expected.get("name", "")):
+								found = true
+								break
+						if not found:
+							doors_ok = false
+							break
+					ck(doors_ok, "pression Me guider : la carte reprend les portes vivantes de la scène ISO")
 				sc._close_modal()
 				await process_frame
 
