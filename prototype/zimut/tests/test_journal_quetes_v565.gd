@@ -87,11 +87,14 @@ func _boot() -> void:
 		await process_frame
 		check(atlas._quest_sel == String(ent[0]["key"]), "toucher une ligne ouvre sa fiche")
 	# niveau joueur 10 : l'entrée « quête principale » dorée apparaît (rubrique séparée)
+	# Passe 03 : le déblocage suit le niveau JOUEUR (data["player"]["level"]), pas la frontière.
 	d["level"] = 10
+	(d["player"] as Dictionary)["level"] = 10
 	var ent10: Array = Atlas.quest_entries(adv, "foret_sylve", d)
 	check(bool(ent10[0].get("main", false)) and String(ent10[0]["st"]) == "offer",
 		"niveau 10 : l'entrée quête principale ouvre le journal, avant les secondaires")
 	d["level"] = 1
+	(d["player"] as Dictionary)["level"] = 1
 	# carte d'une nation : PNJ affichés
 	atlas.select_tab(1)
 	await process_frame
