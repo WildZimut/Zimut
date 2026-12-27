@@ -150,7 +150,7 @@ const ROLE_WIDTH := {
 	"hab_appentis": 4.2, "hab_cabane": 3.8, "hab_rocher": 4.0, "hab_arbre": 3.2, "hab_abandonnee": 4.0,
 	"hab_cour": 7.0, "hab_mitoyennes": 7.0, "hab_terrasse": 6.6, "hab_jardin": 7.2, "hab_bourgeoise": 6.6,
 	"art_forge": 3.8, "art_boulangerie": 4.0, "art_boutique": 3.8, "art_etal": 3.4, "art_etal_local": 3.4,
-	"art_roulotte": 3.6, "art_tente": 3.6, "art_tisserand": 3.2, "art_alchimiste": 3.0, "art_annonces": 3.6,
+	"art_roulotte": 3.6, "art_tente": 3.6, "art_tisserand": 3.2, "art_alchimiste": 1.9, "art_annonces": 3.6,
 	"art_taverne": 7.0, "art_moulin_eau": 6.6, "art_menuiserie": 6.8, "art_banque": 6.6, "art_ecurie": 6.8, "art_halle": 6.8,
 	"pl_fontaine": 5.6, "pl_kiosque": 6.0, "pl_jardin": 6.6, "pl_fontaine_murale": 1.7, "pl_statue": 1.9, "pl_puits": 2.5,
 	"pl_tour_guet": 2.6, "pl_colonne": 1.6, "pl_sanctuaire": 3.0, "pl_quetes": 2.6, "pl_lampadaire": 1.5, "pl_estrade": 2.8,
@@ -188,9 +188,11 @@ const ROLE_WIDTH := {
 ## Familles de décor -> rôles de la nation (un rôle répété pèse davantage ; ceux qui manquent sont ignorés).
 const NATION_FAMILY := {
 	"tree": ["arbre", "arbre", "arbre_2", "arbre_3", "arbre_4", "arbre_5", "arbre_6", "saule", "arbre_ancien"],
-	"pine": ["sapin", "sapin_2", "sapin_3", "arbre", "arbre_2"], "rock": ["rocher", "rocher", "rocher_2", "rocher_mousse", "rel_eboulis", "rel_aiguille"],
+	# Passe 03 (04 A/B) : rel_eboulis / rel_aiguille retired — leur socle carré est peint dans
+	# l'image (audit tools/planche_decor.gd) ; la règle « né du sol » interdit les plaques.
+	"pine": ["sapin", "sapin_2", "sapin_3", "arbre", "arbre_2"], "rock": ["rocher", "rocher", "rocher_2", "rocher_mousse"],
 	"bush": ["buisson", "buisson_2", "buisson_3", "buisson_4"], "stump": ["tronc", "rocher", "souche_champignons"],
-	"ruin": ["arche", "borne", "escalier", "statue", "rocher_2", "cairn", "rel_arche", "rel_aiguille"],
+	"ruin": ["arche", "borne", "escalier", "statue", "rocher_2", "cairn", "rel_arche"],
 	"chute": ["rel_chute"],
 	"bloc": ["rel_bloc_1", "rel_bloc_2", "rel_bloc_3", "rel_bloc_4"],
 	"log": ["tronc"], "crystal": ["cristaux", "eclat"], "flowers": ["fleur", "fleurs_champs"],
@@ -206,7 +208,7 @@ const NATION_FAMILY := {
 	"building": ["hab_etage", "art_boulangerie", "maison", "hab_pignon", "art_etal", "tour", "hab_chaumiere", "art_forge",
 		"dome", "hab_tour", "art_boutique", "forge", "hab_appentis", "art_roulotte", "maison_2", "hab_ronde", "art_tente",
 		"echoppe", "hab_pilotis", "art_etal_local", "tour_2", "hab_cabane", "art_tisserand", "mausolee", "hab_rocher",
-		"art_alchimiste", "puits", "hab_arbre", "art_annonces", "fontaine", "hab_abandonnee", "pl_sanctuaire", "chapelle",
+		"puits", "hab_arbre", "art_annonces", "fontaine", "hab_abandonnee", "pl_sanctuaire", "chapelle",
 		"pl_tour_guet", "atelier_alchimiste", "souche", "grotte"],
 	"prop": ["pl_puits", "lanterne", "pl_statue", "banniere", "pl_quetes", "chariot", "pl_fontaine_murale", "statue",
 		"pl_lampadaire", "statue_2", "pl_colonne", "borne", "pl_estrade", "caisses", "acc_charrette", "acc_fanions"],
@@ -243,6 +245,8 @@ const NATION_FAMILY := {
 	"acc": ["acc_caisses", "acc_tonneaux", "acc_sacs", "acc_banc", "acc_table", "acc_tonneau_enseigne", "acc_enseigne",
 		"acc_lanterne", "acc_jardiniere", "acc_bois", "acc_abreuvoir", "acc_brouette", "acc_panier", "acc_outils",
 		"acc_ardoise", "acc_embleme", "acc_feu", "acc_linge", "acc_planches", "acc_caisse_ouverte", "acc_chariot"],
+	# Passe 03 (04 D) : l'établi d'alchimie est un accessoire adossé à l'atelier, jamais une bâtisse isolée.
+	"acc_alchimiste": ["art_alchimiste"],
 }
 ## Autour d'un lieu (case d'intérêt), les obstacles à cette distance (en cases) deviennent des bâtisses.
 const HAMLET_RADIUS := 3
@@ -2092,7 +2096,8 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 				# Pourtour en falaises (relief) : par tronçons, le bord de la zone monte d'un étage puis de deux, avec
 				# la forêt au sommet — la carte paraît posée dans un creux de plateaux.
 				var bd: int = int(border.get(c, 99))
-				if has_bloc and bd <= 3 and absi(hash(Vector2i(floori(cx / 6.0), floori(cy / 6.0)) + Vector2i(7, 3) * zone_salt)) % 100 < BORDER_CLIFF_PCT:
+				if has_bloc and bd <= 3 and absi(hash(Vector2i(floori(cx / 6.0), floori(cy / 6.0)) + Vector2i(7, 3) * zone_salt)) % 100 < BORDER_CLIFF_PCT \
+						and _cliff_supported(border, c):
 					var lv: int = 1 if bd <= 1 else 2
 					var rk2: int = absi(hash(c)) % 4
 					for st2: int in range(lv):
@@ -2136,11 +2141,13 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 					continue
 				if district.has(c):
 					out.append([fam2, ctr.x, ctr.y, 0.94 if fam2.begins_with("building") else 0.85])
+					_etabli_si_atelier(t, fam2, acc, ctr, rng, out)
 					continue
 				out.append([fam2, ctr.x + rng.randf_range(-0.25, 0.25), ctr.y + rng.randf_range(-0.25, 0.25), rng.randf_range(1.0, 1.15) if fam2 == "lowobs" else rng.randf_range(0.92, 1.08)])
 				# Bâtisses de hameau : un petit objet de village à leur pied (caisses, banc, linge…).
 				if fam2.begins_with("building") and acc and rng.randf() < 0.7:
 					out.append(["acc", ctr.x + rng.randf_range(0.5, 1.2) * (1.0 if rng.randf() < 0.5 else -0.3), ctr.y + rng.randf_range(0.7, 1.2), rng.randf_range(0.85, 1.0)])
+				_etabli_si_atelier(t, fam2, acc, ctr, rng, out)
 				# Les obstacles se garnissent d'un buisson ou d'une touffe à leur pied.
 				if rng.randf() < 0.45:
 					out.append([["grass", "flowers", "bush"][rng.randi_range(0, 2)], ctr.x + rng.randf_range(-1.1, 1.1), ctr.y + rng.randf_range(0.4, 1.1), rng.randf_range(0.7, 0.9)])
@@ -2377,6 +2384,15 @@ static func mesa_step(t: Dictionary) -> float:
 	return maxf(0.5, (h - w * 0.5) / cos(deg_to_rad(30.0)))
 
 
+## Passe 03 (04 C) : un tronçon du pourtour en falaises a au moins un voisin qui monte le même
+## relief — jamais de cube isolé, les bords se raccordent.
+static func _cliff_supported(border: Dictionary, c: Vector2i) -> bool:
+	for dn: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if int(border.get(c + dn, 99)) <= 3:
+			return true
+	return false
+
+
 static func _isolated(obstacles: Dictionary, c: Vector2i) -> bool:
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		if obstacles.has(c + d):
@@ -2562,6 +2578,24 @@ static func _settlement_rank(fam: String, role: String) -> int:
 		if String(choices[i][0]).get_file() == role:
 			return i
 	return -1
+
+
+## Passe 03 (04 D) : kind (fichier de sprite) d'une emprise de hameau « famille#rang ».
+static func _claim_kind(t: Dictionary, claim: String) -> String:
+	var choices: Array = decor_choices(String(t["biome"]), claim.get_slice("#", 0))
+	if choices.is_empty():
+		return ""
+	return String((choices[int(claim.get_slice("#", 1)) % choices.size()] as Array)[0]).get_file()
+
+
+## Passe 03 (04 D) : l'établi d'alchimie est adossé à l'atelier (derrière la bâtisse) —
+## jamais posé seul au milieu de la place.
+static func _etabli_si_atelier(t: Dictionary, fam2: String, acc: bool, ctr: Vector2, rng: RandomNumberGenerator, out: Array) -> void:
+	if not fam2.begins_with("building") or not acc:
+		return
+	if _claim_kind(t, fam2) != "atelier_alchimiste":
+		return
+	out.append(["acc_alchimiste", ctr.x + rng.randf_range(-0.3, 0.3), ctr.y - 0.95, rng.randf_range(0.85, 0.95)])
 
 
 static func hamlet_cells(t: Dictionary) -> Dictionary:
@@ -2939,7 +2973,8 @@ static func _grove(t: Dictionary, fam: String, e: Array, pick: Array, protected:
 			size = 3.9 if patch != 0 else 2.9
 	else:
 		var peak := patch < 3 or fam == "rock"
-		main = nat + ("rel_aiguille" if seed_v % 3 != 0 else "rocher_2") if peak else nat + ("arbre_ancien" if patch == 3 else "arbre_2")
+		# Passe 03 (04 B) : plus d'aiguille (socle peint) — le pic est un rocher détouré de la Nation.
+		main = nat + "rocher_2" if peak else nat + ("arbre_ancien" if patch == 3 else "arbre_2")
 		under = nat + "rocher_2" if peak else "paysages/epine"
 		size = 2.7 if peak else 3.65
 	return [main, size * (0.92 + float(seed_v % 7) * 0.035), under, 1.0 if seed_v % 2 == 0 else -1.0]
@@ -3215,6 +3250,32 @@ static func dungeon_entry(biome: String, key: String, boss: bool, locked: bool) 
 	if locked and DUNGEON_CLOSED.has(role):
 		role = String(DUNGEON_CLOSED[role])
 	return nat + "/" + role
+
+
+## Passe 03 (04 E) : sprite peint par type de lieu pour la vue Iso — [image, largeur (m)] — à la
+## place du marqueur 3D gris (socles, colonnes, cristaux, coffre) qui détonnait au milieu du décor
+## peint. [] = pas de carte (l'anneau au sol et l'étiquette suffisent, ex. l'arche des sentiers).
+static func poi_card(biome: String, kind: String) -> Array:
+	var spec: Array = []
+	match kind:
+		"combat":
+			spec = ["paysages/enclume", 1.9]
+		"puzzle":
+			spec = ["paysages/grimoire", 1.7]
+		"chest":
+			spec = ["acc_caisse_ouverte", 1.5]
+		"camp":
+			spec = ["acc_feu", 1.6]
+		"reveal":
+			spec = ["paysages/falaise_herbeuse", 2.6]
+	if spec.is_empty():
+		return []
+	var nm: String = String(spec[0])
+	if not nm.contains("/"):
+		nm = nation_dir(biome) + "/" + nm      # accessoires propres à chaque Nation
+	if decor_texture(nm) == null:
+		return []
+	return [nm, float(spec[1])]
 
 
 ## Taches de sol par contexte (noms des éléments « sol » d'une Nation, répétés = plus fréquents).
