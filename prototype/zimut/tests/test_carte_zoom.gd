@@ -60,7 +60,166 @@ func _boot() -> void:
 	mm.reset_view()
 	check(is_equal_approx(float(mm.zoom), 1.0) and (mm.highlight as Vector2i).x < 0,
 		"reset_view : zoom 1 et plus de surbrillance")
+
+	# ── 1 bis. Passe 03 (01) : glisser et pincement, événements réels injectés ─────
+	check(mm.mouse_filter == Control.MOUSE_FILTER_STOP,
+		"carte plein écran : mouse_filter STOP (elle ne peut plus ignorer le doigt)")
+	mm.reset_view()
+	mm.zoom_step(2.0)
+	await process_frame
+	var f0: Vector2 = mm._zoom_focus
+	check(f0.x > 0.0, "zoom 2 : un point focal est défini (%s)" % str(f0))
+	# glisser au doigt : la carte suit (point de départ = point d'arrivée)
+	var t1: InputEventScreenTouch = InputEventScreenTouch.new()
+	t1.index = 1
+	t1.pressed = true
+	t1.position = Vector2(400, 300)
+	root.push_input(t1, true)
+	var d1: InputEventScreenDrag = InputEventScreenDrag.new()
+	d1.index = 1
+	d1.position = Vector2(460, 340)
+	root.push_input(d1, true)
+	await process_frame
+	var f1: Vector2 = mm._zoom_focus
+	check(not f1.is_equal_approx(f0), "glisser au doigt : la carte se déplace (%s → %s)" % [str(f0), str(f1)])
+	# le point visé suit le doigt : delta attendu = -(dépacement écran) / pas de dessin
+	var want: Vector2 = -(Vector2(460, 340) - Vector2(400, 300)) / mm._last_cell
+	check(f1.is_equal_approx(f0 + want) or (f1 - f0).length() < 0.01,
+		"glisser : la carte suit le doigt (delta %.1f vs %.1f cases)" % [(f1 - f0).length(), want.length()])
+	var t1u: InputEventScreenTouch = InputEventScreenTouch.new()
+	t1u.index = 1
+	t1u.pressed = false
+	t1u.position = Vector2(460, 340)
+	root.push_input(t1u, true)
+	await process_frame
+	# butée sur le bord, puis glisser inverse : la carte doit repartir (focal borné)
+	var td: InputEventScreenTouch = InputEventScreenTouch.new()
+	td.index = 1
+	td.pressed = true
+	td.position = Vector2(450, 300)
+	root.push_input(td, true)
+	for i: int in range(12):
+		var dd: InputEventScreenDrag = InputEventScreenDrag.new()
+		dd.index = 1
+		dd.position = Vector2(450 + (i + 1) * 40, 300)
+		root.push_input(dd, true)
+	var t1u2: InputEventScreenTouch = InputEventScreenTouch.new()
+	t1u2.index = 1
+	t1u2.pressed = false
+	t1u2.position = Vector2(930, 300)
+	root.push_input(t1u2, true)
+	await process_frame
+	var fb: Vector2 = mm._zoom_focus
+	check(fb.x <= float(mm._size.x), "butée droite : le focal est borné (%.1f ≤ %.1f)" % [fb.x, float(mm._size.x)])
+	var t2: InputEventScreenTouch = InputEventScreenTouch.new()
+	t2.index = 1
+	t2.pressed = true
+	t2.position = Vector2(450, 300)
+	root.push_input(t2, true)
+	var d2: InputEventScreenDrag = InputEventScreenDrag.new()
+	d2.index = 1
+	d2.position = Vector2(350, 300)
+	root.push_input(d2, true)
+	var t2u: InputEventScreenTouch = InputEventScreenTouch.new()
+	t2u.index = 1
+	t2u.pressed = false
+	t2u.position = Vector2(350, 300)
+	root.push_input(t2u, true)
+	await process_frame
+	check(float(mm._zoom_focus.x) > fb.x, "après la butée, le glisser inverse fait repartir la carte")
+	# pincement à deux doigts : écarter → zoom in, sous le milieu des doigts
+	mm.reset_view()
+	mm.zoom_step(1.0)
+	await process_frame
+	var z0: float = float(mm.zoom)
+	var tp1: InputEventScreenTouch = InputEventScreenTouch.new()
+	tp1.index = 1
+	tp1.pressed = true
+	tp1.position = Vector2(300, 300)
+	root.push_input(tp1, true)
+	var tp2: InputEventScreenTouch = InputEventScreenTouch.new()
+	tp2.index = 2
+	tp2.pressed = true
+	tp2.position = Vector2(420, 300)
+	root.push_input(tp2, true)
+	var dp1: InputEventScreenDrag = InputEventScreenDrag.new()
+	dp1.index = 1
+	dp1.position = Vector2(240, 300)
+	root.push_input(dp1, true)
+	var dp2: InputEventScreenDrag = InputEventScreenDrag.new()
+	dp2.index = 2
+	dp2.position = Vector2(480, 300)
+	root.push_input(dp2, true)
+	await process_frame
+	check(float(mm.zoom) > z0, "pincement écarté : la carte zoome (%.2f → %.2f)" % [z0, float(mm.zoom)])
+	check(mm._pinching, "deux doigts : mode pincement actif (pas de pan en même temps)")
+	# relever un doigt puis glisser avec l'autre : la carte ne saute pas
+	var tp1u: InputEventScreenTouch = InputEventScreenTouch.new()
+	tp1u.index = 1
+	tp1u.pressed = false
+	tp1u.position = Vector2(240, 300)
+	root.push_input(tp1u, true)
+	await process_frame
+	check(not mm._pinching and mm._dragging, "un doigt relevé : retour au pan avec le doigt restant")
+	var f2: Vector2 = mm._zoom_focus
+	var dr3: InputEventScreenDrag = InputEventScreenDrag.new()
+	dr3.index = 2
+	dr3.position = Vector2(270, 300)
+	root.push_input(dr3, true)
+	await process_frame
+	var got: Vector2 = mm._zoom_focus - f2
+	var want2: Vector2 = -(Vector2(270, 300) - Vector2(480, 300)) / mm._last_cell
+	check((got - want2).length() < 0.75, "relever un doigt : pas de saut (delta %.2f vs attendu %.2f cases)" % [got.length(), want2.length()])
+	var tp2u: InputEventScreenTouch = InputEventScreenTouch.new()
+	tp2u.index = 2
+	tp2u.pressed = false
+	tp2u.position = Vector2(270, 300)
+	root.push_input(tp2u, true)
+	# souris émulée par le tactile : ignorée (pas de double traitement)
+	var emu: InputEventMouseButton = InputEventMouseButton.new()
+	emu.button_index = MOUSE_BUTTON_LEFT
+	emu.device = InputEvent.DEVICE_ID_EMULATION
+	emu.pressed = true
+	emu.position = Vector2(400, 300)
+	root.push_input(emu, true)
+	var emu2: InputEventMouseButton = InputEventMouseButton.new()
+	emu2.button_index = MOUSE_BUTTON_LEFT
+	emu2.device = InputEvent.DEVICE_ID_EMULATION
+	emu2.pressed = false
+	emu2.position = Vector2(400, 300)
+	root.push_input(emu2, true)
+	await process_frame
+	check(not mm._dragging, "souris émulée (device = émulation) ignorée sur la carte plein écran")
+	# légende : « Monstres » seulement quand la carte en montre
+	check(not mm._legend_items().any(func(it: Array) -> bool: return String(it[0]) == "mob"),
+		"légende sans monstres : pas de ligne « Monstres »")
+	mm.set_markers([], [], [Vector2i(3, 3)])
+	check(mm._legend_items().any(func(it: Array) -> bool: return String(it[0]) == "mob"),
+		"légende avec monstres : ligne « Monstres » présente")
 	mm.queue_free()
+	await process_frame
+	# mini-carte ronde : le toucher ouvre toujours la carte plein écran
+	var mm2: Control = MM.new()
+	mm2.full = false
+	root.add_child(mm2)
+	mm2.setup(AdventureTerrain.zone_terrain("foret_sylve"), {"ground": [Color(0.3, 0.6, 0.3), Color(0.25, 0.5, 0.25)], "path": Color(0.7, 0.6, 0.4)})
+	await process_frame
+	mm2.size = Vector2(200, 200)
+	var sink: Array = []            # les lambdas capturent par valeur : on passe par un tableau
+	mm2.tapped.connect(func() -> void: sink.append(1))
+	var tt: InputEventScreenTouch = InputEventScreenTouch.new()
+	tt.index = 0
+	tt.pressed = true
+	tt.position = mm2.global_position + Vector2(100, 100)
+	root.push_input(tt, true)
+	var ttu: InputEventScreenTouch = InputEventScreenTouch.new()
+	ttu.index = 0
+	ttu.pressed = false
+	ttu.position = mm2.global_position + Vector2(100, 100)
+	root.push_input(ttu, true)
+	await process_frame
+	check(sink.size() == 1, "mini-carte ronde : un toucher ouvre la carte (tapped émis)")
+	mm2.queue_free()
 
 	# ── 2. L'atlas : boutons de zoom et localisation depuis les listes ─────────────
 	var atlas: Control = Atlas.new()
