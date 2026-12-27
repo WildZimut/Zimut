@@ -144,3 +144,112 @@ jobs:
             exit "$(cat /tmp/diag-passe04/verdict.txt)"
           fi
           exit 1
+
+  control-base:
+    name: Contrôle strict de la base zimut-2.0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout de la base
+        uses: actions/checkout@v4
+        with:
+          ref: zimut-2.0
+          lfs: true
+
+      - name: Install Godot 4.7.2
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip Godot_v4.7.2-stable_linux.x86_64.zip
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
+          sudo mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Exécuter les tests témoins sur la base
+        run: |
+          cd prototype/zimut
+          mkdir -p /tmp/diag-base
+          rm -f /tmp/diag-base/*
+          set +e
+          timeout 600 godot --headless --editor --path . --import > /tmp/diag-base/import.log 2>&1
+          echo $? > /tmp/diag-base/import.rc
+          : > /tmp/diag-base/results.txt
+          for t in test_progression test_atlas_interieurs; do
+            rc=0
+            timeout 90 godot --headless -s "tests/$t.gd" --path . > "/tmp/diag-base/$t.log" 2>&1 || rc=$?
+            echo "${t}|${rc}" >> /tmp/diag-base/results.txt
+          done
+          verdict=0
+          import_rc=$(cat /tmp/diag-base/import.rc)
+          if [ "$import_rc" -ne 0 ] || grep -Eq 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/diag-base/import.log; then
+            verdict=1
+          fi
+          while IFS='|' read -r t rc; do
+            if [ "$rc" -ne 0 ] || grep -Eq 'ÉCHEC |ÉCHECS : [1-9]|SCRIPT ERROR|Parse Error|Failed to load script' "/tmp/diag-base/$t.log"; then
+              verdict=1
+            fi
+          done < /tmp/diag-base/results.txt
+          echo "$verdict" > /tmp/diag-base/verdict.txt
+          exit 0
+
+      - name: Publier le contrôle de base dans la PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+
+          root = Path('/tmp/diag-base')
+          ansi_re = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
+          error_re = re.compile(r'ÉCHEC |ÉCHECS : [1-9]|SCRIPT ERROR|Parse Error|Failed to load script')
+
+          def read(name):
+              path = root / name
+              return ansi_re.sub('', path.read_text(errors='replace')) if path.exists() else ''
+
+          results = []
+          for line in read('results.txt').splitlines():
+              fields = line.split('|', 1)
+              if len(fields) == 2:
+                  name, rc = fields
+                  log = read(f'{name}.log')
+                  results.append((name, rc, log, rc != '0' or bool(error_re.search(log))))
+          import_rc = read('import.rc').strip() or 'absent'
+          verdict = read('verdict.txt').strip() or '1'
+          parts = [
+              '## Contrôle strict temporaire — base `zimut-2.0`',
+              '',
+              f"Commit de base : `{os.environ.get('BASE_SHA', '')}`  ",
+              f"Run : `{os.environ.get('GITHUB_RUN_ID', '')}`",
+              '',
+              f"Verdict de la base : **{'BLOQUANT' if verdict != '0' else 'AUCUNE ERREUR BLOQUANTE DÉTECTÉE'}**.",
+              f"Import Godot : code retour `{import_rc}`.",
+              '',
+              '### Résultats',
+          ]
+          for name, rc, log, bad in results:
+              oks = len(re.findall(r'^\s*ok\s', log, re.M))
+              errors = len(error_re.findall(log))
+              parts.append(f"- `{name}` — code `{rc}`, {oks} assertions `ok`, {errors} erreur(s) : **{'BLOQUANT' if bad else 'OK'}**")
+          for name, rc, log, bad in results:
+              parts.extend(['', f'### Journal base : {name}', '', '```text', (log or 'Journal absent.')[:12000], '```'])
+          body = '\n'.join(parts)
+          result = subprocess.run([
+              'gh', 'api', '--method', 'POST',
+              f"repos/{os.environ['GITHUB_REPOSITORY']}/issues/{os.environ['PR_NUMBER']}/comments",
+              '-f', f'body={body}',
+          ], check=False)
+          print(f'Publication du contrôle de base : code retour {result.returncode}')
+          PY
+
+      - name: Faire échouer le contrôle si la base présente un critère strict
+        if: always()
+        run: |
+          if [ -f /tmp/diag-base/verdict.txt ]; then
+            exit "$(cat /tmp/diag-base/verdict.txt)"
+          fi
+          exit 1
