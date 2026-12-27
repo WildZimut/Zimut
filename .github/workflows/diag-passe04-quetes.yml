@@ -38,7 +38,7 @@ jobs:
           run_test() {
             local t="$1"
             local rc=0
-            timeout 90 godot --headless --path . -s "tests/$t.gd" > "/tmp/diag-passe04/$t.log" 2>&1 || rc=$?
+            timeout 90 godot --headless -s "tests/$t.gd" --path . > "/tmp/diag-passe04/$t.log" 2>&1 || rc=$?
             echo "${t}|${rc}" >> /tmp/diag-passe04/results.txt
           }
           for t in test_passe04_quetes_principales test_quetes_principales test_passe03_deblocage_joueur test_journal_quetes_v565 test_qp_interface test_carte_zoom test_atlas_interieurs test_quitter_carte test_pnjs_quetes; do
