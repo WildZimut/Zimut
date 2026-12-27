@@ -599,7 +599,12 @@ func _setup_nation_map(mm: Adv3DMinimap, zone: String) -> void:
 	# statique ; le seuil refusé n'apparaît ni en jeu ni sur la carte.
 	var inters: Array = []
 	for d: Dictionary in AdvIsoInterior.map_doors(zone, terrain):
-		inters.append({"cell": d["cell"], "name": AdvIsoInterior.short_name(String(d["interior"]))})
+		# Le registre vivant d'AdventureIso stocke déjà le libellé (`name`) ; la détection
+		# statique stocke l'identifiant (`interior`). Accepter les deux évite une erreur
+		# lorsqu'on ouvre l'atlas après être entré dans une scène ISO.
+		var iid: String = String(d.get("interior", ""))
+		var display_name: String = AdvIsoInterior.short_name(iid) if iid != "" else String(d.get("name", "Bâtisse"))
+		inters.append({"cell": d["cell"], "name": display_name})
 	mm.set_interiors(inters)
 	if zone == _zone and not _player.is_empty():
 		mm.set_player(Vector2(_player.get("cell", Vector2.ZERO)), float(_player.get("yaw", 0.0)))

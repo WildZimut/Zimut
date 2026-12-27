@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   diagnostic:
-    name: Capturer les tests quêtes dans un commentaire
+    name: Capturer la suite GDScript dans un commentaire
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
           chmod +x Godot_v4.7.2-stable_linux.x86_64
           sudo mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
 
-      - name: Capturer import et tests ciblés sans interrompre le diagnostic
+      - name: Capturer import et suite complète sans interrompre le diagnostic
         run: |
           cd prototype/zimut
           mkdir -p /tmp/diag-passe04
@@ -36,42 +36,84 @@ jobs:
           set +e
           timeout 600 godot --headless --editor --path . --import > /tmp/diag-passe04/import.log 2>&1
           echo $? > /tmp/diag-passe04/import.rc
-          for t in test_passe04_quetes_principales test_quetes_principales test_passe03_deblocage_joueur test_journal_quetes_v565; do
-            timeout 60 godot --headless -s "tests/$t.gd" --path . > "/tmp/diag-passe04/$t.log" 2>&1
-            echo $? > "/tmp/diag-passe04/$t.rc"
+          : > /tmp/diag-passe04/results.txt
+          n=0
+          run_test() {
+            n=$((n + 1))
+            local t="$1"
+            local log="/tmp/diag-passe04/${n}.${t}.log"
+            local rc=0
+            timeout 60 godot --headless -s "tests/$t.gd" --path . > "$log" 2>&1 || rc=$?
+            echo "${n}|${t}|${rc}" >> /tmp/diag-passe04/results.txt
+          }
+          for t in test_combat test_progression test_talents test_timer test_builds test_playtime test_fiche_stats test_noms_bonus test_sprites_detourage test_sprites_marche_2d test_adventure_mode_isolation test_scenery test_visual_polish test_hero_unlock test_heros_classes test_monde_ouvert_v82 test_planche_2d test_planche_sylvestre_v2 test_fiche_pierres test_arbre_talents test_sylvestre_depth test_fiche_sorts test_cloud_save test_void_pits test_tree test_ville_sprites test_spell_icons_unique test_conquest_roads test_gultur_conquete test_conquest_ui_v64 test_deblocage_persistant test_continuer_mes_parties test_turn_badge test_spell_levels test_amelioration_joueur test_ia_balises test_ia_mecanismes test_xp_pacing test_difficulte test_replay; do
+            run_test "$t"
           done
+          for f in tests/ci/*.ci; do
+            [ -e "$f" ] || continue
+            run_test "$(basename "$f" .ci)"
+          done
+          run_test test_sprite_animation_coverage
           exit 0
 
-      - name: Publier les sorties dans la PR
+      - name: Publier les échecs et erreurs script dans la PR
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
+          import re
           import subprocess
 
           root = Path('/tmp/diag-passe04')
-          names = ['import', 'test_passe04_quetes_principales', 'test_quetes_principales',
-                   'test_passe03_deblocage_joueur', 'test_journal_quetes_v565']
+          results = []
+          results_path = root / 'results.txt'
+          if results_path.exists():
+              for line in results_path.read_text().splitlines():
+                  fields = line.split('|', 2)
+                  if len(fields) == 3:
+                      results.append((fields[0], fields[1], fields[2]))
+          blocking = []
+          warnings = []
+          for index, name, rc in results:
+              path = root / f'{index}.{name}.log'
+              log = path.read_text(errors='replace') if path.exists() else 'Journal absent.'
+              is_blocking = rc != '0' or re.search(r'ÉCHEC |ÉCHECS : [1-9]', log) is not None
+              has_script_error = re.search(r'SCRIPT ERROR|Parse Error|Invalid access|Failed to compile|Failed to load script', log) is not None
+              if is_blocking:
+                  blocking.append((name, rc, log))
+              elif has_script_error:
+                  lines = [line for line in log.splitlines() if re.search(r'SCRIPT ERROR|Parse Error|Invalid access|Failed to compile|Failed to load script', line)]
+                  warnings.append((name, rc, lines[:4]))
           parts = [
-              '## Diagnostic temporaire — Passe 04 quêtes',
+              '## Diagnostic complet temporaire - Passe 04 quêtes',
               '',
-              f"Commit : `{os.environ.get('GITHUB_SHA', '')}`  ",
+              f"Commit de tête : `{os.environ.get('HEAD_SHA', '')}`  ",
               f"Run : `{os.environ.get('GITHUB_RUN_ID', '')}`",
               '',
-              'Ce commentaire est produit par un workflow temporaire de diagnostic. Il ne constitue pas un verdict de validation.',
+              f"Résultats capturés : **{len(results)}** ; échecs bloquants : **{len(blocking)}** ; journaux avec erreurs script non bloquantes : **{len(warnings)}**.",
+              '',
+              'Ce commentaire vient d’un workflow temporaire de diagnostic, pas d’un verdict de validation.',
           ]
-          for name in names:
-              rc_path = root / f'{name}.rc'
-              log_path = root / f'{name}.log'
-              rc = rc_path.read_text().strip() if rc_path.exists() else 'absent'
-              log = log_path.read_text(errors='replace') if log_path.exists() else 'Journal absent.'
+          import_rc = (root / 'import.rc').read_text().strip() if (root / 'import.rc').exists() else 'absent'
+          parts.extend(['', f'Import Godot : code retour `{import_rc}`.'])
+          if import_rc != '0' and (root / 'import.log').exists():
+              log = (root / 'import.log').read_text(errors='replace')[-7000:]
+              parts.extend(['', '### Échec import', '', '```text', log, '```'])
+          for name, rc, log in blocking:
               if len(log) > 7000:
                   log = '[… début tronqué …]\n' + log[-7000:]
-              parts.extend(['', f'### {name} — code retour `{rc}`', '', '```text', log, '```'])
+              parts.extend(['', f'### BLOQUANT : {name} - code retour `{rc}`', '', '```text', log, '```'])
+          if warnings:
+              parts.extend(['', '### Erreurs script non bloquantes détectées', ''])
+              for name, rc, lines in warnings:
+                  parts.append(f'- `{name}` (code `{rc}`) : ' + ' | '.join(lines))
+          if not results:
+              parts.extend(['', 'Aucun résultat de test capturé. Voir le journal du workflow pour une panne en amont.'])
           body = '\n'.join(parts)
           if len(body) > 60000:
               body = body[:59000] + '\n\n[… commentaire tronqué …]'
