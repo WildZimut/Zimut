@@ -6,6 +6,7 @@ extends Node3D
 ## bouclier lancé, flèches, coup de lame, poison, feuilles, ombre, rayon sacré, vague, bulle, glyphe.
 ## Chaque style est une famille ; un sort y est rangé par mots-clés de son nom (style_for).
 
+const Accents := preload("res://scripts/SpellAccents.gd")
 const DIR := "res://assets/vfx_combat/"
 ## Même garde-fou que le lecteur tactique : ces familles sont remplacées par le repli générique en Économie.
 const ECONOMY_DISABLED_STYLES := ["meteor", "quake", "hammer", "tornado", "explosion"]
@@ -398,6 +399,8 @@ func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, c
 	if big:
 		dim(0.42, 0.9)
 	sfx(String(STYLE_SFX.get(style, "")), -2.0)
+	if Accents.IMMEDIATE.has(style):
+		Accents.play_iso(self, to, Accents.IMMEDIATE[style])
 	match style:
 		"rock": await _rock(cells)
 		"fireball": await _orb(from, to, cells, col, true)
@@ -551,6 +554,7 @@ func _meteor(to: Vector3, cells: Array) -> void:
 	tw.tween_property(m, "position", to + Vector3(0, 0.5, 0), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
 	m.queue_free()
+	Accents.play_iso(self, to, Accents.Motif.FIRE)
 	_fissure(to, 2.4)
 	sfx("boom", 0.0)
 	_boom(to, 1.6 if cells.size() > 1 else 1.2)
@@ -605,6 +609,7 @@ func _explosion_at(cells: Array, from: Vector3) -> void:
 				prev[0] = p, 0.0, 1.0, clampf(dist / (18.0 if shell else 12.0), 0.2, 0.5))
 		await tw.finished
 		b.queue_free()
+	Accents.play_iso(self, to, Accents.Motif.FIRE)
 	_boom(to, 1.25 if cells.size() > 1 else 1.0)
 	shake(0.32, 0.3)
 	hit_stop(0.08)
@@ -682,6 +687,7 @@ func _plant(to: Vector3, cells: Array) -> void:
 	t2.tween_property(pl, "scale", Vector3(1.25, 1.15, 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t2.tween_property(pl, "scale", Vector3(1.15, 1.1, 1.0), 0.1)
 	await t2.finished
+	Accents.play_iso(self, to, Accents.Motif.LEAVES)
 	_p(pl, "tex", tex("plante_carnivore_fermee"))
 	pl.scale = Vector3(1.3, 0.85, 1.0)
 	_p(pl, "flash", 0.6)
@@ -823,6 +829,8 @@ func _arrow(from: Vector3, hit: Vector3, delay: float, arc: bool) -> void:
 	await tw.finished
 	if tail != null:
 		_fade_free(tail, 0.10)
+	if delay == 0.0:
+		Accents.play_iso(self, hit - Vector3.UP * 0.86, Accents.Motif.ARROW)
 	_impact(hit, 1.0, Color(1.0, 0.95, 0.7))
 	_fade_free(a, 0.1)
 
@@ -852,6 +860,7 @@ func _slash(to: Vector3) -> void:
 	_tp(tw.parallel(), sl, "spin", sp, sp + 0.5, 0.14)
 	tw.tween_callback(func() -> void: _fade_free(sl, 0.1))
 	await _wait(0.06)
+	Accents.play_iso(self, to, Accents.Motif.STEEL)
 	_impact(p, 0.9, Color(1, 1, 1))
 
 
@@ -1174,6 +1183,7 @@ func _hammer(to: Vector3, cells: Array) -> void:
 	shake(0.45, 0.35)
 	sfx("thud", 0.0)
 	hit_stop(0.1)
+	Accents.play_iso(self, to, Accents.Motif.EARTH)
 	_fissure(to, 2.0)
 	_debris(to, 1.2)
 	_smoke(to + Vector3(0, 0.3, 0), 2.0, Color(0.8, 0.72, 0.6, 0.85))
@@ -1220,6 +1230,7 @@ func _dagger(from: Vector3, to: Vector3) -> void:
 		tw.tween_property(d, "position", hit + off, clampf(from.distance_to(hit) / 22.0, 0.1, 0.25))
 		tw.tween_callback(func() -> void: _fade_free(d, 0.08))
 	await _wait(clampf(from.distance_to(hit) / 22.0, 0.1, 0.25) + 0.07)
+	Accents.play_iso(self, to, Accents.Motif.SHADOW)
 	_impact(hit, 0.9, Color(0.85, 0.7, 1.0))
 
 
@@ -1326,6 +1337,7 @@ func _orb(from: Vector3, to: Vector3, cells: Array, col: Color, fire: bool = fal
 	if trail != null:
 		_fade_free(trail, 0.12, 0.0, Color(1, 1, 1).lerp(col, 0.4))
 	if fire:
+		Accents.play_iso(self, to, Accents.Motif.FIRE)
 		_fire_burst(hit)
 		return
 	for c: Vector3 in cells:

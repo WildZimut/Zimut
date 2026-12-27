@@ -1078,19 +1078,30 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy) {
 	return clamp(col * vec3(1.03, 1.01, 0.95), 0.0, 1.0);
 }
 
-// Parcelles lisibles au sol : sillons continus et nuances d'herbe, sans cartes rectangulaires debout.
+// Le même bruit déforme la lisière et nuance la terre. Le masque relie les
+// seuils au chemin sans superposer de rectangles ni de géométrie au sol.
 vec3 settlement_ground(vec3 col) {
 	if (!settlement_enabled) { return col; }
-	vec2 plot = texture(settlement_mask, (wpos.xz - mask_origin) / mask_size).rg;
-	float field = smoothstep(0.35, 0.80, plot.r);
-	float meadow = smoothstep(0.35, 0.80, plot.g);
-	float row = smoothstep(0.20, 0.45, abs(fract(wpos.x * 2.0) - 0.5));
-	float shade = texture(noise, wpos.xz * 0.17).r;
-	vec3 soil = vec3(0.25, 0.145, 0.055) * (0.72 + shade * 0.55);
-	vec3 crop = mix(col, vec3(0.54, 0.39, 0.115), 0.60);
-	vec3 tilled = mix(soil, crop, row * 0.82);
-	col = mix(col, tilled, field * 0.88);
-	return mix(col, col * vec3(1.10, 1.08, 0.79), meadow * 0.65);
+	vec4 plot = texture(settlement_mask, (wpos.xz - mask_origin) / mask_size);
+	float grain = texture(noise, wpos.xz * 0.17).r - 0.5;
+	float edge = grain * 0.34;
+	float field = smoothstep(0.31, 0.86, plot.r + edge);
+	float meadow = smoothstep(0.28, 0.83, plot.g + edge);
+	// Les sillons sont continus sur toute la parcelle et s'effacent au dézoom.
+	float phase = wpos.x * 1.65 + grain * 0.26;
+	float row = smoothstep(0.12, 0.45, abs(fract(phase) - 0.5));
+	row = mix(row, 0.43, smoothstep(0.25, 0.75, fwidth(phase)));
+	vec3 soil = mix(col, vec3(0.33, 0.205, 0.084), 0.72);
+	vec3 crop = mix(col, vec3(0.62, 0.49, 0.135), 0.54 + grain * 0.30);
+	vec3 tilled = mix(soil, crop, row) * (1.0 + grain * 0.36);
+	vec3 planted = mix(col, tilled, field * 0.84);
+	planted *= mix(vec3(1.0), vec3(1.13, 1.09, 0.78), meadow * 0.68);
+	// Frange moussue des fondations, interrompue par la terre battue devant la porte.
+	float moss = smoothstep(0.10, 0.64, plot.b + edge) * (1.0 - plot.a);
+	float apron = smoothstep(0.18, 0.74, plot.a + edge);
+	planted *= mix(vec3(1.0), vec3(0.76, 0.91, 0.69), moss);
+	planted = mix(planted, vec3(0.53, 0.36, 0.19) * (1.0 + grain * 0.4), apron * 0.42);
+	return mix(planted, col, iso_arena_on * 0.8);
 }
 
 void fragment() {
@@ -1315,20 +1326,27 @@ static func _build_water(t: Dictionary) -> MeshInstance3D:
 	return mi
 
 
-## Masque du sol flouté. R = sentier, G = contact, B = lit, A = ombre portée.
-## Masque indépendant (un pixel par case, aucun nouvel asset ni instance de végétation).
+## Un pixel par case, filtré par le shader. R = cultures, G = prés,
+## B = emprise bâtie, A = seuil. La rue garde sa texture de pavés.
 static func settlement_mask(t: Dictionary) -> ImageTexture:
 	var size: Vector2i = t["size"]
 	var img := Image.create(size.x + RING * 2, size.y + RING * 2, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 1))
+	img.fill(Color(0, 0, 0, 0))
 	var layout: Dictionary = settlement_plan(t)
+	var pad := Vector2i(RING, RING)
 	for c: Vector2i in layout.get("fields", {}):
-		img.set_pixelv(c + Vector2i(RING, RING), Color(1, 0, 0, 1))
+		img.set_pixelv(c + pad, Color(1, 0, 0, 0))
 	for c: Vector2i in layout.get("meadow", {}):
-		img.set_pixelv(c + Vector2i(RING, RING), Color(0, 1, 0, 1))
+		img.set_pixelv(c + pad, Color(0, 1, 0, 0))
+	for c: Vector2i in layout.get("claims", {}):
+		if not String(layout.claims[c]).begins_with("farm:"):
+			img.set_pixelv(c + pad, Color(0, 0, 1, 0))
+	for c: Vector2i in layout.get("doors", {}).values():
+		img.set_pixelv(c + pad, Color(0, 0, 0, 1))
 	return ImageTexture.create_from_image(img)
 
 
+## Masque du sol flouté. R = sentier, G = contact, B = lit, A = ombre portée.
 static func ground_mask(t: Dictionary) -> ImageTexture:
 	var size: Vector2i = t["size"]
 	var ext := Vector2i(size.x + RING * 2, size.y + RING * 2)
@@ -3006,6 +3024,61 @@ static func _plumes(points: Array[Vector3], hot: bool) -> MultiMeshInstance3D:
 	return batch
 
 
+## Une case de 3 m mesure 4,24 m de large à l'écran en projection à 45°.
+## La marge laisse un filet de sol visible au pied de la façade.
+const FRONTAGE := Adv3DWorld.CELL * sqrt(2.0) * 0.96
+## Côté de la porte sur les dessins non retournés. Les autres ouvrent à gauche.
+const DOOR_RIGHT := ["maison", "maison_2", "art_boutique"]
+
+
+static func _facade_flip(role: String, delta: Vector2i) -> float:
+	var right := delta.x > delta.y
+	return 1.0 if right == (role in DOOR_RIGHT) else -1.0
+
+
+## Utilise les lots de végétation existants, sans tirage dans le générateur du
+## monde ni ajout de collision. Les centres des cases et les seuils restent libres.
+static func _sylve_plantings(layout: Dictionary, groups: Dictionary) -> void:
+	for c: Vector2i in layout.doors:
+		var door: Vector2i = layout.doors[c]
+		var side := 1.0 if door.x - c.x <= door.y - c.y else -1.0
+		var cells := 2 if String(layout.claims[c]).begins_with("grand:") else 1
+		var corner := (Vector2(c) + Vector2.ONE * (cells - 0.1)) * Adv3DWorld.CELL
+		var along := Vector2.DOWN if side > 0 else Vector2.RIGHT
+		var foot := corner - along * (cells * Adv3DWorld.CELL * 0.57)
+		# La façade est un panneau vertical à l'angle avant du losange. Avancer
+		# les touffes le long du rayon optique, sans changer leur projection.
+		var bias := (corner.x + corner.y - foot.x - foot.y + 0.42) / (TOWARD_CAM.x + TOWARD_CAM.z)
+		var flower := absi(hash(c)) % 3 == 0
+		_plant(groups, "fleur" if flower else "fougeres", foot, 0.91, side, bias)
+		_plant(groups, "herbe", foot + along * 0.57, 0.58, -side, bias)
+	for plot: Dictionary in layout.plots:
+		var cells: Array = plot.cells
+		var anchor: Vector2i = cells.front()
+		var crop := "ble" if absi(hash(anchor)) % 2 == 0 else "soja"
+		var edge_x := anchor.x if plot.door.x > anchor.x else (cells.back() as Vector2i).x
+		for c: Vector2i in cells:
+			# Petites pousses sur le bord opposé à l'accès, bouquets dans les prés.
+			if c.x != edge_x or c.distance_squared_to(plot.door) <= 1:
+				continue
+			var foot := Vector2(c) * Adv3DWorld.CELL + Vector2(0.64 if c.x == anchor.x else 2.24, 0.84)
+			var meadow: bool = plot.kind == "meadow"
+			_plant(groups, "fleur" if meadow else crop, foot, 0.79, 1.0)
+			_plant(groups, "herbe_2" if meadow else crop, foot + Vector2(0.15, 1.12), 0.64, -1.0)
+
+
+static func _plant(groups: Dictionary, role: String, foot: Vector2, width: float, flip: float, bias: float = 0.0) -> void:
+	var key := "sylve_wk/" + role
+	var tex := decor_texture(key)
+	if tex == null:
+		return
+	var height := width * tex.get_height() / tex.get_width()
+	var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(width * flip, height, 1))
+	if not groups.has(key):
+		groups[key] = []
+	groups[key].append(Transform3D(basis, Vector3(foot.x, 0, foot.y) + TOWARD_CAM * bias))
+
+
 static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Decor"
@@ -3025,6 +3098,7 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var rich := regional and not GfxQuality.low()
 	var plumes: Array[Vector3] = []
 	var vents: Dictionary = {}
+	var layout := settlement_plan(t)
 	var entries := decor_list(t, rng)
 	var protected := no_block.duplicate()
 	protected.merge(t.get("bridge_clear", {}))
@@ -3067,6 +3141,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if tex == null:
 			continue
 		var w: float = float(pick[1]) * float(e[3]) * float(FAMILY_SCALE.get(fam, 1.0))
+		if not layout.is_empty() and fam in ["building", "grand"]:
+			w = minf(w, FRONTAGE * (2 if fam == "grand" else 1))
 		var h: float = w * float(tex.get_height()) / float(tex.get_width())
 		var w_foot: float = w           # empreinte au sol (le pied reste à l'angle avant de la case)
 		if fam == "building" and h > BUILDING_MAX_H:
@@ -3074,6 +3150,10 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			w *= BUILDING_MAX_H / h
 			h = BUILDING_MAX_H
 		var flip: float = -1.0 if rng.randf() < 0.5 and not fam in ["grand", "site", "site1", "porte", "bloc", "chateau", "muraille", "levi"] and bridge_dir == "" else 1.0
+		if fam == "building" and not layout.is_empty():
+			var cell := Adv3DWorld.world_to_cell(Vector3(e[1], 0, e[2]))
+			if layout.doors.has(cell):
+				flip = _facade_flip(String(pick[0]).get_file(), layout.doors[cell] - cell)
 		var basis := Basis(Vector3.UP, CAM_YAW) * Basis.from_scale(Vector3(w * flip, h, 1.0))
 		var deck_foot: Variant = null
 		if fam == "bridge" or DOCK_ANCHORS.has(String(pick[0])):
@@ -3154,6 +3234,8 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 					shadows.append(Vector3(g.x, g.z, w * 0.2))
 			else:
 				shadows.append(Vector3(float(e[1]), float(e[2]), w * 0.42))
+	if rich and not layout.is_empty():
+		_sylve_plantings(layout, groups)
 	if not plumes.is_empty():
 		root.add_child(_plumes(plumes, t.biome == "Brasier"))
 	for key2: String in groups.keys():

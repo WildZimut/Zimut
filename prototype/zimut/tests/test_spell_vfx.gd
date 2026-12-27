@@ -73,7 +73,14 @@ func _run() -> void:
 		gm.fx.emit("status", {"target": foe, "id": id, "text": String(info["label"]), "color": info["color"], "good": not combat.NEGATIVE.has(id)})
 	await create_timer(0.8).timeout
 	check(layer.get_child_count() < 120, "couche FX bornée pendant la salve (%d)" % layer.get_child_count())
-	await create_timer(7.0).timeout
+	# Les 17 événements passent en série. Distinguer une file bloquée
+	# des effets qui survivent à la dernière animation.
+	var timeout := create_timer(12.0)
+	while grid.is_busy() and timeout.time_left > 0.0:
+		await process_frame
+	check(not grid.is_busy(), "salve terminée dans le délai imparti")
+	await create_timer(1.6).timeout
+	check(grid.vfx.get_child_count() == 0, "plus aucun sprite ni accent de sort après la salve")
 	check(layer.get_child_count() <= base + 2, "couche FX revenue au repos (%d, base %d)" % [layer.get_child_count(), base])
 	pm.delete_save(4)
 	print("ÉCHECS : %d" % fails)
