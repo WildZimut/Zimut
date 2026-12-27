@@ -4420,6 +4420,148 @@ func sell_item(data: Dictionary, inv_index: int) -> Dictionary:
 	return {"ok": true, "gold": gold, "reason": ""}
 
 
+# ── Passe 04 (01) : stocks des bâtisses et achat atomique ─────────────────────────────
+## Prix unitaires des consommables. Les équipements sont tarifés à 4 × leur prix de vente.
+const SHOP_PRICES := {
+	"elixir_force": 60,
+	"philtre_intelligence": 60,
+	"tonique_vita": 50,
+	"gris_gris": 80,
+	"corne_rituelle": 40,
+}
+
+const SHOP_CONSUMABLES := {
+	"herboristerie": ["elixir_force", "philtre_intelligence", "corne_rituelle", "gris_gris"],
+	"boulangerie": ["tonique_vita"],
+}
+
+const SHOP_EQUIPMENT_COUNT := 6
+const SHOP_EQUIPMENT_BUILDINGS: Array[String] = ["forge", "boutique"]
+const SHOP_FORGE_SLOTS: Array[String] = ["arme", "armure"]
+
+
+## Emplacement d'équipement d'une recette ("" si son type n'est pas portable).
+func _shop_recipe_slot(recipe: Dictionary) -> String:
+	return slot_for_type(String(recipe.get("type", "")))
+
+
+## La forge vend armes et armures ; la boutique tous les autres équipements et accessoires.
+func _shop_recipe_allowed(recipe: Dictionary, building: String) -> bool:
+	var slot: String = _shop_recipe_slot(recipe)
+	if slot == "":
+		return false
+	if building == "forge":
+		return SHOP_FORGE_SLOTS.has(slot)
+	if building == "boutique":
+		return not SHOP_FORGE_SLOTS.has(slot)
+	return false
+
+
+## Stock affiché par une bâtisse. Les consommables sont rechargeables ; les six équipements
+## sont tirés sans hasard d'exécution depuis zone | bâtisse | niveau joueur. Leur identifiant
+## ne contient pas le niveau : un article acheté ne réapparaît donc pas après une montée de niveau.
+## Cette fonction ne modifie pas la sauvegarde.
+func shop_stock(data: Dictionary, zone: String, building: String) -> Array:
+	var out: Array = []
+	for id: String in (SHOP_CONSUMABLES.get(building, []) as Array):
+		var def: Dictionary = CONSUMABLES.get(id, {}) as Dictionary
+		if def.is_empty():
+			continue
+		out.append({
+			"id": "consumable:" + id,
+			"kind": "consumable",
+			"consumable_id": id,
+			"label": String(def.get("label", id)),
+			"icon": String(def.get("icon", "")),
+			"price": int(SHOP_PRICES.get(id, 0)),
+		})
+	if not SHOP_EQUIPMENT_BUILDINGS.has(building):
+		return out
+	var level: int = maxi(1, HeroUnlock.player_level(data))
+	var bought: Dictionary = data.get("shop_bought", {}) as Dictionary
+	var candidates: Array = []
+	for recipe: Dictionary in craft_recipes():
+		if int(recipe.get("level", 1)) > level or not _shop_recipe_allowed(recipe, building):
+			continue
+		if _item_for_recipe(recipe).is_empty():
+			continue
+		var key: String = "%s|%s|%s|%s" % [zone, building, String(recipe.get("type", "")), String(recipe.get("name", ""))]
+		candidates.append({
+			"recipe": recipe,
+			"key": key,
+			"score": absi(hash(key + "|%d" % level)),
+		})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["score"]) != int(b["score"]):
+			return int(a["score"]) < int(b["score"])
+		return String(a["key"]) < String(b["key"])
+	)
+	# Le tirage initial reste fixe : après un achat, la place reste vide plutôt que d'être
+	# silencieusement remplacée par un septième article.
+	for n: int in range(mini(SHOP_EQUIPMENT_COUNT, candidates.size())):
+		var candidate: Dictionary = candidates[n]
+		var key: String = String(candidate["key"])
+		var article_id: String = "equipment:" + key
+		if bool(bought.get(article_id, false)):
+			continue
+		var rarity: String = "rare" if absi(hash(key + "|rarity")) % 4 == 0 else "commun"
+		var item: Dictionary = forged_item_ranked(candidate["recipe"] as Dictionary, 1, rarity)
+		if item.is_empty():
+			continue
+		out.append({
+			"id": article_id,
+			"kind": "equipment",
+			"item": item,
+			"label": ItemRules.display_name(item),
+			"price": 4 * sell_price(item),
+		})
+	return out
+
+
+## Achète un article du stock courant : valide, débite puis livre sans interruption.
+## L'article transmis par l'interface ne sert que d'identifiant ; prix et objet sont relus
+## dans le stock canonique, ce qui invalide aussi les anciens boutons après un achat.
+## Retourne { ok, reason, price }. Aucun débit ni livraison en cas de refus.
+func buy_item(data: Dictionary, zone: String, building: String, article: Dictionary) -> Dictionary:
+	var article_id: String = String(article.get("id", ""))
+	var chosen: Dictionary = {}
+	for current: Dictionary in shop_stock(data, zone, building):
+		if String(current.get("id", "")) == article_id:
+			chosen = current
+			break
+	if chosen.is_empty():
+		return {"ok": false, "reason": "Cet article n'est plus en stock.", "price": 0}
+	var price: int = int(chosen.get("price", 0))
+	if price <= 0:
+		return {"ok": false, "reason": "Cet article n'a pas de prix valide.", "price": 0}
+	var kind: String = String(chosen.get("kind", ""))
+	var consumable_id: String = String(chosen.get("consumable_id", ""))
+	var item: Dictionary = chosen.get("item", {}) as Dictionary
+	if kind == "consumable" and not CONSUMABLES.has(consumable_id):
+		return {"ok": false, "reason": "Ce consommable est inconnu.", "price": price}
+	if kind == "equipment" and (item.is_empty() or typeof(data.get("inventory", [])) != TYPE_ARRAY):
+		return {"ok": false, "reason": "L'inventaire ne peut pas recevoir cet objet.", "price": price}
+	if kind not in ["consumable", "equipment"]:
+		return {"ok": false, "reason": "Type d'article inconnu.", "price": price}
+	var available: int = int(data.get("gold", 0))
+	if available < price:
+		return {"ok": false, "reason": "Or insuffisant : %d pièces requises (%d disponibles)." % [price, available], "price": price}
+	# Toutes les validations sont passées : débit et livraison forment une seule opération synchrone.
+	if kind == "consumable":
+		data["gold"] = available - price
+		add_consumable(data, consumable_id, 1)
+	else:
+		var inv: Array = data.get("inventory", []) as Array
+		data["gold"] = available - price
+		inv.append(item.duplicate(true))
+		data["inventory"] = inv
+		var bought: Dictionary = data.get("shop_bought", {}) as Dictionary
+		bought[article_id] = true
+		data["shop_bought"] = bought
+		progression_changed.emit()
+	return {"ok": true, "reason": "", "price": price}
+
+
 func salvage_item(data: Dictionary, inv_index: int) -> Dictionary:
 	## Retourne { "ok": bool, "gains": {res: n}, "reason": "" }
 	var inv: Array = data.get("inventory", [])
