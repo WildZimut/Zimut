@@ -33,7 +33,9 @@ static func invitation_zone(save: Dictionary, adv: Dictionary) -> String:
 static func check(scene: Node) -> bool:
 	if not is_instance_valid(scene):
 		return false
-	if bool(scene.get("_left")) or bool(scene.get("_entering_combat")):
+	# Comparaison plutôt que bool(null) : _entering_combat n'existe que dans la vue ISO.
+	# Object.get() renvoie null pour une propriété absente et bool(null) est invalide en GDScript.
+	if scene.get("_left") == true or scene.get("_entering_combat") == true:
 		return false
 	if scene.get("_modal_root") != null or scene.get("_overlay") != null:
 		return false

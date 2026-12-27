@@ -1,0 +1,146 @@
+name: Diagnostic strict temporaire Passe 04 quêtes
+
+on:
+  pull_request:
+    branches: [ zimut-2.0 ]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  diagnostic:
+    name: Capturer les tests stricts Passe 04 quêtes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Godot 4.7.2
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip Godot_v4.7.2-stable_linux.x86_64.zip
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
+          sudo mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Capturer import et tests sans interrompre le diagnostic
+        run: |
+          cd prototype/zimut
+          mkdir -p /tmp/diag-passe04
+          rm -f /tmp/diag-passe04/*
+          set +e
+          timeout 600 godot --headless --editor --path . --import > /tmp/diag-passe04/import.log 2>&1
+          echo $? > /tmp/diag-passe04/import.rc
+          : > /tmp/diag-passe04/results.txt
+          run_test() {
+            local t="$1"
+            local rc=0
+            timeout 90 godot --headless --path . -s "tests/$t.gd" > "/tmp/diag-passe04/$t.log" 2>&1 || rc=$?
+            echo "${t}|${rc}" >> /tmp/diag-passe04/results.txt
+          }
+          for t in test_passe04_quetes_principales test_quetes_principales test_passe03_deblocage_joueur test_journal_quetes_v565 test_qp_interface test_carte_zoom test_atlas_interieurs test_quitter_carte test_pnjs_quetes; do
+            run_test "$t"
+          done
+          verdict=0
+          import_rc=$(cat /tmp/diag-passe04/import.rc)
+          if [ "$import_rc" -ne 0 ] || grep -Eq 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/diag-passe04/import.log; then
+            verdict=1
+          fi
+          while IFS='|' read -r t rc; do
+            if [ "$rc" -ne 0 ] || grep -Eq 'ÉCHEC |ÉCHECS : [1-9]|SCRIPT ERROR|Parse Error|Failed to load script' "/tmp/diag-passe04/$t.log"; then
+              verdict=1
+            fi
+          done < /tmp/diag-passe04/results.txt
+          echo "$verdict" > /tmp/diag-passe04/verdict.txt
+          exit 0
+
+      - name: Publier les résultats dans la PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+
+          root = Path('/tmp/diag-passe04')
+          title = 'Passe 04 quêtes'
+          priority = set('test_passe04_quetes_principales test_quitter_carte'.split())
+          error_re = re.compile(r'ÉCHEC |ÉCHECS : [1-9]|SCRIPT ERROR|Parse Error|Failed to load script')
+          script_re = re.compile(r'SCRIPT ERROR|Parse Error|Failed to load script')
+          ansi_re = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
+
+          def read(name):
+              path = root / name
+              return ansi_re.sub('', path.read_text(errors='replace')) if path.exists() else ''
+
+          results = []
+          for line in read('results.txt').splitlines():
+              fields = line.split('|', 1)
+              if len(fields) != 2:
+                  continue
+              name, rc = fields
+              log = read(f'{name}.log')
+              results.append((name, rc, log, bool(error_re.search(log)) or rc != '0'))
+
+          import_rc = read('import.rc').strip() or 'absent'
+          import_log = read('import.log')
+          import_bad = import_rc != '0' or bool(script_re.search(import_log))
+          blocking = [name for name, rc, log, bad in results if bad]
+          verdict = read('verdict.txt').strip() or ('1' if import_bad or blocking else '0')
+          parts = [
+              f'## Diagnostic strict temporaire — {title}',
+              '',
+              f"Commit de tête : `{os.environ.get('HEAD_SHA', '')}`  ",
+              f"Run : `{os.environ.get('GITHUB_RUN_ID', '')}`",
+              '',
+              f"Verdict automatique : **{'BLOQUANT' if verdict != '0' else 'AUCUNE ERREUR BLOQUANTE DÉTECTÉE'}**.",
+              'Critères : code retour non nul, `ÉCHEC`, `ÉCHECS : [1-9]`, `SCRIPT ERROR`, `Parse Error` ou `Failed to load script`.',
+              'Ce workflow et son commentaire sont temporaires ; ils seront retirés après lecture.',
+              '',
+              f"Import Godot : code retour `{import_rc}` — {'BLOQUANT' if import_bad else 'OK'}.",
+              '',
+              '### Résultats',
+          ]
+          for name, rc, log, bad in results:
+              oks = len(re.findall(r'^\s*ok\s', log, re.M))
+              errors = len(script_re.findall(log))
+              parts.append(f"- `{name}` — code `{rc}`, {oks} assertions `ok`, {errors} erreur(s) script : **{'BLOQUANT' if bad else 'OK'}**")
+          if not results:
+              parts.append('- Aucun résultat capturé ; voir le journal du workflow.')
+
+          logs_to_show = [name for name, rc, log, bad in results if bad or name in priority]
+          if import_bad:
+              logs_to_show.insert(0, 'import')
+          for name in logs_to_show:
+              log = import_log if name == 'import' else read(f'{name}.log')
+              if not log:
+                  log = 'Journal absent.'
+              if len(log) > 12000:
+                  log = log[:5000] + '\n[… milieu tronqué …]\n' + log[-6500:]
+              parts.extend(['', f'### Journal : {name}', '', '```text', log, '```'])
+          body = '\n'.join(parts)
+          if len(body) > 60000:
+              body = body[:59000] + '\n\n[… commentaire tronqué …]'
+          result = subprocess.run([
+              'gh', 'api', '--method', 'POST',
+              f"repos/{os.environ['GITHUB_REPOSITORY']}/issues/{os.environ['PR_NUMBER']}/comments",
+              '-f', f'body={body}',
+          ], check=False)
+          print(f'Publication du diagnostic : code retour {result.returncode}')
+          PY
+
+      - name: Faire échouer le diagnostic si un critère strict est présent
+        if: always()
+        run: |
+          if [ -f /tmp/diag-passe04/verdict.txt ]; then
+            exit "$(cat /tmp/diag-passe04/verdict.txt)"
+          fi
+          exit 1

@@ -62,6 +62,7 @@ var _quests_holder: Control = null
 var _quest_rows: Array = []            # [{entry, button}]
 var _quest_detail: VBoxContainer = null
 var _quest_sel: String = ""            # "<zone>:<pnj>" choisi
+var _quest_sel_explicit: bool = false  # vrai si le joueur ou un guidage a choisi cette clé
 var _quest_guide_zone: String = ""      # nation visée par « Me guider », même si elle n'est pas courante
 var _quest_list_scroll: ScrollContainer = null
 var _nation_maps: Dictionary = {}          # zone -> Adv3DMinimap plein écran de l'onglet nation
@@ -108,6 +109,7 @@ func open_quests(key: String = "") -> void:
 	var reselect: bool = key != "" and _quests_holder != null and is_instance_valid(_quests_holder)
 	if key != "":
 		_quest_sel = key
+		_quest_sel_explicit = true
 	select_tab(_ids.find(TAB_QUESTS))
 	if reselect:
 		for r: Dictionary in _quest_rows:
@@ -1282,13 +1284,16 @@ func _ensure_quests() -> void:
 		list.add_child(U.lbl("Aucune quête secondaire pour l'instant : parlez aux habitants des villages (marque « ! »).", 20, U.C_DIM))
 
 	# Sélection explicite d'abord ; sinon priorité absolue à une quête à rendre, puis en cours.
-	# Une simple offre principale ne peut donc jamais masquer le travail déjà accompli.
+	# Une sélection automatique antérieure n'est pas explicite : après reconstruction, une ancienne
+	# offre ne peut donc pas masquer une quête devenue prête.
 	var sel: Dictionary = {}
-	for r: Dictionary in _quest_rows:
-		if String(r["entry"]["key"]) == _quest_sel:
-			sel = r["entry"]
-			break
+	if _quest_sel_explicit:
+		for r: Dictionary in _quest_rows:
+			if String(r["entry"]["key"]) == _quest_sel:
+				sel = r["entry"]
+				break
 	if sel.is_empty():
+		_quest_sel_explicit = false
 		for status: String in ["ready", "active"]:
 			for r2: Dictionary in _quest_rows:
 				if String(r2["entry"]["st"]) == status:
@@ -1298,7 +1303,7 @@ func _ensure_quests() -> void:
 				break
 	if sel.is_empty() and not _quest_rows.is_empty():
 		sel = _quest_rows[0]["entry"]
-	_select_quest(sel)
+	_select_quest(sel, false)
 
 
 func _quest_row(e: Dictionary) -> Button:
@@ -1332,12 +1337,14 @@ func _quest_row(e: Dictionary) -> Button:
 	return b
 
 
-func _select_quest(e: Dictionary) -> void:
+func _select_quest(e: Dictionary, explicit: bool = true) -> void:
 	for c: Node in _quest_detail.get_children():
 		c.queue_free()
 	if e.is_empty():
 		_quest_detail.add_child(U.lbl("Les habitants des villages vous confieront des quêtes.", 21, U.C_DIM))
 		return
+	if explicit:
+		_quest_sel_explicit = true
 	_quest_sel = String(e["key"])
 	if bool(e.get("main", false)):
 		_select_main_quest(e)

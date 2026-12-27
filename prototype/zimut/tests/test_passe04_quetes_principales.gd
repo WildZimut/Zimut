@@ -69,6 +69,7 @@ func _test_journal(pm: Node, data: Dictionary, adv: Dictionary, Atlas: GDScript,
 			ready_key = String(e["key"])
 			break
 	ck(ready_key != "", "fixture : une quête secondaire est à rendre")
+	var secondary_save_key: String = String(secondary["id"])
 
 	# Niveau 9 : cadre présent tout en haut, ligne verrouillée exacte, aucune entrée principale.
 	(data["player"] as Dictionary)["level"] = 9
@@ -109,6 +110,32 @@ func _test_journal(pm: Node, data: Dictionary, adv: Dictionary, Atlas: GDScript,
 		and main_button.text.contains("Orlane"), "entrée principale : titre, nation, état à démarrer et progression")
 	ck(String(atlas10._quest_sel) == ready_key, "sélection par défaut : la quête à rendre passe avant l'offre principale")
 	atlas10.queue_free()
+	await process_frame
+
+	# Une sélection automatique ne devient pas explicite après reconstruction du journal.
+	var adv_rebuild: Dictionary = adv.duplicate(true)
+	(adv_rebuild["quests"] as Dictionary)[secondary_save_key]["st"] = "offer"
+	var rebuilt: Control = Atlas.new()
+	root.add_child(rebuilt)
+	rebuilt.setup(data, adv_rebuild, "foret_sylve", {}, null)
+	rebuilt.open_quests()
+	await process_frame
+	ck(String(rebuilt._quest_sel) == "foret_sylve:main" and not bool(rebuilt._quest_sel_explicit),
+		"fixture : une offre est seulement sélectionnée automatiquement")
+	(adv_rebuild["quests"] as Dictionary)[secondary_save_key]["st"] = "ready"
+	var old_holder: Control = rebuilt._quests_holder
+	rebuilt._panels.erase(old_holder)
+	rebuilt._content.remove_child(old_holder)
+	old_holder.queue_free()
+	rebuilt._quests_holder = null
+	rebuilt._quest_detail = null
+	rebuilt._quest_list_scroll = null
+	rebuilt._quest_rows.clear()
+	rebuilt.open_quests()
+	await process_frame
+	ck(String(rebuilt._quest_sel) == ready_key,
+		"reconstruction : l'ancienne offre automatique ne masque pas la quête devenue à rendre")
+	rebuilt.queue_free()
 	await process_frame
 
 	# Guidage depuis une autre nation : onglet Sylve et deux cartes centrées sur Orlane.
@@ -271,7 +298,48 @@ func _boot() -> void:
 	settings.tutorial_enabled = old_tutorial
 	sc.queue_free()
 	await process_frame
+
+	# La vue Open3D n'a pas de propriété _entering_combat : le garde partagé doit accepter
+	# cette absence sans bool(null), puis afficher la même invitation et ses vrais boutons.
+	var open_data: Dictionary = pm.new_game(5, "Passe04QuetesOpen3D")
+	pm.rebuild_team(open_data, ["Tank"])
+	(open_data["player"] as Dictionary)["level"] = 9
+	open_data["level"] = 9
+	open_data["campaign_mode"] = "adventure"
+	open_data["adventure_view"] = "open3d"
+	var open_adv: Dictionary = pm.adventure_state(open_data)
+	open_data["adventure"] = open_adv
+	pm.adventure_unlock_zone(open_adv, "foret_sylve")
+	pm.adventure_enter_zone(open_adv, "foret_sylve")
+	gm.active_save = open_data
+	gm.active_slot = 5
+	Invitation.reset_sessions()
+	var open_sc: Node = (load("res://scenes/AdventureOpen3D.tscn") as PackedScene).instantiate()
+	root.add_child(open_sc)
+	await create_timer(1.0).timeout
+	ck(_invitation(open_sc) == null, "Open3D niveau 9 : pas d'invitation et propriété ISO absente tolérée")
+	(open_data["player"] as Dictionary)["level"] = 10
+	open_data["level"] = 10
+	Invitation.reset_sessions()
+	open_sc._check_main_quest_invitation()
+	await process_frame
+	await process_frame
+	var open_modal: Control = _invitation(open_sc)
+	ck(open_modal != null, "Open3D niveau 10 : invitation affichée sans erreur de garde")
+	if open_modal != null:
+		var open_later: Button = _named(open_modal, "MainQuestLater") as Button
+		ck(open_later != null, "Open3D : le bouton Plus tard est présent")
+		if open_later != null:
+			open_later.pressed.emit()
+			await process_frame
+			open_sc._check_main_quest_invitation()
+			ck(_invitation(open_sc) == null, "Open3D : Plus tard ne répète pas l'invitation dans la session")
+	open_sc.queue_free()
+	await process_frame
+	pm.delete_save(5)
 	pm.delete_save(4)
+	gm.active_save = {}
+	gm.active_slot = -1
 	print("")
 	print("ÉCHECS : %d" % fails)
 	quit(1 if fails > 0 else 0)
