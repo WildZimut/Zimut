@@ -35,6 +35,7 @@ var _night_windows: Array = []
 var _village_settlement: Dictionary = {}
 var _interiors: Array = []           # P7.2 : bâtisses visitables [{interior, kind, cell, door, village}]
 var _interior_target: int = -1       # bâtisse visée d'un toucher : l'intérieur s'ouvre à l'arrivée (P7.2)
+var _act_interior: int = -1          # Passe 03 (03) : bâtisse à portée du bouton « Entrer »
 ## Hauteur d'un PNJ dessiné (m, avant l'échelle des personnages) et figurants.
 const NPC_SPRITE_H := 1.75
 const VILLAGERS_PER_VILLAGE := 4
@@ -275,13 +276,6 @@ func _tap_at(screen_pos: Vector2) -> void:
 	_npc_target = -1
 	_villager_target = -1
 	_interior_target = -1
-	# P7.2 : toucher une bâtisse à intérieur amène à son seuil — la pièce s'ouvre à l'arrivée.
-	for i: int in range(_interiors.size()):
-		var bld: Vector3 = _interiors[i]["cell"] as Vector3
-		if Vector2(bld.x, bld.z).distance_to(Vector2(p.x, p.z)) < 2.4:
-			target = _interiors[i]["door"] as Vector3
-			_interior_target = i
-			break
 	for id: int in _mob_nodes.keys():
 		var n: Node3D = _mob_nodes[id]
 		if is_instance_valid(n) and Vector2(n.position.x, n.position.z).distance_to(Vector2(p.x, p.z)) < 1.6:
@@ -299,6 +293,13 @@ func _tap_at(screen_pos: Vector2) -> void:
 		if Vector2(vn.position.x, vn.position.z).distance_to(Vector2(p.x, p.z)) < 1.6:
 			target = vn.position + (explorer.position - vn.position).normalized() * 1.2
 			_villager_target = i
+	# Passe 03 (03) : toucher la bâtisse elle-même (façade, toit, panneau, seuil) amène à son seuil
+	# — priorité aux personnages, déjà traités au-dessus.
+	if _interior_target < 0 and _npc_target < 0 and _villager_target < 0:
+		var hit_i: int = _interior_hit(screen_pos)
+		if hit_i >= 0:
+			target = _interiors[hit_i]["door"] as Vector3
+			_interior_target = hit_i
 	if iso.go_to(target):
 		_show_tap_marker(iso.destination(), true)
 	else:
@@ -794,24 +795,88 @@ func _update_village_audio(delta: float) -> void:
 ## gagnent une enseigne à leur seuil ; quand le héros arrive devant, la pièce s'ouvre.
 func _spawn_interiors() -> void:
 	for d: Dictionary in AdvIsoInterior.interior_doors(terrain):
-		var door: Vector3 = Adv3DWorld.cell_center(d["door"] as Vector2i)
-		if not _villager_free(door):
-			continue                 # la scène dispose : le seuil doit rester praticable
+		var home: Vector2i = d["village"] as Vector2i
+		var cell: Vector2i = d["cell"] as Vector2i
+		var door_cell: Variant = d["door"]
+		if not _villager_free(Adv3DWorld.cell_center(door_cell)):
+			# Passe 03 (03) : seuil refusé — autre case adjacente praticable, sinon la bâtisse
+			# n'est ni en jeu ni sur la carte (une seule liste partagée).
+			var alt: Variant = AdvIsoInterior._door_near(terrain, cell, home, door_cell)
+			if alt == null or not _villager_free(Adv3DWorld.cell_center(alt)):
+				continue
+			door_cell = alt
+		var door: Vector3 = Adv3DWorld.cell_center(door_cell)
 		var mark: Node3D = AdvIsoWorld.make_card("acc_enseigne", 1.2)
 		if mark != null:
 			mark.position = door
 			world_root.add_child(mark)
-		_interiors.append({"interior": d["interior"], "kind": d["kind"],
-			"cell": Adv3DWorld.cell_center(d["cell"] as Vector2i), "map_cell": d["cell"],
-			"door": door, "village": Adv3DWorld.cell_center(d["village"] as Vector2i), "mark": mark})
+		# Passe 03 (03) : panneau billboard « icône + nom » au-dessus de la bâtisse (lisible devant
+		# le décor), réservé aux bâtisses visitables, et halo au sol sur le seuil.
+		var iid: String = String(d["interior"])
+		var sign := Label3D.new()
+		sign.text = "%s %s" % [AdvIsoInterior.icone(iid), AdvIsoInterior.short_name(iid)]
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.no_depth_test = true
+		sign.fixed_size = true
+		sign.pixel_size = 0.0016
+		sign.font_size = 56
+		sign.outline_size = 14
+		sign.render_priority = 10
+		sign.modulate = Color(0.99, 0.95, 0.85)
+		sign.outline_modulate = Color(0.10, 0.06, 0.03, 0.95)
+		sign.position = Adv3DWorld.cell_center(cell) + Vector3(0.0, 3.6, 0.0)
+		sign.name = "Panneau"
+		world_root.add_child(sign)
+		var halo: Node3D = AdvIsoInterior.make_halo(AdvIsoInterior.accent(iid))
+		halo.position = door + Vector3(0.0, 0.06, 0.0)
+		halo.name = "Halo"
+		world_root.add_child(halo)
+		_interiors.append({"interior": iid, "kind": d["kind"],
+			"cell": Adv3DWorld.cell_center(cell), "map_cell": cell,
+			"door": door, "village": Adv3DWorld.cell_center(home), "mark": mark})
+	# Passe 03 (03) : la carte lit exactement cette liste (cohérence jeu/carte) — avec la case
+	# du seuil, pour vérifier qu'elle est praticable.
+	var registre: Array = []
+	for it: Dictionary in _interiors:
+		registre.append({"cell": it["map_cell"], "name": AdvIsoInterior.short_name(String(it["interior"])),
+			"door": Adv3DWorld.world_to_cell(it["door"] as Vector3)})
+	AdvIsoInterior.register_doors(zone_id, registre)
 
 
 ## Passe 02 (07) : les intérieurs ouverts de la carte, identifiables sur la mini-carte (cases).
 func minimap_interiors() -> Array:
 	var out: Array = []
 	for d: Dictionary in _interiors:
-		out.append({"cell": d["map_cell"]})
+		out.append({"cell": d["map_cell"], "name": AdvIsoInterior.short_name(String(d["interior"]))})
 	return out
+
+
+## Passe 03 (03) : le toucher vise le sprite ENTIER de la bâtisse (façade, toit, panneau et seuil),
+## testé en espace écran — en iso, toucher le sol au pied du mur vise la case derrière et le
+## toucher rateait. Priorité aux PNJ / monstres : appelé seulement si aucun n'est visé.
+func _interior_hit(screen_pos: Vector2) -> int:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return -1
+	for i: int in range(_interiors.size()):
+		var cell: Vector3 = _interiors[i]["cell"] as Vector3
+		var door: Vector3 = _interiors[i]["door"] as Vector3
+		var lo: Vector2 = Vector2(INF, INF)
+		var hi: Vector2 = Vector2(-INF, -INF)
+		var ok: bool = true
+		for wp: Vector3 in [Vector3(cell.x, 0.1, cell.z), Vector3(cell.x, 3.0, cell.z), Vector3(cell.x, 4.6, cell.z), Vector3(door.x, 0.1, door.z)]:
+			if cam.is_position_behind(wp):
+				ok = false
+				break
+			var sp: Vector2 = cam.unproject_position(wp)
+			lo = lo.min(sp)
+			hi = hi.max(sp)
+		if not ok:
+			continue
+		var rect: Rect2 = Rect2(lo, hi - lo).grow(maxf(28.0, (hi.y - lo.y) * 0.75))
+		if rect.size.x >= 48.0 and rect.size.y >= 48.0 and rect.has_point(screen_pos):
+			return i
+	return -1
 
 
 ## P7.2 : une bâtisse a été touchée — dès que le héros atteint son seuil, on ouvre la pièce
@@ -1907,6 +1972,23 @@ func _painted_exit(key: String) -> Dictionary:
 
 
 func _update_action_button(pos2: Vector2) -> void:
+	# Passe 03 (03) : héros à moins de DOOR_REACH du seuil d'une bâtisse visitable (tactile et
+	# stick) → bouton « Entrer — La forge » ; prioritaire sur les lieux et les sentiers.
+	var near_i: int = -1
+	var best: float = AdvIsoInterior.DOOR_REACH
+	for i: int in range(_interiors.size()):
+		var door: Vector3 = _interiors[i]["door"] as Vector3
+		var d: float = Vector2(door.x - pos2.x, door.z - pos2.y).length()
+		if d <= best:
+			best = d
+			near_i = i
+	if near_i >= 0:
+		_act_interior = near_i
+		_act_btn.visible = true
+		_act_btn.disabled = false
+		_act_btn.text = "🚪  Entrer — %s" % AdvIsoInterior.short_name(String(_interiors[near_i]["interior"]))
+		return
+	_act_interior = -1
 	super._update_action_button(pos2)
 	var poi: Dictionary = _painted_exit(_act_poi_key)
 	if poi.is_empty():
@@ -1917,6 +1999,12 @@ func _update_action_button(pos2: Vector2) -> void:
 
 
 func _on_action_pressed() -> void:
+	# Passe 03 (03) : « Entrer » — ouvre l'intérieur de la bâtisse à portée (même au stick).
+	if _act_interior >= 0 and _modal_root == null:
+		var idx: int = _act_interior
+		_act_interior = -1
+		_open_interior(idx)
+		return
 	var poi: Dictionary = _painted_exit(_act_poi_key)
 	if poi.is_empty() or _modal_root != null:
 		super._on_action_pressed()

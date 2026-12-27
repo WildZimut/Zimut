@@ -551,11 +551,12 @@ func _setup_nation_map(mm: Adv3DMinimap, zone: String) -> void:
 					"level": int(ex.get("level", 0)), "visited": unlocked.has(to2)})
 	mm.set_markers(pois, gates, [])
 	mm.set_npcs(npc_pins(_adv, zone))
-	# Bâtisses visitables des villages (forge, échoppe…) : mêmes cases que les seuils posés en jeu
-	# par AdventureIso (même terrain, même tirage déterministe) — la légende ne ment plus.
+	# Bâtisses visitables des villages (forge, échoppe…) : Passe 03 (03) — une seule liste
+	# partagée : les seuils réellement posés par AdventureIso (registre), sinon la détection
+	# statique ; le seuil refusé n'apparaît ni en jeu ni sur la carte.
 	var inters: Array = []
-	for d: Dictionary in AdvIsoInterior.interior_doors(terrain):
-		inters.append({"cell": d["cell"]})
+	for d: Dictionary in AdvIsoInterior.map_doors(zone, terrain):
+		inters.append({"cell": d["cell"], "name": AdvIsoInterior.short_name(String(d["interior"]))})
 	mm.set_interiors(inters)
 	if zone == _zone and not _player.is_empty():
 		mm.set_player(Vector2(_player.get("cell", Vector2.ZERO)), float(_player.get("yaw", 0.0)))

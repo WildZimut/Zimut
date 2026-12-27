@@ -423,11 +423,6 @@ func _draw() -> void:
 			continue
 		var kind: String = "dungeon" if bool(p.get("dungeon", false)) else String(p.get("kind", ""))
 		_icon_poi(kind, pp, sz, bool(p["done"]), bool(p.get("locked", false)))
-	for it2: Dictionary in _interiors:
-		var ip2: Vector2 = origin + (Vector2(it2["cell"]) + Vector2(0.5, 0.5)) * cell
-		if not area_rect.grow(sz * 0.5).has_point(ip2):
-			continue
-		_icon_poi("interior", ip2, sz, false)
 	for m: Vector2i in _mobs:
 		var mp: Vector2 = origin + (Vector2(m) + Vector2(0.5, 0.5)) * cell
 		if not area_rect.grow(sz * 0.5).has_point(mp):
@@ -436,6 +431,16 @@ func _draw() -> void:
 	if full:
 		_draw_gate_labels(origin, cell, area_rect)
 	_draw_npcs(origin, cell, sz, area_rect)
+	# Passe 03 (03) : bâtisses visitables — icône plus grande que les autres lieux, nom affiché au
+	# zoom ≥ 2, dessinées après les PNJ pour ne pas être masquées.
+	if full:
+		for it2: Dictionary in _interiors:
+			var ip2: Vector2 = origin + (Vector2(it2["cell"]) + Vector2(0.5, 0.5)) * cell
+			if not area_rect.grow(sz * 0.5).has_point(ip2):
+				continue
+			_icon_poi("interior", ip2, sz * 1.35, false)
+			if zoom >= 2.0 and String(it2.get("name", "")) != "":
+				_interior_label(String(it2["name"]), ip2)
 	# joueur : épingle avec le visage du héros
 	if _has_player or not full:
 		var pl: Vector2 = origin + _player * cell
@@ -537,6 +542,23 @@ const LEGEND_ITEMS := [["interior", "Bâtisse visitable"], ["dungeon", "Donjon"]
 
 ## V565 : PNJ de quête — pastille portant leur marque ; donneur (or) et destinataire (bleu) agrandis, avec leur nom.
 const NPC_COL := {"giver": Color(1.0, 0.80, 0.30), "target": Color(0.45, 0.80, 1.0), "": Color(0.92, 0.90, 0.84)}
+
+
+## Passe 03 (03) : nom d'une bâtisse visitable sous son icône (carte plein écran, zoom ≥ 2).
+func _interior_label(txt: String, c: Vector2) -> void:
+	var f: Font = ThemeDB.fallback_font
+	var fs: int = 16
+	var tw: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var box := Rect2(c + Vector2(-tw * 0.5 - 6.0, 9.0), Vector2(tw + 12.0, 24.0))
+	box.position.x = clampf(box.position.x, 4.0, size.x - box.size.x - 4.0)
+	box.position.y = clampf(box.position.y, 4.0, size.y - box.size.y - 4.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.07, 0.12, 0.88)
+	sb.border_color = Color(0.95, 0.78, 0.40)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	draw_style_box(sb, box)
+	draw_string(f, box.position + Vector2(6.0, 17.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.95, 0.90))
 
 
 func _draw_npcs(origin: Vector2, cell: float, sz: float, area_rect: Rect2 = Rect2()) -> void:
