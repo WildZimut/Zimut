@@ -2166,8 +2166,12 @@ static func decor_list(t: Dictionary, rng: RandomNumberGenerator) -> Array:
 				for dn: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 					if paths.has(c + dn) and rng.randf() < 0.45:
 						var edge := Vector2(dn) * cs * 0.45
-						out.append([["grass", "grass", "flowers", "grass"][rng.randi_range(0, 3)], ctr.x + edge.x + rng.randf_range(-0.6, 0.6),
-							ctr.y + edge.y + rng.randf_range(-0.6, 0.6), rng.randf_range(0.35, 0.55)])
+						var efam: String = ["grass", "grass", "flowers", "grass"][rng.randi_range(0, 3)]
+						var ex: float = ctr.x + edge.x + rng.randf_range(-0.6, 0.6)
+						var ey: float = ctr.y + edge.y + rng.randf_range(-0.6, 0.6)
+						if keep_clear.has(Vector2i(floori(ex / cs), floori(ey / cs))):
+							continue
+						out.append([efam, ex, ey, rng.randf_range(0.35, 0.55)])
 			# Semis d'herbes hors sentiers : densité « Wakfu » sans bloquer le passage.
 			if not paths.has(c) and rng.randf() < 0.55:
 				var n: int = rng.randi_range(1, 2)
