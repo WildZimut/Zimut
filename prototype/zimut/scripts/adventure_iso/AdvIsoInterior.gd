@@ -112,11 +112,14 @@ static func interior_doors(t: Dictionary) -> Array:
 ## Le seuil : une case praticable collée à la bâtisse, la plus proche du lieu du village
 ## (déterministe). Les sentiers du village sont admis — le seuil d'une boutique est devant, sur le
 ## chemin — de même que les ponts et quais ; sont écartés l'eau, les obstacles, les cases interdites.
-static func _door_near(t: Dictionary, c: Vector2i, home: Vector2i) -> Variant:
+## Passe 03 (03) : `banned` écarte un seuil refusé par la scène (case occupée en jeu).
+static func _door_near(t: Dictionary, c: Vector2i, home: Vector2i, banned: Variant = null) -> Variant:
 	var best: int = 1 << 20
 	var out: Variant = null
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var e: Vector2i = c + d
+		if banned != null and e == (banned as Vector2i):
+			continue
 		if not _door_walkable(t, e):
 			continue
 		var dist: int = (e - home).length_squared()
@@ -151,6 +154,76 @@ static func image_path(interior_id: String) -> String:
 static func title(interior_id: String) -> String:
 	var d: Dictionary = INTERIORS.get(String(interior_id), {})
 	return String(d.get("titre", ""))
+
+
+## Passe 03 (03) : nom court pour le panneau au-dessus de la bâtisse et la carte.
+static func short_name(interior_id: String) -> String:
+	match String(interior_id):
+		"forge":
+			return "Forge"
+		"herboristerie":
+			return "Herboristerie"
+		"boulangerie":
+			return "Boulangerie"
+		"boutique":
+			return "Boutique"
+	return "Maison"
+
+
+## Passe 03 (03) : pictogramme du panneau (icône + nom au-dessus de la bâtisse).
+static func icone(interior_id: String) -> String:
+	match String(interior_id):
+		"forge":
+			return "⚒"
+		"herboristerie":
+			return "🌿"
+		"boulangerie":
+			return "🥖"
+		"boutique":
+			return "⚖"
+	return "🏠"
+
+
+## Passe 03 (03) : halo discret au sol sous le seuil d'une bâtisse visitable (disque doux).
+static func make_halo(col: Color) -> MeshInstance3D:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y: int in range(64):
+		for x: int in range(64):
+			var d: float = Vector2(float(x) + 0.5 - 32.0, float(y) + 0.5 - 32.0).length() / 30.0
+			var a: float = clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a * a * 0.55))
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(2.0, 2.0)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	return mi
+
+
+## Passe 03 (03) : registre des seuils réellement posés par la scène (une seule liste partagée) —
+## la carte lit ces cases-là ; hors session, elle retombe sur la détection statique.
+static var _live_doors: Dictionary = {}
+
+
+static func register_doors(zone_id: String, doors: Array) -> void:
+	_live_doors[zone_id] = doors
+
+
+static func live_doors(zone_id: String) -> Array:
+	return _live_doors.get(zone_id, []) as Array
+
+
+## Seuils à afficher sur la carte pour une zone : ceux posés par la scène (cohérence jeu/carte),
+## sinon la détection statique (terrain non encore visité).
+static func map_doors(zone_id: String, t: Dictionary) -> Array:
+	var live: Array = live_doors(zone_id)
+	if not live.is_empty():
+		return live
+	return interior_doors(t)
 
 
 static func accent(interior_id: String) -> Color:
