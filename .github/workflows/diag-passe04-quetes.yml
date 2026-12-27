@@ -1,0 +1,84 @@
+name: Diagnostic temporaire Passe 04 quêtes
+
+on:
+  pull_request:
+    branches: [ zimut-2.0 ]
+    paths:
+      - '.github/workflows/diag-passe04-quetes.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  diagnostic:
+    name: Capturer les tests quêtes dans un commentaire
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Godot 4.7.2
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip Godot_v4.7.2-stable_linux.x86_64.zip
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
+          sudo mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Capturer import et tests ciblés sans interrompre le diagnostic
+        run: |
+          cd prototype/zimut
+          mkdir -p /tmp/diag-passe04
+          rm -f /tmp/diag-passe04/*
+          set +e
+          timeout 600 godot --headless --editor --path . --import > /tmp/diag-passe04/import.log 2>&1
+          echo $? > /tmp/diag-passe04/import.rc
+          for t in test_passe04_quetes_principales test_quetes_principales test_passe03_deblocage_joueur test_journal_quetes_v565; do
+            timeout 60 godot --headless -s "tests/$t.gd" --path . > "/tmp/diag-passe04/$t.log" 2>&1
+            echo $? > "/tmp/diag-passe04/$t.rc"
+          done
+          exit 0
+
+      - name: Publier les sorties dans la PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import subprocess
+
+          root = Path('/tmp/diag-passe04')
+          names = ['import', 'test_passe04_quetes_principales', 'test_quetes_principales',
+                   'test_passe03_deblocage_joueur', 'test_journal_quetes_v565']
+          parts = [
+              '## Diagnostic temporaire — Passe 04 quêtes',
+              '',
+              f"Commit : `{os.environ.get('GITHUB_SHA', '')}`  ",
+              f"Run : `{os.environ.get('GITHUB_RUN_ID', '')}`",
+              '',
+              'Ce commentaire est produit par un workflow temporaire de diagnostic. Il ne constitue pas un verdict de validation.',
+          ]
+          for name in names:
+              rc_path = root / f'{name}.rc'
+              log_path = root / f'{name}.log'
+              rc = rc_path.read_text().strip() if rc_path.exists() else 'absent'
+              log = log_path.read_text(errors='replace') if log_path.exists() else 'Journal absent.'
+              if len(log) > 7000:
+                  log = '[… début tronqué …]\n' + log[-7000:]
+              parts.extend(['', f'### {name} — code retour `{rc}`', '', '```text', log, '```'])
+          body = '\n'.join(parts)
+          if len(body) > 60000:
+              body = body[:59000] + '\n\n[… commentaire tronqué …]'
+          result = subprocess.run([
+              'gh', 'api', '--method', 'POST',
+              f"repos/{os.environ['GITHUB_REPOSITORY']}/issues/{os.environ['PR_NUMBER']}/comments",
+              '-f', f'body={body}',
+          ], check=False)
+          print(f'Publication du diagnostic : code retour {result.returncode}')
+          PY
