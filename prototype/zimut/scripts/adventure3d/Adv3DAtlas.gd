@@ -1050,23 +1050,52 @@ static func quest_entries(adv: Dictionary, current_zone: String, save: Dictionar
 	return out
 
 
-## PNJ d'une nation pour la carte : marque de quête (! ? …) au centre de leur village.
+## Passe 03 (02) : définitions des PNJ d'une nation dans l'ordre de la scène ISO
+## (Quests.npcs_of puis quêtes principales, chaîne vide), pour la source unique des cases.
+static func _npc_defs_of(zone: String) -> Array:
+	var defs: Array = _npcs_of(zone).duplicate()
+	for n2: Dictionary in QuestsMain.npcs_of(zone, _villages_of(zone)):
+		var d2: Dictionary = n2.duplicate()
+		d2["chain"] = []
+		d2["main"] = true
+		defs.append(d2)
+	return defs
+
+
+## Passe 03 (02) : source unique des cases de PNJ (NpcPlacement) — la carte montre chaque PNJ
+## exactement là où la scène ISO le pose. Les PNJ que la scène n'a pas pu placer n'apparaissent
+## pas sur la carte. En session, on lit les cases posées par la scène (son terrain a été enrichi
+## de solids depuis le calcul) ; hors session, on recalcule sur le terrain vierge.
+static func npc_spots(zone: String) -> Dictionary:
+	var placed: Dictionary = NpcPlacement.live(zone)
+	if not placed.is_empty():
+		return placed
+	var pm: Node = _pm()
+	return NpcPlacement.spots(zone, AdventureTerrain.zone_terrain(zone), _npc_defs_of(zone), pm.adventure_gates(zone))
+
+
+## PNJ d'une nation pour la carte : marque de quête (! ? …) sur leur vraie case de jeu.
 ## `giver` / `target` : ids des PNJ à mettre en avant.
 static func npc_pins(adv: Dictionary, zone: String, giver: String = "", target: String = "", save: Dictionary = {}) -> Array:
 	var pm: Node = _pm()
 	var biome: String = String((pm.ADVENTURE_ZONES.get(zone, {}) as Dictionary).get("biome", "Forêt"))
 	var npcs: Array = _npcs_of(zone)
+	var spots: Dictionary = npc_spots(zone)
 	var out: Array = []
 	for i: int in range(npcs.size()):
 		var n: Dictionary = npcs[i]
 		var id: String = String(n["id"])
-		out.append({"cell": n["village"], "name": Quests._short(String(n["name"])),
+		if not spots.has(id):
+			continue
+		out.append({"cell": spots[id], "name": Quests._short(String(n["name"])),
 			"mark": Quests.mark_for(adv, zone, biome, npcs, i),
 			"role": "giver" if id == giver else ("target" if id == target else "")})
 	# Quêtes principales : leurs PNJ portent la marque dorée (QuestsMain).
 	for n2: Dictionary in QuestsMain.npcs_of(zone, _villages_of(zone)):
 		var id2: String = String(n2["id"])
-		out.append({"cell": n2["village"], "name": Quests._short(String(n2["name"])),
+		if not spots.has(id2):
+			continue
+		out.append({"cell": spots[id2], "name": Quests._short(String(n2["name"])),
 			"mark": QuestsMain.mark_for(adv, zone, id2, save),
 			"role": "giver" if id2 == giver else ("target" if id2 == target else "")})
 	return out
@@ -1238,8 +1267,12 @@ func _select_quest(e: Dictionary) -> void:
 	_quest_detail.add_child(mm)
 	_setup_nation_map(mm, zone)
 	mm.set_npcs(npc_pins(_adv, zone, String(npc["id"]), String(tg.get("id", ""))))
+	# Passe 03 (02) : on centre sur la vraie case du PNJ (NpcPlacement), pas le centre du village.
 	var go_to: Dictionary = tg if (String(e["st"]) != "offer" and not tg.is_empty()) else npc
-	if go_to.has("village"):
+	var spots: Dictionary = npc_spots(zone)
+	if spots.has(String(go_to.get("id", ""))):
+		mm.locate(spots[String(go_to.get("id", ""))] as Vector2i)
+	elif go_to.has("village"):
 		mm.locate(go_to["village"] as Vector2i)
 
 
@@ -1294,6 +1327,11 @@ func _select_main_quest(e: Dictionary) -> void:
 				for n3: Dictionary in QuestsMain.npcs_of(String(e["zone"]), _villages_of(String(e["zone"]))):
 					if String(n3["id"]) == String(q.get("cible", "")):
 						goal = n3["village"] as Vector2i
+	var spots2: Dictionary = npc_spots(String(e["zone"]))
+	if spots2.has(String(q.get("cible", ""))):
+		goal = spots2[String(q.get("cible", ""))] as Vector2i
+	if goal.x < 0 and spots2.has(String(npc.get("id", ""))):
+		goal = spots2[String(npc.get("id", ""))] as Vector2i
 	if goal.x < 0 and npc.has("village"):
 		goal = npc["village"] as Vector2i
 	if goal.x >= 0:

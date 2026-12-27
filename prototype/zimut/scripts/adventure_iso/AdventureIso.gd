@@ -642,15 +642,17 @@ func _make_mob_group(g: Dictionary) -> Node3D:
 ## « ? » à proposer, « ! » remise attendue).
 func _spawn_npc() -> void:
 	_npc_defs = manager.quest_npcs()
+	# Passe 03 (02) : source unique des cases (NpcPlacement) — la carte des nations montre
+	# chaque PNJ exactement sur sa case de jeu. Le terrain est celui d'avant les ajouts de
+	# la scène (solids des PNJ, bâtisses…), comme côté carte.
+	var spots: Dictionary = NpcPlacement.spots(zone_id, terrain, _npc_defs, manager.gates())
+	NpcPlacement.register(zone_id, spots)
 	var taken: Array[Vector2i] = []
 	for i: int in range(_npc_defs.size()):
 		var d: Dictionary = _npc_defs[i]
-		# Passe 02 (07) : l'artisan d'un intérieur se tient près du seuil sans jamais l'occuper.
-		if d.has("interior"):
-			d["avoid"] = d["village"]
-		var spot: Variant = _npc_spot(d, taken)
-		if spot == null:
+		if not spots.has(String(d["id"])):
 			continue
+		var spot: Vector2i = spots[String(d["id"])] as Vector2i
 		taken.append(spot)
 		var node: AdvIsoActor = null
 		var sprites: Array = AdvIsoWorld.npc_sprites(manager.zone_biome())
@@ -1460,70 +1462,9 @@ func _bubble(node: Node3D, text: String) -> void:
 			l.queue_free())
 
 
-## Case d'un PNJ : près du centre de son village (ou de l'arrivée pour Aldric), praticable, dégagée,
-## hors des chemins et des lieux, et pas collée à un autre PNJ.
+## Case d'un PNJ (habitants du village) : délégué à NpcPlacement (Passe 03 (02), source unique).
 func _npc_spot(d: Dictionary, taken: Array[Vector2i]) -> Variant:
-	var ctr: Vector2i = d["village"]
-	var aldric: bool = String(d["id"]) == Quests.ALDRIC_ID
-	var rings: Array = [[Vector2i(2, -1), Vector2i(1, -2), Vector2i(2, 1), Vector2i(-1, -2), Vector2i(3, 0), Vector2i(0, 2)]] if aldric else []
-	if not aldric:
-		for r: int in [2, 3, 1, 4, 5, 6]:
-			var ring: Array = []
-			for dy: int in range(-r, r + 1):
-				for dx: int in range(-r, r + 1):
-					if maxi(absi(dx), absi(dy)) == r:
-						ring.append(Vector2i(dx, dy))
-			rings.append(ring)
-	# la recherche stricte (place dégagée) s'étend jusqu'à 6 cases alentour : un PNJ
-	# caché par un bâtiment n'est accepté qu'en tout dernier recours.
-	for strict: bool in [true, false]:
-		var found: Variant = _npc_spot_pass(ctr, rings, taken, strict, d.get("avoid", null))
-		if found != null:
-			return found
-	return null
-
-
-func _npc_spot_pass(ctr: Vector2i, rings: Array, taken: Array[Vector2i], strict: bool, avoid: Variant = null) -> Variant:
-	for ring: Array in rings:
-		for dd: Vector2i in ring:
-			var c: Vector2i = ctr + dd
-			if avoid != null and c == (avoid as Vector2i):
-				continue               # jamais sur le seuil d'un intérieur
-			if not AdventureTerrain.walkable(zone_id, c) or (terrain["paths"] as Dictionary).has(c):
-				continue
-			if terrain.get("dock_cells", {}).has(c) or terrain.get("bridge_clear", {}).has(c) or (terrain["pois"] as Array).has(c) or (manager.gates() as Dictionary).has(c):
-				continue
-			var near: bool = false
-			for o: Vector2i in taken:
-				if Vector2(o).distance_to(Vector2(c)) < 3.0:
-					near = true
-			if near:
-				continue
-			var p: Vector3 = Adv3DWorld.cell_center(c)
-			if not Adv3DWorld.point_walkable(terrain, p):
-				continue
-			# rien de dessiné devant lui (les cartes du décor plus au sud cacheraient le PNJ)
-			var hidden: bool = false
-			for f: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(1, 2), Vector2i(2, 2)]:
-				if (terrain["obstacles"] as Dictionary).has(c + f):
-					hidden = true
-			for ds: Vector3 in (terrain.get("decor_solids", []) as Array):
-				var rel := Vector2(ds.x - p.x, ds.y - p.z)
-				if rel.x + rel.y > 0.0 and rel.length() < 2.6:
-					hidden = true
-			for pc: Vector2i in (terrain["pois"] as Array):    # les bâtiments des lieux sont dessinés plus grands
-				var rp := Vector2(pc - c)
-				if rp.x + rp.y > 0.0 and rp.length() < 3.0:
-					hidden = true
-			if hidden and strict:
-				continue
-			var free: int = 0
-			for o2: Vector3 in [Vector3(1.0, 0, 0), Vector3(-1.0, 0, 0), Vector3(0, 0, 1.0), Vector3(0, 0, -1.0)]:
-				if Adv3DWorld.point_walkable(terrain, p + o2 * 1.4):
-					free += 1
-			if free >= 3:
-				return c
-	return null
+	return NpcPlacement.spot_for(zone_id, terrain, d, taken, manager.gates())
 
 
 func _refresh_npc_marks() -> void:
