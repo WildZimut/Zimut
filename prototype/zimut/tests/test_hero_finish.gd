@@ -53,12 +53,106 @@ func check_signature(h: Adv3DHeroRig, cls: String) -> void:
 			prev = now
 	HeroGearRig.apply(h,{})
 
+func check_hand(h: Adv3DHeroRig, cls: String) -> void:
+	for i in range(2):
+		var sk := h.wrists[i]
+		var hand := h.fores[i].get_node("Fore") as MeshInstance3D
+		var arrays := hand.mesh.surface_get_arrays(0)
+		var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var used := {}
+		for j in range(joints.size()):
+			if weights[j]>0.01: used[joints[j]]=true
+		check(used.size()==13,cls+" poids actifs de la main "+str(i))
+		check(sk.get_bone_parent(2)==1,cls+" prise")
+		for j in range(5):
+			check(sk.get_bone_parent(j+3)==2 and sk.get_bone_parent(j+8)==j+3,cls+" phalanges "+str(j))
+	var side := 0 if cls=="Chasseur" else 1
+	var sk := h.wrists[side]
+	var previous := Quaternion.IDENTITY
+	for tick in range(61):
+		h.combat_pose("attack",tick/60.0)
+		var grip := sk.get_bone_global_pose(2)
+		var rotation := grip.basis.get_rotation_quaternion()
+		if tick>0: check(rotation.angle_to(previous)<0.48,cls+" continuité de la prise "+str(tick))
+		previous = rotation
+		check(grip.origin.distance_to(h.held[side].position)<0.001,cls+" centre de paume")
+		check(grip.basis.y.dot(h.held[side].basis.y.normalized())>0.999,cls+" axe de prise")
+	if cls in ["Heal","Mage"]:
+		h.combat_pose("idle",0.0)
+		var relaxed := h.wrists[0].get_bone_pose_rotation(8)
+		h.combat_pose("cast",0.54)
+		check(relaxed.angle_to(h.wrists[0].get_bone_pose_rotation(8))>0.3,cls+" main ouverte au lancer")
+	if cls=="Chasseur":
+		h.combat_pose("attack",0.34)
+		var index := h.wrists[1].get_bone_pose_rotation(8)
+		h.combat_pose("attack",0.55)
+		check(index.angle_to(h.wrists[1].get_bone_pose_rotation(8))>0.61,"index ouvert à la décoche")
+
+# Le volume du marteau doit rester du côté extérieur de l'épaulière.
+func check_hammer(h: Adv3DHeroRig) -> void:
+	var hammer := h.held[1].get_node("Arme") as MeshInstance3D
+	for role in ["idle","walk","run","attack","dodge","hit","cast"]:
+		for tick in range(61):
+			h.combat_pose(role,tick/60.0)
+			var steel := hammer.to_global(Vector3(0,-0.413,0))
+			var shoulder := h.arms[1].global_position
+			check(steel.distance_to(shoulder)>0.42, "marteau et épaule "+role+" "+str(tick))
+			check(steel.distance_to(h.head.to_global(Vector3(0,0.22,0)))>0.54,"marteau et tête "+role+" "+str(tick))
+
+func check_portrait(h: Adv3DHeroRig, cls: String) -> void:
+	for node: MeshInstance3D in h.find_children("*","MeshInstance3D",true,false):
+		var mat := node.material_override as ShaderMaterial
+		check(bool(mat.get_shader_parameter("atelier")),cls+" rendu "+node.name)
+	var hunter := cls=="Chasseur"
+	var weapon: String = {"Tank":"Marteau","Chasseur":"Arc","Heal":"Bâton","Mage":"Bâton","Sylvain":"Hache","Assassin":"Double épée"}[cls]
+	var kit := {"armure":{"name":"cuir" if hunter else "fer"},"arme":{"name":weapon}}
+	if cls in ["Tank","Sylvain"]: kit.bouclier = {"name":"fer"}
+	HeroGearRig.apply(h,kit)
+	check_hand(h,cls)
+	if cls=="Tank": check_hammer(h)
+	var source := HeroGlb.parts(cls)
+	for pad in h.find_children("Spalliere","MeshInstance3D",true,false):
+		if source.has("Spalliere"): check(pad.mesh==source.Spalliere,cls+" épaulière de classe")
+	check(h.find_children("Spalliere","MeshInstance3D",true,false).size()==2,cls+" épaules")
+	if hunter:
+		check(h.find_child("Arc",true,false).mesh==source.Arc,"arc sculpté")
+		var last := Quaternion.IDENTITY
+		var worst := 0.0
+		for i in range(121):
+			var t := i/120.0
+			h.combat_pose("attack",t)
+			var q := h.fores[1].global_basis.orthonormalized().get_rotation_quaternion()
+			if i>0: worst = maxf(worst,last.angle_to(q))
+			last = q
+			check(h.nocked_arrow.visible==(t>=0.205 and t<0.49),"flèche sur la corde "+str(i))
+			for j in range(2):
+				var end := HeroMetalwork.NOCK
+				if j==1: end.y *= -1.0
+				check(h.strings[j].to_global(Vector3.UP).distance_to(h.held[0].to_global(end))<0.001,"encoche "+str(j))
+		check(worst<0.25,"continuité du tir "+str(worst))
+		h.combat_pose("attack",0.31)
+		h.animate(1.0/60,1.0,0.0)
+		check(not h.nocked_arrow.visible,"flèche rangée en aventure")
+	elif cls=="Assassin":
+		check(h.find_children("Lame","MeshInstance3D",true,false).size()==2,"deux lames")
+	elif cls in ["Mage","Heal"]:
+		check(h.find_child("Baton",true,false)!=null,cls+" bâton équipé")
+	elif cls=="Sylvain":
+		check(h.find_child("Arme",true,false)!=null and h.held[0]!=null,"hache et bouclier")
+	else:
+		check(h.find_child("Arme",true,false).mesh==source.Marteau,"marteau sculpté")
+		check(h.find_child("Bouclier",true,false).mesh==source.Bouclier,"bouclier sculpté")
+	HeroGearRig.apply(h,{})
+	check(not h.nocked_arrow and not h.find_child("Spalliere",true,false),cls+" retrait de la tenue")
+
 func run() -> void:
 	for cls: String in HeroGlb.FILES:
 		var h := HeroGearRig.build(cls,{},false)
 		root.add_child(h)
 		var base := count_triangles(h)
 		check_signature(h,cls)
+		check_portrait(h,cls)
 		var hair: Mesh = h.head.get_node("Meches").mesh
 		var peak := base
 		var worst_grip := 0.0
@@ -76,7 +170,8 @@ func run() -> void:
 				check(h.find_children(part,"MeshInstance3D",true,false).size()==1,cls+" exemplaire unique "+part)
 			check(h.find_child("Casque",true,false).mesh != h.head.get_node("Hair").mesh,cls+" casque distinct")
 			for sk in h.wrists+h.ankles:
-				check(sk.get_bone_count()==2 and sk.get_bone_parent(1)==0,cls+" liaison os")
+				var count := 13 if sk in h.wrists else 2
+				check(sk.get_bone_count()==count and sk.get_bone_parent(1)==0,cls+" liaison os")
 			for part in ["Gant","Botte"]:
 				for mesh: MeshInstance3D in h.find_children(part,"MeshInstance3D",true,false):
 					var weights: PackedFloat32Array = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_WEIGHTS]
@@ -84,18 +179,35 @@ func run() -> void:
 					for i in range(0,weights.size(),4):
 						if weights[i]>0.05 and weights[i]<0.95: mixed = true
 					check(mixed and mesh.skin!=null,cls+" pondération "+part)
+			if h.nocked_arrow: h.combat_pose("attack",0.33)
 			peak = maxi(peak,count_triangles(h))
 			# Certaines coiffures ont plus de triangles que leur casque.
 			var light := eq.duplicate(true)
 			light.erase("casque")
-			for outfit: String in ["armure","départ"]:
+			var outfits := ["armure","départ"]
+			outfits.insert(1,"cuir")
+			for outfit: String in outfits:
+				if outfit=="cuir": light.armure = {"name":"cuir","material":"cuir"}
 				if outfit=="départ": light.erase("armure")
 				HeroGearRig.apply(h,light)
+				if h.nocked_arrow: h.combat_pose("attack",0.33)
 				peak = maxi(peak,count_triangles(h))
 			HeroGearRig.apply(h,eq)
 			var prev := Vector3.ZERO
+			var hammer: MeshInstance3D
+			if cls=="Tank" and h.weapon_kind=="mace":
+				hammer = h.held[1].get_node("Arme") as MeshInstance3D
+				check(hammer.position.is_zero_approx(), "Tank marteau centré sur la prise")
 			for i in range(61):
 				h.combat_pose("attack",i/60.0)
+				if hammer:
+					# La tête du marteau occupe l'extrémité -Y du maillage.
+					var steel := -hammer.global_basis.y.normalized()
+					var wrist := h.wrists[1]
+					var thumb := wrist.get_bone_global_pose(wrist.find_bone("thumb")).origin
+					var little := wrist.get_bone_global_pose(wrist.find_bone("little")).origin
+					check(steel.dot(wrist.global_basis*(thumb-little))>0.0,"Tank acier côté pouce")
+				check(h.ring.transform.is_equal_approx(h.wrists[1].get_bone_global_pose(5)),cls+" bague sur l'annulaire")
 				var hand := h.fores[1].to_global(h.palm(1))
 				if i>0: largest_step=maxf(largest_step,prev.distance_to(hand))
 				prev = hand

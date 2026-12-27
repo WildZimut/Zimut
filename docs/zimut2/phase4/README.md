@@ -1,5 +1,22 @@
 # Zimut 2.0 · Phase 4 — les six classes en tenue de départ (variante B retenue)
 
+## Nouvelle consigne du 26 décembre 2026 · Tenue de vagabond et objets équipés
+
+Les six héros commencent en tenue de vagabond. Le tissu, la ceinture et les chaussures simples font partie du personnage. Sa couleur et sa silhouette permettent de reconnaître la classe. Aucune arme, armure, cape, coiffe, paire de gants ou parure ne doit apparaître par défaut. Un objet ramassé reste dans l’inventaire tant qu’il n’est pas équipé. Le retirer doit rendre au héros son apparence précédente.
+
+La classe ne verrouille aucune famille d’armes. Le type et le nom de l’objet porté déterminent l’arme et le nombre de mains mobilisées. La morphologie règle la prise et la posture. Le carquois, les cordes et la flèche de visée font partie de l’arc. Une arme tenue à deux mains ne laisse pas de place à un bouclier dans la main libre. Le rendu ne modifie jamais la sauvegarde, les bonus ou les règles de butin.
+
+Pour les modifications suivantes, vérifier la fiche, le combat et l’aventure avec un inventaire vide puis avec des objets de `data/stuff.txt`. Contrôler particulièrement le Tank à l’arc, au bâton à une main et au grand bâton. Exécuter après import, depuis `prototype/zimut` avec Godot 4.7.2.
+
+```sh
+godot --headless --path . -s tests/test_vagabond_gear.gd
+godot --headless --path . -s tests/test_hero_finish.gd
+```
+
+Le premier test utilise une sauvegarde en mémoire et équipe séparément chaque objet du catalogue sur les six héros. Il vérifie également les appuis du bâton, le contact des paumes, le tir et le retour à la tenue de départ. Le second contrôle des combinaisons de pièces et le plafond de 45 000 triangles visibles. Une vérification visuelle reste nécessaire sur Android.
+
+Pour la variante B du Sylvain, du Mage, de l’Assassin et de la Soigneuse, `hero_portraits.py` produit le visage et les yeux destinés au rig commun. Les fichiers de la Chasseuse et du Tank conservent leurs visages.
+
 ## Nouvelle consigne du 26 décembre 2026 · Finition des six héros
 
 Charlie a validé six illustrations de référence puis demandé de lancer leur modélisation 3D. Cette autorisation concerne les six héros modulaires de cette passe, leurs équipements et leur animation. Le gel historique rappelé plus bas reste applicable aux autres travaux. Les anciens modèles de `assets/heroes3d` restent inchangés.

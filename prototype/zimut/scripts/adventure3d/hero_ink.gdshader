@@ -3,6 +3,7 @@ render_mode unshaded, cull_back, specular_disabled;
 
 // The illustrated palette is computed in sRGB for identical bands in
 // Compatibility, Mobile and Forward+. GLB vertex colors are linear.
+uniform bool atelier = false;
 uniform bool pigment_is_srgb = false;
 uniform bool use_pigment = true;
 uniform vec3 tint_srgb = vec3(1.0);
@@ -57,5 +58,20 @@ void fragment() {
 	float edge = (1.0 - smoothstep(0.09, 0.24, facing)) * ink_strength;
 	vec3 ink = paint * vec3(0.5, 0.45, 0.55);
 	paint = clamp(mix(paint, ink, edge), vec3(0.0), vec3(1.0));
+	if (atelier) {
+		// Réserver le reflet le plus vif aux biseaux métalliques. Ombre
+		// pourpre côté opposé et lumière renvoyée par le sol sous le menton.
+		float key = dot(n, vec3(-0.548, 0.626, 0.555));
+		float value = 0.78 * smoothstep(-0.61, 0.96, key)
+			+ 0.22 * smoothstep(0.20-aa, 0.20+aa, key);
+		vec3 light_color = mix(vec3(0.51,0.406,0.55),vec3(1.16,1.10,1.053),value);
+		float sheen = smoothstep(0.91,0.99,glint);
+		float reflected = smoothstep(0.42,0.91,dot(n,vec3(0.856,0.41,-0.295)));
+		vec3 enamel = vec3(0.79,0.88,1.0) * (0.32*sheen+0.12*sky+0.044*band);
+		paint = base*light_color + vec3(0.09,0.051,0.044)*max(0.0,-n.y);
+		paint += metal*enamel + vec3(1.0,0.82,0.66)*(0.109*rim+0.18*reflected+0.036*sheen);
+		paint = mix(paint,base,0.58*(1.0-smoothstep(0.0,0.35,ink_strength)));
+		paint = clamp(paint*(1.0-0.42*edge),vec3(0.0),vec3(1.0));
+	}
 	ALBEDO = OUTPUT_IS_SRGB ? paint : to_linear(paint);
 }
