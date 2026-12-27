@@ -30,6 +30,7 @@ func _boot() -> void:
 	d["campaign_mode"] = "adventure"
 	d["adventure"] = pm.call("adventure_state", d)
 	d["level"] = 14
+	(d["player"] as Dictionary)["level"] = 14   # Passe 03 : le déblocage des quêtes principales suit le niveau joueur
 	gm.active_slot = 4
 	gm.active_save = d
 	var adv: Dictionary = d["adventure"]

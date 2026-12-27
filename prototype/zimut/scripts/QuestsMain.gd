@@ -47,7 +47,15 @@ static func unlock_level(zone: String = "") -> int:
 
 ## La chaîne est-elle débloquée pour cette sauvegarde (niveau joueur) ?
 ## Le seuil est celui de la nation (Sylve 10, Brasier 13) ou celui du fichier.
+## Passe 03 : le niveau JOUEUR est data["player"]["level"] (V47, plafond des héros) — le seuil
+## suivait save["level"], qui est la frontière de difficulté (moyenne des héros de l'équipe +
+## victoires) : les quêtes s'ouvraient au niveau des HÉROS. Anciennes sauvegardes : migrées par
+## HeroUnlock (niveau joueur = niveau du meilleur héros) ; le repli sur save["level"] ne sert
+## qu'aux appels de test sans "player".
 static func unlocked(save: Dictionary, zone: String = "") -> bool:
+	var pl: int = int((save.get("player", {}) as Dictionary).get("level", 0))
+	if pl > 0:
+		return pl >= unlock_level(zone)
 	return int(save.get("level", 1)) >= unlock_level(zone)
 
 
