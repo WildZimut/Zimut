@@ -904,13 +904,31 @@ func _interior_when_close() -> void:
 	_open_interior(idx)
 
 
-## P7.2 : ouverture d'un intérieur — image de la pré-intégration en fond opaque, points d'intérêt
-## qui réagissent au toucher, et un accès hors de la pièce (aucun état de jeu modifié).
-func _open_interior(i: int) -> void:
-	if i < 0 or i >= _interiors.size():
+## Ouvre une fenêtre compacte : les actions restent fixes tandis que le contenu défile.
+func _compact_shop_modal(box: VBoxContainer, accent: Color) -> void:
+	var panel: PanelContainer = box.get_parent() as PanelContainer
+	if panel == null:
 		return
-	(explorer as AdvIsoExplorer).stop()
-	var iid: String = String(_interiors[i]["interior"])
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	panel.custom_minimum_size = Vector2(minf(680.0, maxf(320.0, vp.x - 24.0)), 0)
+	panel.add_theme_stylebox_override("panel", U.box(Color(0.07, 0.09, 0.15, 0.98), accent, 16, 3, 12))
+	box.add_theme_constant_override("separation", 8)
+
+
+func _interior_id_at(i: int) -> String:
+	if i < 0 or i >= _interiors.size():
+		return ""
+	return String((_interiors[i] as Dictionary).get("interior", ""))
+
+
+## P7.2 : ouverture d'un intérieur : image réduite, points d'intérêt espacés et accès aux
+## achats/ventes. Le contenu défile au doigt ; les actions et QUITTER restent toujours visibles.
+func _open_interior(i: int) -> void:
+	var iid: String = _interior_id_at(i)
+	if iid == "":
+		return
+	if explorer != null:
+		(explorer as AdvIsoExplorer).stop()
 	var tex: Texture2D = null
 	var path: String = AdvIsoInterior.image_path(iid)
 	if ResourceLoader.exists(path):
@@ -919,9 +937,24 @@ func _open_interior(i: int) -> void:
 		return                       # repli : l'image n'est pas dans le build, on ne bloque pas le héros
 	var accent: Color = AdvIsoInterior.accent(iid)
 	var box: VBoxContainer = _modal(AdvIsoInterior.title(iid), accent)
+	_compact_shop_modal(box, accent)
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var scroll := ScrollContainer.new()
+	scroll.name = "InteriorScroll"
+	TouchScroll.install(scroll)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(minf(560.0, maxf(280.0, vp.x - 56.0)), 140)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(scroll)
+	var room := VBoxContainer.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_theme_constant_override("separation", 8)
+	scroll.add_child(room)
 	var pic := Control.new()
-	pic.custom_minimum_size = Vector2(620, 620)
-	box.add_child(pic)
+	pic.custom_minimum_size = Vector2(minf(480.0, maxf(280.0, vp.x - 80.0)), 220)
+	pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pic.clip_contents = true
+	room.add_child(pic)
 	var rect := TextureRect.new()
 	rect.texture = tex
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -929,73 +962,270 @@ func _open_interior(i: int) -> void:
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.add_child(rect)
-	var line: Label = U.lbl("Regardez autour de vous…", 20, U.C_TXT)
+	var line: Label = U.lbl("Regardez autour de vous…", 18, U.C_TXT)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for h: Dictionary in AdvIsoInterior.hotspots(iid):
-		var b: Button = _btn(String(h["label"]), accent, 16, Vector2(180, 50))
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size = Vector2(0, 44)
+	var points: Array = AdvIsoInterior.hotspots(iid)
+	for hi: int in range(points.size()):
+		var h: Dictionary = points[hi]
+		var b: Button = _btn(String(h["label"]), accent, 16, Vector2(144, 48))
+		b.name = "InteriorHotspot_%d" % hi
 		b.anchor_left = float(h["pos"].x)
 		b.anchor_right = float(h["pos"].x)
 		b.anchor_top = float(h["pos"].y)
 		b.anchor_bottom = float(h["pos"].y)
 		b.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		b.grow_vertical = Control.GROW_DIRECTION_BOTH
-		var line_txt: String = String(h["line"])
-		b.pressed.connect(func() -> void:
-			line.text = line_txt)
+		var action: String = String(h.get("action", ""))
+		b.set_meta("hotspot", String(h.get("label", "")))
+		b.set_meta("action", action)
+		if action == "shop":
+			b.pressed.connect(_open_shop_modal.bind(i, "buy", 0))
+		else:
+			var line_txt: String = String(h["line"])
+			b.pressed.connect(func() -> void:
+				line.text = line_txt)
 		pic.add_child(b)
-	box.add_child(line)
-	# Passe 02 (08) : PNJ acheteur — la boutique et la forge rachètent le matériel libre contre de l'or.
-	if iid in ["boutique", "forge", "boulangerie"]:
-		var sell := _btn("💰 VENDRE DU MATÉRIEL", accent, 20, Vector2(360, 60))
-		sell.pressed.connect(func() -> void: _open_sell_modal(iid, accent))
-		box.add_child(sell)
-	var quit: Button = _btn("QUITTER", U.C_BORDER, 22, Vector2(240, 76))
+	room.add_child(line)
+	var actions := HBoxContainer.new()
+	actions.name = "InteriorActions"
+	actions.add_theme_constant_override("separation", 8)
+	box.add_child(actions)
+	if iid in ["forge", "boutique", "herboristerie", "boulangerie"]:
+		var shop: Button = _btn("🛒 ACHETER / VENDRE", accent, 18, Vector2(260, 56))
+		shop.name = "InteriorShop"
+		shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		shop.pressed.connect(_open_shop_modal.bind(i, "buy", 0))
+		actions.add_child(shop)
+	var quit: Button = _btn("QUITTER", U.C_BORDER, 20, Vector2(160, 56))
+	quit.name = "InteriorQuit"
+	quit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quit.pressed.connect(_close_modal)
-	box.add_child(quit)
+	actions.add_child(quit)
+	if _modal_root != null:
+		_modal_root.set_meta("interior_index", i)
+		_modal_root.set_meta("interior_id", iid)
 
 
-## Passe 02 (08) : PNJ acheteur — vente du stuff LIBRE (l'inventaire ; un objet porté n'est jamais
-## vendu) contre de l'or. Prix calés sous le rendement du Briseur (une seule économie).
-func _open_sell_modal(iid: String, accent: Color) -> void:
-	var save: Dictionary = manager.state
-	var inv: Array = (save.get("inventory", []) as Array).duplicate()
-	var box: VBoxContainer = _modal("💰 Acheteur de matériel — or : %d" % int(save.get("gold", 0)), accent)
+## Boutique à deux onglets. `i` est l'index exact de la bâtisse (pas son type), ce qui
+## permet à RETOUR de rouvrir la même pièce même lorsque deux bâtisses se ressemblent.
+func _open_shop_modal(i: int, tab: String = "buy", restore_scroll: int = 0) -> void:
+	var iid: String = _interior_id_at(i)
+	if iid == "" or manager == null:
+		return
+	if tab not in ["buy", "sell"]:
+		tab = "buy"
+	var save: Dictionary = manager.save
+	var accent: Color = AdvIsoInterior.accent(iid)
+	var box: VBoxContainer = _modal("🛒 " + AdvIsoInterior.title(iid), accent)
+	_compact_shop_modal(box, accent)
+	if _modal_root != null:
+		_modal_root.set_meta("interior_index", i)
+		_modal_root.set_meta("interior_id", iid)
+		_modal_root.set_meta("shop_tab", tab)
+	var gold := U.lbl("💰 Or : %d" % int(save.get("gold", 0)), 20, U.C_GOLD, true)
+	gold.name = "ShopGold"
+	box.add_child(gold)
+	var tabs := HBoxContainer.new()
+	tabs.name = "ShopTabs"
+	tabs.add_theme_constant_override("separation", 8)
+	box.add_child(tabs)
+	var buy_tab: Button = _btn("ACHETER", accent, 19, Vector2(180, 52))
+	buy_tab.name = "ShopTabBuy"
+	buy_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buy_tab.disabled = tab == "buy"
+	buy_tab.pressed.connect(_on_shop_tab.bind(i, "buy"))
+	tabs.add_child(buy_tab)
+	var sell_tab: Button = _btn("VENDRE", accent, 19, Vector2(180, 52))
+	sell_tab.name = "ShopTabSell"
+	sell_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sell_tab.disabled = tab == "sell"
+	sell_tab.pressed.connect(_on_shop_tab.bind(i, "sell"))
+	tabs.add_child(sell_tab)
+	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var scroll := ScrollContainer.new()
+	scroll.name = "ShopScroll"
 	TouchScroll.install(scroll)
-	var vw: float = get_viewport().get_visible_rect().size.x
-	scroll.custom_minimum_size = Vector2(minf(640.0, vw * 0.9), minf(420.0, 76.0 * float(maxi(1, inv.size()))))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(minf(600.0, maxf(280.0, vp.x - 56.0)), clampf(vp.y * 0.26, 80.0, 280.0))
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(scroll)
 	var list := VBoxContainer.new()
+	list.name = "ShopList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
-	box.add_child(scroll)
-	if inv.is_empty():
-		list.add_child(U.lbl("Votre sac est vide — le forgeron attend du matériel.", 18, U.C_TXT))
-	for j: int in range(inv.size()):
-		var it: Dictionary = inv[j]
-		var price: int = ProgressionManager.sell_price(it)
-		var b: Button = _btn("%s (niv %d) — %d or" % [ItemRules.display_name(it), int(it.get("level", 1)), price],
-			U.C_TXT, 17, Vector2(600, 56))
-		b.add_theme_stylebox_override("normal", U.box(Color(0.98, 0.95, 0.85, 0.99), accent, 8, 2))
-		var idx: int = j
-		b.pressed.connect(func() -> void:
-			var r: Dictionary = ProgressionManager.sell_item(manager.state, idx)
-			if bool(r.get("ok", false)):
-				manager.persist_soon()
-				_close_modal()
-				_open_sell_modal(iid, accent)     # rafraîchit la liste et le solde
+	# Le refus défile avec le contenu : sa longueur ne repousse jamais RETOUR/QUITTER hors écran.
+	var feedback := U.lbl("", 16, U.C_BAD)
+	feedback.name = "ShopFeedback"
+	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	feedback.visible = false
+	list.add_child(feedback)
+	if tab == "buy":
+		var stock: Array = ProgressionManager.shop_stock(save, zone_id, iid)
+		if stock.is_empty():
+			list.add_child(U.lbl("Plus rien en stock ici.", 18, U.C_TXT))
+		for n: int in range(stock.size()):
+			var article: Dictionary = stock[n]
+			var price: int = int(article.get("price", 0))
+			var text: String = ""
+			if String(article.get("kind", "")) == "consumable":
+				var cid: String = String(article.get("consumable_id", ""))
+				text = "%s %s : %d or (possédés : %d)" % [String(article.get("icon", "")), String(article.get("label", cid)), price, ProgressionManager.consumable_qty(save, cid)]
 			else:
-				b.text = String(r.get("reason", "Vente impossible.")))
-		list.add_child(b)
-	var back: Button = _btn("RETOUR", U.C_BORDER, 22, Vector2(240, 70))
-	back.pressed.connect(func() -> void:
-		_close_modal()
-		# rouvre l'intérieur d'origine (sa liste de points d'intérêt)
-		for k: int in range(_interiors.size()):
-			if String(_interiors[k]["interior"]) == iid:
-				_open_interior(k)
-				return)
-	box.add_child(back)
+				var it: Dictionary = article.get("item", {}) as Dictionary
+				text = "%s · niv %d · %s : %d or" % [ItemRules.display_name(it), int(it.get("level", 1)), ItemRules.rarity_label(it), price]
+			var b: Button = _btn(text, accent, 17, Vector2(minf(600.0, maxf(280.0, vp.x - 80.0)), 56))
+			b.name = "ShopBuy_%d" % n
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.set_meta("article_id", String(article.get("id", "")))
+			b.pressed.connect(_on_shop_buy.bind(i, String(article.get("id", ""))))
+			list.add_child(b)
+	else:
+		# L'inventaire commun est le sac LIBRE : les objets portés par les héros n'y figurent pas.
+		var inv: Array = save.get("inventory", []) as Array
+		if inv.is_empty():
+			list.add_child(U.lbl("Votre sac est vide.", 18, U.C_TXT))
+		for j: int in range(inv.size()):
+			var it: Dictionary = inv[j]
+			var price: int = ProgressionManager.sell_price(it)
+			var b: Button = _btn("%s · niv %d · %s : %d or" % [ItemRules.display_name(it), int(it.get("level", 1)), ItemRules.rarity_label(it), price], accent, 17, Vector2(minf(600.0, maxf(280.0, vp.x - 80.0)), 56))
+			b.name = "ShopSell_%d" % j
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.set_meta("inventory_index", j)
+			b.pressed.connect(_on_shop_sell.bind(i, j))
+			list.add_child(b)
+	var actions := HBoxContainer.new()
+	actions.name = "ShopActions"
+	actions.add_theme_constant_override("separation", 8)
+	box.add_child(actions)
+	var back: Button = _btn("RETOUR", U.C_BORDER, 20, Vector2(180, 56))
+	back.name = "ShopBack"
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(_on_shop_back.bind(i))
+	actions.add_child(back)
+	var quit: Button = _btn("QUITTER", U.C_BORDER, 20, Vector2(160, 56))
+	quit.name = "ShopQuit"
+	quit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quit.pressed.connect(_close_modal)
+	actions.add_child(quit)
+	if restore_scroll > 0:
+		scroll.set_deferred("scroll_vertical", restore_scroll)
+
+
+func _shop_scroll() -> ScrollContainer:
+	if _modal_root == null or not is_instance_valid(_modal_root):
+		return null
+	return _modal_root.find_child("ShopScroll", true, false) as ScrollContainer
+
+
+func _shop_scroll_position() -> int:
+	var scroll: ScrollContainer = _shop_scroll()
+	return scroll.scroll_vertical if scroll != null else 0
+
+
+func _reopen_shop(i: int, tab: String, restore_scroll: int = 0) -> void:
+	_close_modal()
+	_open_shop_modal(i, tab, restore_scroll)
+
+
+func _on_shop_tab(i: int, tab: String) -> void:
+	var current: String = "buy"
+	if _modal_root != null:
+		current = String(_modal_root.get_meta("shop_tab", "buy"))
+	var keep: int = _shop_scroll_position() if current == tab else 0
+	_reopen_shop(i, tab, keep)
+
+
+func _on_shop_back(i: int) -> void:
+	_close_modal()
+	_open_interior(i)
+
+
+func _set_shop_feedback(text: String) -> void:
+	if _modal_root == null:
+		return
+	var label: Label = _modal_root.find_child("ShopFeedback", true, false) as Label
+	if label != null:
+		label.text = text
+		label.visible = text != ""
+		if text != "":
+			var scroll: ScrollContainer = _shop_scroll()
+			if scroll != null:
+				scroll.set_deferred("scroll_vertical", 0)
+
+
+func _on_shop_buy(i: int, article_id: String) -> void:
+	var iid: String = _interior_id_at(i)
+	if iid == "":
+		return
+	var keep: int = _shop_scroll_position()
+	var r: Dictionary = ProgressionManager.buy_item(manager.save, zone_id, iid, {"id": article_id})
+	if bool(r.get("ok", false)):
+		manager.persist_soon()
+		_reopen_shop(i, "buy", keep)
+	else:
+		_set_shop_feedback(String(r.get("reason", "Achat impossible.")))
+
+
+func _on_shop_sell(i: int, inv_index: int) -> void:
+	var inv: Array = manager.save.get("inventory", []) as Array
+	if inv_index < 0 or inv_index >= inv.size():
+		_set_shop_feedback("Objet introuvable.")
+		return
+	var it: Dictionary = inv[inv_index]
+	var keep: int = _shop_scroll_position()
+	if String(it.get("rarity", "commun")) in ["rare", "epique", "legendaire"]:
+		_open_sell_confirmation(i, inv_index, keep)
+	else:
+		_sell_shop_item(i, inv_index, keep)
+
+
+func _open_sell_confirmation(i: int, inv_index: int, restore_scroll: int) -> void:
+	var inv: Array = manager.save.get("inventory", []) as Array
+	if inv_index < 0 or inv_index >= inv.size():
+		_reopen_shop(i, "sell", restore_scroll)
+		return
+	var it: Dictionary = inv[inv_index]
+	var price: int = ProgressionManager.sell_price(it)
+	var iid: String = _interior_id_at(i)
+	var accent: Color = AdvIsoInterior.accent(iid)
+	var box: VBoxContainer = _modal("Confirmer la vente", U.C_GOLD)
+	_compact_shop_modal(box, accent)
+	var gold := U.lbl("💰 Or : %d" % int(manager.save.get("gold", 0)), 20, U.C_GOLD, true)
+	gold.name = "ShopGold"
+	box.add_child(gold)
+	if _modal_root != null:
+		_modal_root.set_meta("interior_index", i)
+		_modal_root.set_meta("interior_id", iid)
+		_modal_root.set_meta("shop_tab", "sell")
+	var text := U.lbl("Vendre %s (%s) pour %d or ?" % [ItemRules.display_name(it), ItemRules.rarity_label(it), price], 20, U.C_TXT)
+	text.name = "SellConfirmText"
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(text)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	box.add_child(actions)
+	var confirm: Button = _btn("VENDRE", U.C_GOLD, 20, Vector2(200, 56))
+	confirm.name = "ShopConfirmSell"
+	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	confirm.pressed.connect(_sell_shop_item.bind(i, inv_index, restore_scroll))
+	actions.add_child(confirm)
+	var cancel: Button = _btn("ANNULER", U.C_BORDER, 20, Vector2(200, 56))
+	cancel.name = "ShopConfirmCancel"
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel.pressed.connect(_reopen_shop.bind(i, "sell", restore_scroll))
+	actions.add_child(cancel)
+
+
+func _sell_shop_item(i: int, inv_index: int, restore_scroll: int) -> void:
+	var r: Dictionary = ProgressionManager.sell_item(manager.save, inv_index)
+	if bool(r.get("ok", false)):
+		manager.persist_soon()
+	_reopen_shop(i, "sell", restore_scroll)
+	if not bool(r.get("ok", false)):
+		_set_shop_feedback(String(r.get("reason", "Vente impossible.")))
 
 
 ## Figurants : quelques habitants dessinés par village (et un mouton de temps en temps). Ils flânent autour de

@@ -22,9 +22,9 @@ const INTERIORS := {
 		"accent": Color(0.85, 0.42, 0.18),
 		"kinds": ["forge", "art_forge"],
 		"points": [
-			{"pos": Vector2(0.50, 0.40), "label": "Le fourneau", "line": "Le feu ne s'éteint jamais ici, même la nuit."},
-			{"pos": Vector2(0.64, 0.50), "label": "L'enclume", "line": "Chaque lame passée ici a chanté des heures."},
-			{"pos": Vector2(0.27, 0.50), "label": "Le coffre", "line": "Les lingots du village dorment là, bien comptés."},
+			{"pos": Vector2(0.50, 0.28), "label": "Le fourneau", "line": "Le feu ne s'éteint jamais ici, même la nuit."},
+			{"pos": Vector2(0.82, 0.52), "label": "L'enclume", "line": "Chaque lame passée ici a chanté des heures."},
+			{"pos": Vector2(0.18, 0.52), "label": "Le coffre", "line": "Les lingots du village dorment là, bien comptés."},
 		],
 	},
 	"herboristerie": {
@@ -33,9 +33,9 @@ const INTERIORS := {
 		"accent": Color(0.42, 0.68, 0.38),
 		"kinds": ["echoppe", "atelier_alchimiste"],
 		"points": [
-			{"pos": Vector2(0.51, 0.37), "label": "Le chaudron", "line": "La décoction bout doucement, ça sent la Sylve."},
-			{"pos": Vector2(0.38, 0.38), "label": "Les fioles", "line": "Chaque teinte a son usage, ne les mélangez pas."},
-			{"pos": Vector2(0.70, 0.42), "label": "L'herbier", "line": "Séchées à l'ombre, ces fleurs gardent leur vertu."},
+			{"pos": Vector2(0.50, 0.28), "label": "Le chaudron", "line": "La décoction bout doucement, ça sent la Sylve."},
+			{"pos": Vector2(0.18, 0.52), "label": "Les fioles", "line": "Chaque teinte a son usage, ne les mélangez pas."},
+			{"pos": Vector2(0.82, 0.52), "label": "L'herbier", "line": "Séchées à l'ombre, ces fleurs gardent leur vertu."},
 		],
 	},
 	# Passe 02 (07) : intérieurs complétés (les quatre ateliers d'AdvIsoSettlement.WORKSHOPS sont
@@ -47,9 +47,9 @@ const INTERIORS := {
 		"accent": Color(0.90, 0.66, 0.28),
 		"kinds": ["art_boulangerie"],
 		"points": [
-			{"pos": Vector2(0.50, 0.40), "label": "Le four à pain", "line": "La première fournée est sortie avant l'aube."},
-			{"pos": Vector2(0.30, 0.50), "label": "La pétrissoire", "line": "La pâte lève tranquille, sans se presser."},
-			{"pos": Vector2(0.68, 0.48), "label": "L'étal du pain", "line": "Cassez la croûte, elle chante."},
+			{"pos": Vector2(0.50, 0.28), "label": "Le four à pain", "line": "La première fournée est sortie avant l'aube."},
+			{"pos": Vector2(0.18, 0.52), "label": "La pétrissoire", "line": "La pâte lève tranquille, sans se presser."},
+			{"pos": Vector2(0.82, 0.52), "label": "L'étal du pain", "line": "Cassez la croûte, elle chante."},
 		],
 	},
 	"boutique": {
@@ -58,9 +58,9 @@ const INTERIORS := {
 		"accent": Color(0.30, 0.52, 0.85),
 		"kinds": ["art_boutique"],
 		"points": [
-			{"pos": Vector2(0.46, 0.42), "label": "Le comptoir", "line": "Marché des deux nations, on ne chichite pas."},
-			{"pos": Vector2(0.68, 0.38), "label": "Les étagères", "line": "De tout, sauf ce que vous cherchez, ça arrive."},
-			{"pos": Vector2(0.30, 0.46), "label": "La balance de prix", "line": "Poids juste, monnaie sonnante."},
+			{"pos": Vector2(0.50, 0.28), "label": "Le comptoir", "line": "Marché des deux nations, on ne chichite pas.", "action": "shop"},
+			{"pos": Vector2(0.82, 0.52), "label": "Les étagères", "line": "De tout, sauf ce que vous cherchez, ça arrive."},
+			{"pos": Vector2(0.18, 0.52), "label": "La balance de prix", "line": "Poids juste, monnaie sonnante."},
 		],
 	},
 }
