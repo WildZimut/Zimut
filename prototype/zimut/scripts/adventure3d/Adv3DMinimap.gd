@@ -42,10 +42,18 @@ var _pulse_t: float = 0.0
 var _dragging: bool = false
 var _last_cell: float = 1.0              # dernier pas de dessin (conversion écran ↔ cases)
 var _last_origin: Vector2 = Vector2.ZERO
+## Passe 03 (01) : pincement à deux doigts — position de chaque doigt (par index) et ancrage
+## du pincement (distance et milieu au dernier pas). `_pinching` bloque le pan pendant le geste.
+var _touches: Dictionary = {}            # index -> Vector2 (écran)
+var _pinching: bool = false
+var _pinch_dist: float = 0.0
+var _pinch_mid := Vector2.ZERO
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE if full else Control.MOUSE_FILTER_STOP
+	# Passe 03 (01) : STOP dans tous les cas — la carte plein écran ignorait molette et
+	# glisser (`_gui_input` / `_input_full` n'étaient jamais appelés).
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
@@ -176,6 +184,11 @@ func _apply_size() -> void:
 ## ── Plein écran : zoom, pan et surbrillance ─────────────────────────────────
 
 func _input_full(event: InputEvent) -> void:
+	if event is InputEventMagnifyGesture:
+		# piste / trackpad : zoom ancré au point du geste
+		zoom_step((event as InputEventMagnifyGesture).factor, (event as InputEventMagnifyGesture).position)
+		accept_event()
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
@@ -187,18 +200,69 @@ func _input_full(event: InputEvent) -> void:
 				zoom_step(1.0 / 1.15, mb.position)
 			accept_event()
 		elif mb.device != InputEvent.DEVICE_ID_EMULATION and mb.button_index == MOUSE_BUTTON_LEFT:
+			# Passe 03 (01) : ignorer la souris émulée par le tactile (double traitement) ;
+			# wheel et pan souris réels passent, le tactile est traité plus bas.
 			_dragging = mb.pressed
 			if mb.pressed:
 				_pan_start(mb.position)
-	if event is InputEventMouseMotion and _dragging:
-		_pan_by((event as InputEventMouseMotion).position)
-	elif event is InputEventScreenTouch:
+			accept_event()
+		return
+	if event is InputEventMouseMotion:
+		# souris émulée ignorée : le glisser tactile est traité par ScreenDrag
+		if (event as InputEventMouseMotion).device != InputEvent.DEVICE_ID_EMULATION and _dragging and not _pinching:
+			_pan_by((event as InputEventMouseMotion).position)
+			accept_event()
+		return
+	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
-		_dragging = t.pressed
-		if t.pressed:
-			_pan_start(t.position)
-	elif event is InputEventScreenDrag and _dragging:
-		_pan_by((event as InputEventScreenDrag).position)
+		if t.canceled:
+			_touches.erase(t.index)
+		elif t.pressed:
+			_touches[t.index] = t.position
+		else:
+			_touches.erase(t.index)
+		_after_touch_change(t.position)
+		accept_event()
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if _touches.has(d.index):
+			_touches[d.index] = d.position
+		if _pinching and _touches.size() >= 2:
+			var keys: Array = _touches.keys()
+			var a: Vector2 = _touches[keys[0]]
+			var b: Vector2 = _touches[keys[1]]
+			var nd: float = a.distance_to(b)
+			var mid: Vector2 = (a + b) * 0.5
+			if nd > 0.0 and _pinch_dist > 0.0:
+				zoom_step(nd / _pinch_dist, mid)
+			_pinch_dist = nd
+			_pinch_mid = mid
+		elif not _pinching and _touches.size() == 1 and _dragging:
+			_pan_by(d.position)
+		accept_event()
+
+
+## Après chaque pression / relâchement : passe du pan au pincement (et inversement),
+## sans jamais faire sauter la carte — le glisser repart de la position du doigt restant.
+func _after_touch_change(pos: Vector2) -> void:
+	var n: int = _touches.size()
+	if n >= 2:
+		var keys: Array = _touches.keys()
+		var a: Vector2 = _touches[keys[0]]
+		var b: Vector2 = _touches[keys[1]]
+		_pinching = true
+		_pinch_dist = a.distance_to(b)
+		_pinch_mid = (a + b) * 0.5
+		_dragging = false
+	elif n == 1:
+		_pinching = false
+		_pinch_dist = 0.0
+		_dragging = true
+		_pan_start(_touches.values()[0])   # ré-ancré sur le doigt RESTANT, pas celui relevé
+	else:
+		_pinching = false
+		_pinch_dist = 0.0
+		_dragging = false
 
 
 var _press_cell := Vector2.ZERO
@@ -216,6 +280,7 @@ func _pan_by(screen_pos: Vector2) -> void:
 		_zoom_focus = Vector2(_size) * 0.5
 	_zoom_focus += _press_cell - cur
 	_press_cell = cur
+	_clamp_focus()
 	queue_redraw()
 
 
@@ -224,6 +289,27 @@ func _cell_at(screen_pos: Vector2) -> Vector2:
 	if _last_cell <= 0.0:
 		return Vector2(_size) * 0.5
 	return (screen_pos - _last_origin) / _last_cell
+
+
+## Passe 03 (01) : borne aussi le FOCAL (pas seulement l'origine dessinée). Sinon, après avoir
+## buté sur un bord, le glisser inverse reste « mort » : le focal est hors carte, le point sous
+## le doigt ne correspond plus à ce qui est dessiné et les deltas s'annulent.
+func _clamp_focus() -> void:
+	if _zoom_focus.x < 0.0:
+		return
+	var fa: Array = _full_area()
+	var base_cell: float = float(fa[2])
+	if base_cell <= 0.0:
+		return
+	var cell: float = base_cell * zoom
+	var area: Vector2 = fa[1]
+	if Vector2(_size) * cell <= area:
+		_zoom_focus = Vector2(-1.0, -1.0)   # toute la carte visible : centrée (repère sentinelle)
+		return
+	var half: Vector2 = area * 0.5 / cell
+	_zoom_focus = Vector2(
+		clampf(_zoom_focus.x, half.x, float(_size.x) - half.x),
+		clampf(_zoom_focus.y, half.y, float(_size.y) - half.y))
 
 
 ## Zone de dessin (même calcul que le _draw plein écran) : aire utile et pas de base.
@@ -254,6 +340,7 @@ func zoom_step(factor: float, at: Vector2 = Vector2(-1, -1)) -> void:
 		f = w - (w - f) * (old / next)
 	_zoom_focus = f
 	zoom = next
+	_clamp_focus()
 	queue_redraw()
 
 
@@ -263,6 +350,7 @@ func locate(cell: Vector2i) -> void:
 	_zoom_focus = Vector2(cell) + Vector2(0.5, 0.5)
 	if zoom < ZOOM_LOCATE:
 		zoom = ZOOM_LOCATE
+	_clamp_focus()
 	_pulse_t = 0.0
 	queue_redraw()
 
@@ -297,6 +385,8 @@ func _draw() -> void:
 		return
 	var legend_h: float = _legend_height() if full else 0.0   # V563 : autant de lignes que la légende en demande
 	var area: Vector2 = size - pad * 2.0 - Vector2(0, legend_h)
+	if area.x <= 0.0 or area.y <= 0.0:
+		return
 	var base_cell: float = minf(area.x / float(_size.x), area.y / float(_size.y))
 	var cell: float = base_cell * zoom
 	# point focal gardé au centre de la vue (origine bornée : la carte ne quitte jamais le cadre)
@@ -305,6 +395,13 @@ func _draw() -> void:
 	var origin: Vector2 = _clamp_origin(pad + area * 0.5 - focus * cell, map_size, area, pad)
 	_last_cell = cell
 	_last_origin = origin
+	# Passe 03 (01) : la carte zoomée ne passe plus sous la légende — dessin limité à la
+	# zone utile (au-dessus de la légende) par découpage de la texture.
+	var area_rect := Rect2(pad, area)
+	var vis: Rect2 = area_rect.intersection(Rect2(origin, map_size))
+	if vis.size.x > 0.0 and vis.size.y > 0.0:
+		var src := Rect2((vis.position - origin) / cell, vis.size / cell)
+		draw_texture_rect_region(_tex, vis, src)
 	# fond : cadre sombre translucide aux coins arrondis
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.06, 0.09, 0.14, 0.72)
@@ -312,35 +409,44 @@ func _draw() -> void:
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(10)
 	draw_style_box(sb, Rect2(Vector2.ZERO, size))
-	draw_texture_rect(_tex, Rect2(origin, map_size), false)
 	var sz: float = clampf(cell * 0.95, 10.0, 44.0 if full else 24.0)
 	for g: Dictionary in _gates:
 		var gc: Vector2i = g["cell"]
 		var gp: Vector2 = origin + (Vector2(gc) + Vector2(0.5, 0.5)) * cell
+		if not area_rect.grow(sz * 0.5).has_point(gp):
+			continue
 		_icon_gate(gp, sz, _gate_dir(gc), bool(g["open"]))
 	for p: Dictionary in _pois:
 		var pc: Vector2i = p["cell"]
 		var pp: Vector2 = origin + (Vector2(pc) + Vector2(0.5, 0.5)) * cell
+		if not area_rect.grow(sz * 0.5).has_point(pp):
+			continue
 		var kind: String = "dungeon" if bool(p.get("dungeon", false)) else String(p.get("kind", ""))
 		_icon_poi(kind, pp, sz, bool(p["done"]), bool(p.get("locked", false)))
 	for it2: Dictionary in _interiors:
 		var ip2: Vector2 = origin + (Vector2(it2["cell"]) + Vector2(0.5, 0.5)) * cell
+		if not area_rect.grow(sz * 0.5).has_point(ip2):
+			continue
 		_icon_poi("interior", ip2, sz, false)
 	for m: Vector2i in _mobs:
 		var mp: Vector2 = origin + (Vector2(m) + Vector2(0.5, 0.5)) * cell
+		if not area_rect.grow(sz * 0.5).has_point(mp):
+			continue
 		_icon_mob(mp, sz)
 	if full:
-		_draw_gate_labels(origin, cell)
-	_draw_npcs(origin, cell, sz)
+		_draw_gate_labels(origin, cell, area_rect)
+	_draw_npcs(origin, cell, sz, area_rect)
 	# joueur : épingle avec le visage du héros
 	if _has_player or not full:
 		var pl: Vector2 = origin + _player * cell
-		_draw_player_pin(pl, maxf(cell * 1.2, 9.0) if not full else clampf(cell * 1.1, 16.0, 30.0))
+		if not full or area_rect.has_point(pl):
+			_draw_player_pin(pl, maxf(cell * 1.2, 9.0) if not full else clampf(cell * 1.1, 16.0, 30.0))
 	if full and highlight.x >= 0:
 		var hp: Vector2 = origin + (Vector2(highlight) + Vector2(0.5, 0.5)) * cell
-		var rr: float = sz * (0.95 + 0.22 * sin(_pulse_t * 5.5))
-		draw_arc(hp, rr, 0.0, TAU, 48, Color(1.0, 0.82, 0.25, 0.95), 3.5)
-		draw_arc(hp, rr + 6.0, 0.0, TAU, 48, Color(1.0, 0.82, 0.25, 0.35), 2.0)
+		if area_rect.has_point(hp):
+			var rr: float = sz * (0.95 + 0.22 * sin(_pulse_t * 5.5))
+			draw_arc(hp, rr, 0.0, TAU, 48, Color(1.0, 0.82, 0.25, 0.95), 3.5)
+			draw_arc(hp, rr + 6.0, 0.0, TAU, 48, Color(1.0, 0.82, 0.25, 0.35), 2.0)
 	if full:
 		_draw_legend(Vector2(pad.x + 10.0, size.y - legend_h + 6.0))
 
@@ -384,7 +490,7 @@ func _draw_round(pad: Vector2) -> void:
 
 ## Plein écran : destination et niveau de chaque accès (une étiquette par carte voisine,
 ## posée vers l'intérieur de la carte, au centre des cases de la sortie).
-func _draw_gate_labels(origin: Vector2, cell: float) -> void:
+func _draw_gate_labels(origin: Vector2, cell: float, area_rect: Rect2) -> void:
 	var groups: Dictionary = {}
 	for g: Dictionary in _gates:
 		var to: String = String(g.get("to", ""))
@@ -394,7 +500,7 @@ func _draw_gate_labels(origin: Vector2, cell: float) -> void:
 			groups[to] = {"cells": [], "g": g}
 		(groups[to]["cells"] as Array).append(g["cell"])
 	var f: Font = ThemeDB.fallback_font
-	var map_rect := Rect2(origin, Vector2(float(_size.x), float(_size.y)) * cell)
+	var map_rect := area_rect
 	for to: String in groups.keys():
 		var g: Dictionary = groups[to]["g"]
 		var sum := Vector2.ZERO
@@ -433,17 +539,42 @@ const LEGEND_ITEMS := [["interior", "Bâtisse visitable"], ["dungeon", "Donjon"]
 const NPC_COL := {"giver": Color(1.0, 0.80, 0.30), "target": Color(0.45, 0.80, 1.0), "": Color(0.92, 0.90, 0.84)}
 
 
-func _draw_npcs(origin: Vector2, cell: float, sz: float) -> void:
+func _draw_npcs(origin: Vector2, cell: float, sz: float, area_rect: Rect2 = Rect2()) -> void:
 	if _npcs.is_empty():
 		return
 	var f: Font = ThemeDB.fallback_font
+	# Passe 03 (02) : éventail visuel — des pastilles trop proches s'écartent à l'écran,
+	# sans jamais changer la case qu'elles désignent (écart plafonné autour du vrai point).
+	var base: Array = []
+	for n: Dictionary in _npcs:
+		base.append(origin + (Vector2(n["cell"]) + Vector2(0.5, 0.5)) * cell)
+	var spread: Array = base.duplicate()
+	var min_sep: float = maxf(sz * 1.15, 15.0)
+	for a: int in range(spread.size()):
+		for b: int in range(a + 1, spread.size()):
+			var d: Vector2 = spread[b] - spread[a]
+			var l: float = d.length()
+			if l <= 0.001:
+				spread[b] = spread[b] + Vector2(min_sep * 0.5, 0.0)
+			elif l < min_sep:
+				var push: Vector2 = d / l * (min_sep - l) * 0.5
+				spread[a] = spread[a] - push
+				spread[b] = spread[b] + push
+	for i: int in range(spread.size()):
+		var off: Vector2 = spread[i] - base[i]
+		if off.length() > min_sep:
+			spread[i] = base[i] + off / off.length() * min_sep
 	# d'abord les PNJ ordinaires, puis les mis en avant (dessinés par-dessus)
 	for pass_hi: bool in [false, true]:
-		for n: Dictionary in _npcs:
+		for ni: int in range(_npcs.size()):
+			var n: Dictionary = _npcs[ni]
 			var role: String = String(n.get("role", ""))
 			if (role != "") != pass_hi:
 				continue
-			var c: Vector2 = origin + (Vector2(n["cell"]) + Vector2(0.5, 0.5)) * cell
+			var b: Vector2 = base[ni]
+			if area_rect.size != Vector2.ZERO and not area_rect.grow(sz * 0.8).has_point(b):
+				continue
+			var c: Vector2 = spread[ni]
 			_icon_npc(c, sz * (1.35 if pass_hi else 1.0), String(n.get("mark", "")), NPC_COL.get(role, NPC_COL[""]), pass_hi)
 			if pass_hi and full:
 				var txt: String = String(n.get("name", ""))
@@ -493,6 +624,11 @@ func _legend_items() -> Array:
 	var items: Array = LEGEND_ITEMS.duplicate()
 	if not _npcs.is_empty():
 		items.insert(items.size() - 1, ["npc", "PNJ"])
+	# Passe 03 (01) : pas de ligne « Monstres » quand la carte n'en montre aucun (carte plein écran).
+	if _mobs.is_empty():
+		for i: int in range(items.size() - 1, -1, -1):
+			if String((items[i] as Array)[0]) == "mob":
+				items.remove_at(i)
 	if not _has_player:
 		items.pop_back()          # « Vous » : seulement sur la carte où se trouve le héros
 	return items
