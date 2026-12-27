@@ -437,13 +437,35 @@ func _draw_npcs(origin: Vector2, cell: float, sz: float) -> void:
 	if _npcs.is_empty():
 		return
 	var f: Font = ThemeDB.fallback_font
+	# Passe 03 (02) : éventail visuel — des pastilles trop proches s'écartent à l'écran,
+	# sans jamais changer la case qu'elles désignent (écart plafonné autour du vrai point).
+	var base: Array = []
+	for n: Dictionary in _npcs:
+		base.append(origin + (Vector2(n["cell"]) + Vector2(0.5, 0.5)) * cell)
+	var spread: Array = base.duplicate()
+	var min_sep: float = maxf(sz * 1.15, 15.0)
+	for a: int in range(spread.size()):
+		for b: int in range(a + 1, spread.size()):
+			var d: Vector2 = spread[b] - spread[a]
+			var l: float = d.length()
+			if l <= 0.001:
+				spread[b] = spread[b] + Vector2(min_sep * 0.5, 0.0)
+			elif l < min_sep:
+				var push: Vector2 = d / l * (min_sep - l) * 0.5
+				spread[a] = spread[a] - push
+				spread[b] = spread[b] + push
+	for i: int in range(spread.size()):
+		var off: Vector2 = spread[i] - base[i]
+		if off.length() > min_sep:
+			spread[i] = base[i] + off / off.length() * min_sep
 	# d'abord les PNJ ordinaires, puis les mis en avant (dessinés par-dessus)
 	for pass_hi: bool in [false, true]:
-		for n: Dictionary in _npcs:
+		for ni: int in range(_npcs.size()):
+			var n: Dictionary = _npcs[ni]
 			var role: String = String(n.get("role", ""))
 			if (role != "") != pass_hi:
 				continue
-			var c: Vector2 = origin + (Vector2(n["cell"]) + Vector2(0.5, 0.5)) * cell
+			var c: Vector2 = spread[ni]
 			_icon_npc(c, sz * (1.35 if pass_hi else 1.0), String(n.get("mark", "")), NPC_COL.get(role, NPC_COL[""]), pass_hi)
 			if pass_hi and full:
 				var txt: String = String(n.get("name", ""))
