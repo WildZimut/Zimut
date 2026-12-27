@@ -194,7 +194,7 @@ static func work_spot_for_role(t: Dictionary, plan: Dictionary, home: Vector2i, 
 	elif role == "garde":
 		sites = plan.get("plaza", {})
 	else:
-		var wanted := "building:art_forge" if role == "forgeron" else "building:art_alchimiste" if role == "herboriste" else ""
+		var wanted := "building:art_forge" if role == "forgeron" else "building:atelier_alchimiste" if role == "herboriste" else ""
 		for c: Vector2i in plan.get("claims", {}):
 			if wanted != "" and plan["claims"][c] == wanted:
 				sites[c] = true
