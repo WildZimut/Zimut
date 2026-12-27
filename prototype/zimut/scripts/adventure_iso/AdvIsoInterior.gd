@@ -31,7 +31,7 @@ const INTERIORS := {
 		"image": IMAGE_ROOT + "interior_00.png",
 		"titre": "L'herboristerie du village",
 		"accent": Color(0.42, 0.68, 0.38),
-		"kinds": ["echoppe", "art_alchimiste", "atelier_alchimiste"],
+		"kinds": ["echoppe", "atelier_alchimiste"],
 		"points": [
 			{"pos": Vector2(0.51, 0.37), "label": "Le chaudron", "line": "La décoction bout doucement, ça sent la Sylve."},
 			{"pos": Vector2(0.38, 0.38), "label": "Les fioles", "line": "Chaque teinte a son usage, ne les mélangez pas."},

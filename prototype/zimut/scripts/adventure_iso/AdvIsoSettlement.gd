@@ -8,7 +8,7 @@ const RADIUS := 6
 const FIELD_RADIUS := 7
 const MAX_LINK := 5
 const HOUSES := ["hab_chaumiere", "hab_pignon", "hab_cabane", "maison", "hab_appentis", "hab_ronde", "maison_2", "hab_etage"]
-const WORKSHOPS := ["art_forge", "art_alchimiste", "art_boulangerie", "art_boutique"]
+const WORKSHOPS := ["art_forge", "atelier_alchimiste", "art_boulangerie", "art_boutique"]
 const CROPS := ["ble", "potager", "soja", "mais"]
 
 static func _distance(a: Vector2i, b: Vector2i) -> int:

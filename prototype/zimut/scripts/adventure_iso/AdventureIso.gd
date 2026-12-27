@@ -422,11 +422,9 @@ func _make_gate_node(c: Vector2i, g: Dictionary) -> Node3D:
 
 
 func _make_poi_node(key: String, poi: Dictionary) -> void:
-	if not BoardArt.is_painted(zone_id):
-		super._make_poi_node(key, poi)
-		if Dungeons.is_dungeon(poi):
-			_dress_dungeon(key, poi)
-		return
+	# Passe 03 (04 E) : en vue Iso, jamais de marqueur 3D gris (socles, colonnes, cristaux, coffre)
+	# au milieu du décor peint — même hors planche : anneau discret au sol, sprite peint par type
+	# de lieu (ou l'arche / l'entrée de donjon dessinée) et étiquette.
 	if _poi_nodes.has(key) and is_instance_valid(_poi_nodes[key]):
 		(_poi_nodes[key] as Node3D).queue_free()
 	var kind: String = "dungeon" if Dungeons.is_dungeon(poi) else String(poi.get("kind", ""))
@@ -474,10 +472,20 @@ func _make_poi_node(key: String, poi: Dictionary) -> void:
 	lbl.outline_modulate = Color(0.05, 0.02, 0.06, 0.95)
 	lbl.position = Vector3(0.0, 3.4 if kind == "exit" else 1.6, 0.0)
 	node.add_child(lbl)
+	# Passe 03 (04 E) : sprite peint du type de lieu (feu de camp, grimoire, enclume…), et
+	# l'entrée dessinée du donjon par-dessus (l'étiquette reste).
+	var card_spec: Array = AdvIsoWorld.poi_card(String(terrain["biome"]), kind)
+	if not card_spec.is_empty():
+		var card: MeshInstance3D = AdvIsoWorld.make_card(String(card_spec[0]), float(card_spec[1]))
+		if card != null:
+			card.position = Vector3(0.0, 0.0, 0.0)
+			node.add_child(card)
 	node.position = Adv3DWorld.cell_center(AdventureTerrain.parse(key))
 	node.visible = _poi_visible(key, poi)      # Passe 02 (09) : brouillard de découverte (lieux inconnus masqués)
 	world_root.add_child(node)
 	_poi_nodes[key] = node
+	if kind == "dungeon":
+		_dress_dungeon(key, poi)               # l'entrée dessinée remplace la carte générique
 
 
 ## Les sauvegardes peuvent provenir d'une autre vue ou d'un ancien tracé de rivière.
@@ -687,7 +695,9 @@ func _spawn_npc() -> void:
 		mark.modulate = Color(1.0, 0.40, 0.35) if bool(d.get("main", false)) else Color(1.0, 0.85, 0.30)
 		mark.outline_modulate = Color(0.24, 0.04, 0.03) if bool(d.get("main", false)) else Color(0.25, 0.18, 0.02)
 		var top: float = node.top_y() + 0.35          # juste au-dessus de la tête réelle du PNJ
-		mark.position = Vector3(0.0, top, 0.0)
+		# Passe 03 (04 F) : nom au-dessus de la tête (il était écrit dessus : top - 0.45),
+		# marque de quête au-dessus du nom.
+		mark.position = Vector3(0.0, top + 0.62, 0.0)
 		mark.name = "Mark"
 		node.add_child(mark)
 		var tag := Label3D.new()
@@ -700,12 +710,13 @@ func _spawn_npc() -> void:
 		tag.outline_size = 10
 		tag.modulate = Color(0.95, 0.95, 0.88)
 		tag.outline_modulate = Color(0.05, 0.05, 0.08)
-		tag.position = Vector3(0.0, top - 0.45, 0.0)
+		# Passe 03 (04 F) : nom au-dessus de la tête (il était écrit dessus : top - 0.45).
+		tag.position = Vector3(0.0, top + 0.05, 0.0)
 		tag.name = "Name"
 		node.add_child(tag)
 		# Le PNJ bloque sa case comme un bâtiment de lieu (x, z, rayon).
 		(terrain["solids"] as Array).append(Vector3(node.position.x, node.position.z, 0.6))
-		_npcs.append({"index": i, "node": node, "talked": false, "mark_y": top})
+		_npcs.append({"index": i, "node": node, "talked": false, "mark_y": top + 0.62})
 		if _npc == null:
 			_npc = node
 	_refresh_npc_marks()
