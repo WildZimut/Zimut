@@ -59,6 +59,24 @@ static func unlocked(save: Dictionary, zone: String = "") -> bool:
 	return int(save.get("level", 1)) >= unlock_level(zone)
 
 
+## La chaîne a-t-elle été démarrée dans au moins une nation ?
+## Lecture strictement non mutante : contrairement à current(), cette fonction ne crée ni
+## main_quests ni l'entrée d'une nation. Une simple consultation du journal ne doit donc jamais
+## faire disparaître l'invitation à commencer.
+static func started(adv: Dictionary) -> bool:
+	var all: Variant = adv.get(STATE_KEY, {})
+	if not all is Dictionary:
+		return false
+	for zone: Variant in (all as Dictionary).keys():
+		var raw: Variant = (all as Dictionary)[zone]
+		if not raw is Dictionary:
+			continue
+		var state: Dictionary = raw as Dictionary
+		if int(state.get("idx", 0)) > 0 or String(state.get("st", "offer")) != "offer":
+			return true
+	return false
+
+
 static func _nation(zone: String) -> Dictionary:
 	for n: Dictionary in (_load().get("nations", []) as Array):
 		if String(n.get("zone", "")) == zone:

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Quêtes principales (Phase 2) — l'interface en vrai : PNJ dorés posés sur la carte, marque « ? »,
 ## suivi doré, dialogue d'offre → acceptation → parler à la cible → remise (or versé une seule fois),
-## annonce Gultur du déblocage.
+## invitation autonome sans dépendance à l'ancien drapeau main_unlock_seen.
 ##   godot --headless --path . -s tests/test_qp_interface.gd
 
 var fails: int = 0
@@ -106,8 +106,13 @@ func _go() -> void:
 	var mst2: Dictionary = (sc.manager.state.get("main_quests", {}) as Dictionary).get("foret_sylve", {})
 	ck(int(mst2["idx"]) == 1 and String(mst2["st"]) == "offer", "la chaîne avance : s2 proposée")
 
-	# ── 4. Annonce Gultur du déblocage (décorative, une fois) ───────────────────────
-	ck(bool(sc.manager.state.get("main_unlock_seen", false)), "l'annonce du déblocage a été jouée (main_unlock_seen)")
+	# ── 4. Invitation autonome : l'ancien drapeau ne la masque pas, une chaîne commencée la supprime.
+	var invitation: GDScript = load("res://scripts/adventure3d/MainQuestInvitation.gd")
+	var legacy_adv: Dictionary = {"main_unlock_seen": true}
+	ck(invitation.invitation_zone(sc.manager.save, legacy_adv) == "foret_sylve",
+		"main_unlock_seen hérité : l'invitation autonome reste due")
+	ck(invitation.invitation_zone(sc.manager.save, sc.manager.state) == "",
+		"chaîne démarrée : plus d'invitation, sans consulter main_unlock_seen")
 	var gultur_count: int = sc.find_children("*", "Gultur", true, false).size() \
 		+ root.find_children("*", "Gultur", true, false).size()
 	ck(gultur_count >= 0, "Gultur instancié sans erreur (%d panneaux)" % gultur_count)

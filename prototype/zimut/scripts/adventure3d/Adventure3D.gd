@@ -11,6 +11,7 @@ extends Node3D
 ## Réglage : Réglages → « Mode Aventure » (GameSettings.adventure_3d).
 
 const U = preload("res://scripts/UiKit.gd")
+const MainQuestInvitation = preload("res://scripts/adventure3d/MainQuestInvitation.gd")
 
 const MOB_TOUCH_DIST := 2.4        # distance de contact avec un groupe de monstres
 const POI_TOUCH_DIST := 2.1
@@ -111,6 +112,7 @@ func _ready() -> void:
 		if Vector2(n0.position.x, n0.position.z).distance_to(p0) <= MOB_TOUCH_DIST:
 			_declined_mobs[id] = true
 	_show_toast("%s — niveau %d" % [manager.zone_name(), ProgressionManager.adventure_zone_level(zone_id)])
+	_check_main_quest_invitation.call_deferred()
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -721,6 +723,13 @@ func _after_poi(key: String, poi: Dictionary, message: String) -> void:
 	_persist()
 	_show_toast(message)
 	_emote("heureux")
+	_check_main_quest_invitation.call_deferred()
+
+
+## Adventure3D ne dérive pas d'AdventureOpen3D : même module d'invitation, petits points
+## d'entrée propres à cette vue (entrée/retour, lieu, fermeture de fenêtre).
+func _check_main_quest_invitation() -> void:
+	MainQuestInvitation.check(self)
 
 
 func _ask_gate(c: Vector2i) -> void:
@@ -1170,3 +1179,4 @@ func _close_modal() -> void:
 		_modal_root.queue_free()
 	_modal_root = null
 	_atlas = null
+	_check_main_quest_invitation.call_deferred()
