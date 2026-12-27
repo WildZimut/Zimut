@@ -17,6 +17,7 @@ extends Node3D
 ## (la vue d'Aventure utilisée est mémorisée dans la sauvegarde : adventure_view).
 
 const U = preload("res://scripts/UiKit.gd")
+const MainQuestInvitation = preload("res://scripts/adventure3d/MainQuestInvitation.gd")
 
 const MOB_TOUCH_DIST := 2.4        # distance de contact avec un groupe de monstres
 const POI_TOUCH_DIST := 2.1
@@ -134,6 +135,7 @@ func _ready() -> void:
 	PlayTimer.playtime_updated.connect(_on_playtime_updated)
 	_show_toast("%s — niveau %d" % [manager.zone_name(), ProgressionManager.adventure_zone_level(zone_id)])
 	_show_pending_rewards.call_deferred()
+	_check_main_quest_invitation.call_deferred()
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -869,6 +871,8 @@ func _after_poi(key: String, poi: Dictionary, message: String) -> void:
 	_persist()
 	_show_toast(message)
 	_emote("heureux")
+	# Un lieu peut faire gagner le niveau joueur qui débloque les quêtes principales.
+	_check_main_quest_invitation.call_deferred()
 
 
 ## Événement de route (cueillette, cachette, sage voyageur).
@@ -882,6 +886,12 @@ func _show_event(ev: Dictionary) -> void:
 	if int(ev.get("xp", 0)) > 0:
 		parts.append("+%d XP" % int(ev["xp"]))
 	_show_info(String(ev.get("title", "Événement")), "\n".join(parts), Color(0.95, 0.85, 0.45), 4.5)
+
+
+## Invitation aux quêtes principales, partagée avec Adventure3D par le module dédié.
+## Les appels sont différés aux points d'entrée/sortie : jamais pendant un combat ou une modale.
+func _check_main_quest_invitation() -> void:
+	MainQuestInvitation.check(self)
 
 
 ## Contrat rempli / carte maîtrisée après un combat : annonce au retour.
@@ -1134,7 +1144,8 @@ func _open_heroes() -> void:
 		_overlay = null
 		ui.queue_free()
 		_share_save()
-		_refresh_info())
+		_refresh_info()
+		_check_main_quest_invitation.call_deferred())
 	ui.open(GameManager.active_save, GameManager.active_slot)
 
 
@@ -1152,10 +1163,12 @@ func _open_loot() -> void:
 		_overlay = null
 		ui.queue_free()
 		_share_save()
-		_refresh_info())
+		_refresh_info()
+		_check_main_quest_invitation.call_deferred())
 	ui.fusion_requested.connect(func() -> void:
 		_overlay = null
-		ui.queue_free())
+		ui.queue_free()
+		_check_main_quest_invitation.call_deferred())
 	ui.open(GameManager.active_save, GameManager.active_slot)
 
 
@@ -1373,6 +1386,8 @@ func _close_modal() -> void:
 		_modal_root.queue_free()
 	_modal_root = null
 	_atlas = null
+	# Une invitation différée par une autre fenêtre est revérifiée à sa fermeture.
+	_check_main_quest_invitation.call_deferred()
 
 
 ## Visage du héros explorateur pour le repère « Vous » de la carte.

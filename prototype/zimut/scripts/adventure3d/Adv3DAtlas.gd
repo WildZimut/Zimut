@@ -62,6 +62,7 @@ var _quests_holder: Control = null
 var _quest_rows: Array = []            # [{entry, button}]
 var _quest_detail: VBoxContainer = null
 var _quest_sel: String = ""            # "<zone>:<pnj>" choisi
+var _quest_guide_zone: String = ""      # nation visée par « Me guider », même si elle n'est pas courante
 var _quest_list_scroll: ScrollContainer = null
 var _nation_maps: Dictionary = {}          # zone -> Adv3DMinimap plein écran de l'onglet nation
 var _quest_press_y: int = 0
@@ -104,9 +105,51 @@ func setup(save: Dictionary, adv: Dictionary, zone: String, player: Dictionary =
 
 ## V565 : ouvre le journal des quêtes (sur la quête `key` = "<zone>:<pnj>" si donnée).
 func open_quests(key: String = "") -> void:
+	var reselect: bool = key != "" and _quests_holder != null and is_instance_valid(_quests_holder)
 	if key != "":
 		_quest_sel = key
 	select_tab(_ids.find(TAB_QUESTS))
+	if reselect:
+		for r: Dictionary in _quest_rows:
+			if String(r["entry"]["key"]) == key:
+				_select_quest(r["entry"] as Dictionary)
+				break
+
+
+## Passe 04 : « Me guider » ouvre la quête principale de `zone`, change si besoin l'onglet
+## de nation et centre les deux cartes (nation et fiche) sur le donneur de la première quête.
+func open_main_quest(zone: String = "foret_sylve") -> void:
+	var key: String = "%s:main" % zone
+	var rebuild: bool = _quest_guide_zone != zone
+	_quest_guide_zone = zone
+	if not rebuild and _quests_holder != null and is_instance_valid(_quests_holder):
+		# Une cible absente de la liste déjà construite impose elle aussi une reconstruction.
+		rebuild = true
+		for r: Dictionary in _quest_rows:
+			if String(r["entry"]["key"]) == key:
+				rebuild = false
+				break
+	if rebuild and _quests_holder != null and is_instance_valid(_quests_holder):
+		_panels.erase(_quests_holder)
+		_content.remove_child(_quests_holder)
+		_quests_holder.queue_free()
+		_quests_holder = null
+		_quest_detail = null
+		_quest_list_scroll = null
+		_quest_rows.clear()
+	var nation_index: int = _ids.find(zone)
+	if nation_index > 0 and zone != _zone:
+		select_tab(nation_index)
+		var nation_cell: Vector2i = main_giver_cell(zone)
+		if nation_cell.x >= 0:
+			_locate(zone, nation_cell)
+	open_quests(key)
+	var qmap: Adv3DMinimap = null
+	if _quest_detail != null:
+		qmap = _quest_detail.find_child("QuestMap", true, false) as Adv3DMinimap
+	var cell: Vector2i = main_giver_cell(zone)
+	if qmap != null and cell.x >= 0:
+		qmap.locate(cell)
 
 
 ## Nombre d'onglets (Monde + une Nation chacun + Quêtes + Progression).
@@ -996,14 +1039,14 @@ const QUEST_ST := {
 	"done_all": ["✓", "Terminée", Color(0.55, 0.60, 0.70)],
 }
 const QUEST_ORDER := {"ready": 0, "active": 1, "offer": 2, "done_all": 3}
-## Code couleur des quêtes (retour en jeu) : rouge = principales, jaune = secondaires.
-const QCOL_MAIN := Color(1.0, 0.40, 0.35)
+## Code couleur des quêtes (retour en jeu) : doré = principales, jaune = secondaires.
 const QCOL_SEC := Color(1.0, 0.85, 0.30)
+const QCOL_MAIN_GOLD := Color(1.0, 0.82, 0.35)
 
 
 ## Une entrée par PNJ de quête des nations découvertes (la nation courante d'abord) :
 ## {key, zone, zone_name, biome, index, npc, q (étape courante ou {}), st, step, steps, target (PNJ ou {})}.
-static func quest_entries(adv: Dictionary, current_zone: String, save: Dictionary = {}) -> Array:
+static func quest_entries(adv: Dictionary, current_zone: String, save: Dictionary = {}, guide_zone: String = "") -> Array:
 	var pm: Node = _pm()
 	var zones: Array = []
 	var unlocked: Array = adv.get("zones_unlocked", ["foret_sylve"])
@@ -1012,6 +1055,10 @@ static func quest_entries(adv: Dictionary, current_zone: String, save: Dictionar
 	for z: String in pm.adventure_chain():
 		if unlocked.has(z) and not zones.has(z):
 			zones.append(z)
+	# Le guidage peut montrer la première quête d'une nation autre que celle du héros,
+	# sans modifier les nations débloquées dans la sauvegarde.
+	if guide_zone != "" and pm.ADVENTURE_ZONES.has(guide_zone) and not zones.has(guide_zone):
+		zones.append(guide_zone)
 	var out: Array = []
 	for zi: int in range(zones.size()):
 		var zone: String = zones[zi]
@@ -1038,12 +1085,13 @@ static func quest_entries(adv: Dictionary, current_zone: String, save: Dictionar
 				"zone_name": pm.adventure_zone_name(zone), "biome": biome, "index": i, "npc": npc, "q": q, "st": st,
 				"step": steps if q.is_empty() else int(q["step"]), "steps": steps, "target": target})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["zone_rank"]) != int(b["zone_rank"]):
-			return int(a["zone_rank"]) < int(b["zone_rank"])
+		# Toutes les principales forment le bloc supérieur, avant toute nation/secondaire.
 		var am: bool = bool(a.get("main", false))
 		var bm: bool = bool(b.get("main", false))
 		if am != bm:
 			return am
+		if int(a["zone_rank"]) != int(b["zone_rank"]):
+			return int(a["zone_rank"]) < int(b["zone_rank"])
 		if int(QUEST_ORDER[a["st"]]) != int(QUEST_ORDER[b["st"]]):
 			return int(QUEST_ORDER[a["st"]]) < int(QUEST_ORDER[b["st"]])
 		return int(a["index"]) < int(b["index"]))
@@ -1072,6 +1120,24 @@ static func npc_spots(zone: String) -> Dictionary:
 		return placed
 	var pm: Node = _pm()
 	return NpcPlacement.spots(zone, AdventureTerrain.zone_terrain(zone), _npc_defs_of(zone), pm.adventure_gates(zone))
+
+
+## Case du donneur de la première quête principale (Orlane pour la Sylve), ou sentinelle
+## (-9999, -9999) si la nation n'a pas de chaîne. Utilisé par « Me guider » sans créer d'état.
+static func main_giver_cell(zone: String) -> Vector2i:
+	var nat: Dictionary = QuestsMain.nation_def(zone)
+	var quests: Array = nat.get("quetes", []) as Array
+	if quests.is_empty():
+		return Vector2i(-9999, -9999)
+	var giver: String = String((quests[0] as Dictionary).get("donneur", ""))
+	for npc: Dictionary in QuestsMain.npcs_of(zone, _villages_of(zone)):
+		if String(npc.get("id", "")) != giver:
+			continue
+		var spots: Dictionary = npc_spots(zone)
+		if spots.has(giver):
+			return spots[giver] as Vector2i
+		return npc.get("village", Vector2i(-9999, -9999)) as Vector2i
+	return Vector2i(-9999, -9999)
 
 
 ## PNJ d'une nation pour la carte : marque de quête (! ? …) sur leur vraie case de jeu.
@@ -1152,37 +1218,76 @@ func _ensure_quests() -> void:
 	_quest_detail.add_theme_constant_override("separation", 8)
 	row.add_child(_quest_detail)
 
-	var entries: Array = quest_entries(_adv, _zone, _save)
+	var entries: Array = quest_entries(_adv, _zone, _save, _quest_guide_zone)
 	_quest_rows.clear()
-	var last_zone: String = ""
-	var seen_main: bool = false
-	var seen_sec: bool = false
+	var main_entries: Array = []
+	var secondary_entries: Array = []
 	for e: Dictionary in entries:
+		if bool(e.get("main", false)):
+			main_entries.append(e)
+		else:
+			secondary_entries.append(e)
+
+	# ── Bloc principal unique, tout en haut, avant tous les repères de nation ──
+	var main_panel := PanelContainer.new()
+	main_panel.name = "MainQuestSection"
+	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_panel.add_theme_stylebox_override("panel", U.box(Color(0.10, 0.08, 0.05, 0.96), QCOL_MAIN_GOLD.darkened(0.20), 12, 2, 10))
+	list.add_child(main_panel)
+	var main_list := VBoxContainer.new()
+	main_list.name = "MainQuestList"
+	main_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_list.add_theme_constant_override("separation", 8)
+	main_panel.add_child(main_list)
+	var main_header: Label = U.lbl("✦ QUÊTES PRINCIPALES", 19, QCOL_MAIN_GOLD, true)
+	main_header.name = "MainQuestHeader"
+	main_list.add_child(main_header)
+	var player_level: int = int((_save.get("player", {}) as Dictionary).get("level", 0))
+	if player_level <= 0:
+		player_level = int(_save.get("level", 1))
+	if player_level < QuestsMain.unlock_level():
+		var locked: Label = U.lbl("Débloquées au niveau %d — niveau actuel : %d" % [QuestsMain.unlock_level(), player_level], 19, U.C_DIM)
+		locked.name = "MainQuestLocked"
+		locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		main_list.add_child(locked)
+	else:
+		for e: Dictionary in main_entries:
+			var mb: Button = _quest_row(e)
+			main_list.add_child(mb)
+			_quest_rows.append({"entry": e, "button": mb})
+		if main_entries.is_empty():
+			main_list.add_child(U.lbl("Aucune quête principale disponible dans les nations affichées.", 18, U.C_DIM))
+
+	# ── Secondaires ensuite, groupées par nation comme auparavant ──
+	var secondary_header: Label = U.lbl("📜 QUÊTES SECONDAIRES", 19, QCOL_SEC, true)
+	secondary_header.name = "SecondaryQuestHeader"
+	list.add_child(secondary_header)
+	var last_zone: String = ""
+	for e: Dictionary in secondary_entries:
 		if String(e["zone"]) != last_zone:
 			last_zone = String(e["zone"])
 			var zl: Label = U.lbl(("📍 " if last_zone == _zone else "🗺 ") + String(e["zone_name"]), 22, U.C_GOLD, true)
 			list.add_child(zl)
-		# Rubriques séparées : quêtes principales (dorées) puis quêtes des villages.
-		if bool(e.get("main", false)):
-			if not seen_main:
-				seen_main = true
-				list.add_child(U.lbl("✦  QUÊTES PRINCIPALES", 18, QCOL_MAIN, true))
-		elif seen_main and not seen_sec:
-			seen_sec = true
-			list.add_child(U.lbl("📜  QUÊTES DES VILLAGES", 18, QCOL_SEC, true))
 		var b: Button = _quest_row(e)
 		list.add_child(b)
 		_quest_rows.append({"entry": e, "button": b})
-	if entries.is_empty():
-		list.add_child(U.lbl("Aucune quête pour l'instant : parlez aux habitants des villages (marque « ! »).", 20, U.C_DIM))
+	if secondary_entries.is_empty():
+		list.add_child(U.lbl("Aucune quête secondaire pour l'instant : parlez aux habitants des villages (marque « ! »).", 20, U.C_DIM))
+
+	# Sélection explicite d'abord ; sinon priorité absolue à une quête à rendre, puis en cours.
+	# Une simple offre principale ne peut donc jamais masquer le travail déjà accompli.
 	var sel: Dictionary = {}
 	for r: Dictionary in _quest_rows:
 		if String(r["entry"]["key"]) == _quest_sel:
 			sel = r["entry"]
+			break
 	if sel.is_empty():
-		for r2: Dictionary in _quest_rows:    # par défaut : la première quête en cours ou à rendre
-			if String(r2["entry"]["st"]) in ["ready", "active"]:
-				sel = r2["entry"]
+		for status: String in ["ready", "active"]:
+			for r2: Dictionary in _quest_rows:
+				if String(r2["entry"]["st"]) == status:
+					sel = r2["entry"]
+					break
+			if not sel.is_empty():
 				break
 	if sel.is_empty() and not _quest_rows.is_empty():
 		sel = _quest_rows[0]["entry"]
@@ -1192,18 +1297,25 @@ func _ensure_quests() -> void:
 func _quest_row(e: Dictionary) -> Button:
 	var st: Array = QUEST_ST[String(e["st"])]
 	var q: Dictionary = e["q"]
+	var is_main: bool = bool(e.get("main", false))
 	var title: String = String(q.get("title", "Toutes ses quêtes sont rendues"))
 	var prog: String = ""
-	if bool(e.get("main", false)):
+	var status: String = String(st[1])
+	if is_main:
 		title = "✦ " + String(q.get("titre", title))
 		prog = "  " + QuestsMain.progress_text(q)
+		if String(e["st"]) == "offer":
+			status = "À démarrer"
 	elif String(e["st"]) == "active" and String(q.get("kind", "")) != Quests.MESSAGE:
 		prog = "  %d/%d" % [int(q.get("have", 0)), int(q.get("need", 1))]
-	var b: Button = U.btn("%s  %s%s\n     %s · %s" % [String(st[0]), title, prog, Quests._short(String(e["npc"]["name"])),
-		String(st[1])], U.C_BORDER, 19, Vector2(0, 74))
+	var origin: String = Quests._short(String(e["npc"]["name"]))
+	if is_main:
+		origin = "%s · %s" % [String(e["zone_name"]), origin]
+	var b: Button = U.btn("%s  %s%s\n     %s · %s" % [String(st[0]), title, prog, origin, status], U.C_BORDER, 19, Vector2(0, 74))
 	b.name = "Quest_" + String(e["key"]).replace(":", "_")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var base_col: Color = QCOL_MAIN if bool(e.get("main", false)) else QCOL_SEC
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var base_col: Color = QCOL_MAIN_GOLD if is_main else QCOL_SEC
 	b.add_theme_color_override("font_color", base_col.darkened(0.35) if String(e["st"]) == "done_all" else base_col)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.button_down.connect(func() -> void: _quest_press_y = _quest_list_scroll.scroll_vertical)
@@ -1315,6 +1427,7 @@ func _select_main_quest(e: Dictionary) -> void:
 	_setup_nation_map(mm, String(e["zone"]))
 	mm.set_npcs(npc_pins(_adv, String(e["zone"]), String(npc.get("id", "")), String(q.get("cible", "")), _save))
 	var goal := Vector2i(-9999, -9999)
+	var spots2: Dictionary = npc_spots(String(e["zone"]))
 	if String(e["st"]) == "active":
 		match String(q.get("kind", "")):
 			"explore":
@@ -1324,16 +1437,20 @@ func _select_main_quest(e: Dictionary) -> void:
 				if qc.size() == 2:
 					goal = Vector2i(int(qc[0]), int(qc[1]))
 			"talk", "choice":
-				for n3: Dictionary in QuestsMain.npcs_of(String(e["zone"]), _villages_of(String(e["zone"]))):
-					if String(n3["id"]) == String(q.get("cible", "")):
-						goal = n3["village"] as Vector2i
-	var spots2: Dictionary = npc_spots(String(e["zone"]))
-	if spots2.has(String(q.get("cible", ""))):
-		goal = spots2[String(q.get("cible", ""))] as Vector2i
-	if goal.x < 0 and spots2.has(String(npc.get("id", ""))):
-		goal = spots2[String(npc.get("id", ""))] as Vector2i
-	if goal.x < 0 and npc.has("village"):
-		goal = npc["village"] as Vector2i
+				var target: String = String(q.get("cible", ""))
+				if spots2.has(target):
+					goal = spots2[target] as Vector2i
+				else:
+					for n3: Dictionary in QuestsMain.npcs_of(String(e["zone"]), _villages_of(String(e["zone"]))):
+						if String(n3["id"]) == target:
+							goal = n3["village"] as Vector2i
+	# Une offre se prend et une remise se fait chez le donneur (Orlane pour s1),
+	# jamais chez la cible de l'objectif. C'est aussi le centre voulu par « Me guider ».
+	if String(e["st"]) != "active" or goal.x < 0:
+		if spots2.has(String(npc.get("id", ""))):
+			goal = spots2[String(npc.get("id", ""))] as Vector2i
+		elif npc.has("village"):
+			goal = npc["village"] as Vector2i
 	if goal.x >= 0:
 		mm.locate(goal)
 

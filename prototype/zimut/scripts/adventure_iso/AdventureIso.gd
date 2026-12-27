@@ -115,6 +115,7 @@ func _ready() -> void:
 	PlayTimer.playtime_updated.connect(_on_playtime_updated)
 	_show_toast("%s — niveau %d" % [manager.zone_name(), ProgressionManager.adventure_zone_level(zone_id)])
 	_show_pending_rewards.call_deferred()
+	_check_main_quest_invitation.call_deferred()
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1558,14 +1559,6 @@ func _show_pending_rewards() -> void:
 	super._show_pending_rewards()
 	manager.refresh_quests()
 	var news: Array = Quests.take_news(manager.state)
-	# Quêtes principales : annonce de déblocage (niveau joueur 10) — décorative, jamais bloquante.
-	if QuestsMain.unlock_pending(manager.save, manager.state, zone_id):
-		manager.state["main_unlock_seen"] = true
-		manager.persist_soon()
-		var debut: Array = (QuestsMain.nation_def(zone_id).get("debut", []) as Array)
-		if not debut.is_empty():
-			Gultur.say(self, "qmain_debut_%s" % zone_id, debut)
-		news.append("✦ Quêtes principales débloquées — cherchez les marques dorées.")
 	if not news.is_empty():
 		manager.persist_soon()
 		_show_info("📜  Quête", "\n".join(PackedStringArray(news)), U.C_GOLD, 5.0)
@@ -1783,6 +1776,7 @@ func _accept_main_quest() -> void:
 	_close_modal()
 	_show_info("✦  Quête principale acceptée", String((QuestsMain.current(manager.state, zone_id, manager.save)).get("titre", "")), Color(1.0, 0.82, 0.35), 3.5)
 	_refresh_npc_marks()
+	_check_main_quest_invitation.call_deferred()
 
 
 func _choose_main(option: int) -> void:
@@ -1810,6 +1804,7 @@ func _turn_in_main_quest() -> void:
 				manager.persist_soon()
 				Gultur.say(self, "qmain_acte_%s_%d" % [zone_id, int(act["acte"])], act["annonce"])
 	_refresh_npc_marks()
+	_check_main_quest_invitation.call_deferred()
 
 
 func _greeting(d: Dictionary) -> String:
@@ -1840,6 +1835,7 @@ func _turn_in(q: Dictionary) -> void:
 	_refresh_info()
 	_show_info("📜  " + String(q["title"]) + " — terminée", "+%d or · +%d XP" % [int(r["gold"]), int(r["xp"])], U.C_GOLD, 4.5)
 	_refresh_npc_marks()
+	_check_main_quest_invitation.call_deferred()
 
 
 # ═══════════════════════════════════════════════════════════════════════
