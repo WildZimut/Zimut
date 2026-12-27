@@ -106,6 +106,7 @@ func _go() -> void:
 	gmd["campaign_mode"] = "adventure"
 	gmd["adventure_view"] = "iso"
 	gmd["level"] = 12
+	(gmd["player"] as Dictionary)["level"] = 12   # Passe 03 : déblocage des quêtes principales = niveau joueur
 	var adv: Dictionary = pm.adventure_state(gmd)
 	gm.active_save = gmd
 	gm.active_slot = 4

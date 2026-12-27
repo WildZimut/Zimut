@@ -266,9 +266,14 @@ func _go() -> void:
 	var save_old: Dictionary = pm.new_game(4, "QP vieilles parties")
 	var QM2: GDScript = load("res://scripts/QuestsMain.gd")
 	pm.rebuild_team(save_old, ["Chasseur"])
+	# Passe 03 : le déblocage suit le niveau JOUEUR (data["player"]["level"]), pas la frontière
+	# (save["level"] = moyenne des héros) — un joueur niveau 1 ne lit pas la chaîne.
 	save_old["level"] = 12
+	var qm0: Dictionary = QM2.current(save_old.get("adventure", {}), zone, save_old)
+	ck(qm0.is_empty(), "sauvegarde complète, joueur niveau 1 : quêtes principales verrouillées")
+	(save_old["player"] as Dictionary)["level"] = 12
 	var qm2: Dictionary = QM2.current(save_old.get("adventure", {}), zone, save_old)
-	ck(String(qm2.get("id", "")) == "s1", "sauvegarde complète sans main_quests : quête s1 lisible")
+	ck(String(qm2.get("id", "")) == "s1", "sauvegarde complète sans main_quests, joueur 12 : quête s1 lisible")
 
 	print("ÉCHECS : ", fails)
 	quit(0 if fails == 0 else 1)

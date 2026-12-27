@@ -33,6 +33,7 @@ func _go() -> void:
 	data["campaign_mode"] = "adventure"
 	data["adventure_view"] = "iso"
 	data["level"] = 12                 # niveau joueur ≥ 10 : la chaîne est débloquée
+	(data["player"] as Dictionary)["level"] = 12
 	var adv: Dictionary = pm.adventure_state(data)
 	gm.active_save = data
 	gm.active_slot = 4
