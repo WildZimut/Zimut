@@ -8,6 +8,9 @@ extends Node2D
 ## L'origine est au pied de l'objet.
 
 var kind: String = "tree"
+var barrel_cell := Vector2i(-1, -1)
+var break_hint := false
+var _barrel_tex: Texture2D
 var seed_value: int = 0
 var biome: String = "Forêt"
 var _sway: float = 0.0
@@ -19,6 +22,11 @@ var _redraw_acc: float = 0.0
 
 func setup(k: String, cell: Vector2i, b: String = "Forêt") -> void:
 	kind = k
+	if kind == SylveEncounter.BARRELS:
+		barrel_cell = cell
+		_barrel_tex = load(SylveEncounter.BARREL_TEXTURE)
+		set_process(false)
+		return
 	biome = b
 	seed_value = cell.x * 31 + cell.y * 57
 	_sway = float(seed_value % 10) * 0.6
@@ -69,6 +77,16 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if kind == SylveEncounter.BARRELS:
+		draw_set_transform(Vector2(0, -4), 0.0, Vector2(1.0, 0.42))
+		draw_circle(Vector2.ZERO, 44.0, Color(0.08, 0.05, 0.02, 0.35))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_texture_rect(_barrel_tex, Rect2(-44, -68, 88, 79), false)
+		if break_hint:
+			var font := ThemeDB.fallback_font
+			draw_string_outline(font, Vector2(-60, -74), "Briser", HORIZONTAL_ALIGNMENT_CENTER, 120, 21, 6, Color.BLACK)
+			draw_string(font, Vector2(-60, -74), "Briser", HORIZONTAL_ALIGNMENT_CENTER, 120, 21, Color("#ffda67"))
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 3
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_scale, _scale))

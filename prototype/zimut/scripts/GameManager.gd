@@ -821,6 +821,8 @@ func init_entities() -> void:
 		fight_enemies.append({"type": stat_type, "level": minion_lvl, "boss": false, "proc": etype if proc else ""})
 		enemies.append(enemy)
 		grid[pos.y][pos.x] = enemy
+	if pilot.has("guard"):
+		SylveEncounter.add_barrels(self)
 	# Passe 02 (08) : l'ennemi rituel (le dernier posé) est plus dur — pari volontaire du joueur.
 	if _ritual_extra and not enemies.is_empty():
 		var ex: Dictionary = enemies[enemies.size() - 1]
@@ -2271,6 +2273,8 @@ func validate_cast(caster: Dictionary, spell: Dictionary, cell: Vector2i, in_ran
 	var cpos: Vector2i = pos_of(caster)
 	match String(p["target"]):
 		"enemy":
+			if t.is_empty() and obstacles.get(cell) == SylveEncounter.BARRELS and SylveEncounter.direct_break(p):
+				return ""
 			if t.is_empty() or t["team"] == caster["team"]:
 				return "Il faut viser un ennemi."
 			if Combat.has_status(t, "invisible") and Combat.manhattan(cpos, cell) > 1:
@@ -2661,6 +2665,11 @@ func _attack_targets(caster: Dictionary, p: Dictionary, cell: Vector2i, spell: D
 
 
 func _resolve_attack(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
+	# Une attaque directe dépense son coût normal sans engendrer de victime,
+	# de dégâts fictifs, de butin, de focus ni d'effet de contrôle.
+	if obstacles.get(cell) == SylveEncounter.BARRELS and SylveEncounter.direct_break(p):
+		obstacles.erase(cell)
+		return "Tonneaux brisés ! La voie est libre."
 	var targets: Array = _attack_targets(caster, p, cell, spell)
 	var base: float = float(p["dmg"])
 	if p["needs_summon"]:
@@ -2673,6 +2682,11 @@ func _resolve_attack(caster: Dictionary, spell: Dictionary, p: Dictionary, cell:
 		total += _hit_target(caster, spell, p, t, base)
 		var nm: String = String(t["name"])
 		names.append(nm if String(t.get("team", "")) == String(caster["team"]) else "%s (allié)" % nm)
+	if p.aoe == "zone" and base > 0.0 and not p.get("annonce", false) and not obstacles.is_empty():
+		for c: Vector2i in get_aoe_cells(caster, spell, cell):
+			if obstacles.get(c) == SylveEncounter.BARRELS:
+				obstacles.erase(c)
+				message_requested.emit("La zone brise les tonneaux !")
 	# Balises du Chasseur : chaque zone d'attaque est répliquée autour de toutes ses balises.
 	if p["aoe"] == "zone":
 		var rep: Dictionary = _beacon_replicas(caster, spell, p, cell, base)
@@ -4342,6 +4356,10 @@ func _push(caster: Dictionary, tgt: Dictionary, n: int, pull: bool = false) -> v
 	if not path.is_empty() or collided:
 		fx.emit("push", {"entity": tgt, "path": path, "from": from, "collided": collided, "dir": dir})
 	if collided and coll_dmg > 0:
+		var block := from + dir * (path.size() + 1)
+		if obstacles.get(block) == SylveEncounter.BARRELS:
+			obstacles.erase(block)
+			message_requested.emit("Le choc brise les tonneaux !")
 		_apply_damage(caster, tgt, coll_dmg, "fall", false, false, true)
 		if not other.is_empty():
 			_apply_damage(caster, other, coll_dmg, "fall", false, false, true)
@@ -4583,6 +4601,9 @@ func handle_cell_selected(x: int, y: int) -> void:
 	var e: Dictionary = active_entity
 	var cell := Vector2i(x, y)
 	selected_cell = cell
+	if selected_spell == null and obstacles.get(cell) == SylveEncounter.BARRELS:
+		message_requested.emit("Tonneaux · bloquent le passage et les tirs. Brise-les avec une attaque directe, une zone ou une projection.")
+		return
 	if selected_spell != null:
 		var spell: Dictionary = selected_spell
 		var ok: bool = cast_spell(e, spell, cell)

@@ -1010,6 +1010,12 @@ func refresh_highlights() -> void:
 	_show_chief_aura()
 	_show_objective_rune()
 	_show_dangers()
+	for prop: Prop in _prop_nodes:
+		if prop.kind == SylveEncounter.BARRELS:
+			var show_break := not is_busy() and SylveEncounter.break_preview(game_manager, hover_cell, prop.barrel_cell)
+			if show_break != prop.break_hint:
+				prop.break_hint = show_break
+				prop.queue_redraw()
 	if not is_busy() and game_manager.can_player_act():
 		var e: Dictionary = game_manager.active_entity
 		var spell = game_manager.selected_spell
