@@ -183,6 +183,15 @@ func plan(e: Dictionary, acted: bool = false) -> Dictionary:
 		if not away.is_empty():
 			return away
 	var now: Dictionary = _best_cast_here(e)
+	# Si la parade retenue est un glyphe, économiser les PA lorsque le
+	# lanceur lui-même peut simplement sortir de la ligne du sanglier.
+	if not game_manager.dynamic_rules and int(e.current_pm) > 0 and now.has("act") \
+			and game_manager.danger_at(game_manager.pos_of(e), e.team) \
+			and game_manager.dangers.any(func(d: Dictionary) -> bool: return d.has("charge")) \
+			and Combat.parse(now.act.spell).kind == "glyph":
+		var dodge: Dictionary = _plan_move(e)
+		if not dodge.is_empty() and not game_manager.danger_at(dodge.cell, e.team):
+			return dodge
 	if not _cur_smart:
 		return now.get("act", _plan_move(e))
 	# IA tactique : se déplacer d'abord si une meilleure attaque (ou un soin) devient possible
@@ -352,6 +361,7 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					for dt: Dictionary in foes_fx["dots"]:
 						gs += float(dt["value"]) * float(dt["turns"]) * 0.7
 					gs += 14.0 * float(foes_fx["debuffs"].size())
+					gs += SylveEncounter.prevented_charge_score(gm, e, x, foes_fx)
 			return gs if gs >= 20.0 else 0.0
 		"summon":
 			return _score_summon(e, p, c)
