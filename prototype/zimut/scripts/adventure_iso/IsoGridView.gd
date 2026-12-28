@@ -217,6 +217,34 @@ func _slab(c: Vector2i, on: bool, kind: String = "rock") -> void:
 		if _slabs.has(c):
 			(_slabs[c] as Node3D).visible = false
 		return
+	if _slabs.has(c) and _slabs[c].has_node("BreakHint") != (kind == SylveEncounter.BARRELS):
+		_slabs[c].queue_free()
+		_slabs.erase(c)
+	if kind == SylveEncounter.BARRELS:
+		if not _slabs.has(c):
+			var barrels := Sprite3D.new()
+			barrels.texture = load(SylveEncounter.BARREL_TEXTURE)
+			barrels.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			barrels.shaded = false
+			barrels.pixel_size = 1.33 / float(barrels.texture.get_width())
+			barrels.position = cell_world(c) + Vector3.UP * 0.55
+			add_child(barrels)
+			_slabs[c] = barrels
+			var hint := Label3D.new()
+			hint.name = "BreakHint"
+			hint.text = "Briser"
+			hint.font_size = 34
+			hint.outline_size = 8
+			hint.modulate = Color("#ffda67")
+			hint.no_depth_test = true
+			hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			hint.pixel_size = 0.011
+			hint.position.y = 0.90
+			barrels.add_child(hint)
+		var obj: Node3D = _slabs[c]
+		obj.visible = true
+		obj.get_node("BreakHint").visible = not is_busy() and SylveEncounter.break_preview(game_manager, hover_cell, c)
+		return
 	if AdvIsoWorld.DA:
 		_prop(c, kind)
 		return
@@ -363,7 +391,7 @@ func _show_los_marks(on: bool) -> void:
 		on = not cells.is_empty()
 	for c: Vector2i in _slabs.keys():
 		var root: Node3D = _slabs[c]
-		if not is_instance_valid(root):
+		if not is_instance_valid(root) or root.has_node("BreakHint"):
 			continue
 		var mk: Sprite3D = root.get_node_or_null("LosMark")
 		if mk == null:

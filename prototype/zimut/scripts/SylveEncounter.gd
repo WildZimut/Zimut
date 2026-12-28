@@ -11,7 +11,7 @@ const BASE := {"boar": "Loup", "guard": "Gobelin", "archer": "Gobelin", "wolf": 
 const LABEL := {"boar": "Sanglier moussu", "guard": "Brigand des pins", "archer": "Archer des pins", "wolf": "Loup gris"}
 const CLUE := {
 	"boar": "Quitte la ligne rouge pour esquiver. Contre un obstacle, le sanglier se blesse.",
-	"guard": "Le brigand couvre l’archer. Déborde-le ou approche-toi du tireur.",
+	"guard": "Le brigand couvre l’archer. Garde les tonneaux comme abri ou brise-les pour tirer.",
 	"wolf": "Les loups cherchent à t’encercler. Un passage étroit peut les séparer.",
 }
 
@@ -23,6 +23,53 @@ static func roles(key: String, poi: Dictionary) -> Array:
 static func clue(key: String, poi: Dictionary) -> String:
 	var actors := roles(key, poi)
 	return "" if actors.is_empty() else CLUE[actors[0]]
+
+## Un seul obstacle de combat, jamais un objet de la carte. On essaie le
+## centre puis les cases voisines, sans tirage ni fermeture d’un passage.
+const BARRELS := "sylve_barrels"
+const BARREL_TEXTURE := "res://assets/sprites/decor/sylve_wk/acc_tonneaux.webp"
+
+static func add_barrels(gm: Node) -> void:
+	if gm.obstacles.values().has(BARRELS):
+		return
+	var mid := Vector2i(int(gm.grid_size) / 2, int(gm.grid_size) / 2)
+	for radius in range(3):
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				var c := mid + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) != radius or not gm.is_free(c) or gm.terrain.has(c):
+					continue
+				gm.obstacles[c] = BARRELS
+				if gm._all_free_connected():
+					return
+				gm.obstacles.erase(c)
+
+
+static func direct_break(p: Dictionary) -> bool:
+	# La cible ne peut pas servir de relais, de point de ruée ou d’exécution.
+	return p.kind == "attack" and p.target == "enemy" and p.aoe == "single" and int(p.dmg) > 0 \
+		and int(p.chain) <= 1 and p.cond in ["", "back_crit"] and not p.needs_summon \
+		and not p.get("dash", false) and not p.get("swap", false) and not p.get("annonce", false)
+
+
+static func break_preview(gm: Node, aim: Vector2i, obstacle: Vector2i) -> bool:
+	if gm.selected_spell == null or not gm._in_bounds(aim) or not gm.can_player_act():
+		return false
+	var spell: Dictionary = gm.selected_spell
+	var p := Combat.parse(spell)
+	if p.kind != "attack" or int(p.dmg) <= 0 or p.get("annonce", false):
+		return false
+	if gm.validate_cast(gm.active_entity, spell, aim) != "":
+		return false
+	if direct_break(p):
+		if aim == obstacle:
+			return true
+		var victim: Dictionary = gm.entity_at(aim)
+		if int(p.push) > 0 and not victim.is_empty():
+			var trace: Dictionary = gm.preview_displacement(gm.active_entity, victim, int(p.push))
+			return trace.get("block") == obstacle
+	return p.aoe == "zone" and gm.get_aoe_cells(gm.active_entity, spell, aim).has(obstacle)
+
 
 static func configure(e: Dictionary, role: String) -> void:
 	e["sylve_role"] = role
