@@ -94,21 +94,45 @@ func _verify(t: Dictionary, label: String, require_plots: bool) -> void:
 
 func _run() -> void:
 	await process_frame
-	var t: Dictionary = AdventureTerrain.zone_terrain("foret_sylve").duplicate(true)
+	# Le monde charge indirectement le lecteur de combat, qui dépend de Sfx.
+	var world: GDScript = load("res://scripts/adventure_iso/AdvIsoWorld.gd")
+	var terrain: GDScript = load("res://scripts/AdventureTerrain.gd")
+	var t: Dictionary = terrain.zone_terrain("foret_sylve").duplicate(true)
 	check(t.get("villages", []).size() >= 1, "terrain généré de la Sylve disponible")
 	_verify(t, "Sylve", true)
-	var plan: Dictionary = AdvIsoWorld.settlement_plan(t)
+	var plan: Dictionary = world.settlement_plan(t)
 	var obstacles: Dictionary = t["obstacles"].duplicate()
 	var previous_paths: Dictionary = t["paths"].duplicate()
-	AdvIsoWorld._village_stubs(t)
+	world._village_stubs(t)
 	check(t["obstacles"] == obstacles, "intégration : collisions d'origine conservées")
 	check(t["paths"].size() == previous_paths.size() + plan.roads.size(), "intégration : seules les rues planifiées sont ajoutées")
 	var paths_after: Dictionary = t["paths"].duplicate()
-	AdvIsoWorld._village_stubs(t)
-	check(t["paths"] == paths_after and AdvIsoWorld.settlement_plan(t) == plan, "intégration idempotente et plan stable")
-	var mask: ImageTexture = AdvIsoWorld.settlement_mask(t)
-	check(mask.get_width() == t["size"].x + AdvIsoWorld.RING * 2 and mask.get_height() == t["size"].y + AdvIsoWorld.RING * 2,
+	world._village_stubs(t)
+	check(t["paths"] == paths_after and world.settlement_plan(t) == plan, "intégration idempotente et plan stable")
+	var mask: ImageTexture = world.settlement_mask(t)
+	check(mask.get_width() == t["size"].x + world.RING * 2 and mask.get_height() == t["size"].y + world.RING * 2,
 		"masque de parcelles aligné avec la grille")
+	var image := mask.get_image()
+	var pad := Vector2i.ONE * int(world.RING)
+	var mapped: bool = not plan.doors.is_empty()
+	for c: Vector2i in plan.doors:
+		var door: Vector2i = plan.doors[c]
+		mapped = mapped and image.get_pixelv(c + pad).b > 0.99 and image.get_pixelv(door + pad).a > 0.99
+	check(mapped, "chaque seuil est raccordé à son bâtiment sur le masque")
+	var groups := {}
+	world._sylve_plantings(plan, groups)
+	var count := 0
+	var clear := true
+	for group: Array in groups.values():
+		for tr: Transform3D in group:
+			var foot: Vector3 = world.ground_shift(tr.origin)
+			var c := Vector2i(floori(foot.x / 3.0), floori(foot.z / 3.0))
+			clear = clear and (plan.claims.has(c) or plan.fields.has(c) or plan.meadow.has(c))
+			clear = clear and not t.paths.has(c) and not t.water.has(c) and c not in plan.doors.values()
+			count += 1
+	check(clear and count > plan.doors.size(), "%d plantations hors rues, seuils et eau" % count)
+	check(world._facade_flip("maison", Vector2i.RIGHT) == 1.0 and world._facade_flip("hab_ronde", Vector2i.RIGHT) == -1.0,
+		"les dessins de sens opposés ouvrent du même côté de la rue")
 	# Toute géométrie défavorable se replie sur de petites implantations (aucune parcelle forcée).
 	var constrained := {"size": Vector2i(8,8), "biome": "Forêt", "start": Vector2i(1,1), "villages": [Vector2i(4,4)],
 		"pois": [Vector2i(4,4)], "gates": [Vector2i(7,4)], "paths": {Vector2i(3,4): true}, "obstacles": {},
@@ -118,6 +142,6 @@ func _run() -> void:
 	_verify(constrained, "terrain contraint", false)
 	var other := t.duplicate(true)
 	other.biome = "Brasier"
-	check(AdvIsoWorld.settlement_plan(other).is_empty() and Layout.plan(other).claims.is_empty(), "aucun changement de plan pour le Brasier")
+	check(world.settlement_plan(other).is_empty() and Layout.plan(other).claims.is_empty(), "aucun changement de plan pour le Brasier")
 	print("ÉCHECS : %d" % failures)
 	quit(1 if failures > 0 else 0)

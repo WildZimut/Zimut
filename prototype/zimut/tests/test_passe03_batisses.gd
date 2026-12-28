@@ -62,8 +62,8 @@ func _boot() -> void:
 					and Vector2((ch as Label3D).position.x, (ch as Label3D).position.z).distance_to(Vector2(cell.x, cell.z)) < 2.0 \
 					and (ch as Label3D).position.y > 2.5:
 				var lbl := ch as Label3D
-				if String(lbl.text).contains(AdvIsoInterior.short_name(String(b["interior"]))) \
-						and String(lbl.text).contains(AdvIsoInterior.icone(String(b["interior"]))):
+				if String(lbl.text).contains(IT.short_name(String(b["interior"]))) \
+						and String(lbl.text).contains(IT.icone(String(b["interior"]))):
 					found_p = true
 			if ch is MeshInstance3D \
 					and Vector2((ch as MeshInstance3D).position.x, (ch as MeshInstance3D).position.z).distance_to(Vector2(door.x, door.z)) < 0.5:
@@ -112,15 +112,15 @@ func _boot() -> void:
 	sc._update_action_button(Vector2(ex.position.x, ex.position.z))
 	var btn: Button = sc._act_btn
 	check(btn.visible, "à portée du seuil : le bouton d'action est visible")
-	check(String(btn.text).begins_with("🚪  Entrer"), "le bouton dit « Entrer — %s » (%s)" % [AdvIsoInterior.short_name(String(b0["interior"])), String(btn.text)])
+	check(String(btn.text).begins_with("🚪  Entrer"), "le bouton dit « Entrer — %s » (%s)" % [IT.short_name(String(b0["interior"])), String(btn.text)])
 	check(not btn.disabled, "le bouton « Entrer » est actif")
 	check(btn.size.x >= 48.0 and btn.size.y >= 48.0, "zone de toucher du bouton ≥ 48 px (%s)" % str(btn.size))
 	sc._on_action_pressed()
-	check(sc._modal_root != null, "« Entrer » ouvre la pièce (%s)" % AdvIsoInterior.title(String(b0["interior"])))
+	check(sc._modal_root != null, "« Entrer » ouvre la pièce (%s)" % IT.title(String(b0["interior"])))
 	var pos_before: Vector3 = ex.position
 	sc._close_modal()
 	check(sc._modal_root == null, "QUITTER referme la pièce")
-	check(ex.position.distance_to(pos_before) < 0.5 and Vector2(ex.position.x - door0.x, ex.position.z - door0.z).length() < AdvIsoInterior.DOOR_REACH + 0.1,
+	check(ex.position.distance_to(pos_before) < 0.5 and Vector2(ex.position.x - door0.x, ex.position.z - door0.z).length() < IT.DOOR_REACH + 0.1,
 		"la sortie ramène au seuil (le héros n'a pas bougé)")
 
 	# ── 4. Le sprite correspond à l'intérieur (pas de « Forge » sur le moulin) ─────
@@ -134,20 +134,20 @@ func _boot() -> void:
 			continue
 		var rank: int = int(claim.get_slice("#", 1))
 		var sprite: String = String((choices[rank % choices.size()] as Array)[0]).get_file()
-		if not (AdvIsoInterior.INTERIORS[String(b["interior"])]["kinds"] as Array).has(String(b["kind"])) \
+		if not (IT.INTERIORS[String(b["interior"])]["kinds"] as Array).has(String(b["kind"])) \
 				or not sprite.begins_with(String(b["kind"])):
 			ok_kind = false
 			print("    écart : %s kind=%s sprite=%s" % [str(b["map_cell"]), String(b["kind"]), sprite])
 	check(ok_kind, "le sprite de chaque bâtisse correspond à son intérieur (kinds)")
 
 	# ── 5. Une seule liste partagée : carte == seuils posés en jeu ─────────────────
-	var doors: Array = AdvIsoInterior.map_doors(zone, AT.zone_terrain(zone))
+	var doors: Array = IT.map_doors(zone, AT.zone_terrain(zone))
 	check(doors.size() == inters.size(), "la carte affiche autant de bâtisses que la scène en pose (%d vs %d)" % [doors.size(), inters.size()])
 	var same: bool = doors.size() == inters.size()
 	if same:
 		for i: int in range(doors.size()):
 			if (doors[i]["cell"] as Vector2i) != (inters[i]["map_cell"] as Vector2i) \
-					or String(doors[i]["name"]) != AdvIsoInterior.short_name(String(inters[i]["interior"])):
+					or String(doors[i]["name"]) != IT.short_name(String(inters[i]["interior"])):
 				same = false
 	check(same, "cases et noms identiques sur la carte et en jeu (registre partagé)")
 	var all_free: bool = true

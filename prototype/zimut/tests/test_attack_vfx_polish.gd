@@ -10,22 +10,25 @@ func _run() -> void:
 	var settings := root.get_node("GameSettings")
 	var previous_quality: int = int(settings.get("graphics_quality"))
 	settings.set("graphics_quality", 2)
-	var v := SpellVfx2D.new()
+	# Charger les lecteurs après l'initialisation des autoloads du combat (Sfx).
+	var tactical: GDScript = load("res://scripts/SpellVfx2D.gd")
+	var iso: GDScript = load("res://scripts/adventure_iso/IsoSpellVfx.gd")
+	var v: Node2D = tactical.new()
 	root.add_child(v)
-	check(is_equal_approx(SpellVfx2D.arrow_duration(Vector2.ZERO,Vector2(1,0)),0.16),"short shot lower bound")
-	check(is_equal_approx(SpellVfx2D.arrow_duration(Vector2.ZERO,Vector2(10000,0)),0.32),"long shot upper bound")
-	check(SpellVfx2D.arrow_duration(Vector2.ZERO,Vector2(280,0))>0.16,"travel duration follows distance")
-	check(SpellVfx2D.supports("arrow"),"arrow texture")
+	check(is_equal_approx(tactical.arrow_duration(Vector2.ZERO,Vector2(1,0)),0.16),"short shot lower bound")
+	check(is_equal_approx(tactical.arrow_duration(Vector2.ZERO,Vector2(10000,0)),0.32),"long shot upper bound")
+	check(tactical.arrow_duration(Vector2.ZERO,Vector2(280,0))>0.16,"travel duration follows distance")
+	check(tactical.supports("arrow"),"arrow texture")
 	# The shared ISO-style arrow now uses an illustrated trail, rather than a Line2D.
-	check(is_equal_approx(SpellVfx2D.arrow_duration(Vector2.ZERO,Vector2(180,0)),IsoSpellVfx.arrow_flight_duration(3.0)),"shared projectile duration")
+	check(is_equal_approx(tactical.arrow_duration(Vector2.ZERO,Vector2(180,0)),iso.arrow_flight_duration(3.0)),"shared projectile duration")
 	v._arrow_flight(Vector2.ZERO,Vector2(100,0),true)
 	var arrow: Sprite2D = null
 	var trail: Sprite2D = null
 	for child: Node in v.get_children():
 		if child is Sprite2D:
-			if child.texture == SpellVfx2D.tex("fleche"):
+			if child.texture == tactical.tex("fleche"):
 				arrow = child
-			elif child.texture == SpellVfx2D.tex("trainee"):
+			elif child.texture == tactical.tex("trainee"):
 				trail = child
 	check(is_instance_valid(arrow) and is_instance_valid(trail),"illustrated arrow and directional trail added")
 	# SceneTree timers run before tweens. Observe a processed tween frame rather
@@ -57,6 +60,36 @@ func _run() -> void:
 	await v.play("volley",Vector2.ZERO,Vector2(150,0),[Vector2(100,0),Vector2(150,0),Vector2(200,0)],Color.WHITE,Color.WHITE)
 	await create_timer(0.7).timeout
 	check(v.get_child_count()==0,"volley cleaned up")
+	var accents: GDScript = load("res://scripts/SpellAccents.gd")
+	var bounded := true
+	for motif: int in accents.Motif.values():
+		for frame in range(accents.FRAMES):
+			var mesh: ArrayMesh = accents.pose(motif, frame)
+			bounded = bounded and mesh.get_surface_count() == 1 and mesh.surface_get_array_len(0) <= 750
+			bounded = bounded and mesh.get_aabb().is_finite() and mesh.get_aabb().size.length() > 0
+			bounded = bounded and mesh == accents.pose(motif, frame)
+	check(bounded, "9 motifs animés, maillages bornés et réutilisés")
+	var world: Node3D = iso.new()
+	root.add_child(world)
+	var target := Vector2(150, 40)
+	var ground := Vector3(3, 0, 5)
+	v.play("ice", Vector2.ZERO, target, [target, Vector2.ZERO], Color.WHITE, Color.WHITE)
+	world.play("ice", Vector3.ZERO, ground, [ground, Vector3.ZERO], Color.WHITE, Color.WHITE)
+	await process_frame
+	await process_frame
+	var a := v.get_node_or_null("SpellAccent") as MeshInstance2D
+	var b := world.get_node_or_null("SpellAccent") as MeshInstance3D
+	check(a != null and b != null and a.position == target and b.position == ground,
+		"glace sur la cible principale des deux plateaux")
+	check(a != null and b != null and a.mesh != null and a.mesh == b.mesh,
+		"même pose sur les deux plateaux pour une zone de deux cases")
+	await create_timer(0.78).timeout
+	check(not is_instance_valid(a) and not is_instance_valid(b), "les deux accents se libèrent")
+	settings.set("graphics_quality", 1)
+	accents.play_2d(v, target, accents.Motif.LIGHT, 60.0)
+	accents.play_iso(world, ground, accents.Motif.LIGHT)
+	check(not v.has_node("SpellAccent") and not world.has_node("SpellAccent"), "pas de surcoût en Économie")
+	world.queue_free()
 	settings.set("graphics_quality", previous_quality)
 	v.queue_free()
 	await process_frame

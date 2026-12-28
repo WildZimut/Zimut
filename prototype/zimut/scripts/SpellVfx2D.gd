@@ -13,6 +13,7 @@ extends Node2D
 ## L'hôte (GridManager) fournit la position écran des cases et les secousses :
 ##   host.grid_to_screen(x, y), host._shake(amp), host._hit_stop(sec), host._burst(...)
 
+const Accents := preload("res://scripts/SpellAccents.gd")
 const DIR := IsoSpellVfx.DIR
 const MAX_CELLS := IsoSpellVfx.MAX_CELLS
 const HEAVY := IsoSpellVfx.ECONOMY_DISABLED_STYLES
@@ -48,6 +49,8 @@ func play(style: String, from: Vector2, to: Vector2, cells: Array, col: Color, c
 	if cells.size() > MAX_CELLS:
 		cells = _pick(cells, to)
 	_sfx(String(IsoSpellVfx.STYLE_SFX.get(style, "")))
+	if Accents.IMMEDIATE.has(style):
+		Accents.play_2d(self, to, Accents.IMMEDIATE[style], PX_PER_M)
 	match style:
 		"rock": await _rock(cells)
 		"fireball": await _orb(from, to, cells, col, true)
@@ -285,6 +288,7 @@ func _meteor(to: Vector2, cells: Array) -> void:
 		twt.chain().tween_callback(trail.queue_free)
 	_drop("meteore", from, to, 170.0, 0.34, Color(1.0, 0.85, 0.55))
 	await _wait(0.36)
+	Accents.play_2d(self, to, Accents.Motif.FIRE, PX_PER_M)
 	await _explosion(cells)
 
 
@@ -313,6 +317,7 @@ func _explosion_at(from: Vector2, cells: Array, spell_name: String) -> void:
 			clampf(dist / (18.0 if shell else 12.0), 0.2, 0.5),
 			minf(1.2 if shell else 3.0, dist * (0.12 if shell else 0.35)) * PX_PER_M,
 			(0.55 if shell else 0.8) * PX_PER_M * ISO_FX_SCALE, Color.WHITE, 0.0 if shell else -8.0)
+	Accents.play_2d(self, to, Accents.Motif.FIRE, PX_PER_M)
 	_boom(to, 150.0 if cells.size() > 1 else 120.0, 0.0)
 	for i in range(1, cells.size()):
 		_boom(cells[i], 85.0, 0.05 * i)
@@ -376,6 +381,7 @@ func _plant(to: Vector2, cells: Array) -> void:
 		t1.tween_property(open, "position", to, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_fade(open, 0.22, 0.2)
 	await _wait(0.18)
+	Accents.play_2d(self, to, Accents.Motif.LEAVES, PX_PER_M)
 	_pop("plante_carnivore_bouton", to + Vector2(0, 6), 140.0, 0.26, Color(1.0, 1.0, 0.85))
 	_impact(to, Color(0.55, 0.95, 0.40), 90.0)
 	_shake(6.0)
@@ -476,6 +482,8 @@ func _arrow_flight(from: Vector2, hit: Vector2, arc: bool, delay: float = 0.0) -
 		0.42 * PX_PER_M * ISO_FX_SCALE, Color.WHITE, 0.0,
 		Color(1.0, 0.79, 0.36, 0.85) if arc else Color.TRANSPARENT, false, 0.0, delay)
 	if is_inside_tree():
+		if delay == 0.0:
+			Accents.play_2d(self, hit + Vector2.DOWN * (0.86 * PX_PER_M), Accents.Motif.ARROW, PX_PER_M)
 		_impact(hit, Color(1.0, 0.95, 0.7), 45.0)
 		_pop("impact_coup", hit, 1.6 * PX_PER_M, 0.19, Color(1.0, 0.95, 0.7))
 
@@ -512,6 +520,7 @@ func _slash(to: Vector2, col: Color, from: Vector2 = Vector2.ZERO) -> void:
 		tw.tween_property(s,"position",hit+dir*12.0,0.16)
 		tw.tween_property(s,"modulate:a",0.0,0.23)
 		tw.chain().tween_callback(s.queue_free)
+	Accents.play_2d(self, to, Accents.Motif.STEEL, PX_PER_M)
 	_pop("impact_coup",hit,59.0,0.17,col.lightened(0.25))
 	_impact(hit,col,45.0)
 	await _wait(0.16)
@@ -654,6 +663,7 @@ func _glyph(cells: Array, col: Color) -> void:
 func _hammer(to: Vector2, cells: Array) -> void:
 	_drop("marteau_geant", to + Vector2(-40, -520), to, 220.0, 0.3, Color(1.0, 0.95, 0.85))
 	await _wait(0.3)
+	Accents.play_2d(self, to, Accents.Motif.EARTH, PX_PER_M)
 	_ring(to, Color(1.0, 0.9, 0.6), 160.0, 0.36)
 	var s := _spr("onde_sol", 150.0, true, Color(1.0, 0.9, 0.65, 0.85))
 	if s != null:
@@ -695,6 +705,7 @@ func _dagger(from: Vector2, to: Vector2) -> void:
 		_flight("dague", from + off, hit + off, dur, 0.0, 0.6 * PX_PER_M * ISO_FX_SCALE,
 			Color.WHITE, 0.0, Color.TRANSPARENT, false, IsoSpellVfx.DAGGER_TILT, 0.07 * k)
 	await _wait(dur + 0.07)
+	Accents.play_2d(self, to, Accents.Motif.SHADOW, PX_PER_M)
 	_pop("impact_coup", hit, 80.0, 0.22, Color(0.85, 0.7, 1.0))
 	_impact(hit, Color(0.85, 0.7, 1.0), 60.0)
 
@@ -784,6 +795,7 @@ func _orb(from: Vector2, to: Vector2, cells: Array, col: Color, fire: bool = fal
 		(1.15 if fire else 0.9) * PX_PER_M * ISO_FX_SCALE, Color.WHITE.lerp(col, 0.35),
 		-9.0, Color.WHITE.lerp(col, 0.4), true)
 	if fire:
+		Accents.play_2d(self, to, Accents.Motif.FIRE, PX_PER_M)
 		_fire_burst(hit)
 		return
 	for c: Vector2 in cells:
