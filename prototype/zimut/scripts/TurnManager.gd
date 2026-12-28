@@ -177,13 +177,21 @@ func plan(e: Dictionary, acted: bool = false) -> Dictionary:
 		return SylveEncounter.plan(self, e, acted)
 	_cur_smart = _smart(e)
 	# règles dynamiques : sortir d'abord d'une zone préparée par l'adversaire
-	if int(e["current_pm"]) > 0 and not game_manager.dangers.is_empty() \
-			and (game_manager.dynamic_rules or game_manager.dangers.any(func(d: Dictionary) -> bool: return d.has("charge"))) \
+	if game_manager.dynamic_rules and int(e["current_pm"]) > 0 \
 			and game_manager.danger_at(game_manager.pos_of(e), String(e["team"])):
 		var away: Dictionary = _plan_move(e)
-		if not away.is_empty() and (game_manager.dynamic_rules or not game_manager.danger_at(away.cell, e.team)):
+		if not away.is_empty():
 			return away
 	var now: Dictionary = _best_cast_here(e)
+	# Si la parade retenue est un glyphe, économiser les PA lorsque le
+	# lanceur lui-même peut simplement sortir de la ligne du sanglier.
+	if not game_manager.dynamic_rules and int(e.current_pm) > 0 and now.has("act") \
+			and game_manager.danger_at(game_manager.pos_of(e), e.team) \
+			and game_manager.dangers.any(func(d: Dictionary) -> bool: return d.has("charge")) \
+			and Combat.parse(now.act.spell).kind == "glyph":
+		var dodge: Dictionary = _plan_move(e)
+		if not dodge.is_empty() and not game_manager.danger_at(dodge.cell, e.team):
+			return dodge
 	if not _cur_smart:
 		return now.get("act", _plan_move(e))
 	# IA tactique : se déplacer d'abord si une meilleure attaque (ou un soin) devient possible
