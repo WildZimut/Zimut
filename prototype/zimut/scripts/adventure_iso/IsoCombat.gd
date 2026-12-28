@@ -327,6 +327,10 @@ func _start_on_map() -> void:
 		ui.hide_game_over_panel()
 	gm.init_grid()
 	gm.obstacles = arena_obstacles()
+	# Les obstacles du monde remplacent ceux qui ont servi au tirage du sol.
+	for c: Vector2i in gm.terrain.keys():
+		if gm.obstacles.has(c):
+			gm.terrain.erase(c)
 	gm.board_shape = "square"
 	# Difficulté du combat sur la carte : un monstre de plus dans les petits groupes, monstres plus résistants.
 	var adv: Dictionary = gm.active_save.get("adventure", {}) if not gm.active_save.is_empty() else {}

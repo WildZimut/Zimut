@@ -38,6 +38,7 @@ var _spell_scroll: ScrollContainer
 var _spell_box: Container
 var _tip_panel: PanelContainer
 var _tip_label: Label
+var _terrain_tip := false
 var _end_btn: Button
 ## Passe UX : FIN DU TOUR discret (ardoise) tant qu'il reste des PA/PM, or quand tout est dépensé.
 var _end_lit: bool = false
@@ -1127,6 +1128,8 @@ func _restore_hud_visibility() -> void:
 
 
 func _connect_signals() -> void:
+	if _grid != null and _grid.has_signal("hover_changed") and not _grid.is_connected("hover_changed", _on_terrain_hover):
+		_grid.connect("hover_changed", _on_terrain_hover)
 	if not game_manager.turn_started.is_connected(_on_turn_started):
 		game_manager.turn_started.connect(_on_turn_started)
 	if not game_manager.state_changed.is_connected(_refresh):
@@ -2053,6 +2056,8 @@ func _refresh() -> void:
 	if game_manager == null or _root == null:
 		return
 	var e: Dictionary = game_manager.active_entity
+	if _terrain_tip and (game_manager.selected_spell == null or not game_manager.can_player_act()):
+		_show_tip(null)
 	var spell_owner: Dictionary = _get_spell_bar_owner(e)
 	if not spell_owner.is_empty() and int(spell_owner.get("uid", -1)) != _cards_owner:
 		_rebuild_spell_bar(spell_owner)
@@ -2123,11 +2128,35 @@ func _on_timer_tick() -> void:	if is_instance_valid(_stats):
 
 
 func _on_spell_state(_spell) -> void:
-	_show_tip(null)          # la description ne s'affiche plus à la sélection (appui long / survol seulement)
+	_show_tip(null)
 	_refresh()
+	if _spell is Dictionary and _grid != null and _grid.has_signal("hover_changed"):
+		var cell: Vector2i = game_manager.pos_of(game_manager.active_entity) if Combat.parse(_spell).target == "self" else _grid.hover_cell
+		_on_terrain_hover(cell)
+
+
+## Réemploie l’infobulle du sort au premier toucher sur une case légale.
+## Aucune écriture dans le journal pendant le survol.
+func _on_terrain_hover(cell: Vector2i) -> void:
+	var spell = game_manager.selected_spell
+	var hint := ""
+	if spell is Dictionary and game_manager._in_bounds(cell) and game_manager.can_player_act() \
+			and Combat.terrain_element(spell, Combat.parse(spell)) != "":
+		var e: Dictionary = game_manager.active_entity
+		if game_manager.validate_cast(e, spell, cell) == "":
+			hint = game_manager.terrain_hint(e, cell, spell)
+	if hint.is_empty():
+		if _terrain_tip:
+			_show_tip(null)
+		return
+	_terrain_tip = true
+	_tip_label.text = hint
+	_tip_panel.visible = true
+	_place_tip()
 
 
 func _show_tip(spell) -> void:
+	_terrain_tip = false
 	if spell == null:
 		_tip_panel.visible = false
 		_place_log(false)

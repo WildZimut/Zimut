@@ -108,7 +108,36 @@ const TERRAIN_TILES := {
 		"mag": 1.0, "phys_ranged": 1.0, "from": "eau"},
 	"brule": {"label": "Herbes brûlées", "icon": "⁂", "color": Color(0.28, 0.22, 0.18), "move_cost": 1,
 		"mag": 1.0, "phys_ranged": 1.0, "from": "herbe"},
+	"vapeur": {"label": "Vapeur", "icon": "≈", "color": Color(0.82, 0.90, 0.94), "move_cost": 1,
+		"mag": 1.0, "phys_ranged": 0.80},
 }
+
+
+## Règles de jeu explicites, indépendantes du visuel choisi par SpellFx.
+const TERRAIN_SPELLS := {
+	"Mage": {"Boule de feu": "fire", "Trait de glace": "ice", "Éclair": "lightning", "Foudre": "lightning"},
+	"Chasseur": {"Flèche de feu": "fire", "Flèche de glace": "ice"},
+	"Heal": {"Gouttes de rosée": "water"},
+}
+const TERRAIN_CHANGES := {
+	"fire": {"herbe": "brule", "glace": "vapeur"},
+	"ice": {"eau": "glace"},
+	"water": {"brule": "herbe"},
+}
+const TERRAIN_DURATION := {"glace": 2, "vapeur": 1}
+const TERRAIN_HINT := {
+	"brule": "Herbes brûlées · perte du couvert",
+	"herbe": "Herbes restaurées · couvert retrouvé",
+	"glace": "Glace · 2 rounds · 1 PM, sans conduction",
+	"vapeur": "Vapeur · 1 round · tirs physiques −20 %",
+}
+
+static func terrain_element(spell: Dictionary, profile: Dictionary) -> String:
+	match profile.get("terrain", ""):
+		"glace": return "ice"
+		"brule": return "fire"
+	var known: Dictionary = TERRAIN_SPELLS.get(spell.get("classe", ""), {})
+	return String(known.get(spell.get("name", ""), ""))
 
 
 static func terrain_info(kind: String) -> Dictionary:
@@ -1338,12 +1367,11 @@ static func describe(spell: Dictionary) -> String:
 		parts.append("Riposte sur le premier ennemi qui vient au contact")
 	if bool(p.get("annonce", false)):
 		parts.append("Annoncé : la zone s'affiche en rouge et frappe au tour suivant")
-	if String(p.get("terrain", "")) != "":
-		var tinfo: Dictionary = terrain_info(String(p["terrain"]))
-		if String(p["terrain"]) == "glace":
-			parts.append("Gèle l'eau de la zone (plus conductrice, praticable)")
-		else:
-			parts.append("Brûle les hautes herbes de la zone (le couvert disparaît)")
+	match terrain_element(spell, p):
+		"ice": parts.append("Gèle l’eau pour 2 rounds (1 PM, sans conduction)")
+		"fire": parts.append("Brûle les herbes ou change la glace en vapeur protectrice pour 1 round")
+		"water": parts.append("Restaure le couvert des herbes brûlées sous la cible")
+		"lightning": parts.append("Sur l’eau, frappe aussi les ennemis dans l’eau à une case, hors diagonales")
 	if bool(p.get("dash", false)):
 		parts.append("Ruée : fonce au contact de la cible (sans PM)")
 	if bool(p.get("swap", false)):
