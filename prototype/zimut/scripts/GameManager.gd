@@ -2356,6 +2356,8 @@ func estimate_damage(caster: Dictionary, spell: Dictionary, target: Dictionary) 
 		base = float(p["summon_dmg_base"]) + float(caster["level"]) * 0.5 * float(p["summon_dmg_lvl"])
 	if base <= 0.0:
 		return 0
+	# Comme la fourchette et la résolution, valoriser un état posé par un allié.
+	base *= 1.0 + float(Combat.synergy_pct(p, target, caster.get("casts", {}))) / 100.0
 	var r: Dictionary = Combat.calc_damage(caster, target, base * focus_mult(caster, target), String(p["dtype"]),
 		float(p["ignore_def"]), false, true, float(p.get("crit_bonus", 0.0)), _rng)
 	return maxi(1, roundi(float(r["dmg"]) * cover_factor(caster, target)))
