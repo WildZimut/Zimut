@@ -227,6 +227,13 @@ func _paint_terrain(ci: CanvasItem) -> void:
 			ci.draw_arc(Vector2(0, y), w, PI * 1.12, PI * 1.88, 12, Color(0.78, 0.94, 1.0, 0.55), 1.6)
 		ci.draw_line(Vector2(-HW * 0.52, HH * 0.36), Vector2(-HW * 0.26, HH * 0.27), Color(0.88, 0.96, 1.0, 0.35), 1.4)
 		return
+	if terrain_kind == "vapeur":
+		_terrain_fill(ci, col, 0.54)
+		for i: int in range(3):
+			var center := Vector2((i - 1) * HW * 0.31, HH * (0.18 if i != 1 else -0.07))
+			ci.draw_circle(center, HW * 0.25, Color(0.95, 0.99, 1.0, 0.42))
+			ci.draw_arc(center, HW * 0.25, PI, TAU, 12, Color(1, 1, 1, 0.85), 1.8)
+		return
 	if terrain_kind == "glace":
 		_terrain_fill(ci, col, 0.70)
 		ci.draw_colored_polygon(_diamond(0.66), Color(1, 1, 1, 0.18))

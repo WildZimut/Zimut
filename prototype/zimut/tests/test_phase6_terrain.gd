@@ -50,10 +50,12 @@ func run() -> void:
 				continue
 			var other: Vector2i = area[0] if area[0] != target else area[1]
 			var far := Vector2i(0, 0)
-			gm.terrain = {target: spec[2], other: "glace", far: spec[2]}
+			# Le feu fond désormais la glace. L’eau reste un témoin inerte au feu.
+			var inert := "eau" if spec[2] == "herbe" else "glace"
+			gm.terrain = {target: spec[2], other: inert, far: spec[2]}
 			gm._refresh_board_markers()
 			check(gm._transform_terrain(source, target, spell, profile) == 1, "une source compatible")
-			check(victim.tile == spec[3] and gm.terrain[other] == "glace" and gm.terrain[far] == spec[2], "borne et marqueur")
+			check(victim.tile == spec[3] and gm.terrain[other] == inert and gm.terrain[far] == spec[2], "borne et marqueur")
 			check(gm._transform_terrain(source, target, spell, profile) == 0, "transition idempotente")
 		gm.terrain.clear()
 		var wall := Vector2i(5, 3)

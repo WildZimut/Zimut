@@ -87,6 +87,7 @@ var obstacles: Dictionary        = {}   # Vector2i -> "tree" | "rock" | "void" (
 ## V477 : terrain de combat jouable, Vector2i -> "eau" | "herbe" (cf. Combat.TERRAIN_TILES).
 ## L'eau amplifie la magie mais coûte 2 PM à traverser, les hautes herbes couvrent des tirs.
 var terrain: Dictionary          = {}
+var _terrain_expiry: Dictionary = {}  # case -> terrain attendu et round de retour à l’eau
 var board_shape: String          = "square"
 var traps: Array                 = []   # {pos, dmg, team, owner}
 var orbs: Array                  = []   # cases bonus du plateau : {pos, kind ("pa" | "soin")}
@@ -338,6 +339,7 @@ func _generate_obstacles() -> void:
 ## Terrain de combat (V477) : une mare et une zone de hautes herbes, en taches de 2 à 4 cases,
 ## tirées au hasard à chaque combat loin du bord du plateau. Jamais sur un obstacle.
 func _generate_terrain() -> void:
+	_terrain_expiry.clear()
 	terrain = {}
 	var specs: Array = [["eau", 2], ["herbe", 3]]
 	for spec: Array in specs:
@@ -2362,6 +2364,14 @@ func get_aoe_cells(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Arr
 	var p: Dictionary = Combat.parse(spell)
 	var out: Array[Vector2i] = []
 	var cpos: Vector2i = pos_of(caster)
+	# La chaîne naturelle d’Éclair et les voisins mouillés partagent une seule liste.
+	if Combat.terrain_element(spell, p) == "lightning":
+		out.append(cell)
+		for unit: Dictionary in _attack_targets(caster, p, cell, spell):
+			var impact := pos_of(unit)
+			if not out.has(impact):
+				out.append(impact)
+		return out
 	# V110 : Déclencheur sur une bombe -> la zone d'impact de l'explosion est prévisualisée.
 	if String(p["kind"]) == "trigger" and trigger_kind(caster, cell) == "bomb":
 		var bm: Dictionary = entity_at(cell)
@@ -2528,9 +2538,8 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 	if p["kind"] == "attack" and not target.is_empty() and target != caster and target.get("team") != caster.get("team"):
 		_aim_at(caster, pos_of(target))
 
-	# [terrain …] : le sort transforme les cases qu'il couvre (eau → glace, hautes herbes → cendres).
-	if String(p.get("terrain", "")) != "":
-		_transform_terrain(caster, cell, spell, p)
+	# Les dégâts utilisent encore le terrain annoncé avant la transformation.
+	_transform_terrain(caster, cell, spell, p)
 
 	# [guet] : le lanceur se met en garde — le premier adversaire qui vient à son contact riposte.
 	if int(p.get("guet", 0)) > 0 and is_alive(caster):
@@ -2588,6 +2597,13 @@ func _attack_targets(caster: Dictionary, p: Dictionary, cell: Vector2i, spell: D
 				out.append(best)
 				last = pos_of(best)
 				extra -= 1
+	# Un seul pas depuis la case visée, sans relancer le sort, sans doubler
+	# la chaîne naturelle ni le multiplicateur magique de Combat.calc_damage.
+	if terrain_at(cell) == "eau" and Combat.terrain_element(spell, p) == "lightning":
+		for next: Vector2i in _conducting_neighbors(caster, cell):
+			var neighbor := entity_at(next)
+			if not out.has(neighbor):
+				out.append(neighbor)
 	return out
 
 
@@ -2619,30 +2635,91 @@ func _resolve_attack(caster: Dictionary, spell: Dictionary, p: Dictionary, cell:
 	return "%s lance %s sur %s." % [caster["name"], spell["name"], ", ".join(names)]
 
 
-## V481 : un sort marqué [terrain …] transforme les cases qu'il couvre : l'eau gèle en glace
-## (praticable, non conductrice) et les hautes herbes brûlent (le couvert disparaît).
-func _transform_terrain(caster: Dictionary, cell: Vector2i, spell: Dictionary, p: Dictionary) -> int:
-	var want: String = String(p.get("terrain", ""))
-	var src: String = String(Combat.terrain_info(want).get("from", ""))
-	if want == "" or src == "":
-		return 0
-	var cells: Array[Vector2i] = get_aoe_cells(caster, spell, cell)
-	if cells.is_empty():
-		cells.append(cell)
-	var changed: int = 0
-	for c: Vector2i in cells:
-		if String(terrain.get(c, "")) != src:
+func _conducting_neighbors(caster: Dictionary, cell: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if not _in_bounds(cell) or obstacles.has(cell) or terrain_at(cell) != "eau":
+		return cells
+	for d: Vector2i in Combat.DIRS:
+		var c := cell + d
+		if not _in_bounds(c) or obstacles.has(c) or terrain_at(c) != "eau":
 			continue
-		terrain[c] = want
-		changed += 1
-	if changed <= 0:
+		var t := entity_at(c)
+		if is_alive(t) and t.team != caster.team and not t.get("terrain", false) and not t.get("beacon", false) \
+				and not Combat.has_status(t, "invisible"):
+			cells.append(c)
+	return cells
+
+
+## Les deux vues consultent ce plan sans avancer le RNG ni modifier la grille.
+func terrain_preview(caster: Dictionary, cell: Vector2i, spell: Dictionary, p: Dictionary) -> Array[Dictionary]:
+	var plan: Array[Dictionary] = []
+	var element := Combat.terrain_element(spell, p)
+	var changes: Dictionary = Combat.TERRAIN_CHANGES.get(element, {})
+	if changes.is_empty() or terrain.is_empty():
+		return plan
+	for c: Vector2i in get_aoe_cells(caster, spell, cell):
+		var source := terrain_at(c)
+		if not _in_bounds(c) or obstacles.has(c) or not changes.has(source):
+			continue
+		var kind: String = changes[source]
+		var unit := entity_at(c)
+		plan.append({"cell": c, "from": source, "to": kind, "rounds": Combat.TERRAIN_DURATION.get(kind, 0),
+			"ally": is_alive(unit) and unit.team == caster.team})
+	return plan
+
+
+func terrain_hint(caster: Dictionary, cell: Vector2i, spell: Dictionary) -> String:
+	var p := Combat.parse(spell)
+	if Combat.terrain_element(spell, p) == "lightning":
+		var n := _conducting_neighbors(caster, cell).size()
+		return "Conduction · %d voisin%s dans l’eau" % [n, "s" if n > 1 else ""] if n > 0 else ""
+	return _terrain_summary(terrain_preview(caster, cell, spell, p))
+
+
+func _terrain_summary(plan: Array[Dictionary]) -> String:
+	var lines: Array[String] = []
+	var counts := {}
+	var exposed := false
+	for change: Dictionary in plan:
+		counts[change.to] = int(counts.get(change.to, 0)) + 1
+		exposed = exposed or (change.ally and change.to == "brule")
+	for kind: String in counts:
+		var suffix := " ×%d" % int(counts[kind]) if counts[kind] > 1 else ""
+		lines.append(String(Combat.TERRAIN_HINT[kind]) + suffix)
+	if exposed:
+		lines.append("Un allié perd son couvert")
+	return "\n".join(lines)
+
+
+func _transform_terrain(caster: Dictionary, cell: Vector2i, spell: Dictionary, p: Dictionary) -> int:
+	var plan := terrain_preview(caster, cell, spell, p)
+	if plan.is_empty():
 		return 0
+	for change: Dictionary in plan:
+		terrain[change.cell] = change.to
+		_terrain_expiry.erase(change.cell)
+		if change.rounds > 0:
+			_terrain_expiry[change.cell] = {"kind": change.to, "round": turn_count + change.rounds}
 	_refresh_board_markers()
-	var info: Dictionary = Combat.terrain_info(want)
-	fx.emit("status", {"target": caster, "text": String(info.get("label", "Terrain")), "color": info.get("color", Color.WHITE), "good": true})
-	message_requested.emit("%s transforme le terrain : %d case%s %s." % [caster["name"], changed,
-		"s" if changed > 1 else "", "gelée" + ("s" if changed > 1 else "") if want == "glace" else "brûlée" + ("s" if changed > 1 else "")])
-	return changed
+	var info := Combat.terrain_info(plan[0].to)
+	fx.emit("status", {"target": caster, "text": info.label, "color": info.color, "good": true})
+	message_requested.emit(_terrain_summary(plan))
+	return plan.size()
+
+
+func _expire_terrain() -> void:
+	var changed := false
+	for c: Vector2i in _terrain_expiry.keys():
+		var entry: Dictionary = _terrain_expiry[c]
+		if turn_count < entry.round:
+			continue
+		_terrain_expiry.erase(c)
+		if terrain_at(c) == entry.kind and _in_bounds(c) and not obstacles.has(c):
+			terrain[c] = "eau"  # toujours franchissable, même sous une unité
+			changed = true
+	if changed:
+		_refresh_board_markers()
+		message_requested.emit("La glace ou la vapeur se dissipe. L’eau conduit à nouveau la magie.")
 
 
 ## V484 : le lanceur a-t-il déjà une zone annoncée en attente ?
@@ -4071,6 +4148,7 @@ func _lose_by_goal(text: String) -> void:
 func _round_events() -> void:
 	if game_over:
 		return
+	_expire_terrain()
 	_check_objective_hold()
 	_check_goal_rounds()
 	if not board_events:
