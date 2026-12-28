@@ -81,7 +81,7 @@ func _boot() -> void:
 	check(String(Combat.terrain_info("glace").get("from", "")) == "eau", "la glace vient de l'eau")
 
 	tank["facing"] = Vector2i.ZERO
-	_park(gm, [tank, foe, mage])
+	_park(gm, [tank, foe])
 	gm._teleport_entity(tank, Vector2i(5, 5))
 	gm._teleport_entity(foe, Vector2i(5, 8))
 	gm.terrain = {Vector2i(5, 5): "herbe"}
@@ -107,10 +107,15 @@ func _boot() -> void:
 	# 2. Couvert lourd : un mur invoqué coupe la ligne de tir.
 	gm.terrain = {}
 	gm._refresh_board_markers()
-	_park(gm, [tank, foe, mage])
+	_park(gm, [tank, foe])
 	gm._teleport_entity(foe, Vector2i(2, 5))
 	gm._teleport_entity(tank, Vector2i(6, 5))
 	check(is_equal_approx(gm.cover_factor(foe, tank), 1.0), "ligne dégagée sans mur")
+	# Le Mage pouvait apparaître sur cette ligne au tirage initial.
+	gm._teleport_entity(mage, Vector2i(4, 5))
+	check(is_equal_approx(gm.cover_factor(foe, tank), StatEffects.COVER_MULT), "couvert partiel derrière le Mage")
+	_park(gm, [tank, foe])
+	check(is_equal_approx(gm.cover_factor(foe, tank), 1.0), "ligne dégagée après le départ du Mage")
 	var wall: Dictionary = {"uid": 9001, "name": "Pilier", "team": "player", "x": 4, "y": 5,
 		"current_pv": 95, "max_pv": 95, "terrain": true, "entity_type": "Summon"}
 	gm.grid[5][4] = wall
