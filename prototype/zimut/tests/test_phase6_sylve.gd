@@ -1,0 +1,178 @@
+extends SceneTree
+## Phase 6.1 — vérifications du moteur, sans lecture ni écriture de slot.
+var gm: Node
+var pm: Node
+var ai: Node
+var failures := 0
+const SITES := ["foret_sylve,8,15", "foret_sylve,16,10", "foret_sylve,21,16"]
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("ÉCHEC ", label)
+
+func setup(index: int, iso := false, hero := "Tank", sample := 0, layout := {}) -> void:
+	gm.active_slot = -1
+	gm.game_over = false
+	gm.turn_count = 1
+	gm.dynamic_rules = iso
+	gm.proc_monsters = iso
+	gm.set_combat_seed(610 + index + 10 * sample)
+	var data: Dictionary = pm._fresh_save()
+	data[MasteryCombat.SAVE_KEY] = MasteryCombat.VERSION
+	data.campaign_mode = "adventure"
+	data.adventure_view = "iso" if iso else "open3d"
+	HeroUnlock.pick_initial(data, [hero])
+	data.roster[hero] = pm._new_entry(3 if index == 2 else 2)
+	pm.ensure_roster(data)
+	var adv: Dictionary = pm.adventure_state(data)
+	adv.pending_challenge = SITES[index]
+	adv.pending_level = 3 if index == 2 else 2
+	gm.active_save = data
+	gm.set_custom_team([{"classe": hero}])
+	gm.grid_size = layout.get("n", gm.GRID_SIZE)
+	gm.init_grid()
+	if not layout.is_empty():
+		gm.obstacles = layout.obs.duplicate()
+	gm.init_entities()
+	if sample == 0:
+		check(gm._all_free_connected(), "arène connexe")
+		check(gm.obstacles.values().count("tree") + gm.obstacles.values().count("rock") == 3, "couvert classique")
+		gm.terrain.clear()
+		gm.obstacles.clear()
+	gm.active_entity = gm.enemies[0]
+
+func arrange(cells: Array) -> void:
+	var units: Array = gm.players + gm.enemies
+	for e: Dictionary in units:
+		gm.grid[e.y][e.x] = null
+	for i in range(units.size()):
+		var e: Dictionary = units[i]
+		var c: Vector2i = cells[i]
+		e.x = c.x
+		e.y = c.y
+		e._start_pos = c
+		gm.grid[c.y][c.x] = e
+	gm._refresh_board_markers()
+
+func charge(outcome: String) -> void:
+	setup(0)
+	arrange([Vector2i(4, 3), Vector2i(1, 3)])
+	var hero: Dictionary = gm.players[0]
+	var boar: Dictionary = gm.enemies[0]
+	var hp := int(hero.current_pv)
+	var initial := int(boar.current_pv)
+	var act: Dictionary = ai.plan(boar)
+	check(act.get("type") == "cast", "annonce")
+	if act.get("type") != "cast":
+		return
+	var pa := int(boar.current_pa)
+	check(gm.cast_spell(boar, act.spell, act.cell), "lancement licite")
+	check(boar.current_pa == pa - 2 and hp == hero.current_pv and gm.dangers.size() == 1, "coût et délai")
+	if gm.dangers.is_empty():
+		return
+	check(gm.dangers[0].cells == [Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3)], "ligne fixe")
+	check(ai.plan(boar, true).is_empty(), "pas de deuxième action")
+	match outcome:
+		"evade", "wall":
+			check(gm.try_move(hero, Vector2i(4, 4)), "esquive")
+			if outcome == "wall":
+				gm.obstacles[Vector2i(4, 3)] = "rock"
+		"root", "stun":
+			Combat.add_status(boar, outcome, 1)
+		"water":
+			gm.terrain[Vector2i(2, 3)] = "eau"
+			Combat.add_status(boar, "slow", 1, 2)
+		"push":
+			gm._teleport_entity(boar, Vector2i(1, 4))
+		"dead":
+			gm.remove_entity_from_grid(boar)
+			check(gm.dangers.is_empty(), "mort du lanceur")
+			return
+	gm._begin_turn(boar)
+	check(gm.dangers.is_empty() and ai.plan(boar).is_empty(), "résolution unique " + outcome)
+	check(boar.current_pm >= 0 and boar.current_pa >= 0, "budgets " + outcome)
+	check((hero.current_pv < hp) == (outcome == "hit"), "impact " + outcome)
+	check((boar.current_pv < initial) == (outcome == "wall"), "choc " + outcome)
+	match outcome:
+		"wall", "evade", "water":
+			check(Combat.has_status(boar, "stun"), "étourdi après échec " + outcome)
+			# Après une esquive latérale, le tacle du héros empêche le quatrième pas.
+			var stop := {"wall": 3, "evade": 4, "water": 2}
+			check(boar.x == stop[outcome], "arrêt " + outcome)
+		"root", "stun", "push":
+			check(boar.x == 1, "charge interrompue")
+		"hit":
+			check(boar.x == 3 and boar.current_pm == boar.max_pm - 2, "PM payés jusqu'au contact")
+
+func run() -> void:
+	gm = root.get_node("GameManager")
+	pm = root.get_node("ProgressionManager")
+	await process_frame
+	ai = (load("res://scripts/TurnManager.gd") as GDScript).new()
+	ai.game_manager = gm
+	for iso in [false, true]:
+		for hero: String in HeroUnlock.ACTIVE_CLASSES:
+			for i in range(3):
+				setup(i, iso, hero)
+				var roles: Array = []
+				for enemy: Dictionary in gm.enemies:
+					roles.append(enemy.get("sylve_role", ""))
+					check(enemy.level == (3 if i == 2 else 2), "niveau du lieu")
+				check(roles == [["boar"], ["guard", "archer"], ["wolf", "wolf"]][i], "composition " + SITES[i])
+				check(gm.players.size() == 1 and gm.players[0].classe == hero, "solo " + hero)
+	check(SylveEncounter.roles("autre,8,15", pm.adventure_poi_by_key(SITES[0])).is_empty(), "nation voisine")
+	check(SylveEncounter.roles("foret_sylve,10,3", pm.adventure_poi_by_key("foret_sylve,10,3")).is_empty(), "camp ordinaire")
+	for outcome: String in ["hit", "evade", "wall", "root", "stun", "water", "push", "dead"]:
+		charge(outcome)
+	setup(1, true)
+	arrange([Vector2i(2, 4), Vector2i(4, 3), Vector2i(6, 4)])
+	var guard: Dictionary = gm.enemies[0]
+	var archer: Dictionary = gm.enemies[1]
+	var act: Dictionary = ai.plan(guard)
+	check(act.get("type") == "move" and act.cell.y == 4 and act.cell.x < 6, "écran devant l'archer")
+	gm.terrain[Vector2i(6, 5)] = "herbe"
+	check(ai.plan(archer).get("cell") == Vector2i(6, 5), "tir depuis les herbes")
+	archer.current_pm = 0
+	gm.obstacles[Vector2i(5, 4)] = "tree"
+	check(ai.plan(archer).is_empty(), "aucun tir à travers un arbre")
+	gm.obstacles.clear()
+	archer.current_pa = 0
+	check(ai.plan(archer).is_empty(), "sans PA")
+	archer.current_pa = archer.max_pa
+	Combat.add_status(gm.players[0], "invisible", 1)
+	check(ai.plan(archer).is_empty(), "pas de poursuite invisible")
+	setup(2)
+	arrange([Vector2i(4, 4), Vector2i(4, 2), Vector2i(3, 4)])
+	var wolf: Dictionary = gm.enemies[0]
+	check(ai.plan(wolf).get("cell") == Vector2i(5, 4), "tenaille")
+	gm.remove_entity_from_grid(gm.enemies[1])
+	var flee: Dictionary = ai.plan(wolf)
+	check(flee.get("type") == "move" and Combat.manhattan(flee.cell, Vector2i(4, 4)) == 3, "repli après perte")
+	gm.end_current_turn()
+	check(wolf.get("regrouped", false), "reprise de chasse")
+	setup(2)
+	var isolated: Dictionary = gm.players[0]
+	var close: Dictionary = isolated.duplicate(true)
+	var support: Dictionary = isolated.duplicate(true)
+	close.uid = 7001
+	support.uid = 7002
+	gm.players.append_array([close, support])
+	arrange([Vector2i(6, 4), Vector2i(2, 4), Vector2i(2, 5), Vector2i(4, 4), Vector2i(5, 6)])
+	check(SylveEncounter.prey(gm, gm.enemies[0], true).uid == isolated.uid, "préférence pour le héros isolé")
+	Combat.add_status(gm.enemies[0], "taunted", 1, close.uid)
+	check(SylveEncounter.prey(gm, gm.enemies[0], true).uid == close.uid, "priorité à la provocation")
+	for i in range(3):
+		setup(i)
+		var data: Dictionary = gm.active_save
+		pm._apply_campaign_victory(data)
+		check(data.adventure.completed == [SITES[i]] and data.adventure.pending_challenge == "", "lieu terminé")
+		setup(i)
+		pm._apply_campaign_defeat(gm.active_save)
+		check(gm.active_save.adventure.completed.is_empty() and gm.active_save.adventure.pending_challenge == "", "défi rejouable")
+	ai.free()
+	print("Phase 6.1 — 36 compositions et scénarios tactiques, erreurs ", failures)
+	quit(1 if failures else 0)

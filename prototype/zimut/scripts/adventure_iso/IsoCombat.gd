@@ -340,6 +340,8 @@ func _start_on_map() -> void:
 	if cnt0 >= 1 and cnt0 < EXTRA_UNTIL:
 		adv["pending_count"] = cnt0
 	for en: Dictionary in gm.enemies:
+		if en.has("sylve_role"):
+			continue
 		en["max_pv"] = int(round(float(en["max_pv"]) * ENEMY_HP_ISO))
 		en["current_pv"] = int(en["max_pv"])
 	gm.dynamic_rules = true

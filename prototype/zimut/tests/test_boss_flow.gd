@@ -4,6 +4,10 @@ extends SceneTree
 var pm: Node
 
 func _init() -> void:
+	# Attendre les autoloads, notamment Sfx chargé via les vues de combat.
+	_setup.call_deferred()
+
+func _setup() -> void:
 	pm = load("res://scripts/ProgressionManager.gd").new()
 	pm.name = "ProgressionManagerTest"
 	root.add_child.call_deferred(pm)
