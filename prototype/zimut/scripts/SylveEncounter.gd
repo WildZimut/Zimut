@@ -182,15 +182,8 @@ static func announce(gm: Node, e: Dictionary, aim: Vector2i, spell: Dictionary) 
 	gm.fx.emit("status", {"target": e, "text": "Charge !", "color": Color.ORANGE_RED})
 	return "Charge au prochain tour ! Quitte la ligne rouge pour l’esquiver."
 
-## Aucune poursuite après l'annonce. Parcours rectiligne borné à la ligne affichée.
-## Les PA sont payés à l'annonce, le déplacement consomme les PM du tour de résolution.
-static func resolve(gm: Node, e: Dictionary, dz: Dictionary) -> void:
-	e.charge_spent = true
-	if not gm.is_alive(e) or Combat.has_status(e, "stun"):
-		return
-	if gm.pos_of(e) != dz.origin or Combat.has_status(e, "root"):
-		gm.message_requested.emit("La charge est interrompue.")
-		return
+## Lecture seule, partagée par la résolution et le calcul du risque en jeu automatique.
+static func charge_path(gm: Node, e: Dictionary, dz: Dictionary, budget: int) -> Dictionary:
 	var path: Array[Vector2i] = []
 	var cost := 0
 	var victim := {}
@@ -207,10 +200,57 @@ static func resolve(gm: Node, e: Dictionary, dz: Dictionary) -> void:
 			break
 		var prev: Vector2i = dz.origin if path.is_empty() else path.back()
 		var price := 1 + int(gm.terrain_move_extra(c)) + int(gm.tackle_at(e, prev))
-		if cost + price > int(e.current_pm):
+		if cost + price > budget:
 			break
 		path.append(c)
 		cost += price
+	return {"path": path, "cost": cost, "victim": victim, "wall": wall}
+
+## Le glyphe agit immédiatement sur le sanglier couvert par la zone. Seul le
+## supplément de ralentissement compte. Aucun tirage et aucun déplacement simulé.
+static func prevented_charge_score(gm: Node, caster: Dictionary, boar: Dictionary, effects: Dictionary) -> float:
+	if boar.get("sylve_role") != "boar" or gm.dangers.is_empty():
+		return 0.0
+	for status in ["immune", "immune_neg", "root", "stun", "burn"]:
+		if Combat.has_status(boar, status):
+			return 0.0  # une brûlure consommerait le ralentissement
+	var slow := int(Combat.status_value(boar, "slow"))
+	var after := slow
+	for effect: Dictionary in effects.get("debuffs", []):
+		if effect.id == "slow":
+			after = maxi(after, int(effect.value))
+	if after <= slow:
+		return 0.0
+	for dz: Dictionary in gm.dangers:
+		if not dz.has("charge") or dz.owner != boar.uid or dz.origin != gm.pos_of(boar):
+			continue
+		# La Sylve n'a pas de modificateur de PM de biome. Le sanglier ne
+		# reçoit pas le bonus de mobilité des loups en règles dynamiques.
+		var pm := int(boar.max_pm) + int(Combat.status_value(boar, "pm_up"))
+		var trace := charge_path(gm, boar, dz, maxi(0, pm - slow))
+		var victim: Dictionary = trace.victim
+		if victim.is_empty() or victim.team != caster.team or trace.cost <= maxi(0, pm - after):
+			return 0.0
+		var damage: int = gm.estimate_damage_range(boar, dz.charge, victim).x
+		var chance := StatEffects.alteration_land(float(caster.get("wisdom", 0)), float(boar.get("wisdom", 0)))
+		# Même prime de survie que pour une élimination, seulement si le minimum est létal.
+		return chance * (minf(damage, victim.current_pv) + (60.0 if damage >= victim.current_pv else 0.0))
+	return 0.0
+
+## Aucune poursuite après l'annonce. Parcours rectiligne borné à la ligne affichée.
+## Les PA sont payés à l'annonce, le déplacement consomme les PM du tour de résolution.
+static func resolve(gm: Node, e: Dictionary, dz: Dictionary) -> void:
+	e.charge_spent = true
+	if not gm.is_alive(e) or Combat.has_status(e, "stun"):
+		return
+	if gm.pos_of(e) != dz.origin or Combat.has_status(e, "root"):
+		gm.message_requested.emit("La charge est interrompue.")
+		return
+	var trace := charge_path(gm, e, dz, int(e.current_pm))
+	var path: Array[Vector2i] = trace.path
+	var cost: int = trace.cost
+	var wall: bool = trace.wall
+	var victim: Dictionary = trace.victim
 	if not path.is_empty():
 		gm._commit_move(e, path, cost)
 		gm._refresh_board_markers()

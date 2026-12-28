@@ -108,6 +108,49 @@ func charge(outcome: String) -> void:
 		"hit":
 			check(boar.x == 3 and boar.current_pm == boar.max_pm - 2, "PM payés jusqu'au contact")
 
+func counter_charge(iso: bool) -> void:
+	for case in ["escape", "prevent", "near", "water", "immune", "slowed", "root", "safe", "shoot", "choc"]:
+		setup(0, iso, "Chasseur")
+		var distance := 3 if case in ["near", "water"] else 4
+		arrange([Vector2i(distance + 1, 3), Vector2i(1, 3)])
+		var hero: Dictionary = gm.players[0]
+		var boar: Dictionary = gm.enemies[0]
+		var glyph := {}
+		for spell: Dictionary in hero.spells:
+			if spell.name == "Glyphe d'entrave":
+				glyph = spell
+		check(gm.cast_spell(boar, boar.spells[0], gm.pos_of(hero)), "annonce avant glyphe")
+		gm.active_entity = hero
+		hero.current_pa = 2
+		hero.current_pm = hero.max_pm if case == "escape" else 0
+		hero.current_pv = 1
+		match case:
+			"water": gm.terrain[Vector2i(2, 3)] = "eau"
+			"immune": Combat.add_status(boar, "immune_neg", 1)
+			"root": Combat.add_status(boar, "root", 1)
+			"slowed": Combat.add_status(boar, "slow", 1, 2)
+			"safe": gm.obstacles[Vector2i(3, 3)] = "tree"
+			"shoot": hero.current_pv = hero.max_pv
+			"choc": Combat.add_status(boar, "burn", 2, 5)
+		var profile := Combat.parse(glyph)
+		var score: float = ai._score_cast(hero, glyph, profile, gm.pos_of(boar))
+		check((score > 0.0) == (case in ["escape", "prevent", "water", "shoot"]), "score " + case)
+		check(ai._score_cast(hero, glyph, profile, Vector2i(3, 3)) == 0.0, "milieu seul")
+		check(gm.glyphs.is_empty() and gm.dangers.size() == 1 and boar.x == 1, "lecture seule")
+		var choice: Dictionary = ai.plan(hero)
+		match case:
+			"escape":
+				check(choice.get("type") == "move" and not gm.danger_at(choice.cell, hero.team), "esquive gratuite")
+			"shoot":
+				check(choice.get("spell", {}).get("name") == "Tir précis", "tir plus rentable")
+			"prevent", "water":
+				check(choice.get("spell", {}).get("name") == glyph.name, "sauvetage " + case)
+				if choice.get("spell", {}).get("name") != glyph.name:
+					continue
+				check(gm.cast_spell(hero, glyph, choice.cell), "pose du glyphe")
+				gm._begin_turn(boar)
+				check(hero.current_pv == 1 and Combat.has_status(boar, "stun"), "impact évité " + case)
+
 func run() -> void:
 	gm = root.get_node("GameManager")
 	pm = root.get_node("ProgressionManager")
@@ -115,6 +158,7 @@ func run() -> void:
 	ai = (load("res://scripts/TurnManager.gd") as GDScript).new()
 	ai.game_manager = gm
 	for iso in [false, true]:
+		counter_charge(iso)
 		for hero: String in HeroUnlock.ACTIVE_CLASSES:
 			for i in range(3):
 				setup(i, iso, hero)

@@ -177,10 +177,11 @@ func plan(e: Dictionary, acted: bool = false) -> Dictionary:
 		return SylveEncounter.plan(self, e, acted)
 	_cur_smart = _smart(e)
 	# règles dynamiques : sortir d'abord d'une zone préparée par l'adversaire
-	if game_manager.dynamic_rules and int(e["current_pm"]) > 0 \
+	if int(e["current_pm"]) > 0 and not game_manager.dangers.is_empty() \
+			and (game_manager.dynamic_rules or game_manager.dangers.any(func(d: Dictionary) -> bool: return d.has("charge"))) \
 			and game_manager.danger_at(game_manager.pos_of(e), String(e["team"])):
 		var away: Dictionary = _plan_move(e)
-		if not away.is_empty():
+		if not away.is_empty() and (game_manager.dynamic_rules or not game_manager.danger_at(away.cell, e.team)):
 			return away
 	var now: Dictionary = _best_cast_here(e)
 	if not _cur_smart:
@@ -352,6 +353,7 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					for dt: Dictionary in foes_fx["dots"]:
 						gs += float(dt["value"]) * float(dt["turns"]) * 0.7
 					gs += 14.0 * float(foes_fx["debuffs"].size())
+					gs += SylveEncounter.prevented_charge_score(gm, e, x, foes_fx)
 			return gs if gs >= 20.0 else 0.0
 		"summon":
 			return _score_summon(e, p, c)
