@@ -1052,7 +1052,8 @@ func refresh_highlights() -> void:
 						continue
 					if p["kind"] == "attack" and t["team"] != e["team"]:
 						_preview_displacement(e, t, p)
-						_view(t).preview_text = damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"]))
+						var damage := damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"]))
+						_view(t).preview_text = with_synergy(game_manager, e, spell, t, damage)
 					elif p["kind"] == "attack" and bool(p.get("friendly_fire", false)) and int(t["uid"]) != int(e["uid"]):
 						_preview_displacement(e, t, p)
 						_view(t).preview_text = "ALLIÉ " + damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"]))
@@ -1101,7 +1102,15 @@ func _preview_beacons(e: Dictionary, spell: Dictionary, cell: Vector2i) -> void:
 		var txt: String = damage_preview_text(game_manager.estimate_damage_range(e, spell, t2) * n, int(t2["current_pv"]))
 		if n > 1 and txt != "":
 			txt += " ×%d" % n
-		tv.preview_text = txt
+		tv.preview_text = with_synergy(game_manager, e, spell, t2, txt)
+
+
+## La seconde ligne explique le pourcentage déjà compté, sans toucher aux PV.
+static func with_synergy(gm: Node, caster: Dictionary, spell: Dictionary, target: Dictionary, text: String) -> String:
+	if text.is_empty() or not GameSettings.synergy_hints:
+		return text
+	var hint: String = gm.synergy_hint(caster, spell, target)
+	return text if hint.is_empty() else text + "\n" + hint
 
 
 ## V152 : texte d'aperçu des dégâts « -min~max » ; « KO » si le minimum tue, « KO ? » si seul le maximum tue.

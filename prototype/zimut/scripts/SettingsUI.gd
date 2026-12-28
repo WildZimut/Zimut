@@ -169,6 +169,8 @@ func _ready() -> void:
 		GameSettings.iso_back_step, func(idx: int) -> void: GameSettings.set_iso_camera(GameSettings.iso_lower_deg, idx)))
 	g2.add_child(_setting_cell("Mouvements de caméra des sorts", ["Activés", "Désactivés"] as Array[String],
 		0 if GameSettings.spell_camera else 1, func(idx: int) -> void: GameSettings.set_spell_camera(idx == 0)))
+	g2.add_child(_setting_cell("Aide aux combos", ["Activée", "Désactivée"] as Array[String],
+		0 if GameSettings.synergy_hints else 1, func(idx: int) -> void: GameSettings.set_synergy_hints(idx == 0)))
 	var hint := Label.new()
 	hint.text = "La difficulté des ennemis se règle pour chaque partie, dans « Mes Parties »."
 	hint.add_theme_font_size_override("font_size", 18)

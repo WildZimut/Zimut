@@ -2386,6 +2386,59 @@ func get_aoe_cells(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Arr
 	return out
 
 
+## Libellé de la prime déjà incluse dans la fourchette. Un allié est identifié
+## par sa classe, même s’il a quitté le plateau depuis la préparation.
+func synergy_hint(caster: Dictionary, spell: Dictionary, target: Dictionary) -> String:
+	var p := Combat.parse(spell)
+	if p.kind != "attack" or not is_alive(target) or target.team == caster.team:
+		return ""
+	var pct := Combat.synergy_pct(p, target, caster.get("casts", {}))
+	if pct <= 0 or Combat.has_status(target, "immune") or Combat.has_status(target, "immune_" + String(p.dtype)):
+		return ""
+	if p.cond == "kill_20" and hp_ratio(target) < 0.2:
+		return ""
+	var label := "Suite"
+	for state: Dictionary in target.get("statuses", []):
+		if state.id != p.combo_status:
+			continue
+		label = String(Combat.status_info(state.id).label)
+		if state.get("source_team", "") == caster.team and int(state.get("source_uid", -1)) != caster.uid \
+				and not String(state.get("source_class", "")).is_empty():
+			label = String(state.source_class)
+		break
+	return "%s +%d %%" % [label, pct]
+
+
+## Un repère sur la carte seulement si le sort peut profiter du bonus maintenant.
+## Pas de recherche de portée tant qu’aucun ennemi ne porte la condition utile.
+func has_synergy_target(caster: Dictionary, spell: Dictionary) -> bool:
+	var p := Combat.parse(spell)
+	if p.kind != "attack" or (p.combo_status == "" and p.chain_spell == ""):
+		return false
+	var candidates := {}
+	var foes := enemies_of(caster)
+	for foe: Dictionary in foes:
+		if not Combat.has_status(foe, "invisible") and not synergy_hint(caster, spell, foe).is_empty():
+			candidates[foe.uid] = true
+	if candidates.is_empty():
+		return false
+	# Une zone ou une chaîne peut atteindre une cible en dehors de la
+	# portée du centre. Seul un impact réel sur la cible déclenche le repère.
+	var centers: Array[Vector2i] = []
+	if p.target == "enemy":
+		for foe: Dictionary in foes:
+			centers.append(pos_of(foe))
+	else:
+		centers = spell_range_cells(caster, spell)
+	for c: Vector2i in centers:
+		if validate_cast(caster, spell, c, p.target != "enemy") != "":
+			continue
+		for hit: Dictionary in _attack_targets(caster, p, c, spell):
+			if candidates.has(hit.uid):
+				return true
+	return false
+
+
 func estimate_damage(caster: Dictionary, spell: Dictionary, target: Dictionary) -> int:
 	var p: Dictionary = Combat.parse(spell)
 	var base: float = float(p["dmg"])
@@ -2951,6 +3004,15 @@ func _apply_status(src: Dictionary, tgt: Dictionary, id: String, turns: int, val
 	if is_active_target:
 		t += 1    # survit à la fin du tour en cours
 	Combat.add_status(tgt, id, t, value)
+	# Après résistance seulement. La provenance disparaît avec l’état (purge,
+	# réaction, expiration). Aucun lien vers un dictionnaire d’entité.
+	if Combat.COMBO_LABELS.has(id):
+		for applied: Dictionary in tgt.statuses:
+			if applied.id == id:
+				applied["source_uid"] = int(src.get("uid", -1))
+				applied["source_team"] = String(src.get("team", ""))
+				applied["source_class"] = String(src.get("classe", ""))
+				break
 	if is_active_target:
 		if id == "pa_up":
 			tgt["current_pa"] = int(tgt["current_pa"]) + int(value)

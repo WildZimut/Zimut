@@ -662,7 +662,7 @@ func refresh_highlights() -> void:
 									ptxt += "  CHOC"
 								if not game_manager.push_combos(e, t, dd["path"]).is_empty():
 									ptxt += "  COMBO"
-						_set_preview(tv, ptxt)
+						_set_preview(tv, GRID_2D.with_synergy(game_manager, e, spell, t, ptxt))
 					elif p2["kind"] == "attack" and bool(p2.get("friendly_fire", false)) and int(t["uid"]) != int(e["uid"]):
 						_set_preview(tv, "ALLIÉ " + GRID_2D.damage_preview_text(game_manager.estimate_damage_range(e, spell, t), int(t["current_pv"])))
 					elif p2["kind"] == "heal" and t["team"] == e["team"] and int(p2["heal"]) > 0:
@@ -776,7 +776,7 @@ func _declutter_previews() -> void:
 			continue
 		var ov: Node3D = v.get_node_or_null("Over")
 		var lift: float = (ov.position.y - float(v.get_meta("over_base", ov.position.y))) if ov != null else 0.0
-		pv.position.y = float(v.get_meta("height", 2.0)) + 0.85 + lift
+		pv.position.y = float(v.get_meta("height", 2.0)) + (1.15 if pv.text.contains("\n") else 0.85) + lift
 		if pv.text == "":
 			continue
 		items.append({"lbl": pv, "sp": cam.unproject_position(pv.global_position)})
@@ -785,15 +785,17 @@ func _declutter_previews() -> void:
 	for it: Dictionary in items:
 		var pv2: Label3D = it["lbl"]
 		var sp: Vector2 = it["sp"]
-		var w: float = float(pv2.text.length()) * float(pv2.font_size) * 0.55 * 0.5
+		var lines := pv2.text.split("\n")
+		var w: float = float(maxi(lines[0].length(), lines[-1].length())) * float(pv2.font_size) * 0.55 * 0.5
+		var h := float(pv2.font_size) * 0.55 * lines.size()
 		var guard: int = 0
 		var moved: bool = true
 		while moved and guard < 4:
 			moved = false
 			for q: Dictionary in placed:
 				var qs: Vector2 = q["sp"]
-				if absf(qs.x - sp.x) < w + float(q["w"]) and absf(qs.y - sp.y) < float(pv2.font_size) * 1.05:
-					sp.y = qs.y - float(pv2.font_size) * 1.1
+				if absf(qs.x - sp.x) < w + float(q["w"]) and absf(qs.y - sp.y) < h + float(q["h"]):
+					sp.y = qs.y - h - float(q["h"])
 					moved = true
 			guard += 1
 		var dy: float = (it["sp"] as Vector2).y - sp.y
@@ -802,7 +804,7 @@ func _declutter_previews() -> void:
 			var d: float = cam.global_position.distance_to(pv2.global_position)
 			var world_per_px: float = (cam.size / float(get_viewport().get_visible_rect().size.y)) if cam.projection == Camera3D.PROJECTION_ORTHOGONAL else (2.0 * d * tan(deg_to_rad(cam.fov * 0.5)) / float(get_viewport().get_visible_rect().size.y))
 			pv2.position.y += dy * world_per_px / maxf(0.3, cam.global_transform.basis.y.y)   # caméra inclinée
-		placed.append({"sp": sp, "w": w})
+		placed.append({"sp": sp, "w": w, "h": h})
 
 
 ## Petits « ! » rouges qui pulsent au-dessus des zones préparées.
@@ -2082,14 +2084,15 @@ func _preview_beacons(e: Dictionary, spell: Dictionary, cell: Vector2i, state: D
 		var txt: String = GRID_2D.damage_preview_text(r, int(t2["current_pv"]))
 		if n > 1 and txt != "":
 			txt += "  ×%d" % n
-		_set_preview(tv, txt)
+		_set_preview(tv, GRID_2D.with_synergy(game_manager, e, spell, t2, txt))
 
 
 func _set_preview(v: Node3D, txt: String) -> void:
 	var pv: Label3D = v.get_node_or_null("Preview")
 	if pv != null:
 		pv.text = txt
-		pv.font_size = 34
+		var extra := txt.contains("\n")
+		pv.font_size = 30 if extra else 34
 		pv.outline_modulate = Color(0, 0, 0, 0.9)
 		if txt.begins_with("+"):
 			pv.modulate = Color(0.55, 1.0, 0.55)
@@ -2098,7 +2101,7 @@ func _set_preview(v: Node3D, txt: String) -> void:
 		elif txt.contains("KO"):
 			pv.modulate = Color(1.0, 0.95, 0.35)            # coup mortel : gros, doré sur liseré rouge
 			pv.outline_modulate = Color(0.6, 0.0, 0.0, 1.0)
-			pv.font_size = 44
+			pv.font_size = 34 if extra else 44
 		else:
 			pv.modulate = Color(1.0, 0.45, 0.35)
 
