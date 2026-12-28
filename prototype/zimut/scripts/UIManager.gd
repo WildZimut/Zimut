@@ -107,6 +107,7 @@ class SpellCard extends Button:
 	var usable: bool = true
 	var card_scale: float = 1.0
 	var badge_mode: bool = false
+	var synergy_ready := false
 	var _elem: String = ""
 	## V70 : défilement tactile de la colonne de sorts. Un Button consomme le geste : le doigt posé
 	## sur une carte ne faisait pas défiler. On fait défiler nous-mêmes le ScrollContainer parent dès
@@ -270,6 +271,15 @@ class SpellCard extends Button:
 		var lh: float = size.y / s
 		if badge_mode:
 			_draw_badge(font, p, lw, lh)
+			if synergy_ready:
+				# Liseré et losange gravé à gauche, loin des gemmes de PA et PM.
+				var gold := Color("#ffda67")
+				var mark := Vector2(6.0, lh * 0.5)
+				var diamond := PackedVector2Array([mark + Vector2.UP * 9, mark + Vector2.RIGHT * 6,
+					mark + Vector2.DOWN * 9, mark + Vector2.LEFT * 6])
+				draw_rect(Rect2(1, 2, lw - 2, lh - 4), gold, false, 2)
+				draw_colored_polygon(diamond, gold)
+				draw_circle(mark, 2.4, Color("#503422"))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			return
 		var accent: Color = base_col if usable else Color(0.40, 0.43, 0.50)
@@ -2071,6 +2081,7 @@ func _refresh() -> void:
 			card.usable = usable
 			card.selected = sel
 			_style_card(card, sel)
+		card.synergy_ready = my_turn and usable and GameSettings.synergy_hints and game_manager.has_synergy_target(e, card.spell)
 		card.modulate = Color(1, 1, 1, 1.0 if my_turn else 0.5)
 		card.queue_redraw()
 	_end_btn.disabled = not my_turn
@@ -2173,6 +2184,10 @@ func _show_tip(spell) -> void:
 		costs += " + %d PM" % int(spell["cost_pm"])
 	lines.append("%s  ·  %s  ·  %d/tour" % [costs, rng_txt, Combat.max_casts(spell)])
 	lines.append(Combat.describe(spell))
+	for card: SpellCard in _cards:
+		if card.spell == spell and card.synergy_ready:
+			lines.append("Losange doré · combo disponible sur une cible")
+			break
 	# V39 : niveau, zone et ligne de vue sur une seule ligne (infobulle moins haute)
 	var extra: Array[String] = []
 	var tip_lvl: int = int(spell.get("spell_level", 1))

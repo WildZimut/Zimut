@@ -1552,9 +1552,14 @@ func _draw_combat_hud() -> void:
 	if preview_text != "":
 		var pc := Color(1.0, 0.85, 0.3) if preview_text.begins_with("-") else Color(0.5, 1.0, 0.6)
 		# V152 : fourchette « -min~max » → zone plus large, police réduite si le texte est long
-		var fs: int = 26 if preview_text.length() <= 6 else 22
-		_combat_hud.draw_string_outline(font, Vector2(-100, by2 - 30.0), preview_text, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 7, Color(0, 0, 0, 0.95))
-		_combat_hud.draw_string(font, Vector2(-100, by2 - 30.0), preview_text, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, pc)
+		var lines := preview_text.split("\n", false, 1)
+		var fs: int = 26 if lines[0].length() <= 6 else 22
+		_combat_hud.draw_string_outline(font, Vector2(-100, by2 - 30.0), lines[0], HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 7, Color(0, 0, 0, 0.95))
+		_combat_hud.draw_string(font, Vector2(-100, by2 - 30.0), lines[0], HORIZONTAL_ALIGNMENT_CENTER, 200, fs, pc)
+		if lines.size() > 1:
+			var at := Vector2(-100, by2 - 58.0)
+			_combat_hud.draw_string_outline(font, at, lines[1], HORIZONTAL_ALIGNMENT_CENTER, 200, 17, 5, Color.BLACK)
+			_combat_hud.draw_string(font, at, lines[1], HORIZONTAL_ALIGNMENT_CENTER, 200, 17, Color("#ffda67"))
 
 
 func _draw_dragonnet() -> void:
