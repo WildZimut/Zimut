@@ -2072,6 +2072,18 @@ func _turn_in(q: Dictionary) -> void:
 #  Entrée en combat : la grille s'allume sur la carte, puis combat Tactique
 # ═══════════════════════════════════════════════════════════════════════
 
+func _launch_poi_battle(cell: Vector2i, pilot: bool) -> void:
+	var team: Array = combat_team() if pilot else []
+	if team.is_empty():
+		super._launch_poi_battle(cell, pilot)
+		return
+	var spot := Adv3DWorld.cell_center(cell)
+	GameManager.set_custom_team(team)
+	IsoCombat.pending = {"zone_id": zone_id, "center": IsoCombat.best_center(terrain, spot),
+		"player": explorer.position, "mob": spot}
+	_leave_to("res://scenes/IsoCombat.tscn")
+
+
 func _start_mob_combat(g: Dictionary) -> void:
 	if _entering_combat:
 		return

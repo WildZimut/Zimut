@@ -321,6 +321,13 @@ static func roaming_skin(biome: String, kind: String, group_id: int, slot: int) 
 static func enemy_texture(ent: Dictionary, biome: String) -> Texture2D:
 	if String(ent.get("team", "")) != "enemy" or not DATA.has(biome):
 		return null
+	match ent.get("sylve_role", ""):
+		"boar":
+			return load("res://assets/sprites/cartes/n_sanglier_mousse.png") as Texture2D
+		"guard":
+			return load_enemy("sables", "bandit_des_dunes")
+		"archer":
+			return load("res://assets/sprites/summons/archer_sylvestre.png") as Texture2D
 	var d: Dictionary = DATA[biome]
 	var file: String = ""
 	if bool(ent.get("boss", false)):

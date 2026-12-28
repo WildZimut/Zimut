@@ -845,7 +845,8 @@ func _on_action_pressed() -> void:
 func _confirm_poi_combat(key: String, poi: Dictionary) -> void:
 	var lvl: int = manager.challenge_level(poi)
 	var box: VBoxContainer = _modal("⚔  " + String(poi.get("name", "Combat")), Color(0.90, 0.28, 0.22))
-	var t: Label = U.lbl("%s\n\nCombat Tactique, ennemis niveau %d, décor %s." % [String(poi.get("desc", "")), lvl, ProgressionManager.biome_label(manager.zone_biome())], 22, U.C_TXT)
+	var hint := SylveEncounter.clue(zone_id + "," + key, poi)
+	var t: Label = U.lbl("%s\n\nCombat Tactique, ennemis niveau %d, décor %s." % [hint if hint != "" else String(poi.get("desc", "")), lvl, ProgressionManager.biome_label(manager.zone_biome())], 22, U.C_TXT)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(t)
 	var row := HBoxContainer.new()
@@ -854,15 +855,25 @@ func _confirm_poi_combat(key: String, poi: Dictionary) -> void:
 	var go: Button = _btn("⚔  COMBATTRE", Color(0.90, 0.28, 0.22), 24, Vector2(300, 84))
 	go.pressed.connect(func() -> void:
 		_close_modal()
-		manager.interact()
+		var cell := AdventureTerrain.parse(key)
+		manager.state["hero_pos"] = [cell.x, cell.y]
+		if manager.interact().get("action") != "combat":
+			return
 		manager.state["pending_level"] = lvl
+		if hint != "":
+			manager.state.erase("pending_count")
+			manager.state.erase("pending_boss")
 		_save_position()
 		GameManager.fight_biome = manager.zone_biome()
-		_leave_to("res://scenes/TeamSelection.tscn"))
+		_launch_poi_battle(cell, hint != ""))
 	row.add_child(go)
 	var later: Button = _btn("PLUS TARD", U.C_BORDER, 22, Vector2(220, 84))
 	later.pressed.connect(_close_modal)
 	row.add_child(later)
+
+
+func _launch_poi_battle(_cell: Vector2i, _pilot: bool) -> void:
+	_leave_to("res://scenes/TeamSelection.tscn")
 
 
 func _after_poi(key: String, poi: Dictionary, message: String) -> void:

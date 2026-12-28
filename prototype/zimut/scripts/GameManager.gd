@@ -285,6 +285,15 @@ static func shape_void_cells(shape: String, n: int, variant: int = 0) -> Array[V
 	return out
 
 
+func _sylve_roles() -> Array:
+	if active_save.get("campaign_mode") != "adventure":
+		return []
+	var key := String(active_save.get("adventure", {}).get("pending_challenge", ""))
+	if not key.begins_with("foret_sylve,"):
+		return []
+	return SylveEncounter.roles(key, ProgressionManager.adventure_poi_by_key(key))
+
+
 func _generate_obstacles() -> void:
 	obstacles = {}
 	var shape_pool: Array[String] = []
@@ -306,7 +315,9 @@ func _generate_obstacles() -> void:
 	# V73 : plus d'arbres ni de rochers bloquants SUR le plateau (ils figeaient chaque combat au même
 	# endroit) : le décor reste tout autour de l'aire de combat ; seules les formes de plateau (vide)
 	# et les constructions des héros (piliers, murailles…) structurent désormais le terrain.
-	var wanted: int = DECOR_OBSTACLES
+	# Dans les trois lieux, fournir aussi du couvert au plateau classique.
+	# La vue ISO utilise les obstacles réels de son arène.
+	var wanted: int = 3 if grid_size == GRID_SIZE and not _sylve_roles().is_empty() else DECOR_OBSTACLES
 	var tree_chance: float = 0.55
 	match fight_biome:
 		"Montagne":
@@ -644,6 +655,7 @@ func init_entities() -> void:
 			lvl = maxi(1, int(adv.get("pending_level", lvl)))
 	fight_enemies = []
 	fight_is_boss = false
+	var pilot := _sylve_roles()
 	var boss_fight: bool = not active_save.is_empty() and ProgressionManager.is_boss_fight(active_save)
 	fight_is_boss = boss_fight
 	var campaign_mode: String = String(active_save.get("campaign_mode", "")) if not active_save.is_empty() else ""
@@ -662,6 +674,10 @@ func init_entities() -> void:
 	# plus forts, la 4e le Gardien (boss de la Nation, qui peut laisser la Pierre Élémentaire).
 	if campaign_mode == "adventure":
 		var gpoi: Dictionary = ProgressionManager.adventure_poi_by_key(String(active_save.get("adventure", {}).get("pending_challenge", "")))
+		if not pilot.is_empty():
+			boss_fight = false
+			fight_is_boss = false
+			lvl = int(gpoi.level)
 		var gbiome: String = String(gpoi.get("guardian", ""))
 		if gbiome != "":
 			fight_dungeon_room = Dungeons.current_room(active_save.get("adventure", {}), gbiome)
@@ -709,7 +725,10 @@ func init_entities() -> void:
 	var minion_lvl: int = maxi(1, lvl - 2) if boss_fight else lvl
 	var biome_types: Array[String] = ProgressionManager.biome_enemy_types(fight_biome)
 	var enemy_types: Array[String] = []
-	if boss_fight:
+	if not pilot.is_empty():
+		for role: String in pilot:
+			enemy_types.append(SylveEncounter.BASE[role])
+	elif boss_fight:
 		enemy_types = [biome_types[0], biome_types[0], biome_types[1], "BOSS"]
 	else:
 		enemy_types = [biome_types[0], biome_types[1], biome_types[0] if _rng.randf() < 0.5 else biome_types[1],
@@ -718,7 +737,7 @@ func init_entities() -> void:
 	if campaign_mode == "adventure" and not active_save.is_empty() and not boss_fight:
 		var adv_c: Dictionary = active_save.get("adventure", {})
 		var cnt: int = int(adv_c.get("pending_count", 0))
-		if String(adv_c.get("pending_challenge", "")) != "" and cnt >= 1 and cnt < enemy_types.size():
+		if pilot.is_empty() and String(adv_c.get("pending_challenge", "")) != "" and cnt >= 1 and cnt < enemy_types.size():
 			enemy_types = enemy_types.slice(0, cnt)
 	# Maintenir le boss, réduire seulement ses sbires ; un groupe de carte plus petit
 	# reste petit. Les anciennes parties gardent leur équilibrage.
@@ -741,7 +760,8 @@ func init_entities() -> void:
 		if campaign_mode == "adventure" and not boss_fight and fight_dungeon_room <= 0:
 			var pending := String(active_save.get("adventure", {}).get("pending_challenge", ""))
 			roaming_id = int(AdventureMobs.parse_challenge(pending).get("id", -1))
-		enemy_types = Bestiaire.mix(enemy_types, fight_biome, fight_dungeon_room, _rng)
+		if pilot.is_empty():
+			enemy_types = Bestiaire.mix(enemy_types, fight_biome, fight_dungeon_room, _rng)
 		proc_monsters = false
 	var enemies_data: Array = get_enemies_data()
 	var enemy_spawn_positions: Array[Vector2i] = combat_spawn_positions.slice(player_classes.size(), player_classes.size() + enemy_types.size())
@@ -788,6 +808,8 @@ func init_entities() -> void:
 		var nation_label: String = Nations.enemy_label(appearance, fight_biome)
 		if nation_label != "":
 			enemy["name"] = "%s Lv%d" % [nation_label, minion_lvl]
+		if i < pilot.size():
+			SylveEncounter.configure(enemy, pilot[i])
 		if proc:
 			Bestiaire.apply(enemy, etype, minion_lvl)
 		if etype == "Troll":
@@ -1549,7 +1571,7 @@ func _begin_turn(e: Dictionary) -> void:
 		if rb != "":
 			message_requested.emit("🌊 " + rb)
 	# règles dynamiques : les monstres sont plus mobiles (ils poursuivent, contournent, prennent à revers)
-	if dynamic_rules and String(e["team"]) == "enemy" and not bool(e.get("terrain", false)):
+	if dynamic_rules and not e.has("sylve_role") and String(e["team"]) == "enemy" and not bool(e.get("terrain", false)):
 		pm += 2 if String(e.get("classe", "")) == "Loup" else 1   # les loups rôdent et contournent
 	if Passives.has(e, "pas_cadence") and turn_count % 2 == 1:
 		pm += 1
@@ -1569,6 +1591,7 @@ func _begin_turn(e: Dictionary) -> void:
 				_do_heal({}, e, int(s["value"]))
 	_glyph_tick(e)
 	_barrier_shock_at_turn_start(e)
+	e.erase("charge_spent")
 	_resolve_dangers(e)
 	_check_deaths()
 	if not is_alive(e) or game_over:
@@ -1634,6 +1657,8 @@ func end_current_turn() -> void:
 	# V42 : annule le timer de tour (le joueur a fini avant la limite)
 	_stop_turn_timer()
 	var e: Dictionary = active_entity
+	if e.get("sylve_role") == "wolf" and SylveEncounter.partner(self, "wolf", e).is_empty():
+		e.regrouped = true
 	_passives_end_turn(e)
 	var bdmg: int = BiomeEffects.end_turn_damage(fight_biome, e)
 	if bdmg > 0:
@@ -1910,6 +1935,8 @@ func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1, dtype:
 ## V484 : sort marqué [annonce] — la zone visée est peinte en rouge (comme les zones préparées) et
 ## frappe au début du prochain tour du lanceur : la cible a un tour pour en sortir.
 func _announce_spell(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
+	if spell.get("boar_charge", false):
+		return SylveEncounter.announce(self, caster, cell, spell)
 	var cells: Array[Vector2i] = get_aoe_cells(caster, spell, cell)
 	if cells.is_empty():
 		cells.append(cell)
@@ -1932,6 +1959,9 @@ func _resolve_dangers(e: Dictionary) -> void:
 	for dz: Dictionary in dangers:
 		if int(dz["owner"]) != int(e["uid"]):
 			kept.append(dz)
+			continue
+		if dz.has("charge"):
+			SylveEncounter.resolve(self, e, dz)
 			continue
 		var hit: int = 0
 		for c: Vector2i in dz["cells"]:
@@ -1980,10 +2010,19 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 		if Combat.has_status(e, "root"):
 			message_requested.emit("%s est immobilisé !" % e["name"])
 		return false
+	_commit_move(e, path, int(reach["cost"][cell]))
+	_after_action()
+	return true
+
+
+## Chemin déjà validé. Même grille, pièges, glyphes et guet pour la charge rectiligne.
+func _commit_move(e: Dictionary, path: Array[Vector2i], cost: int) -> void:
+	var start := pos_of(e)
+	var cell: Vector2i = path.back()
 	var tk: int = tackle_at(e, start)
 	if tk > 0:
 		fx.emit("status", {"target": e, "text": "Tacle −%d PM" % tk, "color": Color(1.0, 0.75, 0.3)})
-	e["current_pm"] = int(e["current_pm"]) - int(reach["cost"][cell])
+	e["current_pm"] = int(e["current_pm"]) - cost
 	e["elan"] = int(e.get("elan", 0)) + maxi(0, path.size() - 1)
 	grid[start.y][start.x] = null
 	grid[cell.y][cell.x] = e
@@ -2002,8 +2041,6 @@ func try_move(e: Dictionary, cell: Vector2i) -> bool:
 	_check_traps(e)
 	_take_orbs(e, path)
 	_guet_reactions(e)
-	_after_action()
-	return true
 
 
 ## Applique les glyphes des cases traversées (case d'arrivée exclue : _check_traps s'en charge).

@@ -87,7 +87,7 @@ func _run(e: Dictionary) -> void:
 			break
 		await _idle()
 		await _sleep(0.12)
-	if _still_active(e):
+	if _still_active(e) and not (e.get("sylve_role") == "boar" and game_manager.pending_danger_of(e)):
 		_pivot_toward_foe(e)
 	if _still_active(e):
 		_maybe_prepare(e)
@@ -108,6 +108,8 @@ func _pivot_toward_foe(e: Dictionary) -> void:
 	for f: Dictionary in game_manager.enemies_of(e):
 		if not game_manager.is_alive(f) or bool(f.get("terrain", false)):
 			continue
+		if e.has("sylve_role") and not SylveEncounter.visible(game_manager, e, f):
+			continue
 		var d: int = Combat.manhattan(game_manager.pos_of(e), game_manager.pos_of(f))
 		if d < best_d:
 			best_d = d
@@ -127,7 +129,7 @@ func _pivot_toward_foe(e: Dictionary) -> void:
 ## préparent plus souvent et plus large.
 func _maybe_prepare(e: Dictionary) -> void:
 	var gm: Node = game_manager
-	if not gm.dynamic_rules or String(e["team"]) != "enemy" or e.get("entity_type", "") == "Summon" \
+	if e.has("sylve_role") or not gm.dynamic_rules or String(e["team"]) != "enemy" or e.get("entity_type", "") == "Summon" \
 			or bool(e.get("terrain", false)):
 		return
 	var boss: bool = bool(e.get("boss", false))
@@ -171,6 +173,8 @@ func _maybe_prepare(e: Dictionary) -> void:
 ## Choisit la prochaine action. `acted` : l'entité a déjà lancé un sort ce tour
 ## (l'IA tactique en profite pour se replier avec ses PM restants).
 func plan(e: Dictionary, acted: bool = false) -> Dictionary:
+	if e.has("sylve_role"):
+		return SylveEncounter.plan(self, e, acted)
 	_cur_smart = _smart(e)
 	# règles dynamiques : sortir d'abord d'une zone préparée par l'adversaire
 	if game_manager.dynamic_rules and int(e["current_pm"]) > 0 \
