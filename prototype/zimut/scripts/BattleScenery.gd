@@ -104,7 +104,11 @@ static var _dungeon_tile: Texture2D = null
 ## par code pour les salles (AdvIsoRoom, palette « Donjon ») servent aussi au sol et au rebord 2D.
 static func dungeon_tile() -> Texture2D:
 	if _dungeon_tile == null:
-		_dungeon_tile = AdvIsoDecor.floor_tex("dalles", AdvIsoRoom.palette("Donjon", "donjon"))
+		# La carte d’aventure lit le catalogue avant les autoloads du combat.
+		# Charger les salles ISO seulement à la première demande de cette tuile.
+		var decor: GDScript = load("res://scripts/adventure_iso/AdvIsoDecor.gd")
+		var room: GDScript = load("res://scripts/adventure_iso/AdvIsoRoom.gd")
+		_dungeon_tile = decor.floor_tex("dalles", room.palette("Donjon", "donjon"))
 	return _dungeon_tile
 
 
