@@ -379,9 +379,12 @@ static func elemental(c1: Color, c2: Color, glow: Color, elem: String) -> AdvIso
 	head.position = Vector3(0, 0.55, 0.05)
 	torso.add_child(head)
 	a._parts["head"] = head
-	_mi(head, _sph(0.24, 14), mat(c2, null, Vector2.ONE, 0.012, 0.6), Vector3.ZERO)
+	# Les yeux blancs disparaissaient sur les têtes de givre ou de lumière.
+	var bright := c2.get_luminance() > 0.64
+	var eyes := mat(Color(0.06, 0.11, 0.2) if bright else Color.WHITE, null, Vector2.ONE, 0.0, 0.0 if bright else 1.0)
+	_mi(head, _sph(0.24, 14), mat(c2, null, Vector2.ONE, 0.012, 0.28 if bright else 0.6), Vector3.ZERO)
 	for s: float in [-1.0, 1.0]:
-		_mi(head, _sph(0.05, 8), mat(Color(1, 1, 1), null, Vector2.ONE, 0.0, 1.0), Vector3(s * 0.09, 0.02, 0.21), Vector3.ZERO, Vector3(1.0, 1.4, 0.6))
+		_mi(head, _sph(0.05, 8), eyes, Vector3(s * 0.09, 0.02, 0.233), Vector3.ZERO, Vector3(1.0, 1.4, 0.6))
 	for s2: float in [-1.0, 1.0]:
 		var arm := Node3D.new()
 		arm.position = Vector3(s2 * 0.55, 0.05, 0.05)
@@ -438,7 +441,7 @@ static func automaton(c1: Color, c2: Color, glow: Color, elem: String) -> AdvIso
 		body.add_child(leg)
 		a._parts["leg" + str(int(s))] = leg
 		_mi(leg, _box(Vector3(0.3, 0.12, 0.42)), dark, Vector3(0, 0.06, 0.06))
-		_mi(leg, _cyl(0.07, 0.07, 0.55, 10), mat(Color(0.8, 0.8, 0.84), null, Vector2.ONE, 0.008), Vector3(0, 0.12, 0))
+		_mi(leg, _cyl(0.07, 0.07, 0.55, 10), mat(Color(0.8, 0.8, 0.84), null, Vector2.ONE, 0.008), Vector3(0, 0.275, 0))
 		_mi(leg, _cyl(0.12, 0.12, 0.35, 12), dark, Vector3(0, 0.55, 0))
 	var torso := Node3D.new()
 	torso.position = Vector3(0, 1.1, 0)
@@ -508,13 +511,13 @@ static func slime(c1: Color, c2: Color, glow: Color, elem: String) -> AdvIsoProc
 	# reflet
 	_mi(torso, _sph(0.1, 10), mat(Color(1, 1, 1), null, Vector2.ONE, 0.0, 1.0), Vector3(-0.25, 0.3, 0.38), Vector3.ZERO, Vector3(1.4, 0.7, 0.5))
 	var head := Node3D.new()
-	head.position = Vector3(0, 0.12, 0.45)
+	head.position = Vector3(0, 0.12, 0.545)
 	torso.add_child(head)
 	a._parts["head"] = head
 	for s: float in [-1.0, 1.0]:
-		_mi(head, _sph(0.12, 12), mat(Color(1, 1, 1), null, Vector2.ONE, 0.01), Vector3(s * 0.16, 0, 0), Vector3.ZERO, Vector3(1, 1.15, 0.6))
-		_mi(head, _sph(0.06, 10), mat(Color(0.08, 0.06, 0.06), null, Vector2.ONE, 0.0), Vector3(s * 0.15, -0.02, 0.06), Vector3.ZERO, Vector3(1, 1.2, 0.6))
-	_mi(head, _box(Vector3(0.22, 0.04, 0.04)), mat(c2.darkened(0.4), null, Vector2.ONE, 0.0), Vector3(0, -0.18, 0.0), Vector3(0, 0, 0.1))
+		_mi(head, _sph(0.12, 12), mat(Color(1, 1, 1), null, Vector2.ONE, 0.01), Vector3(s * 0.16, 0.0, 0.06), Vector3.ZERO, Vector3(1, 1.15, 0.6))
+		_mi(head, _sph(0.06, 10), mat(Color(0.08, 0.06, 0.06), null, Vector2.ONE, 0.0), Vector3(s * 0.15, 0.01, 0.13), Vector3.ZERO, Vector3(1, 1.2, 0.6))
+	_mi(head, _box(Vector3(0.22, 0.04, 0.04)), mat(c2.darkened(0.4), null, Vector2.ONE, 0.0), Vector3(0, -0.155, 0.08), Vector3(0, 0, 0.1))
 	if elem == "eau":
 		# méduse des abysses : filaments sous la cloche
 		for k: int in range(7):
@@ -534,7 +537,7 @@ static func specter(c1: Color, c2: Color, glow: Color, elem: String) -> AdvIsoPr
 	a._kind = "spectre"
 	var body := Node3D.new()
 	body.name = "Corps"
-	body.position = Vector3(0, 0.3, 0)
+	body.position = Vector3(0, 0.62, 0)
 	a.add_child(body)
 	a._parts["body"] = body
 	var torso := Node3D.new()
@@ -553,17 +556,17 @@ static func specter(c1: Color, c2: Color, glow: Color, elem: String) -> AdvIsoPr
 	a._parts["head"] = head
 	_mi(head, _sph(0.27, 16), cloak, Vector3(0, 0.02, -0.04), Vector3(-0.2, 0, 0), Vector3(1.0, 1.15, 1.1))
 	_mi(head, _cyl(0.0, 0.12, 0.3, 8), cloak, Vector3(0, 0.25, -0.18), Vector3(-1.0, 0, 0))
-	_mi(head, _sph(0.19, 12), mat(c2.darkened(0.5), null, Vector2.ONE, 0.0), Vector3(0, -0.02, 0.1), Vector3.ZERO, Vector3(1.0, 1.1, 0.6))
+	_mi(head, _sph(0.19, 12), mat(c2.darkened(0.5), null, Vector2.ONE, 0.0), Vector3(0, -0.02, 0.207), Vector3.ZERO, Vector3(1.0, 1.1, 0.6))
 	for s: float in [-1.0, 1.0]:
-		_mi(head, _sph(0.045, 8), mat(glow, null, Vector2.ONE, 0.0, 1.0), Vector3(s * 0.07, 0.0, 0.2), Vector3.ZERO, Vector3(1.4, 0.8, 0.6))
+		_mi(head, _sph(0.045, 8), mat(glow, null, Vector2.ONE, 0.0, 1.0), Vector3(s * 0.07, 0.0, 0.315), Vector3.ZERO, Vector3(1.4, 0.8, 0.6))
 	a._parts["glow"] = _glow_quad(head, Vector3(0, 0.0, 0.3), 0.8, Color(glow.r, glow.g, glow.b, 0.6))
 	for s2: float in [-1.0, 1.0]:
 		var arm := Node3D.new()
 		arm.position = Vector3(s2 * 0.3, 0.0, 0.05)
 		torso.add_child(arm)
 		a._parts["arm" + str(int(s2))] = arm
-		_mi(arm, _cyl(0.07, 0.18, 0.55, 10), cloak, Vector3(s2 * 0.12, -0.2, 0.12), Vector3(0.6, 0, s2 * 0.5))
-		_mi(arm, _sph(0.08, 8), mat(glow.lerp(Color(1, 1, 1), 0.4), null, Vector2.ONE, 0.008, 0.6), Vector3(s2 * 0.26, -0.42, 0.32))
+		_mi(arm, _cyl(0.07, 0.18, 0.55, 10), cloak, Vector3(s2 * 0.12, -0.2, 0.12), Vector3(-0.56, 0, s2 * 0.5))
+		_mi(arm, _sph(0.08, 8), mat(glow.lerp(Color(1, 1, 1), 0.4), null, Vector2.ONE, 0.008, 0.6), Vector3(s2 * 0.24, -0.38, 0.275))
 	if elem == "ombre":
 		var wisp := _glow_quad(body, Vector3(0, 0.0, 0.0), 1.8, Color(0.5, 0.15, 0.8, 0.45))
 		wisp.name = "Ombre"
@@ -642,12 +645,17 @@ static func sentinel(c1: Color, c2: Color, glow: Color, elem: String) -> AdvIsoP
 
 # ── Animation procédurale ────────────────────────────────────────────────────────────────────────────────
 
+const GESTURE_TIME := 0.50
+const RELEASE := GESTURE_TIME * 0.55  # même départ que le projectile dans IsoGridView
+const HIT_TIME := 0.30
+
 var _moving: float = 0.0
-var _hit: float = 0.0
-var _dead: bool = false
-
-
+var _dead := false
 var _combat_idle := false
+var _gesture := -1.0
+var _start_pose := 0.0
+var _casting := false
+var _hit_left := 0.0
 
 
 func freeze_combat_idle() -> void:
@@ -655,25 +663,42 @@ func freeze_combat_idle() -> void:
 
 
 func _process(delta: float) -> void:
+	if _dead:
+		return
 	if not _combat_idle or _moving > 0.08:
 		_t += delta * (1.0 + 1.5 * _moving)
-	_hit = maxf(0.0, _hit - delta * 3.0)
-	if not _dead:
-		_pose(_t)
+	# Le repos peut rester figé pendant tout le tour, jamais la frappe ni le recul.
+	_hit_left = maxf(0.0, _hit_left - delta)
+	if _gesture >= 0.0:
+		_gesture += delta
+		var windup := 0.085 if _casting else 0.13
+		var back := -0.14 if _casting else -0.27
+		if _gesture < windup:
+			attack_pose = lerpf(_start_pose, back, smoothstep(0.0, windup, _gesture))
+		elif _gesture < RELEASE:
+			attack_pose = lerpf(back, 1.0, smoothstep(windup, RELEASE, _gesture))
+		elif _gesture < GESTURE_TIME:
+			attack_pose = 1.0 - smoothstep(RELEASE, GESTURE_TIME, _gesture)
+		else:
+			attack_pose = 0.0
+			_gesture = -1.0
+			_casting = false
+	_pose(_t)
 
 
 ## Même interface que AdvIsoActor : clip ponctuel (attack, cast, hit, dead) ; renvoie sa durée.
 func play_role(role: String) -> float:
+	if _dead:
+		return 0.0
 	match role:
 		"attack", "cast":
-			var tw := create_tween()
-			tw.tween_property(self, "attack_pose", -0.26, 0.12).set_trans(Tween.TRANS_SINE)
-			tw.tween_property(self, "attack_pose", 1.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			tw.tween_property(self, "attack_pose", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
-			return 0.5
+			_start_pose = attack_pose
+			_gesture = 0.0
+			_casting = role == "cast"
+			return GESTURE_TIME
 		"hit":
-			_hit = 1.0
-			return 0.3
+			_hit_left = HIT_TIME
+			return HIT_TIME
 		"dead":
 			_dead = true
 			create_tween().tween_property(self, "scale", scale * Vector3(1.1, 0.05, 1.1), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
@@ -692,7 +717,17 @@ func _pose(t: float) -> void:
 	if body == null or torso == null:
 		return
 	var breath: float = sin(t * 2.2)
-	var shake: float = sin(t * 60.0) * 0.06 * _hit
+	var hit := 0.0
+	if _hit_left > 0.0:
+		# Impact bref puis léger contre-mouvement amorti, même à 30 images/s.
+		var age := HIT_TIME - _hit_left
+		hit = smoothstep(0.0, 0.055, age) * (1.0 - smoothstep(0.055, 0.21, age))
+		hit -= 0.14 * smoothstep(0.14, 0.22, age) * (1.0 - smoothstep(0.22, HIT_TIME, age))
+	var cast := maxf(0.0, attack_pose) if _casting else 0.0
+	var strike := attack_pose - cast  # anticipation commune, puis geste de mêlée uniquement
+	var kick := 0.0
+	if _casting and _gesture > RELEASE:
+		kick = smoothstep(RELEASE, 0.32, _gesture) * (1.0 - smoothstep(0.32, 0.46, _gesture))
 	match _kind:
 		"tank":
 			torso.scale = Vector3(1.0 + 0.015 * breath, 1.0 + 0.02 * breath, 1.0)
@@ -703,16 +738,24 @@ func _pose(t: float) -> void:
 			return
 		"golem":
 			body.position.y = 0.02 * breath + 0.075 * _moving * absf(sin(t * 5.0))
-			torso.rotation = Vector3(0.03 * breath - attack_pose * 0.25, 0.05 * sin(t * 0.6) + attack_pose * 0.38, shake)
+			# Le poing droit entraîne les épaules, les pieds restent plantés.
+			torso.rotation = Vector3(0.03 * breath + 0.19 * strike - 0.12 * cast - 0.14 * hit,
+				0.05 * sin(t * 0.6) + 0.34 * strike, 0.06 * hit)
+			torso.scale.y = 1.0 - 0.085 * hit
 		"elementaire", "spectre":
-			body.position.y = (0.35 if _kind == "elementaire" else 0.3) + 0.12 * sin(t * 1.6)
-			torso.rotation = Vector3(-attack_pose * 0.3, 0.0, 0.05 * sin(t * 1.1) + shake)
+			body.position.y = (0.35 if _kind == "elementaire" else 0.62) + 0.12 * sin(t * 1.6)
+			body.position.y += 0.12 * cast - 0.06 * hit
+			body.position.z = (0.20 if _kind == "spectre" else 0.08) * strike - 0.13 * hit
+			torso.rotation = Vector3(0.26 * strike - 0.15 * cast - 0.20 * hit, 0.0,
+				0.05 * sin(t * 1.1) + 0.12 * hit + (0.18 * cast if _kind == "spectre" else 0.0))
 			var orbit: Node3D = _parts.get("orbit")
 			if orbit != null:
-				orbit.rotation.y = t * 1.4
+				orbit.rotation.y = t * 1.4 + 0.62 * cast
+				orbit.position.y = 0.75 + 0.22 * cast - 0.09 * hit
 		"automate":
 			body.position.y = 0.015 * absf(sin(t * 4.0)) * (1.0 + 2.0 * _moving)
-			torso.rotation = Vector3(-attack_pose * 0.15, 0.0, shake + 0.03 * sin(t * 3.0) * _moving)
+			torso.rotation = Vector3(0.14 * strike - 0.13 * hit - 0.07 * kick, 0.0,
+				0.09 * hit + 0.03 * sin(t * 3.0) * _moving)
 			for s: String in ["leg-1", "leg1"]:
 				var leg: Node3D = _parts.get(s)
 				if leg != null:
@@ -727,18 +770,25 @@ func _pose(t: float) -> void:
 				smoke.scale = Vector3.ONE * (0.6 + 1.2 * k)
 		"limon":
 			var w: float = sin(t * 3.0)
-			torso.scale = Vector3(1.0 + 0.06 * w + 0.25 * attack_pose, 1.0 - 0.07 * w - 0.2 * attack_pose, 1.0 + 0.06 * w)
-			torso.rotation = Vector3(attack_pose * 0.38, 0.0, shake)
+			var squash := 0.20 * absf(strike) - 0.14 * cast + 0.24 * hit
+			var width := 1.0 + 0.06 * w + 0.55 * squash
+			torso.scale = Vector3(width, 1.0 - 0.07 * w - squash, width)
+			torso.rotation = Vector3(strike * 0.22 - 0.14 * hit, 0.0, 0.08 * hit)
 			var u := fposmod(t * 1.90, 1.0)
 			var jump := 4.0 * u * (1.0 - u) * _moving
 			var landing := (1.0 - smoothstep(0.0, 0.4, jump)) * _moving
 			torso.scale += Vector3(0.09, -0.16, 0.09) * landing
-			body.position.y = 0.32 * jump + 0.28 * maxf(0.0, attack_pose)
+			body.position.y = 0.32 * jump + 0.28 * maxf(0.0, strike)
+			body.position.y += 0.10 * (cast - hit + minf(0.0, strike))
 		"sentinelle":
 			var head: Node3D = _parts.get("head")
 			if head != null:
-				head.rotation.y = 0.25 * sin(t * 0.8) - attack_pose * 0.38
-			torso.rotation.z = shake
+				head.rotation.y = 0.25 * sin(t * 0.8) * (1.0 - cast) - strike * 0.25
+				head.position.z = -0.075 * kick
+			var tilt := 0.11 * strike - 0.12 * hit - 0.055 * kick
+			if _casting and _gesture < RELEASE:
+				tilt -= 0.10 * sin(PI * _gesture / RELEASE)
+			torso.rotation = Vector3(tilt, 0.0, 0.05 * hit)
 			var gear2: Node3D = _parts.get("gear")
 			if gear2 != null:
 				gear2.rotation.z = t * 1.5
@@ -747,8 +797,19 @@ func _pose(t: float) -> void:
 		if arm != null and arm.is_inside_tree():
 			var side := 1.0 if s2 == "arm1" else -1.0
 			var stride := side * _moving * 0.48 * sin(t * 6.0)
-			var strike := 1.95 if side < 0.0 else (1.25 if _kind == "golem" else -0.48)
-			arm.rotation = Vector3(0.08 * sin(t * 1.4) + stride - attack_pose * strike, 0, side * attack_pose * 0.32)
+			var swing := 0.08 * sin(t * 1.4) + stride
+			if _kind == "automate" and side < 0.0:
+				# Le canon pointe déjà vers +Z au repos, contrairement aux bras pendants.
+				arm.rotation.x = swing * (1.0 - cast) - 0.14 * strike - 0.08 * kick
+				arm.position.z = 0.05 - 0.14 * kick
+			else:
+				var reach := 1.78 if side < 0.0 else (1.45 if _kind == "automate" else 0.58)
+				var lift := 1.65
+				if _kind == "spectre":
+					reach *= 0.68
+					lift = 1.06
+				arm.rotation = Vector3(swing - reach * strike - lift * cast + 0.17 * hit,
+					-side * 0.22 * cast, side * (0.20 * strike + 0.27 * cast))
 	var core: Node3D = _parts.get("core")
 	if core != null:
 		core.rotation.y = t * 0.8

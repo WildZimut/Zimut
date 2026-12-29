@@ -1342,7 +1342,19 @@ void fragment() {
 		float sunrise = 1.0 - smoothstep(0.0, 0.12, min(iso_day_phase, 1.0 - iso_day_phase));
 		float reflection = smoothstep(0.33, 0.78, r1 * 0.65 + r2 * 0.35) * depth;
 		col = mix(col, vec3(0.98, 0.56, 0.29), 0.44 * max(dusk, sunrise) * reflection * (1.0 - rain) * active_light);
-		float shine = glint * depth * (1.0 - rain) * (1.0 - 0.7 * sylve_night(iso_day_phase));
+		// Réutiliser les deux bruits du clapot et le masque de profondeur.
+		// Les filets de lumière suivent le lit de la rivière, pas la caméra.
+		float night = sylve_night(iso_day_phase);
+		float clear_sky = (1.0 - rain) * active_light;
+		float shine = glint * depth * (1.0 - rain) * (1.0 - 0.7 * night);
+		float shoal = smoothstep(0.57, 0.71, m) * (1.0 - smoothstep(0.80, 0.97, m));
+		float seam_a = abs(r1 - 0.50 + wob * 0.23);
+		float seam_b = abs(r2 - 0.46 - wob * 0.19);
+		float lace = 1.0 - smoothstep(0.003, 0.022, min(seam_a, seam_b));
+		col = mix(col, vec3(0.71, 0.98, 0.84), 0.23 * lace * shoal * clear_sky * (1.0 - night));
+		// Le soir, un reflet bleu argenté se morcelle sur l'eau profonde.
+		float silver = smoothstep(0.47, 0.72, r1) * (1.0 - smoothstep(0.012, 0.061, abs(r2 - 0.55 + wob * 0.32)));
+		col = mix(col, vec3(0.65, 0.83, 1.0), 0.46 * silver * depth * clear_sky * night);
 		// L'écume avance puis se retire sur les hauts-fonds. La frontière
 		// de l'eau reste fixe, identique au masque sous le tablier.
 		float crest = m - (0.66 + 0.061 * sin(t * 2.3 + wob * 7.0) + 0.15 * (r2 - 0.5));
@@ -1351,10 +1363,13 @@ void fragment() {
 		if (rain > 0.0) {
 			vec2 grid = wpos.xz * 0.74;
 			float seed = fract(dot(floor(grid), vec2(0.38197, 0.75488)));
-			float age = fract(t * 1.62 + seed);
+			float age = fract(t * (1.35 + 0.48 * seed) + seed);
 			vec2 center = vec2(0.5) + 0.22 * (fract(vec2(seed * 7.0, seed * 13.0)) - 0.5);
-			float ring = abs(length(fract(grid) - center) - age * 0.36);
-			ripple = (1.0 - smoothstep(0.006, 0.038, ring)) * rain * (1.0 - age) * smoothstep(0.0, 0.14, age);
+			float dist = length(fract(grid) - center);
+			float radius = age * (0.50 - 0.15 * age);
+			float ring = 1.0 - smoothstep(0.005, 0.031, abs(dist - radius));
+			float echo_ring = 1.0 - smoothstep(0.004, 0.024, abs(dist - radius + 0.083));
+			ripple = (ring + 0.43 * echo_ring * smoothstep(0.20, 0.35, age)) * rain * (1.0 - age) * smoothstep(0.0, 0.14, age);
 		}
 		col = mix(col, foam, (shine * 0.20 + wash * 0.36 + ripple * 0.42) * active_light);
 	}
