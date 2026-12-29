@@ -128,6 +128,11 @@ func _go() -> void:
 				marks += 1
 		ck(marks >= 2, "PNJ avec une quête à proposer (« ? ») : %d" % marks)
 		ck(sc._quest_box != null and sc._quest_box.get_child_count() >= 2, "suivi des quêtes affiché")
+		var link := sc._quest_box.find_child("OpenQuest_v0", true, false) as Button
+		link.pressed.emit()
+		ck(sc._atlas._quest_sel == "foret_sylve:v0", "le résumé secondaire ouvre la fiche du bon donneur")
+		sc._close_modal()
+		await process_frame
 		var gold0: int = int(gm.active_save.get("gold", 0))
 		# dialogue : quête de chasse en cours → bouton EN ROUTE ; on la termine et on la rend
 		var st: Dictionary = gm.active_save["adventure"]
@@ -155,6 +160,13 @@ func _go() -> void:
 		pm._apply_campaign_victory(gm.active_save)
 		var after: Dictionary = gm.active_save["adventure"]["quests"]["foret_sylve:v1:0"]
 		ck(String(after["st"]) == "ready" and int(after["have"]) == 1, "victoire Aventure : quête de chasse prête")
+	sc.queue_free()
+	# Libérer les deux boucles d’ambiance avant la fermeture du serveur audio.
+	for player: Node in root.get_node("Music").get_children():
+		if player is AudioStreamPlayer:
+			player.stop()
+	await process_frame
+	await process_frame
 	pm.delete_save(4)
 	print("RÉSULTAT : %s (%d échec(s))" % ["OK" if fails == 0 else "ÉCHEC", fails])
 	quit(1 if fails > 0 else 0)

@@ -3390,6 +3390,12 @@ func adventure_lieux_progress(adv: Dictionary, zone_id: String) -> Dictionary:
 func adventure_poi_completed(adv: Dictionary, key: String) -> bool:
 	return (adv.get("completed", []) as Array).has(key)
 
+## La carte indexe par case, le gestionnaire enregistre « zone,x,y ».
+func adventure_location_completed(adv: Dictionary, zone: String, cell_key: String) -> bool:
+	var done: Array = adv.get("completed", [])
+	return done.has(zone + "," + cell_key) or done.has(cell_key) or done.has(zone + ":" + cell_key)
+
+
 ## V456 : avancement d'une zone = lieux accomplis / lieux total (un donjon compte dès qu'il a été terminé une fois).
 ## → {done, total, dungeons_done, dungeons_total, pct}
 func adventure_zone_progress(adv: Dictionary, zone_id: String) -> Dictionary:
@@ -3399,7 +3405,7 @@ func adventure_zone_progress(adv: Dictionary, zone_id: String) -> Dictionary:
 	var dt: int = 0
 	for key: String in defs.keys():
 		var poi: Dictionary = defs[key]
-		var ok: bool = adventure_poi_completed(adv, key)
+		var ok: bool = adventure_location_completed(adv, zone_id, key)
 		if Dungeons.is_dungeon(poi):
 			dt += 1
 			ok = ok or Dungeons.clears(adv, String(poi.get("guardian", ""))) > 0
