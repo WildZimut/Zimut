@@ -28,20 +28,27 @@ func run() -> void:
 					var charges := 0
 					gm.start_battle()
 					var turns := 0
+					var returns := 0
 					while not gm.game_over and gm.turn_count <= 40 and turns < 300:
 						turns += 1
 						var unit: Dictionary = gm.active_entity
 						var acted := false
+						var last_cell := Vector2i(-1, -1)
 						for step in range(14):
 							if unit.is_empty() or gm.game_over or not gm.is_alive(unit) or Combat.has_status(unit, "stun"):
 								break
-							var action: Dictionary = ai.plan(unit, acted)
+							var action: Dictionary = ai.plan(unit, acted, last_cell)
 							if action.is_empty():
 								break
 							if action.type == "move":
+								var start: Vector2i = gm.pos_of(unit)
 								if not gm.try_move(unit, action.cell):
 									break
+								if last_cell == action.cell and unit.entity_type == "Player":
+									returns += 1
+								last_cell = start
 							else:
+								last_cell = Vector2i(-1, -1)
 								var target: Dictionary = gm.entity_at(action.cell)
 								if not gm.cast_spell(unit, action.spell, action.cell):
 									break
@@ -63,7 +70,7 @@ func run() -> void:
 						gm.advance_turn()
 					print("P6 ", JSON.stringify({"site": i, "iso": iso, "class": hero, "seed": 610 + i + 10 * sample,
 						"rounds": gm.turn_count, "win": gm.victory and gm.game_over, "timeout": not gm.game_over,
-						"hp": player.current_pv, "max_hp": player.max_pv, "charges": charges, "spells": log_spells}))
+						"hp": player.current_pv, "max_hp": player.max_pv, "returns": returns, "charges": charges, "spells": log_spells}))
 					if not gm.game_over:
 						failures += 1
 					await process_frame

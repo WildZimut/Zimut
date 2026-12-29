@@ -66,11 +66,12 @@ func _run(e: Dictionary) -> void:
 	await _sleep(0.35)
 	var guard: int = 0
 	var acted: bool = false
+	var previous := Vector2i(-1, -1)
 	while guard < 14:
 		guard += 1
 		if not _still_active(e):
 			return
-		var act: Dictionary = plan(e, acted)
+		var act: Dictionary = plan(e, acted, previous)
 		if act.is_empty():
 			break
 		var ok: bool = false
@@ -79,9 +80,11 @@ func _run(e: Dictionary) -> void:
 			ok = game_manager.cast_spell(e, act["spell"], act["cell"])
 			if ok:
 				acted = true
+				previous = Vector2i(-1, -1)
 				if not tgt.is_empty() and String(tgt.get("team", "")) != String(e["team"]):
 					_focus[String(e["team"])] = int(tgt["uid"])
 		else:
+			previous = game_manager.pos_of(e)
 			ok = game_manager.try_move(e, act["cell"])
 		if not ok:
 			break
@@ -172,7 +175,8 @@ func _maybe_prepare(e: Dictionary) -> void:
 
 ## Choisit la prochaine action. `acted` : l'entité a déjà lancé un sort ce tour
 ## (l'IA tactique en profite pour se replier avec ses PM restants).
-func plan(e: Dictionary, acted: bool = false) -> Dictionary:
+## previous est le départ du dernier déplacement, oublié après chaque sort.
+func plan(e: Dictionary, acted: bool = false, previous := Vector2i(-1, -1)) -> Dictionary:
 	if e.has("sylve_role"):
 		return SylveEncounter.plan(self, e, acted)
 	_cur_smart = _smart(e)
@@ -201,12 +205,29 @@ func plan(e: Dictionary, acted: bool = false) -> Dictionary:
 			return {"type": "move", "cell": mv["cell"]}
 	if now.has("act"):
 		return now["act"]
-	# Après avoir frappé, un tireur recule ; coincé au contact sans rien pouvoir lancer, il se dégage.
+	# Après avoir frappé, un tireur recule. Au contact, il se dégage pour tirer.
+	var move: Dictionary = {}
 	if acted or (_wants_distance(e) and _foe_adjacent(e)):
-		var back: Dictionary = _plan_retreat(e, not acted)
-		if not back.is_empty():
-			return back
-	return _plan_move(e)
+		move = _plan_retreat(e, not acted)
+	if move.is_empty():
+		move = _plan_move(e)
+	# Quand approche et repli se contredisent, garder les PM pour pivoter.
+	# Esquives et déplacements qui permettent un sort restent prioritaires.
+	if not move.is_empty() and _sylve_hero(e) and move.cell == previous:
+		return {}
+	return move
+
+
+func _sylve_hero(e: Dictionary) -> bool:
+	return e.get("entity_type") == "Player" and not game_manager.enemies.is_empty() \
+			and game_manager.enemies[0].has("sylve_role")
+
+
+## Une case de tir dans la charge serait aussitôt abandonnée par l'esquive automatique.
+func _avoid_charge(e: Dictionary, start: Vector2i) -> bool:
+	var gm: Node = game_manager
+	return gm.dynamic_rules and not gm.dangers.is_empty() and _sylve_hero(e) \
+			and not gm.danger_at(start, e.team)
 
 
 ## Meilleur sort lançable depuis la position actuelle : {"act", "eff"} (vide si aucun).
@@ -669,8 +690,9 @@ func _best_move_then_cast(e: Dictionary) -> Dictionary:
 	var pm0: int = int(e["current_pm"])
 	var best: Dictionary = {}
 	var best_eff: float = 0.0
+	var avoid_charge := _avoid_charge(e, start)
 	for c: Vector2i in reach["cost"].keys():
-		if c == start:
+		if c == start or (avoid_charge and gm.danger_at(c, e.team)):
 			continue
 		var cost: int = int(reach["cost"][c])
 		# déplacement virtuel (restauré juste après)
@@ -734,8 +756,9 @@ func _plan_retreat(e: Dictionary, force: bool = false) -> Dictionary:
 	var start: Vector2i = gm.pos_of(e)
 	var best_cell: Vector2i = start
 	var best_sc: float = -_threat_at(start, info) * 20.0 - absf(float(Combat.manhattan(start, anchor) - desired)) * 2.0
+	var avoid_charge := _avoid_charge(e, start)
 	for c: Vector2i in reach["cost"].keys():
-		if c == start:
+		if c == start or (avoid_charge and gm.danger_at(c, e.team)):
 			continue
 		var sc: float = -_threat_at(c, info) * 20.0 - absf(float(Combat.manhattan(c, anchor) - desired)) * 2.0 - float(reach["cost"][c]) * 0.3
 		if sc > best_sc + 2.0:
