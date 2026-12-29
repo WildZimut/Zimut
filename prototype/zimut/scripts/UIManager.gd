@@ -1692,7 +1692,13 @@ func _build_turn_badge() -> void:
 	_turn_label.add_theme_constant_override("outline_size", 4)
 	_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_turn_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_turn_badge.add_child(_turn_label)
+	# Un PanelContainer superpose ses enfants directs. Ranger les informations
+	# dans une colonne pour que la règle reste lisible sous le numéro du tour.
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", 0)
+	_turn_badge.add_child(lines)
+	lines.add_child(_turn_label)
 	# Passe 02 (04) : numéro de salle PERMANENT pendant une expédition de donjon (et sa règle).
 	_room_label = Label.new()
 	_room_label.name = "RoomLabel"
@@ -1703,7 +1709,7 @@ func _build_turn_badge() -> void:
 	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_room_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_room_label.visible = false
-	_turn_badge.add_child(_room_label)
+	lines.add_child(_room_label)
 	_refresh_turn_badge()
 
 
@@ -1735,11 +1741,36 @@ func _refresh_turn_badge() -> void:
 	if _room_label != null and is_instance_valid(_room_label):
 		var room: int = int(game_manager.fight_dungeon_room) if "fight_dungeon_room" in game_manager else 0
 		if room > 0 and not game_manager.game_over:
-			_room_label.text = "🏰 " + Dungeons.room_announce(room)
+			var alert := _roots_hint() if room == Dungeons.ROOMS else ""
+			_room_label.text = alert if not alert.is_empty() else "🏰 " + Dungeons.room_announce(room)
+			_room_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.42) if not alert.is_empty() else Color(0.95, 0.75, 0.40))
 			_room_label.visible = true
 		else:
 			_room_label.text = ""
 			_room_label.visible = false
+
+
+## Laisser la consigne visible entre deux actions, même après la fin du message.
+## Les invocations peuvent elles aussi déclencher les racines sur une case rouge.
+func _roots_hint() -> String:
+	for zone: Dictionary in game_manager.dangers:
+		if not zone.get("sylve_roots", false):
+			continue
+		for enemy: Dictionary in game_manager.enemies:
+			if enemy.get("uid") != zone.get("owner") or not game_manager.is_alive(enemy):
+				continue
+			var left := int(enemy.get("roots_armed", 0))
+			if left <= 0:
+				continue
+			var exposed := 0
+			for c: Vector2i in zone.cells:
+				var unit: Dictionary = game_manager.entity_at(c)
+				if game_manager.is_alive(unit) and unit.team != zone.team:
+					exposed += 1
+			if exposed == 0:
+				return "4/4 · Racines évitées si le rouge reste libre"
+			return "4/4 · Racines · %d en danger · Sortez ou infligez %d dégâts" % [exposed, left]
+	return ""
 
 
 func _refresh_objectives() -> void:
