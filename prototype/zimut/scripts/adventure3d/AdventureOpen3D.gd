@@ -67,6 +67,9 @@ var _act_btn: Button = null
 var _toast_panel: PanelContainer = null
 var _toast_title: Label = null
 var _act_poi_key: String = ""
+const Routes := preload("res://scripts/SylveRoutes.gd")
+var _route_rng := RandomNumberGenerator.new()
+var _route_offer := ""
 var _modal_root: Control = null
 var _overlay: CanvasLayer = null        # fiche héros / inventaire ouvertes par-dessus
 var _drag_index: int = -1
@@ -465,6 +468,10 @@ func _on_cell_changed(cell: Vector2i) -> void:
 	var ev: Dictionary = manager.roll_event(_rng)
 	if not ev.is_empty():
 		_show_event(ev)
+	if zone_id == "foret_sylve" and got.is_empty() and ev.is_empty() and not terrain.get("bridge_clear", {}).has(cell) and manager.poi_at(cell).is_empty():
+		var id := Routes.advance(manager.state, cell, _route_night(), _route_rng)
+		if not id.is_empty():
+			manager.persist()
 	var frozen_id: int = -1
 	for id: int in _declined_mobs.keys():
 		frozen_id = id
@@ -763,7 +770,40 @@ func _try_gate(c: Vector2i) -> void:
 		_show_toast("Le passage est impossible pour le moment.")
 
 
+func _route_night() -> bool:
+	return _iso_view() and bool(load("res://scripts/adventure_iso/AdvIsoWorld.gd").is_night())
+
+
+func _open_route(id: String) -> void:
+	if Routes.current(manager.state, _route_night()) != id or id.is_empty():
+		return
+	if explorer.has_method("stop"):
+		explorer.call("stop")
+	var offer: Array = Routes.CARDS[id]
+	var panel := _modal(offer[0], U.C_GOLD)
+	var desc := U.lbl(offer[1], 22, U.C_TXT)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size.x = 590
+	panel.add_child(desc)
+	var yes := _btn(offer[2], Color(0.25, 0.62, 0.43), 22, Vector2(560, 72))
+	yes.disabled = not Routes.affordable(manager.save, id)
+	panel.add_child(yes)
+	var no := _btn("Continuer ma route", U.C_BORDER, 22, Vector2(560, 72))
+	panel.add_child(no)
+	var choose := func(accept: bool) -> void:
+		if _modal_root == null or not _modal_root.is_ancestor_of(yes):
+			return
+		var outcome := Routes.resolve(manager.save, manager.state, id, accept, _route_night(), ProgressionManager)
+		_close_modal()
+		_persist()
+		_refresh_info()
+		_show_toast(outcome)
+	yes.pressed.connect(choose.bind(true))
+	no.pressed.connect(choose.bind(false))
+
+
 func _update_action_button(pos2: Vector2) -> void:
+	_route_offer = ""
 	var near_key: String = ""
 	var pois: Dictionary = ProgressionManager.pois_of(zone_id)
 	for key: String in pois.keys():
@@ -777,6 +817,12 @@ func _update_action_button(pos2: Vector2) -> void:
 	if near_key == "":
 		_act_btn.visible = false
 		_act_poi_key = ""
+		if zone_id == "foret_sylve":
+			_route_offer = Routes.current(manager.state, _route_night())
+			if not _route_offer.is_empty():
+				_act_btn.visible = true
+				_act_btn.disabled = false
+				_act_btn.text = Routes.CARDS[_route_offer][0]
 		return
 	_act_poi_key = near_key
 	var poi: Dictionary = pois[near_key]
@@ -804,6 +850,9 @@ func _kind_icon(kind: String) -> String:
 
 
 func _on_action_pressed() -> void:
+	if not _route_offer.is_empty() and _modal_root == null:
+		_open_route(_route_offer)
+		return
 	if _act_poi_key == "" or _modal_root != null:
 		return
 	var key: String = _act_poi_key
