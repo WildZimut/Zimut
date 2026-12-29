@@ -2562,6 +2562,9 @@ func register_victory(data: Dictionary, info: Dictionary = {}) -> Dictionary:
 		data["replays"] = int(data.get("replays", 0)) + 1
 	# Passe 02 (08) : le gris-gris (+% de chances de butin) peut ajouter un objet.
 	var loots: Array = _roll_loots(fight_level, was_boss, int(info.get("drop_bonus", 0)))
+	var trophy := _sylve_trophy(data)
+	if not trophy.is_empty():
+		loots.append(trophy)
 	for l: Dictionary in loots:
 		data["inventory"].append(l)
 	data["last_loots"] = loots
@@ -4690,6 +4693,29 @@ func main_quest_loot(save: Dictionary, r: Dictionary) -> void:
 			it = ItemRules.apply_rarity(it, String(spec.get("rarete", "rare")), _rng)
 			save["inventory"].append(it)
 			r["item_done"] = it
+
+
+func _sylve_trophy(data: Dictionary) -> Dictionary:
+	if data.get("campaign_mode") != "adventure":
+		return {}
+	var adv: Dictionary = data.get("adventure", {})
+	var key := String(adv.get("pending_challenge", ""))
+	if not key.begins_with("foret_sylve,") or adventure_poi_completed(adv, key):
+		return {}
+	var roles := SylveEncounter.roles(key, adventure_poi_by_key(key))
+	if roles.is_empty() or roles[0] not in ["guard", "wolf"]:
+		return {}
+	var id: String = roles[0]
+	var claims: Dictionary = adv.get("sylve_trophies", {})
+	if claims.has(id):
+		return {}
+	claims[id] = true
+	adv.sylve_trophies = claims
+	var wolf := id == "wolf"
+	return {"type": "Bottes" if wolf else "Cape", "name": "Bottes de la meute" if wolf else "Cape des pins",
+		"level": 3 if wolf else 2, "rarity": "rare", "material": "cuir" if wolf else "tissu",
+		"effect": ItemRules.PACK if wolf else ItemRules.PINE, "set": "", "vita": 2 if wolf else 4,
+		"force": 1 if wolf else 0, "intelligence": 0, "agility": 1 if wolf else 0, "wisdom": 0, "defense": 1}
 
 
 func _roll_loots(level: int, boss: bool = false, drop_bonus_pct: int = 0) -> Array:
