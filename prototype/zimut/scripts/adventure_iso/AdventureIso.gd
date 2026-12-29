@@ -1898,6 +1898,10 @@ func _watch_groups() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	# Une porte peut détacher la scène pendant le traitement du monde ouvert.
+	# Son viewport et ses villageois ne sont alors plus disponibles.
+	if not is_inside_tree():
+		return
 	AdvIsoWorld.advance_day(delta)
 	if not _left and explorer != null and zone_id in ["foret_sylve", "brasier_cendres"]:
 		_observe_in -= delta
