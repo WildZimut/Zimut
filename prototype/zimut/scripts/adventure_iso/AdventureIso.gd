@@ -794,7 +794,68 @@ func _update_village_audio(delta: float) -> void:
 
 ## P7.2 : intérieurs visitables — les bâtisses dont le dessin correspond (forge, herboristerie)
 ## gagnent une enseigne à leur seuil ; quand le héros arrive devant, la pièce s'ouvre.
+const Farm := preload("res://scripts/SylveFarm.gd")
+var _farm_plot := {}
+var _farm_card: Node3D
+var _farm_active := false
+
+func _refresh_farm() -> void:
+	if _farm_plot.is_empty():
+		return
+	if is_instance_valid(_farm_card):
+		_farm_card.queue_free()
+	var open := Farm.restored(manager.state)
+	_farm_card = AdvIsoWorld.make_card("sylve_wk/art_etal_local" if open else "sylve_wk/acc_charrette", 2.45 if open else 1.8)
+	if _farm_card != null:
+		_farm_card.name = "Etal" if open else "Charrette"
+		_farm_card.position = Adv3DWorld.cell_center(_farm_plot.cells[0])
+		world_root.add_child(_farm_card)
+
+
+func _near_farm(pos: Vector2) -> bool:
+	if _farm_plot.is_empty():
+		return false
+	var door := Adv3DWorld.cell_center(_farm_plot.door)
+	return pos.distance_squared_to(Vector2(door.x, door.z)) <= 3.4 * 3.4
+
+
+func _open_farm() -> void:
+	if not _near_farm(Vector2(explorer.position.x, explorer.position.z)):
+		return
+	if explorer.has_method("stop"):
+		explorer.call("stop")
+	var buying := Farm.restored(manager.state)
+	var price := Farm.PRICE if buying else Farm.REPAIR
+	var panel := _modal("La ferme des sillons", U.C_GOLD)
+	var text := "Les récoltes se vendent bien depuis ton coup de main. Un tonique pour la route ?" if buying else "La tempête a emporté le toit de mon étal. Avec quelques pièces, je pourrai rouvrir le marché."
+	var info := U.lbl(text, 22, U.C_TXT)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size.x = 560
+	panel.add_child(info)
+	var action := "Acheter un tonique de vie" if buying else "Réparer l’étal"
+	var accept := _btn("%s · %d or" % [action, price], Color(0.23, 0.55, 0.37), 21, Vector2(560, 72))
+	accept.disabled = int(manager.save.get("gold", 0)) < price
+	panel.add_child(accept)
+	accept.pressed.connect(func() -> void:
+		if _modal_root == null or not _modal_root.is_ancestor_of(accept):
+			return
+		var outcome := Farm.trade(manager.save, manager.state, buying, ProgressionManager)
+		_close_modal()
+		if outcome != "":
+			if not buying:
+				_refresh_farm()
+			_persist()
+			_refresh_info()
+			_show_toast(outcome))
+	var leave := _btn("Repartir", U.C_BORDER, 21, Vector2(560, 72))
+	leave.pressed.connect(_close_modal)
+	panel.add_child(leave)
+
+
 func _spawn_interiors() -> void:
+	if zone_id == "foret_sylve":
+		_farm_plot = Farm.plot(AdvIsoWorld.settlement_plan(terrain))
+		_refresh_farm()
 	for d: Dictionary in AdvIsoInterior.interior_doors(terrain):
 		var home: Vector2i = d["village"] as Vector2i
 		var cell: Vector2i = d["cell"] as Vector2i
@@ -2212,6 +2273,7 @@ func _painted_exit(key: String) -> Dictionary:
 func _update_action_button(pos2: Vector2) -> void:
 	# Passe 03 (03) : héros à moins de DOOR_REACH du seuil d'une bâtisse visitable (tactile et
 	# stick) → bouton « Entrer — La forge » ; prioritaire sur les lieux et les sentiers.
+	_farm_active = false
 	var near_i: int = -1
 	var best: float = AdvIsoInterior.DOOR_REACH
 	for i: int in range(_interiors.size()):
@@ -2227,6 +2289,13 @@ func _update_action_button(pos2: Vector2) -> void:
 		_act_btn.text = "🚪  Entrer — %s" % AdvIsoInterior.short_name(String(_interiors[near_i]["interior"]))
 		return
 	_act_interior = -1
+	if _near_farm(pos2):
+		_farm_active = true
+		_act_poi_key = ""
+		_act_btn.visible = true
+		_act_btn.disabled = false
+		_act_btn.text = "Ferme · Marché" if Farm.restored(manager.state) else "Ferme · Aider"
+		return
 	super._update_action_button(pos2)
 	var poi: Dictionary = _painted_exit(_act_poi_key)
 	if poi.is_empty():
@@ -2237,6 +2306,9 @@ func _update_action_button(pos2: Vector2) -> void:
 
 
 func _on_action_pressed() -> void:
+	if _farm_active and _modal_root == null:
+		_open_farm()
+		return
 	# Passe 03 (03) : « Entrer » — ouvre l'intérieur de la bâtisse à portée (même au stick).
 	if _act_interior >= 0 and _modal_root == null:
 		var idx: int = _act_interior
