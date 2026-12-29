@@ -13,11 +13,11 @@ const BOARD_VARIANTS: Array[String] = ["v2", "classic", "iso", "diorama"]
 static var _tab: int = 0
 
 
-func _grid(parent: Control) -> GridContainer:
+func _grid(parent: Control, spacing: int = 14) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 28)
-	grid.add_theme_constant_override("v_separation", 14)
+	grid.add_theme_constant_override("v_separation", spacing)
 	parent.add_child(grid)
 	return grid
 
@@ -81,8 +81,9 @@ func _ready() -> void:
 	for t: Array in TABS:
 		var pg := MarginContainer.new()
 		pg.name = "Page_" + String(t[0])
+		var vertical_padding := 10 if t[0] in ["combat", "graphismes"] else 18
 		for side in ["left", "right", "top", "bottom"]:
-			pg.add_theme_constant_override("margin_" + side, 22 if side in ["left", "right"] else 18)
+			pg.add_theme_constant_override("margin_" + side, 22 if side in ["left", "right"] else vertical_padding)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 14)
 		pg.add_child(v)
@@ -141,7 +142,7 @@ func _ready() -> void:
 	gen.add_child(_setting_cell("Mode Debug (images/s, vitesse, saccades)", ["Désactivé", "Activé"] as Array[String],
 		1 if GameSettings.show_perf else 0, func(idx: int) -> void: GameSettings.set_show_perf(idx == 1)))
 	var dbg_hint := Label.new()
-	dbg_hint.text = "Affiche en surcouche les images par seconde, saccades, durées de rendu et mémoire : Aventure 2D et 3D, combat tactique et mode Cartes."
+	dbg_hint.text = "Affiche la fluidité, les saccades et la mémoire en jeu. Dans la Sylve en vue ISO, la médiane et le p95 s’affichent après 60 s."
 	dbg_hint.add_theme_font_size_override("font_size", 17)
 	dbg_hint.add_theme_color_override("font_color", Color(0.35, 0.28, 0.12))
 	dbg_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -149,7 +150,7 @@ func _ready() -> void:
 
 	# — Combat & progression
 	var cmb: VBoxContainer = page_list[1].get_child(0)
-	var g2 := _grid(cmb)
+	var g2 := _grid(cmb, 8)
 	g2.add_child(_setting_cell("Rapidité de progression XP", GameSettings.XP_SPEEDS,
 		GameSettings.xp_speed, func(idx: int) -> void: GameSettings.set_xp_speed(idx)))
 	# V42 : timer de tour (fin automatique du tour à l'expiration)
@@ -181,7 +182,7 @@ func _ready() -> void:
 
 	# — Graphismes
 	var gfx: VBoxContainer = page_list[2].get_child(0)
-	var g3 := _grid(gfx)
+	var g3 := _grid(gfx, 8)
 	g3.add_child(_setting_cell("Qualité graphique", GfxQuality.LABELS,
 		GameSettings.graphics_quality, func(idx: int) -> void: GameSettings.set_graphics_quality(idx)))
 	# V491 : affichage lisible — contraste des cases, traits épais, hachures de portée, grosses pastilles.

@@ -32,6 +32,8 @@ var _villager_target: int = -1        # figurant visé d'un toucher : on lui par
 var _villager_rng := RandomNumberGenerator.new()   # tirages de comportement (déterministes par carte)
 ## Passe 02 (06) : nuit des villages — halos de fenêtres allumés et plan de village en cache.
 var _night_windows: Array = []
+var _windows_lit := false
+var _window_delay := 0.0
 var _village_settlement: Dictionary = {}
 var _interiors: Array = []           # P7.2 : bâtisses visitables [{interior, kind, cell, door, village}]
 var _interior_target: int = -1       # bâtisse visée d'un toucher : l'intérieur s'ouvre à l'arrivée (P7.2)
@@ -166,6 +168,20 @@ func _build_hud() -> void:
 	tag.position = Vector2(26, 116)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zone_label.get_parent().add_child(tag)
+	if zone_id == "foret_sylve":
+		var perf := _zone_label.get_parent().get_node_or_null("PerfCounter") as PerfCounter
+		if perf != null:
+			perf.track_minute = true
+			tag.hide()
+		tag.name = "MoveHint"
+		tag.text = "Touchez le sol pour vous déplacer"
+		# Laisser le temps de lire la consigne. Après le premier pas,
+		# libérer la vue sans masquer les objectifs ni les commandes.
+		explorer.cell_changed.connect(func(_cell: Vector2i) -> void:
+			var fade := tag.create_tween()
+			fade.tween_interval(1.6)
+			fade.tween_property(tag, "modulate:a", 0.0, 0.45)
+			fade.tween_callback(tag.queue_free), CONNECT_ONE_SHOT)
 	# Zone qui a aussi une île peinte à la main (Terres de Cendre) : on choisit son rendu.
 	if BoardArt.PAINTED_BOARDS.has(zone_id):
 		var pb := Button.new()
@@ -1558,15 +1574,26 @@ func _village_gather_spot(v: Dictionary) -> Variant:
 
 
 ## Passe 02 (06) : fenêtres des bâtisses allumées la nuit — l'alpha suit nightness() avec un léger vacillement.
-func _update_night_windows() -> void:
+func _update_night_windows(delta: float) -> void:
 	if _night_windows.is_empty():
 		return
+	_window_delay -= delta
+	if _window_delay > 0.0:
+		return
 	var n: float = AdvIsoWorld.nightness()
+	var lit := n > 0.001
+	_window_delay = 0.05 if lit else 0.25
+	# Ne pas parcourir toutes les maisons pendant la journée.
+	if not lit and not _windows_lit:
+		return
 	var i: int = 0
 	for w: Variant in _night_windows:
 		if is_instance_valid(w):
-			(w as Sprite3D).modulate.a = (0.60 + 0.18 * sin(_anim_t * 5.0 + float(i) * 1.7)) * n
+			if lit != _windows_lit:
+				(w as Sprite3D).visible = lit
+			(w as Sprite3D).modulate.a = (0.60 + 0.12 * sin(_anim_t * 5.0 + float(i) * 1.7)) * n
 		i += 1
+	_windows_lit = lit
 
 
 ## P7.5 : le héros a touché un habitant — dès qu'il est arrivé à côté, on lui parle.
@@ -1822,8 +1849,8 @@ func _process(delta: float) -> void:
 		AdvIsoWorld.set_focus(explorer.position)
 	if not _villagers.is_empty() and not _left:
 		_update_villagers(delta)
-		_update_night_windows()
 	if not _left:
+		_update_night_windows(delta)
 		_update_village_audio(delta)
 		_interior_when_close()
 	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:

@@ -4,6 +4,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 // Une nappe centrée sur l'explorateur. Les particules restent dans le
 // repère du monde et ne bouclent qu'en dehors du champ rapproché.
 uniform bool volcanic;
+global uniform float iso_day_phase;
+global uniform float iso_arena_on;
 uniform vec3 origin;
 uniform float age = 10.0;
 varying vec4 tint;
@@ -15,6 +17,7 @@ void vertex() {
 	float seed = fract(id * 0.618034 + 0.14);
 	vec2 rnd = fract(vec2(id * 0.323, id * 0.711) + vec2(seed, seed * seed));
 	float gust = smoothstep(0.61, 0.95, sin(TIME * 0.172 - 1.0));
+	float night = smoothstep(0.70, 0.84, iso_day_phase) * (1.0 - smoothstep(0.88, 0.99, iso_day_phase));
 	vec2 center = MODEL_MATRIX[3].xz;
 	vec2 xz = rnd * 32.0;
 	float y = 0.0;
@@ -34,8 +37,11 @@ void vertex() {
 			tint = vec4(1.0, 0.38 + seed * 0.55, 0.035, smoothstep(0.1, 0.5, pos.y));
 		} else {
 			kind = 1;
-			pos.xz += vec2(1.0, -0.75) * t * (2.1 + seed) + (rnd - 0.5) * (0.65 + t);
-			pos.y += 1.3 + t * (1.55 + seed) + 0.11 * wing;
+			// Les oiseaux s'écartent en éventail puis planent.
+			float glide = smoothstep(0.75, 1.55, t);
+			wing = mix(wing, 0.24 + 0.09 * sin(t * 3.0 + id), glide);
+			pos.xz += vec2(1.0, -0.75) * t * (2.1 + seed) + (rnd - 0.5) * (0.65 + t * 1.8);
+			pos.y += 1.3 + (1.0 - exp(-t * 1.45)) * (2.5 + seed) + 0.11 * wing;
 			scale = vec2(0.65, 0.39);
 			tint = vec4(0.105, 0.13, 0.18, smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(1.2, 2.5, t)));
 		}
@@ -75,6 +81,12 @@ void vertex() {
 		vec2 local = mod(xz - center + 16.0, vec2(32.0)) - 16.0;
 		tint.a *= 1.0 - smoothstep(12.0, 16.0, max(abs(local.x), abs(local.y)));
 		xz = center + local;
+	}
+	if (!volcanic) {
+		if (kind == 2) { tint.a *= night * (1.0 - 0.55 * gust); }
+		if (kind == 1 || kind == 3 || kind == 4) { tint.a *= 1.0 - night; }
+		if (kind == 3) { tint.a *= 1.0 - gust; }
+		tint.a *= 1.0 - iso_arena_on;
 	}
 	vec2 p = VERTEX.xy * scale;
 	p.x += p.y * lean;
