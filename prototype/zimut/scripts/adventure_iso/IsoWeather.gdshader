@@ -57,10 +57,20 @@ void vertex() {
 			kind = volcanic || seed > 0.5 ? 2 : 3;
 			tint = volcanic ? vec4(1.0, 0.41, 0.05, 0.88) : vec4(1.0, 0.96, 0.36, 0.94);
 			if (kind == 2) {
-				tint.a *= 0.68 + 0.32 * sin(TIME * 3.2 + id);
+				// Les lucioles battent chacune à leur rythme. Le halo s'élargit
+				// légèrement entre deux éclats sans éclairage supplémentaire.
+				float pulse = sin(TIME * (volcanic ? 3.2 : 1.75 + seed * 1.56) + id);
+				tint.a *= 0.68 + 0.32 * pulse;
+				if (!volcanic) {
+					scale *= 1.58 + 0.22 * pulse;
+					tint.rgb = mix(vec3(0.75, 1.0, 0.43), vec3(1.0, 0.83, 0.21), seed);
+				}
 				if (volcanic) { y += cycle * 2.0; tint.a *= sin(cycle * PI); }
 			} else {
-				tint.rgb = mix(vec3(0.23, 0.89, 1.0), vec3(1.0, 0.6, 0.14), seed * 2.0);
+				// Deux couleurs franches. Éviter les tons gris entre orange et bleu.
+				tint.rgb = seed < 0.25 ? vec3(0.28, 0.82, 0.98) : vec3(1.0, 0.64, 0.20);
+				scale *= 1.18;
+				lean = 0.16 * sin(TIME * 1.75 + id);
 			}
 		} else if (id < 32.0 && !volcanic) {
 			kind = 4;
@@ -104,18 +114,35 @@ void vertex() {
 
 void fragment() {
 	vec2 p = abs(UV - 0.5) * 2.0;
-	float alpha = 1.0 - smoothstep(0.25, 1.0, length(p));
+	vec3 color = tint.rgb;
+	float radius = length(p);
+	float alpha = 1.0 - smoothstep(0.25, 1.0, radius);
 	if (kind == 1) {
 		float arc = (UV.y - 0.56) * 2.0 + p.x * 0.75 * wing + sin(PI * p.x) * 0.26;
 		alpha = 1.0 - smoothstep(0.02, 0.22 - 0.17 * p.x, abs(arc));
 	} else if (kind == 2) {
-		alpha *= alpha;
+		if (volcanic) {
+			alpha *= alpha;
+		} else {
+			float core = 1.0 - smoothstep(0.09, 0.32, radius);
+			alpha = max(core, 0.38 * alpha * alpha);
+			color = mix(color, vec3(1.0, 1.0, 0.83), core);
+		}
 	} else if (kind == 3) {
-		float spread = 0.34 + 0.19 * wing;
-		alpha = 1.0 - smoothstep(0.56, 1.0, length(vec2((p.x - spread) / spread, p.y * 1.3)));
+		// Aile antérieure élancée et aile postérieure plus ronde.
+		float v = UV.y * 2.0 - 1.0;
+		float span = 0.67 + 0.29 * wing;
+		float x = p.x / span;
+		float front = length(vec2((x - 0.47 + v * 0.19) * 2.12, (v + 0.29) * 1.92));
+		float back = length(vec2((x - 0.37) * 2.77, (v - 0.34) * 2.48));
+		float wings = min(front, back);
+		float body = 1.0 - smoothstep(0.52, 1.0, length(vec2(p.x * 9.0, v * 1.54)));
+		alpha = max(body, 1.0 - smoothstep(0.76, 1.0, wings));
+		color = mix(color, vec3(1.0, 0.98, 0.71), 0.48 * (1.0 - smoothstep(0.15, 0.46, front)));
+		color = mix(color, vec3(0.17, 0.13, 0.24), max(body, 0.76 * smoothstep(0.63, 0.88, wings)));
 	} else if (kind == 4) {
 		alpha = (1.0 - smoothstep(0.04, 0.96, p.x)) * (1.0 - p.y * p.y);
 	}
-	ALBEDO = tint.rgb;
+	ALBEDO = color;
 	ALPHA = alpha * tint.a;
 }

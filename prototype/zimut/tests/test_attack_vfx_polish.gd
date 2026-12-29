@@ -109,6 +109,54 @@ func _run() -> void:
 			"cible principale sur les deux plateaux : " + style)
 		await create_timer(1.05).timeout
 		check(not is_instance_valid(flat) and not is_instance_valid(depth), "fin de l'effet : " + style)
+	# Caméra inclinée pour contrôler la projection réelle, y compris les tirs
+	# venant de la droite. On teste les nœuds créés par les lecteurs du jeu.
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 12.0
+	root.add_child(cam)
+	cam.position = Vector3(6, 8, 10)
+	cam.look_at(Vector3.ZERO)
+	cam.make_current()
+	await process_frame
+	for side: int in [-1, 1]:
+		var aim := Vector2(192, 180)
+		var hit := aim + Vector2.UP * 31.0
+		var point := Vector3.UP
+		var origin := point - cam.global_basis.x * (2.0 * side)
+		v.play("slash", hit - Vector2.RIGHT * (120 * side), aim, [aim], Color.WHITE, Color.WHITE)
+		world.play("slash", origin, Vector3.ZERO, [Vector3.ZERO], Color.WHITE, Color.WHITE)
+		for frame in range(90):
+			await process_frame
+			if v.has_node("SpellAccent") and world.has_node("SpellAccent"):
+				break
+		var cut2 := v.get_node_or_null("SpellAccent") as MeshInstance2D
+		var cut3 := world.get_node_or_null("SpellAccent") as MeshInstance3D
+		check(cut2 != null and cut2.position == hit and cut2.transform.x.normalized().dot(Vector2.RIGHT * side) > 0.99, "tranchant tactique orienté %d" % side)
+		check(cut3 != null and cut3.position == point and cut3.global_basis.x.dot(cam.global_basis.x * side) > 0.99, "tranchant ISO orienté %d" % side)
+		await create_timer(0.52).timeout
+		check(not is_instance_valid(cut2) and not is_instance_valid(cut3), "fin du tranchant")
+	var start2 := Vector2(320, 100)
+	var end2 := Vector2(80, 100)
+	var start3 := cam.global_basis.x * 4.0
+	var end3 := Vector3.ZERO
+	v._arrow_flight(start2, end2, true)
+	world._arrow(start3, end3, 0.0, true)
+	for frame in range(90):
+		await process_frame
+		if v.has_node("SpellAccent") and world.has_node("SpellAccent"):
+			break
+	var shaft2 := v.get_node_or_null("SpellAccent") as MeshInstance2D
+	var shaft3 := world.get_node_or_null("SpellAccent") as MeshInstance3D
+	var lift: float = iso.arrow_flight_lift(4.0)
+	var slope := (Vector2.LEFT * 4.0 + Vector2.DOWN * PI * lift).normalized()
+	var tip := cam.unproject_position(end3) - cam.unproject_position(start3 + Vector3.UP * PI * lift)
+	var axis := (cam.global_basis.x * tip.x - cam.global_basis.y * tip.y).normalized()
+	check(shaft2 != null and shaft2.position == end2 and shaft2.transform.x.normalized().dot(slope) > 0.99, "flèche tactique dans le sens de la descente")
+	check(shaft3 != null and shaft3.position == end3 and shaft3.global_basis.x.dot(axis) > 0.99, "flèche ISO dans le sens de la descente")
+	await create_timer(0.6).timeout
+	check(not is_instance_valid(shaft2) and not is_instance_valid(shaft3), "fin des éclats de flèche")
+	cam.queue_free()
 	settings.set("graphics_quality", 1)
 	accents.play_2d(v, target, accents.Motif.LIGHT, 60.0)
 	accents.play_iso(world, ground, accents.Motif.LIGHT)

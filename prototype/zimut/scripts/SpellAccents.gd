@@ -23,22 +23,24 @@ const EDGE := [
 const FRAMES := 16
 static var _frames: Dictionary = {}
 static var _material: StandardMaterial3D
+static var _directed: StandardMaterial3D
 
 var _points := PackedVector3Array()
 var _colors := PackedColorArray()
 
 
-static func play_2d(parent: Node2D, at: Vector2, motif: Motif, pixels: float) -> void:
+static func play_2d(parent: Node2D, at: Vector2, motif: Motif, pixels: float, heading := 0.0) -> void:
 	if GfxQuality.low() or not parent.is_inside_tree():
 		return
 	var node := MeshInstance2D.new()
 	node.position = at
 	node.scale = Vector2(pixels, -pixels)
+	node.rotation = -heading
 	parent.add_child(node)
 	_animate(node, motif)
 
 
-static func play_iso(parent: Node3D, at: Vector3, motif: Motif) -> void:
+static func play_iso(parent: Node3D, at: Vector3, motif: Motif, heading := 0.0) -> void:
 	if GfxQuality.low() or not parent.is_inside_tree():
 		return
 	if _material == null:
@@ -56,6 +58,16 @@ static func play_iso(parent: Node3D, at: Vector3, motif: Motif) -> void:
 	node.material_override = _material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
+	if motif in [Motif.STEEL, Motif.ARROW]:
+		# Le mode billboard de Godot efface la rotation du nœud. Orienter le
+		# plan vers la caméra à l'impact, puis incliner son axe dans ce plan.
+		if _directed == null:
+			_directed = _material.duplicate() as StandardMaterial3D
+			_directed.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		node.material_override = _directed
+		var cam := parent.get_viewport().get_camera_3d()
+		var plane := cam.global_basis.orthonormalized() if cam != null else Basis.IDENTITY
+		node.global_basis = plane * Basis(Vector3.BACK, heading)
 	_animate(node, motif)
 
 
@@ -80,14 +92,84 @@ static func pose(motif: Motif, frame: int) -> ArrayMesh:
 ## Bande effilée en dégradé, également utilisée pour les facettes des éclats.
 func _stroke(a: Vector2, b: Vector2, wa: float, wb: float, ca: Color, cb: Color) -> void:
 	var n := (b - a).normalized().orthogonal()
-	for v: Vector2 in [a+n*wa, a-n*wa, b+n*wb, b+n*wb, a-n*wa, b-n*wb]:
-		_points.append(Vector3(v.x, v.y, 0.0))
-	_colors.append_array(PackedColorArray([ca, ca, cb, cb, ca, cb]))
+	_ribbon(a, b, n * wa, n * wb, ca, cb)
 
 
 func _shard(p: Vector2, axis: Vector2, width: float, ink: Color, edge: Color) -> void:
 	_stroke(p - axis, p, 0.0, width, ink, edge)
 	_stroke(p, p + axis * 0.55, width, 0.0, edge, ink)
+
+
+## Les deux segments adjacents partagent leur bord et leur couleur.
+## Une normale par sommet évite les coutures dans les courbes serrées.
+func _ribbon(a: Vector2, b: Vector2, na: Vector2, nb: Vector2, ca: Color, cb: Color) -> void:
+	for v: Vector2 in [a + na, a - na, b + nb, b + nb, a - na, b - nb]:
+		_points.append(Vector3(v.x, v.y, 0.0))
+	_colors.append_array(PackedColorArray([ca, ca, cb, cb, ca, cb]))
+
+
+## Le point de contact est l'origine. Une tranche fine se dessine du bas
+## vers le haut et sa queue se résorbe, sans aplat sur la silhouette.
+func _blade(t: float, ink: Color, edge: Color, white: Color) -> void:
+	var head := smoothstep(-0.15, 0.54, t)
+	var tail := smoothstep(0.10, 0.98, t)
+	var reach := 0.10 + 0.42 * (1.0 - pow(1.0 - t, 3.0))
+	var rim := Color(0.09, 0.23, 0.48, ink.a * 0.76)
+	var blue := Color(0.23, 0.66, 0.97, ink.a)
+	var silver := Color(0.76, 0.98, 1.0, edge.a)
+	var prev := Vector2.ZERO
+	var normal := Vector2.ZERO
+	var color := blue
+	var off := Vector2.LEFT * (0.17 + 0.17 * t)
+	for i in range(25):
+		var u := i / 24.0
+		var a := lerpf(-1.32, 1.24, lerpf(tail, head, u))
+		var p := Vector2(reach + 1.27 * (cos(a) - 1.0), 1.12 * sin(a))
+		var n := Vector2(1.12 * cos(a), 1.27 * sin(a)).normalized() * (sin(PI * u) * (0.038 + 0.082 * u) * edge.a)
+		var sheen := blue.lerp(silver, smoothstep(0.0, 0.88, u))
+		if i > 0:
+			_ribbon(prev, p, normal * 1.22, n * 1.22, rim, rim)
+			_ribbon(prev, p, normal, n, color, sheen)
+			_ribbon(prev + normal * 0.46, p + n * 0.46, normal * 0.32, n * 0.32, white, white)
+			_ribbon(prev + off, p + off, normal * 0.13, n * 0.13, color, sheen)
+		prev = p
+		normal = n
+		color = sheen
+	# Quelques éclats de métal de longueurs différentes suivent le tranchant.
+	for i in range(5):
+		var d := Vector2.from_angle(-0.94 + i * 0.46)
+		var age := clampf((t - 0.04 * i) * 1.35, 0.0, 1.0)
+		var p := d * (0.23 + (1.0 - pow(1.0 - age, 2.0)) * (0.8 + (i % 3) * 0.19))
+		_shard(p, d * 0.19, 0.039 * sin(PI * age), ink, white)
+
+
+## Les éclats de la flèche s'ouvrent dans le prolongement de sa tangente.
+## Deux demi-ondes de compression se séparent au point d'impact.
+func _arrow_hit(t: float, ink: Color, edge: Color, white: Color) -> void:
+	var spread := 1.0 - pow(1.0 - t, 3.0)
+	for side: int in [-1, 1]:
+		var prev := Vector2.ZERO
+		var normal := Vector2.ZERO
+		var color := edge
+		for i in range(21):
+			var u := i / 20.0
+			var a := lerpf(0.12, 2.50, u)
+			var p := Vector2(0.12 + 0.25 * cos(a), side * sin(a) * 0.66) * spread
+			var n := Vector2(0.66 * cos(a), side * 0.25 * sin(a)).normalized() * (sin(PI * u) * 0.042 * edge.a)
+			var gold := edge.lerp(ink, u)
+			if i > 0:
+				_ribbon(prev, p, normal, n, color, gold)
+				_ribbon(prev, p, normal * 0.30, n * 0.30, white, white)
+			prev = p
+			normal = n
+			color = gold
+		for i in range(3):
+			var d := Vector2.from_angle(side * (0.17 + i * 0.39))
+			var tip := d * (0.16 + spread * (1.35 - i * 0.23))
+			var tail := tip - d * (0.68 - i * 0.11) * (1.0 - t)
+			_stroke(tail, tip, 0.043 * edge.a, 0.0, ink, edge)
+			_stroke(tail, tip, 0.015 * edge.a, 0.0, white, edge)
+			_shard(tip + d * 0.12, d * 0.105, 0.027 * edge.a, edge, white)
 
 
 func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
@@ -96,10 +178,14 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 	var ink := Color(INK[motif], fade * 0.9)
 	var edge := Color(EDGE[motif], fade)
 	var white := Color(1.0, 1.0, 1.0, fade)
-	if motif in [Motif.STEEL, Motif.SHADOW, Motif.ARROW]:
+	if motif == Motif.STEEL:
+		_blade(t, ink, edge, white)
+	elif motif == Motif.ARROW:
+		_arrow_hit(t, ink, edge, white)
+	elif motif == Motif.SHADOW:
 		# La lame traverse la cible, puis se dissipe par la pointe.
 		for side: int in [-1, 1]:
-			var angle := 0.67 * side if motif != Motif.ARROW else 0.22 * side
+			var angle := 0.67 * side
 			var axis := Vector2.from_angle(angle)
 			var p := Vector2(0, 0.86) + axis * (spread - 0.52)
 			_shard(p, axis * (1.45 - t), 0.094 * fade, ink, white)
