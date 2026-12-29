@@ -94,15 +94,17 @@ func _run() -> void:
 		"max_pa": 3, "current_pa": 3, "max_pm": 3, "current_pm": 3, "statuses": []}
 	Bestiaire.apply(t4, "Tourelle à engrenages", 10)
 	ck(int(t4["max_pm"]) == 0 and int(t4["max_pa"]) == 4, "sentinelle : immobile (0 PM), +1 PA")
-	# modèles
+	# Charger après les autoloads (IsoGridView utilise Sfx).
+	var actor: GDScript = load("res://scripts/adventure_iso/AdvIsoProcActor.gd")
 	var built_ok: bool = true
 	for t5: String in Bestiaire.TYPES.keys():
-		var a: AdvIsoProcActor = AdvIsoProcActor.monster(t5, 1.85)
+		var a: Node3D = actor.monster(t5, 1.85)
 		root.add_child(a)
 		var meshes: int = a.find_children("*", "MeshInstance3D", true, false).size()
 		if meshes < 8 or a.scale.y <= 0.0:
 			built_ok = false
 			print("   modèle pauvre : ", t5, " ", meshes)
+		ck(_check_motion(a, Bestiaire.family(t5)), "impact, frappe et sort : " + t5)
 		a.play_role("attack")
 		a.set_moving(1.0)
 		await process_frame
@@ -110,3 +112,68 @@ func _run() -> void:
 	ck(built_ok, "les %d monstres se construisent et s'animent" % Bestiaire.TYPES.size())
 	print("échecs : %d" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+func _check_motion(a: Node3D, family: String) -> bool:
+	# Aucun await ici. On avance les horloges à la main avec le repos figé de la grille.
+	a.freeze_combat_idle()
+	a._process(0.0)
+	var parts: Dictionary = a.get("_parts")
+	var torso: Node3D = parts["torso"]
+	var anchor := a.transform
+	var rest := {}
+	for key: String in parts:
+		rest[key] = parts[key].transform
+	a._process(0.4)
+	if not _at_rest(parts, rest) or not is_equal_approx(a.play_role("hit"), 0.30):
+		return false
+	a._process(0.06)
+	if torso.transform.is_equal_approx(rest["torso"]):
+		return false
+	var recoil := torso.transform
+	a._process(0.25)
+	if not _at_rest(parts, rest):
+		return false
+	# Une même impulsion doit avoir la même amplitude quel que soit le découpage.
+	a.play_role("hit")
+	for i in range(3):
+		a._process(0.02)
+	if not torso.transform.is_equal_approx(recoil):
+		return false
+	a._process(0.25)
+	if not is_equal_approx(a.play_role("attack"), 0.50):
+		return false
+	a._process(0.13)
+	if float(a.get("attack_pose")) >= 0.0:
+		return false
+	a._process(0.145)
+	var melee := torso.transform
+	if not is_equal_approx(a.get("attack_pose"), 1.0) or melee.is_equal_approx(rest["torso"]):
+		return false
+	a._process(0.23)
+	if not _at_rest(parts, rest) or not is_equal_approx(a.play_role("cast"), 0.50):
+		return false
+	a._process(0.275)
+	if not is_equal_approx(a.get("attack_pose"), 1.0) or torso.transform.is_equal_approx(melee):
+		return false
+	if family in ["automate", "sentinelle"]:
+		var muzzle: Node3D = parts["arm-1" if family == "automate" else "head"]
+		if muzzle.global_basis.z.normalized().dot(a.global_basis.z.normalized()) < 0.99:
+			return false
+		var forward := muzzle.position.z
+		a._process(0.045)
+		if muzzle.position.z >= forward:
+			return false
+	# Enchaînement avant la fin du geste, avec impact simultané.
+	a.play_role("attack")
+	a.play_role("hit")
+	a._process(0.51)
+	return _at_rest(parts, rest) and a.transform.is_equal_approx(anchor)
+
+
+func _at_rest(parts: Dictionary, rest: Dictionary) -> bool:
+	for key: String in parts:
+		var pivot: Node3D = parts[key]
+		if not pivot.transform.is_equal_approx(rest[key]):
+			return false
+	return true

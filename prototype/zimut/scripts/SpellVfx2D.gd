@@ -483,7 +483,9 @@ func _arrow_flight(from: Vector2, hit: Vector2, arc: bool, delay: float = 0.0) -
 		Color(1.0, 0.79, 0.36, 0.85) if arc else Color.TRANSPARENT, false, 0.0, delay)
 	if is_inside_tree():
 		if delay == 0.0:
-			Accents.play_2d(self, hit + Vector2.DOWN * (0.86 * PX_PER_M), Accents.Motif.ARROW, PX_PER_M)
+			# Dérivée de la trajectoire en cloche au contact, indépendante du débit.
+			var tangent := hit - from + Vector2.DOWN * (PI * lift)
+			Accents.play_2d(self, hit, Accents.Motif.ARROW, PX_PER_M, -tangent.angle())
 		_impact(hit, Color(1.0, 0.95, 0.7), 45.0)
 		_pop("impact_coup", hit, 1.6 * PX_PER_M, 0.19, Color(1.0, 0.95, 0.7))
 
@@ -505,25 +507,27 @@ func _arrows(from: Vector2, to: Vector2, cells: Array, volley: bool) -> void:
 
 
 func _slash(to: Vector2, col: Color, from: Vector2 = Vector2.ZERO) -> void:
-	var hit := to+Vector2(0,-31)
-	var s := _spr("arc_tranchant",108.0,true,Color(1.0,1.0,1.0,0.84))
+	var hit := to + Vector2.UP * 31.0
+	var dir := (hit - from).normalized()
+	var s := _spr("arc_tranchant", 66.0, true, Color.WHITE)
 	if s != null:
 		s.position = hit
-		var dir := (to-from).normalized()
-		s.rotation = -0.6 if dir.x>=0.0 else 0.6
-		s.flip_h = dir.x<0.0
+		s.rotation = dir.angle() - PI * 0.5 - 0.25
+		s.modulate.a = 0.84 if GfxQuality.low() else 0.56
 		var full := s.scale
 		s.scale = full*0.55
 		var tw := create_tween()
 		tw.set_parallel(true)
 		tw.tween_property(s,"scale",full*1.10,0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(s,"position",hit+dir*12.0,0.16)
+		tw.tween_property(s,"rotation",dir.angle() - PI * 0.5 + 0.25,0.14)
 		tw.tween_property(s,"modulate:a",0.0,0.23)
 		tw.chain().tween_callback(s.queue_free)
-	Accents.play_2d(self, to, Accents.Motif.STEEL, PX_PER_M)
+	await _wait(0.06)
+	Accents.play_2d(self, hit, Accents.Motif.STEEL, PX_PER_M, -dir.angle())
 	_pop("impact_coup",hit,59.0,0.17,col.lightened(0.25))
 	_impact(hit,col,45.0)
-	await _wait(0.16)
+	await _wait(0.10)
 
 
 func _cloud(cells: Array, name: String, col: Color) -> void:
