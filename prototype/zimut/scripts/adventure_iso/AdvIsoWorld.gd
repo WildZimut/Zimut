@@ -369,7 +369,7 @@ vec3 arena_dim(vec3 col, vec2 p) {
 	vec3 floor_color = mix(col, vec3(l), 0.12 * iso_arena_on);
 	return mix(floor_color * (1.0 + 0.05 * iso_arena_on * (1.0 - art)), dim, ao);
 }
-vec3 sun_patches(vec3 col, vec2 p, float t) {
+vec3 sun_patches(vec3 col, vec2 p, float t, float crown) {
 	if (daylight < 0.5) { return col; }
 	// Deux tailles de taches, même bruit partagé. Les trouées dérivent plus lentement que les feuilles.
 	float sky = texture(noise, p * 0.017 + t * vec2(0.005, 0.002)).r;
@@ -380,9 +380,20 @@ vec3 sun_patches(vec3 col, vec2 p, float t) {
 	// Les plages vertes reçoivent un contre-jour jaune-vert, les ombres restent bleutées.
 	if (canopy > 0.5) {
 		float rain = smoothstep(0.61, 0.95, sin(t * 0.172 - 1.0));
-		tint *= mix(vec3(1.0), vec3(0.75, 0.86, 1.02), rain * (1.0 - iso_arena_on));
+		// À la tombée du jour et sous la pluie, la lumière devient diffuse.
+		// Même valeur aux deux extrémités du cycle (aube).
+		float night = smoothstep(0.72, 0.88, iso_day_phase) * (1.0 - smoothstep(0.88, 1.0, iso_day_phase));
+		float direct = (1.0 - night) * (1.0 - rain * 0.85);
 		float green = smoothstep(0.0, 0.17, col.g - max(col.r, col.b));
 		tint *= mix(vec3(1.0), mix(vec3(0.89, 1.01, 1.06), vec3(1.07, 1.12, 0.98), gap), green);
+		tint = mix(vec3(0.91, 0.95, 1.0), tint, direct);
+		tint *= mix(vec3(1.0), vec3(0.75, 0.86, 1.02), rain * (1.0 - iso_arena_on));
+		// Sous les houppiers, le bruit des feuilles ouvre des trouées dans l'ombre.
+		// On réutilise les deux lectures ci-dessus, sans texture ni passe de plus.
+		float fleck = smoothstep(0.53, 0.70, leaf) * gap * direct;
+		float shade = crown * (1.0 - 0.82 * fleck) * mix(0.45, 1.0, direct);
+		tint *= mix(vec3(1.0), vec3(0.56, 0.81, 0.89), shade);
+		tint += vec3(0.11, 0.065, 0.012) * crown * fleck;
 	}
 	// Sur l’île peinte, seuls les rouges et orangés lumineux de la lave et des foyers pulsent.
 	if (furnace > 0.5) {
@@ -406,6 +417,10 @@ vec3 sun_patches(vec3 col, vec2 p, float t) {
 	else { day_tint = mix(nuit, aube, (ph - 0.88) / 0.12); }
 	tint = mix(tint, tint * day_tint, 1.0 - 0.85 * iso_arena_on);
 	return col * mix(vec3(1.0), tint, 1.0 - 0.78 * iso_arena_on);
+}
+
+vec3 sun_patches(vec3 col, vec2 p, float t) {
+	return sun_patches(col, p, t, 0.0);
 }
 """
 
@@ -1010,7 +1025,8 @@ float pick_zone(vec2 cell) {
 	return 4.0;                                   // zone d'un sol voisin (mélange entre Nations)
 }
 
-vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy) {
+vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, out float crown) {
+	crown = 0.0;
 	vec2 cell = floor(s);
 	vec2 f = s - cell;
 	vec2 tc = (cell + 0.5) * step_m;
@@ -1058,7 +1074,11 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy) {
 			natural = mix(col, tile(pick_zone(cell), f, dx, dy), 0.46 * verge);
 		}
 		if (region < 1.5) {
-			natural *= mix(vec3(1.0), vec3(0.56, 0.81, 0.89), shade);
+			if (canopy > 0.5) {
+				crown = shade;
+			} else {
+				natural *= mix(vec3(1.0), vec3(0.56, 0.81, 0.89), shade);
+			}
 			natural *= mix(vec3(1.0), vec3(0.70, 0.93, 1.08), bank);
 			natural = mix(natural, natural * vec3(0.74, 1.07, 0.62) + vec3(0.025, 0.046, 0.0), verge);
 		} else {
@@ -1109,7 +1129,9 @@ void fragment() {
 	vec2 dx = dFdx(s) * sharpen;
 	vec2 dy = dFdy(s) * sharpen;
 	if (crisp > 0.5) {
-		ALBEDO = arena_dim(sun_patches(settlement_ground(crisp_ground(s, dx, dy)), wpos.xz, TIME), wpos.xz);
+		float crown;
+		vec3 ground = crisp_ground(s, dx, dy, crown);
+		ALBEDO = arena_dim(sun_patches(settlement_ground(ground), wpos.xz, TIME, crown), wpos.xz);
 	} else {
 	// Deux grilles de tuiles décalées d'une demi-tuile, fondues : plus aucun liseré de tuile visible.
 	vec3 ga; vec3 sa; float wa;
@@ -1346,6 +1368,42 @@ static func settlement_mask(t: Dictionary) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+## Empreinte en cases, orientée vers la droite de l'écran (+x, -z).
+## Une seule préparation par gabarit à la construction du terrain.
+static func _shadow_stamp(offset: float, lengthwise: float, across: float) -> Dictionary:
+	var stamp := {}
+	var direction := Vector2(1, -1).normalized()
+	for x: int in range(-2, 4):
+		for y: int in range(-3, 3):
+			var point := Vector2(x - offset, y + offset)
+			var along := point.dot(direction) / lengthwise
+			var side := point.cross(direction) / across
+			var weight := 1.0 - Vector2(along, side).length()
+			if weight > 0.0:
+				stamp[Vector2i(x, y)] = weight
+	return stamp
+
+
+static func _ground_cover(t: Dictionary) -> Dictionary:
+	var cover := {}
+	if t.get("biome", "") not in LANDMARKS or GfxQuality.low():
+		return cover
+	var standard: Dictionary
+	var stamps := {}
+	if t.biome == "Forêt" and DA:
+		var tree := _shadow_stamp(0.72, 2.35, 1.60)
+		stamps = {"tree": tree, "pine": tree, "big_tree": _shadow_stamp(0.94, 2.75, 2.05)}
+		standard = _shadow_stamp(0.18, 1.14, 1.05)
+	else:
+		standard = _shadow_stamp(0.52, 2.15, 2.15)
+	for o: Vector2i in t.obstacles:
+		var stamp: Dictionary = stamps.get(t.obstacles[o], standard)
+		for delta: Vector2i in stamp:
+			var to := o + delta
+			cover[to] = maxf(float(cover.get(to, 0.0)), float(stamp[delta]))
+	return cover
+
+
 ## Masque du sol flouté. R = sentier, G = contact, B = lit, A = ombre portée.
 static func ground_mask(t: Dictionary) -> ImageTexture:
 	var size: Vector2i = t["size"]
@@ -1354,15 +1412,7 @@ static func ground_mask(t: Dictionary) -> ImageTexture:
 	var paths: Dictionary = t["paths"]
 	var obstacles: Dictionary = t["obstacles"]
 	var water: Dictionary = _surface_water(t)
-	var cover: Dictionary = {}
-	if t.get("biome", "") in LANDMARKS and not GfxQuality.low():
-		for o: Vector2i in obstacles:
-			# Lumière depuis la gauche, ombre déportée vers la droite.
-			for dx: int in range(-1, 3):
-				for dy: int in range(-2, 2):
-					var weight := maxf(0.0, 1.0 - Vector2(dx - 0.52, dy + 0.52).length() / 2.15)
-					var to := o + Vector2i(dx, dy)
-					cover[to] = maxf(float(cover.get(to, 0.0)), weight)
+	var cover := _ground_cover(t)
 	# Prolonger le pavage jusqu’au pied du tablier sur les deux berges.
 	var landings: Dictionary = {}
 	for b: Dictionary in t.get("bridges", []):
