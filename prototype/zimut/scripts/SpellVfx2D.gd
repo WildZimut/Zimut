@@ -608,6 +608,7 @@ func _wave(from: Vector2, to: Vector2) -> void:
 		tw.tween_property(s, "modulate:a", 0.0, 0.3)
 		tw.chain().tween_callback(s.queue_free)
 	await _wait(0.26)
+	Accents.play_2d(self, to, Accents.Motif.WATER, PX_PER_M)
 	_ring(to, Color(0.60, 0.85, 1.0), 120.0)
 	_impact(to, Color(0.70, 0.90, 1.0), 80.0)
 
