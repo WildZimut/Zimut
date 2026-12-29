@@ -126,7 +126,7 @@ func setup(gp: Vector2i) -> void:
 
 
 func refresh() -> void:
-	set_process(spell_target_ok or aoe_hl or flash > 0.0 or hover)
+	set_process(blast_hl or spell_target_ok or aoe_hl or flash > 0.0 or hover)
 	queue_redraw()
 
 
@@ -137,7 +137,7 @@ func _process(delta: float) -> void:
 	_frame += 1
 	if flash > 0.0 or _frame % GfxQuality.redraw_stride() == 0:
 		queue_redraw()
-	if not (spell_target_ok or aoe_hl or flash > 0.0 or hover):
+	if not (blast_hl or spell_target_ok or aoe_hl or flash > 0.0 or hover):
 		set_process(false)
 
 
@@ -374,10 +374,6 @@ func _draw() -> void:
 	# Zone annoncée (V484) : rouge pulsant, lisible sous les surbrillances de jeu.
 	if blast_hl:
 		draw_colored_polygon(_diamond(0.9), Color(0.95, 0.16, 0.12, 0.26 + 0.16 * pulse))
-		_outline(_diamond(0.9), Color(1.0, 0.42, 0.30, 0.75 + 0.25 * pulse), 2.5)
-		var font_b: Font = ThemeDB.fallback_font
-		draw_string_outline(font_b, Vector2(-20, 4), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, 4, Color(0, 0, 0, 0.65))
-		draw_string(font_b, Vector2(-20, 4), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, Color(1.0, 0.86, 0.80))
 	# Aura de chef : halo doré très discret, sous toutes les autres surbrillances.
 	if aura_hl:
 		draw_colored_polygon(_diamond(0.92), Color(1.0, 0.84, 0.30, 0.10))
@@ -452,5 +448,13 @@ func _draw() -> void:
 			var font: Font = ThemeDB.fallback_font
 			draw_string_outline(font, Vector2(-30, 8), Loc.t("%d PM" % path_cost), HORIZONTAL_ALIGNMENT_CENTER, 60, 20, 6, Color(0, 0, 0, 0.9))
 			draw_string(font, Vector2(-30, 8), Loc.t("%d PM" % path_cost), HORIZONTAL_ALIGNMENT_CENTER, 60, 20, Color(1, 1, 0.8))
+	# Garder le danger au-dessus des aplats de portée, sans recouvrir le
+	# contour de ciblage, le coût en PM ou le centre du trajet.
+	if blast_hl:
+		_outline(_diamond(0.96), Color(1.0, 0.25, 0.14, 0.8 + 0.2 * pulse), 3.0)
+		var font_b: Font = ThemeDB.fallback_font
+		var point := Vector2(18, 5)
+		draw_string_outline(font_b, point, "!", HORIZONTAL_ALIGNMENT_CENTER, 32, 18, 4, Color(0.26, 0.02, 0.0, 0.95))
+		draw_string(font_b, point, "!", HORIZONTAL_ALIGNMENT_CENTER, 32, 18, Color(1.0, 0.85, 0.70))
 	if flash > 0.0:
 		draw_colored_polygon(_diamond(1.0), Color(1, 0.95, 0.7, flash * 0.6))

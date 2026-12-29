@@ -707,13 +707,8 @@ func refresh_highlights() -> void:
 			if String(state.get(c4, "")) == "":
 				state[c4] = "threat"
 	# zones préparées par les monstres (règles dynamiques) : toujours visibles
-	var dz_cells: Dictionary = {}
-	for dz: Dictionary in game_manager.get("dangers") if game_manager.get("dangers") != null else []:
-		for c6: Vector2i in dz["cells"]:
-			dz_cells[c6] = true
-			var cur: String = String(state.get(c6, ""))
-			state[c6] = "danger" if cur in ["", "threat"] else cur + "_danger"
-	_update_danger_marks(dz_cells)
+	var dangers: Variant = game_manager.get("dangers")
+	_update_danger_marks(_merge_dangers(state, dangers if dangers is Array else []))
 	for c5: Vector2i in _cells.keys():
 		_paint(c5, String(state[c5]))
 	_sync_nolos_marks(state)
@@ -835,6 +830,19 @@ func _declutter_previews() -> void:
 		placed.append({"sp": sp, "w": w, "h": h})
 
 
+## Une seule surimpression par case, même si plusieurs ennemis y préparent une attaque.
+static func _merge_dangers(state: Dictionary, zones: Array) -> Dictionary:
+	var marked := {}
+	for zone: Dictionary in zones:
+		for c: Vector2i in zone.cells:
+			if marked.has(c) or not state.has(c):
+				continue
+			marked[c] = true
+			var previous := String(state[c])
+			state[c] = "danger" if previous in ["", "threat"] else previous + "_danger"
+	return marked
+
+
 ## Petits « ! » rouges qui pulsent au-dessus des zones préparées.
 var _danger_marks: Dictionary = {}
 func _update_danger_marks(cells: Dictionary) -> void:
@@ -896,7 +904,6 @@ func _paint(c: Vector2i, st: String) -> void:
 		"start": col = Color(0.30, 0.62, 1.0, 0.85)
 		"hero": col = Color(0.30, 0.62, 1.0, 0.40)
 		"hero_sel": col = Color(1.0, 0.85, 0.25, 0.95)
-		"move_danger", "path_danger": col = Color(1.0, 0.28, 0.14, 0.90)
 		_:
 			col = Color(0.10, 0.16, 0.05, 0.62) if biome == "Forêt" else Color(1.0, 0.98, 0.88, 0.50)
 			if AdvIsoWorld.DA:
@@ -923,7 +930,12 @@ func _paint(c: Vector2i, st: String) -> void:
 	mi.scale = Vector3.ONE * lerpf(0.55, 1.0, k) if k < 1.0 else Vector3.ONE
 	if danger:
 		mat.albedo_color = Color(1, 1, 1, col.a)
-		mat.albedo_texture = _danger_texture(Color(col.r, col.g, col.b))
+		var rim := Color.TRANSPARENT
+		match st:
+			"target": rim = BoardColors.TARGET
+			"ally": rim = BoardColors.ALLY
+			"aoe_range": rim = BoardColors.AOE
+		mat.albedo_texture = _danger_texture(Color(col.r, col.g, col.b), rim)
 		return
 	mat.albedo_color = col
 	if st in STRONG_STATES:
@@ -944,8 +956,8 @@ func _paint(c: Vector2i, st: String) -> void:
 ## Case de sort / déplacement qui chevauche une zone préparée : remplissage à la couleur du sort,
 ## bord rouge épais et fines hachures rouges.
 static var _danger_texs: Dictionary = {}
-static func _danger_texture(base: Color) -> Texture2D:
-	var key: String = base.to_html(false)
+static func _danger_texture(base: Color, rim := Color.TRANSPARENT) -> Texture2D:
+	var key: String = base.to_html(false) + rim.to_html()
 	if _danger_texs.has(key):
 		return _danger_texs[key]
 	var n: int = 64
@@ -959,6 +971,8 @@ static func _danger_texture(base: Color) -> Texture2D:
 				c = Color(0.25, 0.25, 0.25, 1.0)
 			elif d < 7:
 				c = red
+			elif d < 11 and rim.a > 0.0:
+				c = rim
 			elif (x + y) % 16 < 3:
 				c = Color(red.r, red.g, red.b, 0.85)
 			else:
