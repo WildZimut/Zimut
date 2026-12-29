@@ -53,13 +53,34 @@ Cette recette complémentaire requiert le mécanisme de la [PR 726](https://gith
 godot --headless --path . -s tests/sim_phase6_gardien.gd
 ```
 
-Le test forme un duo Tank et Chasseur de niveau 12. Il tire un lot d’objets par niveau du 1 au 12 avec la graine 61234 et utilise l’équipement automatique, soit 15 pièces équipées. Il lance le vrai combat de la quatrième salle avec la graine 802 et réinitialise les identifiants avant chaque essai, car le comportement des sbires en dépend. L’ordre du duo est le même pour les deux stratégies sur un même plateau.
+Le duo Tank et Chasseur est au niveau 12. Il tire un lot d’objets par niveau du 1 au 12 avec la graine 61234 et utilise l’équipement automatique, soit 15 pièces équipées. Le test réinitialise les identifiants avant chaque essai, car le comportement des sbires en dépend. En ISO, il reconstruit la géométrie de la quatrième salle de la Forêt, applique les PV du mode ISO, utilise les monstres procéduraux et fixe la graine du placement.
 
-| Configuration du moteur | Premier héros | Sortir de la zone | Briser les racines par des frappes |
+Dès que le Gardien annonce les racines, le héros tente de sortir des cases rouges ou privilégie une frappe directe sur le Gardien. Après sa sortie, il peut se soigner ou attaquer les sbires. Les deux réponses peuvent réduire la défense du Gardien de 40 %. Quand les racines ne touchent personne, il perd aussi un tour.
+
+### Quatre exemples de victoire
+
+Le contrôle exige le contre prévu, la fin de la salle, la première victoire, un gain d’or et la cohérence entre la Pierre reçue et le tirage. Le résultat est enregistré en mémoire.
+
+| Plateau | Premier héros | Sortir de la zone | Briser les racines par des frappes |
 |---|---|---|---|
-| Classique | Tank | Victoire en 14 rounds | Victoire en 10 rounds |
-| Règles ISO | Chasseur | Victoire en 6 rounds | Victoire en 5 rounds |
+| Classique | Tank | 5 rounds, graine 803 | 5 rounds, graine 803 |
+| ISO | Chasseur | 10 rounds, graine 809 | 6 rounds, graine 822 |
 
-La décision change pendant la fenêtre des racines. Pour la sortie, le héros quitte la zone et conserve sa position. Pour la frappe, il privilégie un sort d’attaque jouable sur le Gardien. Le contrôle exige une vraie fenêtre de faiblesse avant la victoire, une salle terminée, un gain d’or et la cohérence entre la Pierre reçue et le tirage. Le résultat est enregistré en mémoire.
+Ces exemples ont été retenus pour vérifier que chaque réponse est jouable. En ISO, le placement diffère entre ces deux exemples. Ils ne mesurent ni l’avantage d’une réponse sur l’autre ni la difficulté moyenne.
 
-Il s’agit de scénarios gagnants sélectionnés pour tester les deux réponses. Les essais exploratoires ont aussi produit des défaites, en particulier sans équipement. Ne pas comparer la vitesse des deux plateaux à partir de ces quatre cas. La disposition réelle d’une salle à l’écran et les actions au toucher sont hors du périmètre du simulateur.
+### Série ISO avec les défaites
+
+```sh
+godot --headless --path . -s tests/sim_phase6_gardien.gd -- serie_iso
+```
+
+La série utilise les graines 802 à 823 et les deux ordres du duo. Pour chacun des 44 départs, les deux stratégies jouent sur le même placement. Un combat inachevé ou une action refusée fait échouer le contrôle. Une défaite est un résultat valide.
+
+| Consigne | Combats | Victoires | Contres réalisés | Victoires avec le contre prévu |
+|---|---:|---:|---:|---:|
+| Sortie | 44 | 6 | 14 | 2 |
+| Frappe | 44 | 9 | 8 | 2 |
+
+Sur les 44 départs, les deux consignes gagnent dans 6 cas. La frappe l’emporte seule dans 3 cas. Aucun départ ne donne une victoire à la seule sortie. Les deux stratégies échouent dans 35 cas. Une victoire peut survenir sans que le contre soit réalisé, par exemple si le Gardien tombe avant la résolution des racines.
+
+Le placement initial et la capacité du duo à survivre jusqu’aux racines restent à examiner en jeu. Ces essais concernent un duo et un équipement précis. Ils ne mesurent ni le taux de victoire des joueurs ni le confort tactile. Une série exploratoire antérieure a donné 8 victoires sur 88, mais le planificateur et les actions autorisées après la sortie ont aussi évolué. La différence ne permet donc pas d’isoler l’effet de l’étourdissement.
