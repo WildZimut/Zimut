@@ -415,7 +415,7 @@ func play(style: String, from: Vector3, to: Vector3, cells: Array, col: Color, c
 		"ice": await _rise(cells, "pique_glace", 2.1, Color(0.6, 0.9, 1.0), true)
 		"shield": await _shield(from, to)
 		"arrow", "volley": await _arrows(from, to, cells, style == "volley")
-		"slash": await _slash(to)
+		"slash": await _slash(to, from)
 		"poison": await _cloud(cells)
 		"leaves": await _leaves(cells)
 		"shadow": await _shadow(cells)
@@ -830,7 +830,8 @@ func _arrow(from: Vector3, hit: Vector3, delay: float, arc: bool) -> void:
 	if tail != null:
 		_fade_free(tail, 0.10)
 	if delay == 0.0:
-		Accents.play_iso(self, hit - Vector3.UP * 0.86, Accents.Motif.ARROW)
+		var tangent := hit - from + Vector3.DOWN * (PI * lift)
+		Accents.play_iso(self, hit, Accents.Motif.ARROW, _screen_angle(hit - tangent * 0.01, hit))
 	_impact(hit, 1.0, Color(1.0, 0.95, 0.7))
 	_fade_free(a, 0.1)
 
@@ -847,20 +848,21 @@ func _impact(p: Vector3, s: float, col: Color) -> void:
 
 # ── coup de lame ───────────────────────────────────────────────────────
 
-func _slash(to: Vector3) -> void:
+func _slash(to: Vector3, from: Vector3) -> void:
 	var p: Vector3 = to + Vector3(0, 1.0, 0)
-	var sl: MeshInstance3D = spr("arc_tranchant", 1.0, true)
+	var tint := Color(1.0, 1.0, 1.0, 0.84 if GfxQuality.low() else 0.56)
+	var sl: MeshInstance3D = spr("arc_tranchant", 0.88, true, 0, false, tint)
 	sl.position = p
-	var sp: float = randf_range(-0.7, 0.7)
+	var heading := _screen_angle(from, p)
+	var sp := heading + PI * 0.5 + 0.25
 	_p(sl, "spin", sp)
-	_p(sl, "flip", -1.0 if randf() > 0.5 else 1.0)
 	sl.scale = Vector3.ONE * 0.6
 	var tw: Tween = create_tween()
-	tw.tween_property(sl, "scale", Vector3.ONE * 1.35, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_tp(tw.parallel(), sl, "spin", sp, sp + 0.5, 0.14)
-	tw.tween_callback(func() -> void: _fade_free(sl, 0.1))
+	tw.tween_property(sl, "scale", Vector3.ONE * 1.10, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tp(tw.parallel(), sl, "spin", sp, sp - 0.5, 0.14)
+	tw.tween_callback(func() -> void: _fade_free(sl, 0.1, 0.0, tint))
 	await _wait(0.06)
-	Accents.play_iso(self, to, Accents.Motif.STEEL)
+	Accents.play_iso(self, p, Accents.Motif.STEEL, heading)
 	_impact(p, 0.9, Color(1, 1, 1))
 
 
