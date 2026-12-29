@@ -1556,6 +1556,8 @@ func _begin_turn(e: Dictionary) -> void:
 	e["_concentre_next"] = false
 	e["_garde"] = false
 	e["_ferveur_used"] = false
+	e.erase("_pack_used")
+	e.erase("_pine_used")
 	e["_start_pos"] = pos_of(e)
 	e["_mastery_hit_used"] = false
 	e["_mastery_heal_used"] = false
@@ -3052,6 +3054,17 @@ func _passives_on_hit(caster: Dictionary, t: Dictionary, dealt: int) -> void:
 ## Effets d'objets déclenchés à l'impact : vol de vie, poison de l'arme.
 func _on_hit_item_effects(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype: String) -> void:
 	var afx: Dictionary = attacker.get("fx", {})
+	if dmg > 0 and attacker.team != tgt.team and not attacker.get("terrain", false):
+		var heal := int(tgt.get("fx", {}).get("pine_heal", 0))
+		if heal > 0 and is_alive(tgt) and not tgt.has("_pine_used") and Combat.manhattan(pos_of(attacker), pos_of(tgt)) == 1:
+			tgt._pine_used = true
+			_do_heal(tgt, tgt, mini(heal, dmg))
+		var bonus := int(afx.get("pack_pm", 0))
+		if bonus > 0 and not is_alive(tgt) and is_alive(attacker) and not attacker.has("_pack_used") \
+				and active_entity.get("uid", -1) == attacker.uid and tgt.get("entity_type") == "Enemy" and not tgt.get("terrain", false):
+			attacker._pack_used = true
+			attacker.current_pm += bonus
+			fx.emit("status", {"target": attacker, "text": "Meute +%d PM" % bonus, "color": Color(0.44, 0.94, 0.49), "good": true})
 	if afx.is_empty():
 		return
 	var ls: int = int(afx.get("lifesteal", 0))

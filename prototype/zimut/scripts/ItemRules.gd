@@ -13,7 +13,11 @@ const STAT_SHORT := {"vita": "V", "force": "F", "intelligence": "I", "agility": 
 const STAT_NAME := {"vita": "Vitalité", "force": "Force", "intelligence": "Intelligence",
 	"agility": "Agilité", "wisdom": "Sagesse", "defense": "Défense"}
 
+const PINE := "Pins · +3 PV après le premier coup adjacent subi par tour"
+const PACK := "Meute · +1 PM après la première élimination de ton tour"
 const FX_LABEL := {
+	"pine_heal": "Embuscade sous les pins · +%d PV au premier coup adjacent par tour",
+	"pack_pm": "Meute de loups gris · +%d PM à la première élimination de ton tour",
 	"crit": "Critique +%d%%", "phys_pct": "Dégâts physiques +%d%%", "lifesteal": "Vol de vie %d%%", "mag_pct": "Dégâts magiques +%d%%",
 	"mres": "Résistance magie +%d%%", "heal_pct": "Soins +%d%%", "pa": "+%d PA", "pm": "+%d PM", "po": "+%d Portée",
 	"poison_pct": "Poisons +%d%%", "bless_def": "Bénit l'équipe (+%d%% défense)",
@@ -115,6 +119,10 @@ static func _num(text: String, pattern: String) -> int:
 
 static func parse_effect(text: String) -> Dictionary:
 	var out: Dictionary = {}
+	if text == PINE:
+		return {"pine_heal": 3}
+	if text == PACK:
+		return {"pack_pm": 1}
 	var t: String = text.strip_edges().to_lower()
 	if t == "" or t == "-" or t.begins_with("effet sp"):
 		return out
