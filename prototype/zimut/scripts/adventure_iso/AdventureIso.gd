@@ -1636,6 +1636,8 @@ func _talk_villager(i: int) -> void:
 	var line: String = AdvIsoVillagerLife.line_for(metier, "idle", _villager_rng)
 	if line == "":
 		line = String(VILLAGER_LINES[int(v["line"])])
+	if zone_id == "foret_sylve":
+		line += "\n\n" + Secrets.hint(manager.state)
 	var b: Label = U.lbl(line, 22, U.C_TXT)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size = Vector2(620, 0)
@@ -1778,8 +1780,16 @@ func _open_quest_log() -> void:
 		_atlas.open_quests()
 
 
+const Secrets := preload("res://scripts/SylveSecrets.gd")
+
 func _on_cell_changed(cell: Vector2i) -> void:
 	super._on_cell_changed(cell)
+	if zone_id == "foret_sylve" and manager != null and AdventureTerrain.walkable(zone_id, cell):
+		var clue := Secrets.visit(manager.save, manager.state, cell, AdvIsoWorld.is_night())
+		if not clue.is_empty():
+			manager.persist()
+			_refresh_info()
+			_show_toast(clue)
 	if manager != null and not manager.refresh_quests().is_empty():
 		_show_info("📜  Quête accomplie", "Retournez voir qui vous l'a confiée.", U.C_GOLD, 4.0)
 		_refresh_npc_marks()
