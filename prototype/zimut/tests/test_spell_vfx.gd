@@ -82,6 +82,14 @@ func _run() -> void:
 	await create_timer(1.6).timeout
 	check(grid.vfx.get_child_count() == 0, "plus aucun sprite ni accent de sort après la salve")
 	check(layer.get_child_count() <= base + 2, "couche FX revenue au repos (%d, base %d)" % [layer.get_child_count(), base])
+	# Main a lancé deux boucles Ogg (musique et ambiance). Les arrêter après les
+	# contrôles pour que le serveur audio libère les lectures avant la fermeture.
+	main.queue_free()
+	for player: Node in root.get_node("Music").get_children():
+		if player is AudioStreamPlayer:
+			player.stop()
+	await process_frame
+	await process_frame
 	pm.delete_save(4)
 	print("ÉCHECS : %d" % fails)
 	quit(1 if fails > 0 else 0)
