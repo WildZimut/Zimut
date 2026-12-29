@@ -130,7 +130,12 @@ func check_hud(iso: bool) -> void:
 	check(gm.terrain[AIM] == "herbe" and ui._log_history.is_empty(), "aucun effet avant confirmation")
 	grid._set_hover(Vector2i(-1, -1))
 	check(not ui._tip_panel.visible, "retrait au survol invalide")
+	gm.terrain[AIM] = "vapeur"
+	gm._terrain_expiry[AIM] = {"kind":"vapeur", "round":gm.turn_count + 1}
 	grid._set_hover(AIM)
+	check(ui._tip_label.text.contains("retour à l’eau dans 1 round"), "durée restante sur le plateau")
+	gm.terrain[AIM] = "herbe"
+	check(gm.terrain_countdown(AIM).is_empty(), "ancienne expiration ignorée")
 	gm.selected_spell = null
 	gm.spell_selected.emit(null)
 	check(not ui._tip_panel.visible, "annulation du sort")
