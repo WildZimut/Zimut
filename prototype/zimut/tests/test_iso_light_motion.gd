@@ -216,6 +216,40 @@ func _check_sylve_scene(world: GDScript) -> void:
 	counter.track_minute = true
 	counter.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	check(counter._last_minute.is_empty() and counter._samples.is_empty(), "reprise après veille")
+	counter.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	counter.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	counter._record_frame(65000000)
+	check(counter._elapsed_us == 0 and counter._minute_text() == "Mesure suspendue", "reprise avant le retour au premier plan")
+	counter.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	counter.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	counter.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	counter._record_frame(65000000)
+	check(counter._samples.is_empty(), "retour au premier plan avant la reprise")
+	counter.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	var debug_before: bool = settings.show_perf
+	settings.show_perf = true
+	settings.graphics_quality = 0
+	root.add_child(counter)
+	for i in range(2999):
+		counter._record_frame(20000)
+	check(counter._minute_text() == "Mesure 59 / 60 s", "la mesure ne finit pas en avance")
+	counter._record_frame(1020000)
+	counter._process(0.6)
+	var detail: String = counter._minute_text()
+	check(detail.contains("61.0 s") and detail.contains("p99 20.0 ms") and detail.contains("max 1020.0 ms"), "durée du relevé et blocage réel à l’écran")
+	check(counter.text.contains(detail) and detail.contains("3000 images") and detail.contains("Auto (") and detail.contains("vue "), "profil et vue accessibles sans les journaux")
+	check(counter.mouse_filter == Control.MOUSE_FILTER_IGNORE, "le compteur ne capte pas les gestes")
+	for line: String in detail.split("\n"):
+		var width := counter.get_theme_font("font").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		check(width < 960, "ligne de mesure sur une demi-largeur de référence")
+	counter._record_frame(16000)
+	check(counter._minute_text() == detail, "résultat stable pendant le relevé suivant")
+	counter.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	counter.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(counter.text == "Mesure 0 / 60 s" and counter._last_frame == 0, "nouvelle série après interruption")
+	counter._process(0.6)
+	check(not counter.text.contains("10000 i/s") and not counter.text.contains("1020.0 ms"), "aucun débit fictif ou pic périmé à la reprise")
+	settings.show_perf = debug_before
 	counter.free()
 	settings.graphics_quality = saved
 	gm.active_save = previous
