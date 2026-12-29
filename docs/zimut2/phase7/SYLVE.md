@@ -46,13 +46,15 @@ La Sylve ISO reste la scène pilote. Les effets de sorts sont communs au combat 
 
 Dans Réglages → Général, activer le mode Debug avant d'entrer dans la Sylve ISO. Dans Graphismes, choisir le palier puis recharger la scène. Auto conserve le choix automatique du jeu. La nappe météo de proximité est absente en Économie, avec 128 instances en Haute et 160 en Ultra. Les 32 instances supplémentaires en Ultra sont réservées à la pluie.
 
-Le compteur court reste disponible. La ligne « 60 s » affiche la médiane et le 95e centile du dernier intervalle complet. Durant le relevé, éviter de suspendre l'application ou de changer de scène. Refaire le même parcours, du chemin à la berge puis au village. À 60 images/s, le budget moyen est de 16,7 ms par image. Conserver les mesures et captures séparément pour chaque palier et pour chaque version.
+Après la première minute, conserver une capture des deux lignes du relevé sous le compteur court. Elles restent visibles pendant la minute suivante. La première donne la durée réelle, le débit, la médiane, le 95e centile et le nombre d’images dépassant 25 ms. La seconde donne le 99e centile, l’image la plus lente, le nombre d’images, le profil et les dimensions logiques de la vue. Auto précise le palier choisi par le jeu. Les dimensions affichées sont celles de la vue Godot et peuvent différer de la résolution physique de l’écran.
+
+Un blocage actif compte intégralement, même si le dernier intervalle dépasse une minute. La mise en veille ou la perte de focus efface le relevé. Une nouvelle minute commence lorsque le jeu est de nouveau actif au premier plan. Refaire le même parcours, du chemin à la berge puis au village. À 60 images/s, le budget moyen est de 16,7 ms par image. Conserver les mesures et captures séparément pour chaque palier et pour chaque version.
 
 ### Contrôles automatisés
 
 Depuis un projet importé sous Godot 4.7.2, utiliser un profil de test isolé. Certains scénarios écrivent dans des emplacements de sauvegarde de test.
 
-- `test_iso_light_motion.gd` vérifie les accès aux ponts, la réaction des plantes, les paliers météo, les envolées, les matériaux et un intervalle synthétique de 60 s.
+- `test_iso_light_motion.gd` vérifie les accès aux ponts, la réaction des plantes, les paliers météo, les envolées, les matériaux, les interruptions Android simulées et deux séries synthétiques de 60 et 61 s.
 - `test_iso_ponts.gd` charge les groupes de monstres après les autoloads. `test_iso_combat.gd` valide le départ solo puis recrute les deux compagnons au niveau du troisième emplacement. Il vérifie les modèles des trois classes, l'alignement des tuiles même aux coordonnées négatives et l'issue du combat automatique.
 - `test_attack_vfx_polish.gd` contrôle les 11 motifs, leur budget de géométrie, le moment de l'impact, les deux vues et le nettoyage. `test_debug_reglages.gd` mesure la hauteur du contenu des six onglets.
 
@@ -72,7 +74,7 @@ La scène de référence reste la Sylve ISO. Les modèles des héros, les collis
 | 7.5 et 7.11 | Les seuils reflètent les lumières des maisons. En cas de chevauchement des noms, la bâtisse visée passe en premier, puis la plus proche. | Dézoomer au village et sélectionner deux entrées voisines. Les zones tactiles et les repères de la carte restent disponibles. |
 | 7.6 et 7.7 | Les papillons s’écartent et s’élèvent au passage du héros. Les pas soulèvent des brins verts hors des sentiers et une poussière plus longue sur les pavés. | Marcher de la prairie au pont puis s’arrêter sur le tablier. |
 | 7.8 | Les spores, la tornade et les runes sont livrées séparément dans la [PR 731](https://github.com/WildZimut/Zimut/pull/731). | Lancer le même sort dans les deux vues et vérifier la cible au centre de la zone. |
-| 7.12 | Les textures des particules sont préparées selon le biome. Le compteur de 60 s donne aussi le débit et les images de plus de 25 ms. | Relever la médiane, le p95, les images lentes et le profil. Le journal de débogage indique aussi p99, maximum et dimensions de la vue. |
+| 7.12 | Les textures des particules sont préparées selon le biome. Le compteur de 60 s donne aussi le débit et les images de plus de 25 ms. | Relever la médiane, le p95, les images lentes et le profil. Le p99, le maximum et les dimensions sont visibles à l’écran et dans le journal. |
 
 La mise en veille interrompt la mesure. Un blocage du jeu pendant une session active reste comptabilisé. Ne pas confondre les valeurs de test sur une minute synthétique avec des mesures Android.
 

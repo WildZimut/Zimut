@@ -19,6 +19,9 @@ var track_minute := false
 var _samples: Array[float] = []
 var _elapsed_us := 0
 var _last_minute := ""
+var _minute_detail := ""
+var _paused := false
+var _focus_lost := false
 
 
 func _ready() -> void:
@@ -43,6 +46,8 @@ func _exit_tree() -> void:
 
 
 func _on_process_frame() -> void:
+	if track_minute and (_paused or _focus_lost):
+		return
 	_t0 = Time.get_ticks_usec()
 	if _last_frame > 0:
 		var dt := _t0 - _last_frame
@@ -55,17 +60,47 @@ func _on_process_frame() -> void:
 
 
 func _notification(what: int) -> void:
-	if track_minute and what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
-		_samples.clear()
-		_elapsed_us = 0
-		_last_minute = ""
-		_last_frame = 0
+	if not track_minute:
+		return
+	# Une notification Android peut masquer la vue sans mettre le jeu en veille.
+	# La reprise et le retour au premier plan arrivent dans les deux ordres.
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			_paused = true
+		NOTIFICATION_APPLICATION_RESUMED:
+			_paused = false
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_focus_lost = true
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			_focus_lost = false
+		_:
+			return
+	_samples.clear()
+	_elapsed_us = 0
+	_last_minute = ""
+	_minute_detail = ""
+	_last_frame = 0
+	_acc.clear()
+	_scene_max = 0.0
+	_draw_max = 0.0
+	_t0 = 0
+	_t1 = 0
+	if is_inside_tree():
+		text = _minute_text()
+
+
+func _minute_text() -> String:
+	if _paused or _focus_lost:
+		return "Mesure suspendue"
+	if _last_minute.is_empty():
+		return "Mesure %d / 60 s" % floori(_elapsed_us / 1000000.0)
+	return _last_minute + "\n" + _minute_detail
 
 
 ## Durées réelles entre deux images. Un blocage du jeu reste compté,
 ## même s’il dure plusieurs secondes. Une mise en veille interrompt la série.
 func _record_frame(dt_us: int) -> void:
-	if dt_us <= 0:
+	if dt_us <= 0 or _paused or _focus_lost:
 		return
 	_elapsed_us += dt_us
 	_samples.append(dt_us / 1000.0)
@@ -77,15 +112,20 @@ func _record_frame(dt_us: int) -> void:
 	var p95 := _samples[ceili(count * 0.95) - 1]
 	var fps := count * 1000000.0 / _elapsed_us
 	var slow := count - _samples.bsearch(25.0, false)
-	_last_minute = "60 s · %.1f i/s · médiane %.1f ms · p95 %.1f ms · %d >25 ms" % [fps, median, p95, slow]
+	_last_minute = "%.1f s · %.1f i/s · médiane %.1f ms · p95 %.1f ms · %d >25 ms" % [_elapsed_us / 1000000.0, fps, median, p95, slow]
 	var p99 := _samples[ceili(count * 0.99) - 1]
-	var detail := " · p99 %.1f ms · max %.1f ms · %d images" % [p99, _samples.back(), count]
+	_minute_detail = "p99 %.1f ms · max %.1f ms · %d images" % [p99, _samples.back(), count]
 	if is_inside_tree():
 		var settings := get_node_or_null("/root/GameSettings")
 		if settings != null:
-			detail += " · " + GfxQuality.LABELS[clampi(int(settings.graphics_quality), 0, GfxQuality.LABELS.size() - 1)]
-		detail += " · " + str(get_viewport().get_visible_rect().size)
-	print("Sylve ISO · ", _last_minute, detail)
+			var quality := clampi(int(settings.graphics_quality), 0, GfxQuality.LABELS.size() - 1)
+			var profile: String = GfxQuality.LABELS[quality]
+			if quality == 0:
+				profile += " (" + GfxQuality.LABELS[1 if GfxQuality.low() else 2] + ")"
+			_minute_detail += " · " + profile
+		var view := get_viewport().get_visible_rect().size
+		_minute_detail += " · vue %d × %d" % [roundi(view.x), roundi(view.y)]
+	print("Sylve ISO · ", _last_minute, " · ", _minute_detail)
 	_samples.clear()
 	_elapsed_us = 0
 
@@ -114,9 +154,9 @@ func _process(delta: float) -> void:
 	_clock = 0.0
 	while _acc.size() > 240:
 		_acc.remove_at(0)
-	text = summary(_acc, _scene_max, _draw_max)
+	text = summary(_acc, _scene_max, _draw_max) if not _acc.is_empty() else "…"
 	if track_minute:
-		text += "\n" + (_last_minute if not _last_minute.is_empty() else "Mesure %.0f / 60 s" % (_elapsed_us / 1000000.0))
+		text += "\n" + _minute_text()
 	var cache := get_node_or_null("/root/AssetCache")
 	if cache != null:
 		text += "\ncache %s" % str(cache.call("diagnostics"))
