@@ -73,11 +73,21 @@ func _check_quality(world: GDScript, t: Dictionary, zone: String) -> void:
 	var settings := root.get_node("GameSettings")
 	var saved: int = settings.graphics_quality
 	var walls: Dictionary = t.obstacles.duplicate()
+	var wet: Dictionary = t.water.duplicate()
+	var surface: Dictionary = world._surface_water(t)
 	var expected: Array = []
 	for quality: int in [2, 1]:
 		settings.graphics_quality = quality
 		var rng := RandomNumberGenerator.new()
 		rng.seed = absi(zone.hash()) + 77031
+		var water: MeshInstance3D = world._build_water(t)
+		var liquid := water.material_override as ShaderMaterial
+		var woods := zone == "foret_sylve" and quality == 2 and bool(world.DA)
+		_check(liquid.shader.get_shader_uniform_list().size() > 0, zone + " / compilation de l'eau")
+		_check((liquid.get_shader_parameter("canopy") == 1.0) == woods, zone + " / reflets réservés à la Sylve en Haute")
+		_check(float(liquid.get_shader_parameter("speed")) == (1.0 if quality == 2 else 0.0), zone + " / vitesse du clapot")
+		_check(wet == t.water and surface == world._surface_water(t), zone + " / rives et tabliers conservés")
+		water.free()
 		var scene: Node3D = world._build_decor(t, rng)
 		var effect := scene.get_node_or_null("Embruns" if zone == "foret_sylve" else "Fumerolles") as MultiMeshInstance3D
 		_check((effect != null) == (quality == 2), zone + " / particules en qualité haute uniquement")
