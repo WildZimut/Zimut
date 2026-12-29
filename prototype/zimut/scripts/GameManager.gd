@@ -1598,6 +1598,8 @@ func _begin_turn(e: Dictionary) -> void:
 	e.erase("charge_spent")
 	_resolve_dangers(e)
 	_check_deaths()
+	if is_alive(e) and not game_over and e.has("roots_due"):
+		_announce_roots(e)
 	if not is_alive(e) or game_over:
 		active_entity = {}
 		_end_turn_later(0.6)
@@ -1967,6 +1969,11 @@ func _resolve_dangers(e: Dictionary) -> void:
 		if dz.has("charge"):
 			SylveEncounter.resolve(self, e, dz)
 			continue
+		var roots := bool(dz.get("sylve_roots", false))
+		if roots:
+			e.erase("roots_armed")
+		if roots and (not is_alive(e) or Combat.has_status(e, "stun")):
+			continue
 		var hit: int = 0
 		for c: Vector2i in dz["cells"]:
 			var t: Dictionary = entity_at(c)
@@ -1976,6 +1983,9 @@ func _resolve_dangers(e: Dictionary) -> void:
 			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), dt, 0.0, false, false, 0.0, _rng)
 			_apply_damage(e, t, int(r["dmg"]), dt, bool(r["crit"]), false, true)
 			hit += 1
+		if roots and hit == 0:
+			_expose_guardian(e)
+			continue
 		fx.emit("status", {"target": e, "text": "💥 Déchaîne !" if hit > 0 else "Raté !", "color": Color(1.0, 0.45, 0.2)})
 	dangers = kept
 	state_changed.emit()
@@ -3015,6 +3025,8 @@ func _apply_damage(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype: Strin
 		"target": tgt, "attacker": attacker, "amount": dmg, "dtype": dtype, "crit": crit, "back": back,
 		"pv_after": maxi(0, int(tgt["current_pv"])), "combo": _combo_mult > 1.0,
 	})
+	if tgt.get("fury", false) and tgt.has("roots_armed") and is_alive(tgt) and attacker.get("team") == "player" and dtype != "dot":
+		_strike_roots(tgt, real_dmg)
 	_check_boss_phase(tgt)
 	if not attacker.is_empty():
 		entity_attacked.emit(attacker, tgt, dmg)
@@ -4073,12 +4085,53 @@ func push_combos(caster: Dictionary, tgt: Dictionary, path: Array) -> Array[Stri
 
 ## Seconde phase des boss : sous 50 % de PV, une seule fois, le boss entre en furie
 ## (+30 % de dégâts, +1 PA, +1 PM pour le reste du combat).
+## Les racines apparaissent après la résolution du tour précédent. Toute l'équipe
+## peut répondre avant le prochain tour du Gardien. Pas de nouvelle entité ni de butin.
+func _announce_roots(e: Dictionary) -> void:
+	if not e.has("roots_due") or not is_alive(e) or Combat.has_status(e, "stun"):
+		return
+	var cells: Array[Vector2i] = []
+	for hero: Dictionary in players:
+		if hero.get("entity_type") != "Summon" and SylveEncounter.visible(self, e, hero):
+			cells.append(pos_of(hero))
+	if cells.is_empty():
+		return
+	e.erase("roots_due")
+	var strength := maxi(1, ceili(float(e.max_pv) * 0.08))
+	e.roots_armed = strength
+	dangers.append({"owner": e.uid, "team": e.team, "cells": cells, "dtype": "phys",
+		"base": 0.95 * float(e.get("force", 10)), "name": "Racines du Gardien", "sylve_roots": true})
+	message_requested.emit("Racines ! Quittez les cases rouges ou infligez %d dégâts directs au Gardien avant son prochain tour." % strength)
+	fx.emit("status", {"target": e, "text": "Racines · %d PV" % strength, "color": Color(0.94, 0.58, 0.19)})
+	state_changed.emit()
+
+
+func _strike_roots(e: Dictionary, damage: int) -> void:
+	e.roots_armed = int(e.roots_armed) - damage
+	if e.roots_armed > 0:
+		fx.emit("status", {"target": e, "text": "Racines · %d PV" % e.roots_armed, "color": Color(0.94, 0.58, 0.19)})
+		return
+	for i in range(dangers.size() - 1, -1, -1):
+		if dangers[i].get("sylve_roots", false) and dangers[i].owner == e.uid:
+			dangers.remove_at(i)
+	e.erase("roots_armed")
+	_expose_guardian(e)
+	state_changed.emit()
+
+
+func _expose_guardian(e: Dictionary) -> void:
+	Combat.add_status(e, "def_down", 2, 40)
+	fx.emit("status", {"target": e, "text": "Racines rompues · −40 % défense", "color": Color(0.93, 0.81, 0.34)})
+
+
 func _check_boss_phase(e: Dictionary) -> void:
 	if not bool(e.get("boss", false)) or bool(e.get("fury", false)) or not is_alive(e):
 		return
 	if float(e["current_pv"]) > float(e["max_pv"]) * 0.5:
 		return
 	e["fury"] = true
+	if fight_dungeon_room == Dungeons.ROOMS and e.get("nation_boss") == "Forêt" and active_save.get("campaign_mode") == "adventure":
+		e.roots_due = true
 	e["max_pa"] = int(e["max_pa"]) + 1
 	e["max_pm"] = int(e["max_pm"]) + 1
 	Combat.add_status(e, "dmg_up", 99, BOSS_FURY_PCT)
