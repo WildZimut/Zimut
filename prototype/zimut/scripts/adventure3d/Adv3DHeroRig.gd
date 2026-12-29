@@ -439,6 +439,15 @@ static func _spring(x: float, v: float, target: float, stiff: float, damp: float
 	return Vector2(x, v)
 
 
+## Tangage à chaque réception, contre-rotation et transfert latéral à chaque foulée.
+## La course augmente l’amorti vertical et resserre le balancement latéral.
+static func _upper_stride(phase: float, run: float, weight: float) -> Vector3:
+	var compression := -cos(2.0 * phase - 0.58) * lerpf(0.029, 0.055, run)
+	var shoulders := -sin(phase - 0.24) * lerpf(0.155, 0.22, run)
+	var roll := cos(phase - 0.32) * lerpf(0.055, 0.035, run)
+	return Vector3(compression, shoulders, roll) * weight
+
+
 func animate(delta: float, speed: float, turn_rate: float) -> void:
 	if nocked_arrow:
 		nocked_arrow.hide()
@@ -485,12 +494,15 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	# bassin basculé vers l'avant (cambrure), penché dans l'accélération, roulis du côté de la jambe libre
 	hips.rotation = Vector3(0.06 + accel_lean * 0.55, sin(_phase) * 0.10 * _w + _turn_in * _w + st * 0.05, _bank + st * 0.06 + cos(_phase) * 0.035 * _w)
 
-	# ── colonne en S : le ventre suit, la poitrine se redresse et compense le bassin
-	var twist: float = -sin(_phase) * 0.12 * _w
-	var lean: float = 0.03 * _w + 0.16 * _r
+	# Les épaules passent après les hanches, la poitrine absorbe le contact au sol.
+	var stride := _upper_stride(_phase, _r, _w)
+	var twist := stride.y + _turn_in * _w * 0.48
+	var lean: float = 0.045 * _w + 0.17 * _r
 	var yaw_rel: float = twist - hips.rotation.y
-	torso.rotation = Vector3(-0.02 + lean * 0.45 + accel_lean * 0.6, yaw_rel * 0.45, -hips.rotation.z * 0.55)
-	chest.rotation = Vector3(-0.07 + lean * 0.55 + accel_lean * 0.3 + sin(_phase * 2.0) * 0.02 * _w, yaw_rel * 0.55, -hips.rotation.z * 0.25 - st * 0.035 - _bank * 0.15)
+	torso.rotation = Vector3(-0.02 + lean * 0.50 + accel_lean * 0.6 + stride.x * 0.38,
+		yaw_rel * 0.40, -hips.rotation.z * 0.42 + stride.z * 0.50)
+	chest.rotation = Vector3(-0.07 + lean * 0.50 + accel_lean * 0.3 + stride.x * 0.62,
+		yaw_rel * 0.60, -hips.rotation.z * 0.22 - st * 0.035 - _bank * 0.10 + stride.z * 0.50)
 	chest.scale = Vector3(1.0 + breath * 0.008 * still, 1.0 + breath * 0.012 * still, 1.0 + breath * 0.016 * still)
 
 	# ── jambes : balancier, talon qui remonte quand la jambe revient vers l'avant ; au repos, jambe libre détendue
@@ -525,7 +537,7 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	# ── bras : opposés aux jambes, coudes toujours un peu pliés, mains légèrement vers l'avant
 	for i: int in range(2):
 		var sgn: float = -1.0 if i == 0 else 1.0
-		var s2: float = sin(_phase + float(i) * PI)
+		var s2: float = sin(_phase + float(i) * PI - 0.19)
 		var carry := 0.36 if (i==0 and weapon_kind=="bow") or (i==1 and weapon_kind=="staff") else 1.0
 		var idle_sway: float = sin(_t * 1.9 + float(i) * 0.8) * 0.03 * still
 		arms[i].rotation = Vector3(s2 * arm_amp * carry + idle_sway - 0.05 + lean * 0.3, -sgn * 0.12 * still, sgn * (0.09 + 0.05 * _r + breath * 0.012 * still) + st * 0.03)
@@ -546,7 +558,8 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	_turn_look = lerpf(_turn_look, clampf(turn_rate * 0.09, -0.45, 0.45), _k(delta, 5.0))
 	_update_look(delta)
 	head.position = _head_base
-	head.rotation = Vector3(0.05 - lean * 0.6 - accel_lean * 0.3 - 0.35 * fid + _look.y + sin(_phase * 2.0) * 0.025 * _w, -twist * 0.85 + _look.x * still + _turn_look, -_bank * 0.3 + _look.x * 0.08 * still)
+	head.rotation = Vector3(0.05 - lean * 0.6 - accel_lean * 0.3 - 0.35 * fid + _look.y - stride.x * 0.76,
+		-twist * 0.83 + _look.x * still + _turn_look, -_bank * 0.24 - stride.z * 0.78 + _look.x * 0.08 * still)
 
 	# ── yeux : clignements
 	_blink_timer -= delta
@@ -732,11 +745,16 @@ func combat_pose(role: String, phase: float) -> void:
 			shins[i].rotation.x = 0.19+swing*swing*(1.12 if role=="run" else 0.56)
 			legs[i].rotation.x -= 0.49*shins[i].rotation.x
 	if locomotion:
-		hips.position = Vector3(step*0.018,HIP_Y-0.04-absf(step)*0.08,0)
-		hips.rotation.y = step*0.10
-		chest.rotation.y = -step*0.14
-		torso.rotation.x = 0.12 if role=="run" else 0.04
-		head.rotation.y = 0
+		# La jambe d’appel des clips tactiques est opposée à celle de l’exploration.
+		var phase_leg := p * TAU + PI
+		var stride := _upper_stride(phase_leg, 1.0 if role == "run" else 0.0, 1.0)
+		var lean := 0.19 if role == "run" else 0.045
+		hips.position = Vector3(cos(phase_leg) * 0.022, HIP_Y-0.04-absf(step)*0.08, 0)
+		hips.rotation = Vector3(0.035, -step * 0.10, cos(phase_leg) * 0.035)
+		var yaw_rel := stride.y - hips.rotation.y
+		torso.rotation = Vector3(0.5 * lean + stride.x * 0.38, yaw_rel * 0.4, stride.z * 0.50)
+		chest.rotation = Vector3(0.5 * lean + stride.x * 0.62, yaw_rel * 0.6, stride.z * 0.50 - hips.rotation.z * 0.64)
+		head.rotation = Vector3(-lean * 0.6 - stride.x * 0.76, -stride.y * 0.83, -stride.z * 0.78)
 		cape.rotation.x = 0.24 if role=="run" else 0.13
 	# Anticipation → release near the existing keyframe → follow-through.
 	var aim_weight := smoothstep(0.0,0.24,p)*(1.0-smoothstep(0.58,1.0,p))
