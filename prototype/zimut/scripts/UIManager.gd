@@ -2151,11 +2151,12 @@ func _on_spell_state(_spell) -> void:
 func _on_terrain_hover(cell: Vector2i) -> void:
 	var spell = game_manager.selected_spell
 	var hint := ""
-	if spell is Dictionary and game_manager._in_bounds(cell) and game_manager.can_player_act() \
-			and Combat.terrain_element(spell, Combat.parse(spell)) != "":
+	if spell is Dictionary and game_manager._in_bounds(cell) and game_manager.can_player_act():
 		var e: Dictionary = game_manager.active_entity
 		if game_manager.validate_cast(e, spell, cell) == "":
 			hint = game_manager.terrain_hint(e, cell, spell)
+			if hint.is_empty():
+				hint = game_manager.terrain_countdown(cell)
 	if hint.is_empty():
 		if _terrain_tip:
 			_show_tip(null)
@@ -2186,7 +2187,11 @@ func _show_tip(spell) -> void:
 	lines.append(Combat.describe(spell))
 	for card: SpellCard in _cards:
 		if card.spell == spell and card.synergy_ready:
-			lines.append("Losange doré · combo disponible sur une cible")
+			var caster: Dictionary = game_manager.active_entity
+			var target: Dictionary = game_manager.synergy_target(caster, spell)
+			if not target.is_empty():
+				lines.append("Losange doré · combo disponible")
+				lines.append("%s · %s" % [target.name, game_manager.synergy_hint(caster, spell, target)])
 			break
 	# V39 : niveau, zone et ligne de vue sur une seule ligne (infobulle moins haute)
 	var extra: Array[String] = []

@@ -40,6 +40,7 @@ func hud(gm: Node, hero: Dictionary, spell: Dictionary, target: Dictionary, labe
 	check(ui._cards.size() == 1 and ui._cards[0].synergy_ready, "carte dorée")
 	ui._show_tip(spell)
 	check(ui._tip_label.text.contains("combo disponible"), "explication au maintien")
+	check(ui._tip_label.text.contains(target.name) and ui._tip_label.text.contains(label), "cible et provenance du bonus")
 	var pa: int = hero.current_pa
 	hero.current_pa = 0
 	ui._refresh()

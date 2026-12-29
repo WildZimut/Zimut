@@ -2426,16 +2426,20 @@ func synergy_hint(caster: Dictionary, spell: Dictionary, target: Dictionary) -> 
 ## Un repère sur la carte seulement si le sort peut profiter du bonus maintenant.
 ## Pas de recherche de portée tant qu’aucun ennemi ne porte la condition utile.
 func has_synergy_target(caster: Dictionary, spell: Dictionary) -> bool:
+	return not synergy_target(caster, spell).is_empty()
+
+
+func synergy_target(caster: Dictionary, spell: Dictionary) -> Dictionary:
 	var p := Combat.parse(spell)
 	if p.kind != "attack" or (p.combo_status == "" and p.chain_spell == ""):
-		return false
+		return {}
 	var candidates := {}
 	var foes := enemies_of(caster)
 	for foe: Dictionary in foes:
 		if not Combat.has_status(foe, "invisible") and not synergy_hint(caster, spell, foe).is_empty():
 			candidates[foe.uid] = true
 	if candidates.is_empty():
-		return false
+		return {}
 	# Une zone ou une chaîne peut atteindre une cible en dehors de la
 	# portée du centre. Seul un impact réel sur la cible déclenche le repère.
 	var centers: Array[Vector2i] = []
@@ -2449,8 +2453,8 @@ func has_synergy_target(caster: Dictionary, spell: Dictionary) -> bool:
 			continue
 		for hit: Dictionary in _attack_targets(caster, p, c, spell):
 			if candidates.has(hit.uid):
-				return true
-	return false
+				return hit
+	return {}
 
 
 func estimate_damage(caster: Dictionary, spell: Dictionary, target: Dictionary) -> int:
@@ -2733,6 +2737,16 @@ func terrain_preview(caster: Dictionary, cell: Vector2i, spell: Dictionary, p: D
 		plan.append({"cell": c, "from": source, "to": kind, "rounds": Combat.TERRAIN_DURATION.get(kind, 0),
 			"ally": is_alive(unit) and unit.team == caster.team})
 	return plan
+
+
+func terrain_countdown(cell: Vector2i) -> String:
+	var expiry: Dictionary = _terrain_expiry.get(cell, {})
+	if expiry.is_empty() or terrain_at(cell) != expiry.kind:
+		return ""
+	var remaining := int(expiry.round) - turn_count
+	if remaining <= 0:
+		return ""
+	return "%s · retour à l’eau dans %d round%s" % ["Glace" if expiry.kind == "glace" else "Vapeur", remaining, "s" if remaining > 1 else ""]
 
 
 func terrain_hint(caster: Dictionary, cell: Vector2i, spell: Dictionary) -> String:
