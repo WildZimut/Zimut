@@ -38,6 +38,7 @@ func _run() -> void:
 			if key == "décor":
 				check(names.has("sway"), "vent dans le feuillage")
 
+	_check_sylve_shadows(world)
 	var atmosphere: Shader = load("res://scripts/adventure_iso/IsoWeather.gdshader")
 	check(atmosphere.get_shader_uniform_list().size() == 3, "pluie, cendres et envolées")
 	# Décalage non nul comme sur un modèle dont le pivot n’est pas centré.
@@ -105,3 +106,41 @@ func _run() -> void:
 	check(step_max < 0.05, "teinte du jour continue sur tout le cycle (pas %f)" % step_max)
 	print("Lumière et gestes ISO — %d erreur(s)" % fails)
 	quit(1 if fails else 0)
+
+
+func _check_sylve_shadows(world: GDScript) -> void:
+	var settings := root.get_node("GameSettings")
+	var saved: int = settings.graphics_quality
+	var saved_da: bool = world.DA
+	world.DA = true
+	settings.graphics_quality = 2
+	var origin := Vector2i(5, 5)
+	var right := Vector2i(1, -1)
+	var terrain := {"biome": "Forêt", "obstacles": {origin: "tree"}}
+	var tree: Dictionary = world._ground_cover(terrain)
+	check(tree.get(origin + right, 0.0) > tree.get(origin - right, 0.0), "ombre vers la droite en ISO")
+	terrain.obstacles[origin] = "big_tree"
+	var tall: Dictionary = world._ground_cover(terrain)
+	check(tall.get(origin + right * 2, 0.0) > tree.get(origin + right * 2, 0.0), "portée du grand arbre")
+	terrain.obstacles[origin] = "stump"
+	var low: Dictionary = world._ground_cover(terrain)
+	check(low.has(origin) and not low.has(origin + right), "ombre courte de la souche")
+	terrain.obstacles[origin + right] = "tree"
+	var before: Dictionary = terrain.duplicate(true)
+	var group: Dictionary = world._ground_cover(terrain)
+	check(is_equal_approx(group[origin + right], tree[origin]), "les ombres superposées ne s'additionnent pas")
+	check(terrain == before, "aucune modification des obstacles")
+	settings.graphics_quality = 3
+	check(world._ground_cover(terrain) == group, "mêmes ombres en Haute et Ultra")
+	settings.graphics_quality = 1
+	check(world._ground_cover(terrain).is_empty(), "pas de masque d'ombre en Économie")
+	settings.graphics_quality = 2
+	terrain.biome = "Brasier"
+	terrain.obstacles = {origin: "rock"}
+	var ash: Dictionary = world._ground_cover(terrain)
+	check(is_equal_approx(ash[origin], 1.0 - Vector2(0.52, -0.52).length() / 2.15), "dépôt du Brasier conservé")
+	terrain.biome = "Forêt"
+	world.DA = false
+	check(world._ground_cover(terrain) == ash, "empreinte classique sans la nouvelle direction artistique")
+	world.DA = saved_da
+	settings.graphics_quality = saved
