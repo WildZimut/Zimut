@@ -36,6 +36,7 @@ var _windows_lit := false
 var _window_delay := 0.0
 var _village_settlement: Dictionary = {}
 var _interiors: Array = []           # P7.2 : bâtisses visitables [{interior, kind, cell, door, village}]
+var _sign_delay := 0.0
 var _interior_target: int = -1       # bâtisse visée d'un toucher : l'intérieur s'ouvre à l'arrivée (P7.2)
 var _act_interior: int = -1          # Passe 03 (03) : bâtisse à portée du bouton « Entrer »
 ## Hauteur d'un PNJ dessiné (m, avant l'échelle des personnages) et figurants.
@@ -911,7 +912,7 @@ func _spawn_interiors() -> void:
 		world_root.add_child(halo)
 		_interiors.append({"interior": iid, "kind": d["kind"],
 			"cell": Adv3DWorld.cell_center(cell), "map_cell": cell,
-			"door": door, "village": Adv3DWorld.cell_center(home), "mark": mark})
+			"door": door, "village": Adv3DWorld.cell_center(home), "mark": mark, "sign": sign})
 	# Passe 03 (03) : la carte lit exactement cette liste (cohérence jeu/carte) — avec la case
 	# du seuil, pour vérifier qu'elle est praticable.
 	var registre: Array = []
@@ -919,6 +920,46 @@ func _spawn_interiors() -> void:
 		registre.append({"cell": it["map_cell"], "name": AdvIsoInterior.short_name(String(it["interior"])),
 			"door": Adv3DWorld.world_to_cell(it["door"] as Vector3)})
 	AdvIsoInterior.register_doors(zone_id, registre)
+
+
+## Garder le nom du commerce visé puis les enseignes les plus proches.
+## L'enseigne peinte, le halo, la carte et les collisions restent indépendants.
+func _update_signs(delta: float) -> void:
+	if zone_id != "foret_sylve" or explorer == null or _interiors.is_empty():
+		return
+	_sign_delay -= delta
+	if _sign_delay > 0.0:
+		return
+	_sign_delay = 0.20 if GfxQuality.low() else 0.10
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var screen := get_viewport().get_visible_rect()
+	var visible_signs := []
+	for i in range(_interiors.size()):
+		var it: Dictionary = _interiors[i]
+		var sign := it.get("sign") as Label3D
+		if not is_instance_valid(sign):
+			continue
+		var distance := explorer.global_position.distance_squared_to(it.door)
+		var focus := i == _interior_target or i == _act_interior
+		if (not focus and distance > 29.0 * 29.0) or not cam.is_position_in_frustum(sign.global_position):
+			sign.visible = false
+			continue
+		var at := cam.unproject_position(sign.global_position)
+		var half := Vector2(clampf(sign.text.length() * 6.3, 54.0, 170.0), 19) * (screen.size.y / 720.0)
+		visible_signs.append({"node": sign, "rect": Rect2(at - half, 2.0 * half), "rank": -1.0 if focus else distance})
+	visible_signs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.rank < b.rank)
+	var used: Array[Rect2] = []
+	for it: Dictionary in visible_signs:
+		var show_label := true
+		for rect in used:
+			if rect.intersects(it.rect):
+				show_label = false
+				break
+		it.node.visible = show_label
+		if show_label:
+			used.append(it.rect)
 
 
 ## Passe 02 (07) : les intérieurs ouverts de la carte, identifiables sur la mini-carte (cases).
@@ -1922,6 +1963,7 @@ func _process(delta: float) -> void:
 		_update_villagers(delta)
 	if not _left:
 		_update_night_windows(delta)
+		_update_signs(delta)
 		_update_village_audio(delta)
 		_interior_when_close()
 	if _npcs.is_empty() or explorer == null or _left or _modal_root != null:

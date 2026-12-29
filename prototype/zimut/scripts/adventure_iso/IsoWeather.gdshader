@@ -80,6 +80,13 @@ void vertex() {
 		}
 		vec2 local = mod(xz - center + 16.0, vec2(32.0)) - 16.0;
 		tint.a *= 1.0 - smoothstep(12.0, 16.0, max(abs(local.x), abs(local.y)));
+		// Un papillon s'écarte et prend de la hauteur à l'approche du héros.
+		// Les lucioles restent groupées, même quand le joueur s'arrête.
+		if (!volcanic && kind == 3) {
+			float near_hero = 1.0 - smoothstep(0.0, 3.4, length(local));
+			y += 1.15 * near_hero;
+			local += near_hero * (local + vec2(0.27, -0.13)) * 0.86;
+		}
 		xz = center + local;
 	}
 	if (!volcanic) {

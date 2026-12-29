@@ -231,6 +231,7 @@ var _step_dist: float = 0.0
 var _drive := Vector2.ZERO
 var _lead := Vector3.ZERO
 var _shadow: Node3D
+var _dust_ground := -1
 var _dust: CPUParticles3D
 var _trail: Array[Vector3] = []
 var _weather: ShaderMaterial
@@ -330,7 +331,13 @@ func _place_feet(distance: float) -> void:
 	_shadow.position.y = maxf(lift, 0.0)
 	if _dust != null:
 		var cell := Adv3DWorld.world_to_cell(position)
-		_dust.emitting = distance > 0.006 and lift < 0.0 and terrain.get("paths", {}).has(cell)
+		var path: bool = terrain.get("paths", {}).has(cell)
+		var grass: bool = zone_id == "foret_sylve" and not path and not terrain.get("water", {}).has(cell)
+		if zone_id == "foret_sylve" and _dust_ground != int(grass):
+			_dust_ground = int(grass)
+			_dust.color = Color("98af49", 0.62) if grass else Color("c49977")
+			_dust.lifetime = 0.21 if grass else 0.34
+		_dust.emitting = distance > 0.006 and lift < 0.0 and (path or grass)
 
 
 

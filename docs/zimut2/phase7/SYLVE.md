@@ -59,3 +59,34 @@ Depuis un projet importé sous Godot 4.7.2, utiliser un profil de test isolé. C
 ### Prochaine validation
 
 Le rendu sur appareil, les captures et les mesures de fluidité restent à réaliser. Comparer les mêmes cadrages avant toute extension à d'autres régions.
+
+## Deuxième passe du 29 décembre 2026
+
+La scène de référence reste la Sylve ISO. Les modèles des héros, les collisions et les emplacements des commerces ne changent pas.
+
+| Lot | Changement | Contrôle de jeu |
+|---|---|---|
+| 7.1 et 7.10 | Les ombres de feuillage se resserrent à midi. Les brumes du lointain changent selon la position dans le monde et la lumière de l’aube. | Comparer un même arbre à midi et en fin de journée. Vérifier la stabilité en déplaçant la caméra. |
+| 7.2, 7.3 et 7.9 | Le pavage sèche après l’averse. Un mouvement de lumière traverse les sillons dans le sens du vent. | Observer la bordure du champ et le chemin au changement de météo. |
+| 7.4 | La surface de l’eau prend une teinte chaude près du lever et du coucher du soleil. | Comparer la rive au pont et le milieu du cours d’eau, avec puis sans pluie. |
+| 7.5 et 7.11 | Les seuils reflètent les lumières des maisons. En cas de chevauchement des noms, la bâtisse visée passe en premier, puis la plus proche. | Dézoomer au village et sélectionner deux entrées voisines. Les zones tactiles et les repères de la carte restent disponibles. |
+| 7.6 et 7.7 | Les papillons s’écartent et s’élèvent au passage du héros. Les pas soulèvent des brins verts hors des sentiers et une poussière plus longue sur les pavés. | Marcher de la prairie au pont puis s’arrêter sur le tablier. |
+| 7.8 | Les spores, la tornade et les runes sont livrées séparément dans la [PR 731](https://github.com/WildZimut/Zimut/pull/731). | Lancer le même sort dans les deux vues et vérifier la cible au centre de la zone. |
+| 7.12 | Les textures des particules sont préparées selon le biome. Le compteur de 60 s donne aussi le débit et les images de plus de 25 ms. | Relever la médiane, le p95, les images lentes et le profil. Le journal de débogage indique aussi p99, maximum et dimensions de la vue. |
+
+La mise en veille interrompt la mesure. Un blocage du jeu pendant une session active reste comptabilisé. Ne pas confondre les valeurs de test sur une minute synthétique avec des mesures Android.
+
+### Quatre cadrages reproductibles
+
+Lancer depuis le projet importé dans Godot 4.7.2. Chaque processus construit le paysage, les fenêtres et un Tank sans charger de partie. Le profil 0 est automatique, 1 économique, 2 haute qualité et 3 ultra.
+
+```sh
+godot --path . -s tests/shot_sylve_profiles.gd -- 0
+godot --path . -s tests/shot_sylve_profiles.gd -- 1
+godot --path . -s tests/shot_sylve_profiles.gd -- 2
+godot --path . -s tests/shot_sylve_profiles.gd -- 3
+```
+
+Avec affichage, le script prévoit quatre fichiers PNG dans un nouveau dossier sous `user://`. Sans écran, ajouter `--headless` pour contrôler le cadrage et la composition des scènes. L’heure de la journée est imposée, la pluie et les particules évoluent avec l’horloge du rendu. Le contrôle ne reproduit ni l’interface ni les PNJ.
+
+Vérification locale sans écran sur les quatre profils, aux quatre étapes de la lisière, du pont, du champ et du village. Le héros reste dans le champ de la caméra dans les 16 cas. Les 47 fenêtres sont présentes. La nappe météo compte 0 instance en Économie, 128 en Haute et 160 en Ultra. Sur l’hôte de test, Auto a choisi 128 instances. Les captures graphiques et la cible de 60 images/s sur Galaxy S23+ restent à valider sur matériel.
