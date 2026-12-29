@@ -348,6 +348,10 @@ uniform float canopy = 0.0;
 float sylve_night(float ph) {
 	return smoothstep(0.70, 0.84, ph) * (1.0 - smoothstep(0.88, 0.99, ph));
 }
+// Un sol qui sèche progressivement pendant les quelques secondes après la pluie.
+float dampness(float t) {
+	return smoothstep(0.06, 0.88, sin(t * 0.172 - 1.48));
+}
 float shower(float t) {
 	return smoothstep(0.61, 0.95, sin(t * 0.172 - 1.0));
 }
@@ -370,7 +374,12 @@ vec3 arena_dim(vec3 col, vec2 p, float screen_y) {
 		float haze = 1.0 - smoothstep(0.0, 0.34, screen_y);
 		float night = sylve_night(iso_day_phase);
 		vec3 mist = mix(vec3(0.61, 0.76, 0.77), vec3(0.19, 0.28, 0.46), night);
-		col = mix(col, mist, haze * (0.13 + 0.08 * shower(TIME)) * (1.0 - iso_arena_on));
+		// Des bancs ancrés au paysage. Deux collines à la même hauteur ne
+		// se fondent plus dans une bande uniforme lors des panoramiques.
+		float dawn = 1.0 - smoothstep(0.0, 0.16, min(iso_day_phase, 1.0 - iso_day_phase));
+		float bank_light = 0.5 + 0.5 * sin(dot(p, vec2(0.22, -0.13)) - TIME * 0.12);
+		mist = mix(mist, vec3(0.93, 0.76, 0.58), dawn * 0.42);
+		col = mix(col, mist, haze * (0.09 + 0.08 * shower(TIME) + (0.07 + 0.05 * dawn) * bank_light) * (1.0 - iso_arena_on));
 	}
 	if (iso_arena_on <= 0.001) { return col; }
 	float ao = arena_out(p) * iso_arena_on;
@@ -405,7 +414,9 @@ vec3 sun_patches(vec3 col, vec2 p, float t, float crown) {
 		// Sous les houppiers, le bruit des feuilles ouvre des trouées dans l'ombre.
 		// On réutilise les deux lectures ci-dessus, sans texture ni passe de plus.
 		float fleck = smoothstep(0.53, 0.70, leaf) * gap * direct;
-		float shade = crown * (1.0 - 0.82 * fleck) * mix(0.45, 1.0, direct);
+		// Ombre plus ramassée à midi. Le coeur de l'empreinte reste ancré.
+		float noon = smoothstep(0.10, 0.37, iso_day_phase) * (1.0 - smoothstep(0.47, 0.70, iso_day_phase));
+		float shade = mix(crown, crown * crown, noon * 0.48) * (1.0 - 0.82 * fleck) * mix(0.45, 1.0, direct);
 		tint *= mix(vec3(1.0), vec3(0.56, 0.81, 0.89), shade);
 		tint += vec3(0.11, 0.065, 0.012) * crown * fleck;
 	}
@@ -1067,6 +1078,12 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, out float crown) {
 		vec3 stones = tile(6.0 + floor(hash(cell + vec2(17.0, 3.0)) * 2.99), f, dx, dy);
 		vec2 e = min(f, 1.0 - f);
 		float edge = 1.0 - smoothstep(0.0, 0.07, min(e.x, e.y));
+		if (canopy > 0.5) {
+			float wet = max(shower(TIME), dampness(TIME)) * (1.0 - iso_arena_on);
+			float glisten = smoothstep(0.51, 0.71, grain) * (1.0 - edge);
+			stones *= 1.0 - wet * (0.12 + 0.08 * edge);
+			stones += vec3(0.095, 0.145, 0.18) * wet * glisten * (1.0 - mc.a);
+		}
 		col = mix(col, stones * (1.0 - edge * 0.12), paving);
 	}
 	col *= 1.0 - clamp(mc.g, 0.0, 1.0) * 0.18;          // ombre de contact, discrète
@@ -1158,7 +1175,11 @@ vec3 settlement_ground(vec3 col) {
 	planted = mix(planted, vec3(0.53, 0.36, 0.19) * (1.0 + grain * 0.4), apron * 0.42);
 	if (canopy > 0.5) {
 		// La lumière des maisons s'étend sur le seuil réel, côté rue.
+		// Une vague traverse les rangs de blé dans la direction du vent.
+		float breeze = sin(dot(wpos.xz, vec2(0.41, -0.22)) - TIME * 1.36);
+		planted += vec3(0.065, 0.046, 0.013) * smoothstep(0.35, 1.0, breeze) * field * row * (1.0 - iso_arena_on);
 		float pool = smoothstep(0.06, 0.98, plot.a) * sylve_night(iso_day_phase);
+		pool *= 1.0 + 0.23 * dampness(TIME) + 0.05 * sin(TIME * 3.2 + wpos.x);
 		planted += vec3(0.27, 0.124, 0.022) * pool * (1.0 - iso_arena_on);
 	}
 	return mix(planted, col, iso_arena_on * 0.8);
@@ -1316,6 +1337,11 @@ void fragment() {
 		float glint = 1.0 - smoothstep(0.002, 0.021, abs(r1 - r2));
 		float rain = shower(t);
 		float active_light = 1.0 - iso_arena_on;
+		// Reflet du ciel à l'aube et au couchant, brisé par le clapot.
+		float dusk = 1.0 - smoothstep(0.0, 0.14, abs(iso_day_phase - 0.675));
+		float sunrise = 1.0 - smoothstep(0.0, 0.12, min(iso_day_phase, 1.0 - iso_day_phase));
+		float reflection = smoothstep(0.33, 0.78, r1 * 0.65 + r2 * 0.35) * depth;
+		col = mix(col, vec3(0.98, 0.56, 0.29), 0.44 * max(dusk, sunrise) * reflection * (1.0 - rain) * active_light);
 		float shine = glint * depth * (1.0 - rain) * (1.0 - 0.7 * sylve_night(iso_day_phase));
 		// L'écume avance puis se retire sur les hauts-fonds. La frontière
 		// de l'eau reste fixe, identique au masque sous le tablier.
@@ -1757,20 +1783,17 @@ static func _da_particles(host: Control, tex: Texture2D, amount: int, life: floa
 static func _da_weather(host: Control, biome: String) -> void:
 	if GfxQuality.low():
 		return
-	var leaf: Texture2D = _soft_dot(10, 6)
 	var dot: Texture2D = _soft_dot(12, 12, 0.0)
-	var blob: Texture2D = _soft_dot(96, 48, 0.0)
-	var streak: Texture2D = _soft_dot(4, 34, 0.0)
 	var top := Vector2(900, -30)
 	var wide := Vector2(1100, 10)
 	match biome:
 		"Forêt", "Brumes":
 			if biome == "Forêt":
-				_da_particles(host, leaf, 18, 14.0, top, wide, Vector2(0.35, 1), 25.0, 30.0, 55.0, Vector2(6, 14), 0.9, 1.6,
+				_da_particles(host, _soft_dot(10, 6), 18, 14.0, top, wide, Vector2(0.35, 1), 25.0, 30.0, 55.0, Vector2(6, 14), 0.9, 1.6,
 					Color(0.86, 0.62, 0.22, 0.85), Color(0.55, 0.70, 0.25, 0.8), 90.0)
 			else:
 				# nappes de brume qui glissent au ras du sol
-				_da_particles(host, blob, 14, 22.0, Vector2(960, 700), Vector2(1200, 220), Vector2(1, 0), 8.0, 12.0, 26.0, Vector2.ZERO, 4.0, 7.0,
+				_da_particles(host, _soft_dot(96, 48, 0.0), 14, 22.0, Vector2(960, 700), Vector2(1200, 220), Vector2(1, 0), 8.0, 12.0, 26.0, Vector2.ZERO, 4.0, 7.0,
 					Color(0.86, 0.90, 0.88, 0.30), Color(0.80, 0.84, 0.84, 0.22))
 				_da_particles(host, dot, 10, 6.0, Vector2(960, 600), Vector2(1000, 300), Vector2(0, -1), 60.0, 4.0, 10.0, Vector2.ZERO, 0.4, 0.8,
 					Color(0.85, 1.0, 0.55, 0.0), Color(0.85, 1.0, 0.55, 0.7))     # lucioles
@@ -1783,28 +1806,28 @@ static func _da_weather(host: Control, biome: String) -> void:
 			_da_particles(host, dot, 24, 12.0, top, wide, Vector2(0.3, 1), 30.0, 20.0, 40.0, Vector2(4, 8), 0.7, 1.4,
 				Color(0.55, 0.52, 0.50, 0.8), Color(0.35, 0.33, 0.32, 0.6))
 		"Marées":
-			_da_particles(host, streak, 260, 1.6, Vector2(900, -40), Vector2(1200, 10), Vector2(-0.25, 1), 3.0, 700.0, 900.0, Vector2.ZERO, 1.0, 1.4,
+			_da_particles(host, _soft_dot(4, 34, 0.0), 260, 1.6, Vector2(900, -40), Vector2(1200, 10), Vector2(-0.25, 1), 3.0, 700.0, 900.0, Vector2.ZERO, 1.0, 1.4,
 				Color(0.85, 0.92, 1.0, 0.60), Color(0.85, 0.92, 1.0, 0.45))
 		"Désert", "Arènes":
 			_da_particles(host, dot, 130, 5.0, Vector2(-40, 540), Vector2(10, 500), Vector2(1, -0.05), 10.0, 260.0, 420.0, Vector2(0, 6), 0.6, 1.5,
 				Color(0.96, 0.82, 0.58, 0.75), Color(0.88, 0.68, 0.42, 0.5))
 		"Vents":
-			_da_particles(host, streak, 60, 2.2, Vector2(-40, 450), Vector2(10, 450), Vector2(1, 0.05), 6.0, 600.0, 900.0, Vector2.ZERO, 1.4, 2.6,
+			_da_particles(host, _soft_dot(4, 34, 0.0), 60, 2.2, Vector2(-40, 450), Vector2(10, 450), Vector2(1, 0.05), 6.0, 600.0, 900.0, Vector2.ZERO, 1.4, 2.6,
 				Color(1, 1, 1, 0.50), Color(1, 1, 1, 0.25))
-			_da_particles(host, leaf, 8, 8.0, Vector2(-40, 450), Vector2(10, 400), Vector2(1, -0.1), 20.0, 160.0, 260.0, Vector2(0, 20), 0.9, 1.4,
+			_da_particles(host, _soft_dot(10, 6), 8, 8.0, Vector2(-40, 450), Vector2(10, 400), Vector2(1, -0.1), 20.0, 160.0, 260.0, Vector2(0, 20), 0.9, 1.4,
 				Color(0.96, 0.96, 0.90, 0.9), Color(0.90, 0.90, 0.85, 0.7), 180.0)
 		"Cristaux":
 			_da_particles(host, dot, 30, 4.0, Vector2(960, 480), Vector2(1100, 480), Vector2(0, -1), 180.0, 3.0, 10.0, Vector2.ZERO, 0.5, 1.1,
 				Color(0.70, 0.90, 1.0, 0.0), Color(0.85, 0.75, 1.0, 1.0))
 		"Ombres":
-			_da_particles(host, blob, 10, 14.0, Vector2(960, 800), Vector2(1100, 150), Vector2(0.2, -1), 30.0, 10.0, 24.0, Vector2.ZERO, 1.5, 3.0,
+			_da_particles(host, _soft_dot(96, 48, 0.0), 10, 14.0, Vector2(960, 800), Vector2(1100, 150), Vector2(0.2, -1), 30.0, 10.0, 24.0, Vector2.ZERO, 1.5, 3.0,
 				Color(0.45, 0.25, 0.65, 0.28), Color(0.20, 0.10, 0.30, 0.18))
 		"Rouages", "Aimants":
 			var cc: Color = Color(1.0, 0.75, 0.30) if biome == "Rouages" else Color(0.55, 0.80, 1.0)
 			_da_particles(host, dot, 60, 2.0, Vector2(960, 700), Vector2(1100, 300), Vector2(0, -1), 70.0, 60.0, 140.0, Vector2(0, 160), 0.4, 0.9,
 				Color(cc, 1.0), Color(cc, 0.6))
 			if biome == "Rouages":
-				_da_particles(host, blob, 8, 10.0, Vector2(960, 860), Vector2(1100, 40), Vector2(0, -1), 20.0, 18.0, 36.0, Vector2.ZERO, 1.5, 3.0,
+				_da_particles(host, _soft_dot(96, 48, 0.0), 8, 10.0, Vector2(960, 860), Vector2(1100, 40), Vector2(0, -1), 20.0, 18.0, 36.0, Vector2.ZERO, 1.5, 3.0,
 					Color(0.95, 0.95, 0.95, 0.26), Color(0.95, 0.95, 0.95, 0.0))
 		"Donjon":
 			_da_particles(host, dot, 30, 10.0, Vector2(960, 480), Vector2(1100, 480), Vector2(0.1, 0.2), 180.0, 4.0, 10.0, Vector2.ZERO, 0.4, 0.9,

@@ -54,9 +54,19 @@ func _on_process_frame() -> void:
 	_last_frame = _t0
 
 
-## Durées réelles entre deux images. Un seul tri toutes les 60 s,
-## sans conserver les échantillons des minutes précédentes.
+func _notification(what: int) -> void:
+	if track_minute and what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_samples.clear()
+		_elapsed_us = 0
+		_last_minute = ""
+		_last_frame = 0
+
+
+## Durées réelles entre deux images. Un blocage du jeu reste compté,
+## même s’il dure plusieurs secondes. Une mise en veille interrompt la série.
 func _record_frame(dt_us: int) -> void:
+	if dt_us <= 0:
+		return
 	_elapsed_us += dt_us
 	_samples.append(dt_us / 1000.0)
 	if _elapsed_us < 60000000:
@@ -65,7 +75,17 @@ func _record_frame(dt_us: int) -> void:
 	var count := _samples.size()
 	var median := (_samples[(count - 1) >> 1] + _samples[count >> 1]) * 0.5
 	var p95 := _samples[ceili(count * 0.95) - 1]
-	_last_minute = "60 s · médiane %.1f ms · p95 %.1f ms" % [median, p95]
+	var fps := count * 1000000.0 / _elapsed_us
+	var slow := count - _samples.bsearch(25.0, false)
+	_last_minute = "60 s · %.1f i/s · médiane %.1f ms · p95 %.1f ms · %d >25 ms" % [fps, median, p95, slow]
+	var p99 := _samples[ceili(count * 0.99) - 1]
+	var detail := " · p99 %.1f ms · max %.1f ms · %d images" % [p99, _samples.back(), count]
+	if is_inside_tree():
+		var settings := get_node_or_null("/root/GameSettings")
+		if settings != null:
+			detail += " · " + GfxQuality.LABELS[clampi(int(settings.graphics_quality), 0, GfxQuality.LABELS.size() - 1)]
+		detail += " · " + str(get_viewport().get_visible_rect().size)
+	print("Sylve ISO · ", _last_minute, detail)
 	_samples.clear()
 	_elapsed_us = 0
 

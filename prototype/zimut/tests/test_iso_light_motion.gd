@@ -185,6 +185,15 @@ func _check_sylve_scene(world: GDScript) -> void:
 		check((ex.actor._mat.get_shader_parameter("sylve_light") == true) == (quality != 1), "éclairage privé de l'explorateur")
 		if layer != null:
 			check(layer.multimesh.instance_count == (160 if quality == 3 else 128), "budget de la nappe météo")
+			var cell: Vector2i = load("res://scripts/adventure3d/Adv3DWorld.gd").world_to_cell(ex.position)
+			ex.terrain = {"paths":{cell:true}}
+			ex._place_feet(0.1)
+			check(ex._dust.emitting and ex._dust_ground == 0, "pas sur pavés")
+			ex.terrain.paths.clear()
+			ex._place_feet(0.1)
+			check(ex._dust.emitting and ex._dust_ground == 1, "pas dans l’herbe")
+			ex._place_feet(0.0)
+			check(not ex._dust.emitting, "aucun pas à l’arrêt")
 			var c := Vector2i(12, 12)
 			while absi(hash(c)) % 3 != 0:
 				c.x += 1
@@ -200,6 +209,13 @@ func _check_sylve_scene(world: GDScript) -> void:
 		counter._record_frame(16000 if i < 2400 else 36000)
 	check(counter._last_minute.contains("16.0 ms") and counter._last_minute.contains("36.0 ms"), "médiane et p95 sur une minute synthétique")
 	check(counter._samples.is_empty() and counter._elapsed_us == 0, "compteur réinitialisé")
+	check(counter._last_minute.contains("600 >25 ms") and counter._last_minute.contains("50.0 i/s"), "images lentes et débit réel")
+	counter._record_frame(12000)
+	counter._record_frame(6000000)
+	check(counter._samples.size() == 2, "les longs blocages sont comptés")
+	counter.track_minute = true
+	counter.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	check(counter._last_minute.is_empty() and counter._samples.is_empty(), "reprise après veille")
 	counter.free()
 	settings.graphics_quality = saved
 	gm.active_save = previous
