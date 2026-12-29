@@ -20,9 +20,14 @@ func _boot() -> void:
 				found = true
 		check(found, "%s : ligne ennemis.txt « Boss %s »" % [b, boss])
 		var sp: Array = Combat.nation_boss_spells(boss, 100)
-		check(sp.size() == 1, "%s : sort signature" % boss)
-		var pr: Dictionary = Combat.parse(sp[0])
-		check(not pr.is_empty(), "%s : sort analysé" % boss)
+		check(sp.size() == (2 if boss == "Liche des Brumes" else 1), "%s : sorts signature" % boss)
+		for skill: Dictionary in sp:
+			var pr: Dictionary = Combat.parse(skill)
+			check(not pr.is_empty(), "%s : sort analysé" % boss)
+			if boss == "Champion Déchu":
+				check(pr.zone_shape == "line" and pr.zone_r == 4 and pr.push == 1 and pr.dmg > 0, "charge sur quatre cases")
+			if boss == "Titan Magnétique":
+				check(pr.zone_shape == "square_side" and pr.zone_r == 3 and pr.pull == 1 and pr.dmg > 0, "attraction sur trois par trois")
 	for b2: String in Nations.ORDER:
 		if not Nations.is_new(b2):
 			continue

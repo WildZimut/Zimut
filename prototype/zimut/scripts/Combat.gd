@@ -1472,6 +1472,10 @@ static func nation_boss_spells(boss_name: String, force: int) -> Array:
 			s.append(_mk("Glyphe de brume", 3, 5, "Trace un glyphe (croix; 3 tours) : ennemis ralentis 2 pm (2 tours) + -20% dégâts", "Debuff"))
 		"Colosse d'Engrenages":
 			s.append(_mk("Salve de pistons", 3, 5, "%d dégâts en croix + étourdit 1 tour (30%%) [zone croix 2]" % int(force * 0.7)))
+		"Champion Déchu":
+			s.append(_mk("Charge du champion", 3, 4, "%d dégâts en ligne + repousse de 1 case [zone ligne 4]" % int(force * 0.8)))
+		"Titan Magnétique":
+			s.append(_mk("Attraction polaire", 3, 5, "%d dégâts magiques + attire de 1 case [zone carre 3]" % int(force * 0.65)))
 		"Liche Éternelle":
 			s.append(_mk("Mot de l'éternité", 3, 7, "%d dégâts magiques + affaiblit (-%d dégâts; 2 tours) [min 3]" % [int(force * 0.8), int(force * 0.2)]))
 	return s
