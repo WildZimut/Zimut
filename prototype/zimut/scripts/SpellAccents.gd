@@ -1,21 +1,21 @@
 extends RefCounted
 ## Traits animés en mètres, repère vertical orienté vers le haut. Un seul maillage
 ## par lancement, même sur une grande zone. Les deux plateaux partagent les poses.
-enum Motif { FIRE, FROST, STORM, LEAVES, LIGHT, STEEL, SHADOW, EARTH, ARROW }
+enum Motif { FIRE, FROST, STORM, LEAVES, LIGHT, STEEL, SHADOW, EARTH, ARROW, WATER, WARD }
 ## Les autres familles déclenchent leur accent au contact du projectile ou de l'arme.
 const IMMEDIATE := {
 	"quake": Motif.EARTH, "shock": Motif.EARTH, "lightning": Motif.STORM,
 	"ice": Motif.FROST, "crystal": Motif.FROST, "roots": Motif.LEAVES,
 	"leaves": Motif.LEAVES, "heal": Motif.LIGHT, "angel": Motif.LIGHT,
-	"holy": Motif.LIGHT, "shadow": Motif.SHADOW,
+	"holy": Motif.LIGHT, "shadow": Motif.SHADOW, "bubble": Motif.WARD,
 }
 const INK := [
 	Color("ff5927"), Color("36caff"), Color("7478ff"), Color("56d35a"), Color("29dfbb"),
-	Color("ffbf51"), Color("a055ff"), Color("dd7b35"), Color("ff9f35")
+	Color("ffbf51"), Color("a055ff"), Color("dd7b35"), Color("ff9f35"), Color("188cd9"), Color("549bff")
 ]
 const EDGE := [
 	Color("ffec7a"), Color("e2ffff"), Color("abfaff"), Color("efff76"), Color("fff7a4"),
-	Color("fff7de"), Color("ff9dff"), Color("ffdf82"), Color("fff9a6")
+	Color("fff7de"), Color("ff9dff"), Color("ffdf82"), Color("fff9a6"), Color("acfff6"), Color("e4fbff")
 ]
 const FRAMES := 16
 static var _frames: Dictionary = {}
@@ -103,6 +103,35 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 			for i in range(4):
 				var d := Vector2.from_angle(angle + (i - 1.5) * 0.29)
 				_shard(p + d * spread * (0.65 + 0.15 * i), d * 0.21, 0.036, ink, edge)
+	elif motif == Motif.WATER:
+		# Deux crêtes au point de contact puis des gouttes en trajectoire balistique.
+		for side: int in [-1, 1]:
+			var prev := Vector2.ZERO
+			for i in range(1, 17):
+				var u := i / 16.0
+				var angle := u * 3.8 - 1.8
+				var p := Vector2(side * (0.32 + 0.85 * u + 0.53 * cos(angle)), 1.0 + 0.85 * sin(angle))
+				p *= Vector2(spread, spread * (1.0 - 0.65 * t * t))
+				_stroke(prev, p, 0.12 * (1.0 - u) * fade, 0.08 * (1.0 - u) * fade, ink, edge)
+				prev = p
+			for i in range(6):
+				var speed := Vector2(side * (0.62 + 0.34 * i), 4.9 + (i * 3 % 5) * 0.56)
+				var drop := Vector2(0, 0.23) + speed * t - Vector2(0, 5.1 * t * t)
+				var tangent := (speed - Vector2(0, 10.2 * t)).normalized()
+				_shard(drop, tangent * 0.14, 0.047 * fade, edge, white)
+	elif motif == Motif.WARD:
+		# Deux arcs se referment autour du bouclier. Le centre reste libre.
+		var center := Vector2(0.0, 1.09)
+		for side: int in [-1, 1]:
+			var prev := center + Vector2(0, -1.02)
+			for i in range(1, 21):
+				var u := i / 20.0
+				var angle := PI * u * spread
+				var p := center + Vector2(side * sin(angle) * 1.20, -cos(angle) * 1.02)
+				_stroke(prev, p, 0.035 * fade, 0.047 * fade, ink, edge)
+				if i % 5 == 0 and (i != 20 or side == 1):
+					_shard(p, (p - center).normalized() * 0.17, 0.075 * fade, edge, white)
+				prev = p
 	elif motif in [Motif.LIGHT, Motif.LEAVES]:
 		# Deux courants montants de feuilles ou d'étoiles à quatre branches.
 		for side: int in [-1, 1]:

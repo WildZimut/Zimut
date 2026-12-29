@@ -39,6 +39,7 @@ func _run() -> void:
 				check(names.has("sway"), "vent dans le feuillage")
 
 	_check_sylve_shadows(world)
+	_check_sylve_scene(world)
 	var atmosphere: Shader = load("res://scripts/adventure_iso/IsoWeather.gdshader")
 	check(atmosphere.get_shader_uniform_list().size() == 3, "pluie, cendres et envolées")
 	# Décalage non nul comme sur un modèle dont le pivot n’est pas centré.
@@ -144,3 +145,61 @@ func _check_sylve_shadows(world: GDScript) -> void:
 	check(world._ground_cover(terrain) == ash, "empreinte classique sans la nouvelle direction artistique")
 	world.DA = saved_da
 	settings.graphics_quality = saved
+
+
+func _check_sylve_scene(world: GDScript) -> void:
+	var settings := root.get_node("GameSettings")
+	var saved: int = settings.graphics_quality
+	var gm := root.get_node("GameManager")
+	var previous: Dictionary = gm.active_save
+	gm.active_save = {"zimut2_roster": true, "adventure_view": "iso", "team": [{"classe": "Tank"}]}
+	var explorer: GDScript = load("res://scripts/adventure_iso/AdvIsoExplorer.gd")
+	var terrain: Dictionary = load("res://scripts/AdventureTerrain.gd").zone_terrain("foret_sylve").duplicate(true)
+	var water: Dictionary = terrain.water.duplicate()
+	var paths: Dictionary = terrain.paths.duplicate()
+	settings.graphics_quality = 2
+	var wet: Dictionary = world._surface_water(terrain)
+	var img: Image = world.ground_mask(terrain).get_image()
+	var landings := 0
+	for bridge: Dictionary in terrain.bridges:
+		var step := Vector2i.RIGHT if bridge.dir == "x" else Vector2i.DOWN
+		for c: Vector2i in bridge.cells:
+			check(wet.has(c) and not terrain.water.has(c), "eau sous le pont et tablier sec")
+		for c: Vector2i in [bridge.cells.front() - step, bridge.cells.back() + step]:
+			var pixel: Vector2i = (c + Vector2i.ONE * world.RING) * world.MASK_RES + Vector2i.ONE * (world.MASK_RES >> 1)
+			var sample := img.get_pixelv(pixel)
+			check(sample.r > 0.66 and sample.b < 0.5, "pavage des deux accès au pont %s" % c)
+			landings += 1
+	check(landings > 0 and paths == terrain.paths and water == terrain.water, "masques de déplacement conservés")
+	check(world._plant_sway("arbre_maison", false) == 0.0 and world._plant_sway("eau_pont_bois", false) == 0.0, "bâtisses et tabliers immobiles")
+	check(world._plant_sway("ble", false) > world._plant_sway("sapin", false) and world._plant_sway("eau_roseaux", false) > 0.0, "souplesse des cultures et roseaux")
+	for quality: int in [1, 2, 3]:
+		settings.graphics_quality = quality
+		var ex: Node3D = explorer.new()
+		ex.zone_id = "foret_sylve"
+		ex.terrain = terrain
+		ex.hero_class = "Tank"
+		root.add_child(ex)
+		var layer := ex.get_node_or_null("Meteo") as MultiMeshInstance3D
+		check((layer == null) == (quality == 1), "météo selon la qualité")
+		check((ex.actor._mat.get_shader_parameter("sylve_light") == true) == (quality != 1), "éclairage privé de l'explorateur")
+		if layer != null:
+			check(layer.multimesh.instance_count == (160 if quality == 3 else 128), "budget de la nappe météo")
+			var c := Vector2i(12, 12)
+			while absi(hash(c)) % 3 != 0:
+				c.x += 1
+			ex.terrain = {"obstacles": {c: "rock"}}
+			ex._startle(c - Vector2i.RIGHT)
+			check(ex._eruption > 5.5, "aucun oiseau déclenché par un rocher")
+			ex.terrain.obstacles[c] = "tree"
+			ex._startle(c - Vector2i.RIGHT)
+			check(ex._eruption == 0.0 and ex._last_flushed == c, "envol depuis un arbre")
+		ex.free()
+	var counter: Label = load("res://scripts/PerfCounter.gd").new()
+	for i in range(3000):
+		counter._record_frame(16000 if i < 2400 else 36000)
+	check(counter._last_minute.contains("16.0 ms") and counter._last_minute.contains("36.0 ms"), "médiane et p95 sur une minute synthétique")
+	check(counter._samples.is_empty() and counter._elapsed_us == 0, "compteur réinitialisé")
+	counter.free()
+	settings.graphics_quality = saved
+	gm.active_save = previous

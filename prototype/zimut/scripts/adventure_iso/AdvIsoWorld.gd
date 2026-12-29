@@ -345,6 +345,12 @@ const LANDSCAPE_LIGHT := """
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float daylight = 0.0;
 uniform float canopy = 0.0;
+float sylve_night(float ph) {
+	return smoothstep(0.70, 0.84, ph) * (1.0 - smoothstep(0.88, 0.99, ph));
+}
+float shower(float t) {
+	return smoothstep(0.61, 0.95, sin(t * 0.172 - 1.0));
+}
 uniform float furnace = 0.0;
 global uniform vec4 iso_arena;
 global uniform float iso_arena_on;
@@ -357,7 +363,15 @@ float arena_out(vec2 p) {
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return 1.0; }
 	return 1.0 - smoothstep(0.2, 0.75, texture(iso_arena_mask, uv).r);
 }
-vec3 arena_dim(vec3 col, vec2 p) {
+// En projection orthographique le lointain est en haut de l'écran.
+// Même voile sur les tuiles, l'eau et les arbres, sans toucher au HUD.
+vec3 arena_dim(vec3 col, vec2 p, float screen_y) {
+	if (canopy > 0.5 && screen_y < 0.34) {
+		float haze = 1.0 - smoothstep(0.0, 0.34, screen_y);
+		float night = sylve_night(iso_day_phase);
+		vec3 mist = mix(vec3(0.61, 0.76, 0.77), vec3(0.19, 0.28, 0.46), night);
+		col = mix(col, mist, haze * (0.13 + 0.08 * shower(TIME)) * (1.0 - iso_arena_on));
+	}
 	if (iso_arena_on <= 0.001) { return col; }
 	float ao = arena_out(p) * iso_arena_on;
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
@@ -379,10 +393,10 @@ vec3 sun_patches(vec3 col, vec2 p, float t, float crown) {
 	vec3 tint = mix(vec3(0.80, 0.86, 0.96), sun, gap);
 	// Les plages vertes reçoivent un contre-jour jaune-vert, les ombres restent bleutées.
 	if (canopy > 0.5) {
-		float rain = smoothstep(0.61, 0.95, sin(t * 0.172 - 1.0));
+		float rain = shower(t);
 		// À la tombée du jour et sous la pluie, la lumière devient diffuse.
 		// Même valeur aux deux extrémités du cycle (aube).
-		float night = smoothstep(0.72, 0.88, iso_day_phase) * (1.0 - smoothstep(0.88, 1.0, iso_day_phase));
+		float night = sylve_night(iso_day_phase);
 		float direct = (1.0 - night) * (1.0 - rain * 0.85);
 		float green = smoothstep(0.0, 0.17, col.g - max(col.r, col.b));
 		tint *= mix(vec3(1.0), mix(vec3(0.89, 1.01, 1.06), vec3(1.07, 1.12, 0.98), gap), green);
@@ -454,15 +468,20 @@ varying vec3 cpos;
 void vertex() {
 	foot = MODEL_MATRIX[3].xyz;                  // pied de la carte (instance)
 	if (sway > 0.0 && iso_arena_on < 1.0) {
-		float phase = dot(foot.xz, vec2(0.41, 0.22)) + TIME * 1.36;
-		float wind = sin(phase) + 0.32 * sin(phase * 2.4);
-		wind *= 1.0 + 0.66 * smoothstep(0.61, 0.95, sin(TIME * 0.172 - 1.0));
+		// Une même rafale traverse le pré puis les arbres. Les cimes
+		// réagissent plus tard, sans déplacer le pied de la carte.
+		float along = dot(foot.xz, vec2(0.41, -0.22));
+		float phase = TIME * 1.36 - along - (sway < 0.02 ? 0.53 : 0.0);
+		float gust = smoothstep(0.25, 0.97, sin(phase * 0.49));
+		float wind = 0.57 * sin(phase) + 0.24 * sin(phase * 2.4) + gust;
+		wind *= 1.0 + 0.52 * shower(TIME);
 		if (focus_count > 0 && sway > 0.04) {
 			vec2 d = foot.xz - focus[0].xz;
 			float bend = (1.0 - smoothstep(0.05, 0.90, length(d))) * clamp(6.0 * (d.x - d.y), -1.0, 1.0);
 			wind += 4.5 * bend;
 		}
-		VERTEX.x += sway * wind * (1.0 - UV.y) * (1.0 - UV.y) * (1.0 - iso_arena_on);
+		// Certaines instances sont dessinées en miroir.
+		VERTEX.x += sign(MODEL_MATRIX[0].x) * sway * wind * (1.0 - UV.y) * (1.0 - UV.y) * (1.0 - iso_arena_on);
 	}
 	cpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -543,7 +562,7 @@ void fragment() {
 	// Le même rayon traverse un arbre découpé et son fond peint, sans couture de lumière.
 	vec3 ray = -INV_VIEW_MATRIX[2].xyz;
 	vec2 ground_p = cpos.xz - ray.xz * (cpos.y / min(ray.y, -0.05));
-	ALBEDO = arena_dim(sun_patches(c.rgb, ground_p, TIME), foot.xz);
+	ALBEDO = arena_dim(sun_patches(c.rgb, ground_p, TIME), foot.xz, SCREEN_UV.y);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.45;
 	ALPHA_ANTIALIASING_EDGE = 0.3;
@@ -641,7 +660,7 @@ void vertex() {
 }
 void fragment() {
 	vec4 c = texture(tex, UV);
-	ALBEDO = arena_dim(sun_patches(c.rgb * 0.95, wpos.xz, TIME), wpos.xz);
+	ALBEDO = arena_dim(sun_patches(c.rgb * 0.95, wpos.xz, TIME), wpos.xz, SCREEN_UV.y);
 	ALPHA = c.a * strength;
 }
 """
@@ -683,7 +702,7 @@ void fragment() {
 	vec2 uv = px / size;
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { discard; }
 	vec4 c = texture(paint, uv, -0.35);
-	ALBEDO = arena_dim(sun_patches(c.rgb, wpos.xz, TIME), wpos.xz);
+	ALBEDO = arena_dim(sun_patches(c.rgb, wpos.xz, TIME), wpos.xz, SCREEN_UV.y);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ALPHA_ANTIALIASING_EDGE = 0.3;
@@ -1031,18 +1050,25 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, out float crown) {
 	vec2 f = s - cell;
 	vec2 tc = (cell + 0.5) * step_m;
 	vec4 m = texture(mask, (tc - mask_origin) / mask_size);
-	// sentier décidé par tuile (bord franc, comme les pavés de Wakfu), légèrement irrégulier
+	vec4 mc = texture(mask, (wpos.xz - mask_origin) / mask_size);
+	float grain = region > 0.5 ? texture(noise, wpos.xz * 0.23).r : 0.5;
+	// La lisière suit le tracé continu, sans déplacer le centre du sentier.
+	// Seule la frange a besoin des deux matières. En combat, retour au pavage net.
 	float pv = m.r + (hash(cell + vec2(5.0, 9.0)) - 0.5) * 0.22;
 	bool path = pv > 0.5;
-	vec3 col = path ? tile(6.0 + floor(hash(cell + vec2(17.0, 3.0)) * 2.99), f, dx, dy)
-		: tile(pick_zone(cell), f, dx, dy);
-	// léger liseré d'herbe surélevée sur le bord des pavés voisins de l'herbe
-	if (path) {
+	float paving = path ? 1.0 : 0.0;
+	if (canopy > 0.5) {
+		float margin = mc.r + (grain - 0.5) * 0.24;
+		paving = mix(smoothstep(0.26, 0.66, margin), paving, iso_arena_on);
+	}
+	vec3 col = vec3(0.0);
+	if (paving < 1.0) { col = tile(pick_zone(cell), f, dx, dy); }
+	if (paving > 0.0) {
+		vec3 stones = tile(6.0 + floor(hash(cell + vec2(17.0, 3.0)) * 2.99), f, dx, dy);
 		vec2 e = min(f, 1.0 - f);
 		float edge = 1.0 - smoothstep(0.0, 0.07, min(e.x, e.y));
-		col *= 1.0 - edge * 0.12;
+		col = mix(col, stones * (1.0 - edge * 0.12), paving);
 	}
-	vec4 mc = texture(mask, (wpos.xz - mask_origin) / mask_size);
 	col *= 1.0 - clamp(mc.g, 0.0, 1.0) * 0.18;          // ombre de contact, discrète
 	float big = texture(noise, wpos.xz * 0.016 + vec2(0.37, 0.11)).r;
 	col *= mix(vec3(0.95, 0.97, 0.93), vec3(1.04, 1.03, 0.97), smoothstep(0.25, 0.75, big));
@@ -1062,7 +1088,6 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, out float crown) {
 	// Le canal bleu suit les rives, y compris au pied des ponts. Les deux matières
 	// se rejoignent sur une frange irrégulière sans effacer le cœur du chemin.
 	if (region > 0.5) {
-		float grain = texture(noise, wpos.xz * 0.23).r;
 		float bank = smoothstep(0.01, 0.44, mc.b + 0.12 * (grain - 0.5));
 		float verge = (1.0 - smoothstep(0.05, 0.33, abs(mc.r - 0.5))) * smoothstep(0.28, 0.65, grain);
 		// De petites langues de mousse ou de scories recouvrent le bord des pavés.
@@ -1070,7 +1095,7 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, out float crown) {
 		// dans le masque du terrain et indépendant du zoom.
 		float shade = smoothstep(0.03, 0.96, mc.a + (grain - 0.5) * 0.28);
 		vec3 natural = col;
-		if (path && verge > 0.02) {
+		if (canopy < 0.5 && path && verge > 0.02) {
 			natural = mix(col, tile(pick_zone(cell), f, dx, dy), 0.46 * verge);
 		}
 		if (region < 1.5) {
@@ -1079,7 +1104,11 @@ vec3 crisp_ground(vec2 s, vec2 dx, vec2 dy, out float crown) {
 			} else {
 				natural *= mix(vec3(1.0), vec3(0.56, 0.81, 0.89), shade);
 			}
-			natural *= mix(vec3(1.0), vec3(0.70, 0.93, 1.08), bank);
+			// Bande de terre humide sous la mousse, moins marquée sur les accès aux ponts.
+			float damp = bank * (1.0 - 0.78 * paving);
+			natural *= mix(vec3(1.0), vec3(0.70, 0.93, 1.08), damp);
+			natural = mix(natural, vec3(0.25, 0.18, 0.095), damp * damp * 0.38);
+			verge *= 1.0 - smoothstep(0.52, 0.88, paving);
 			natural = mix(natural, natural * vec3(0.74, 1.07, 0.62) + vec3(0.025, 0.046, 0.0), verge);
 		} else {
 			natural *= mix(vec3(1.0), vec3(0.75, 0.69, 0.84), verge);
@@ -1106,6 +1135,11 @@ vec3 settlement_ground(vec3 col) {
 	float grain = texture(noise, wpos.xz * 0.17).r - 0.5;
 	float edge = grain * 0.34;
 	float field = smoothstep(0.31, 0.86, plot.r + edge);
+	float headland = 0.0;
+	if (canopy > 0.5) {
+		// Tour de champ non semé, coupé devant les accès aux parcelles.
+		headland = smoothstep(0.12, 0.49, plot.r + edge) * (1.0 - field) * (1.0 - plot.a);
+	}
 	float meadow = smoothstep(0.28, 0.83, plot.g + edge);
 	// Les sillons sont continus sur toute la parcelle et s'effacent au dézoom.
 	float phase = wpos.x * 1.65 + grain * 0.26;
@@ -1114,13 +1148,19 @@ vec3 settlement_ground(vec3 col) {
 	vec3 soil = mix(col, vec3(0.33, 0.205, 0.084), 0.72);
 	vec3 crop = mix(col, vec3(0.62, 0.49, 0.135), 0.54 + grain * 0.30);
 	vec3 tilled = mix(soil, crop, row) * (1.0 + grain * 0.36);
-	vec3 planted = mix(col, tilled, field * 0.84);
+	vec3 planted = mix(col, soil, headland * 0.68);
+	planted = mix(planted, tilled, field * 0.84);
 	planted *= mix(vec3(1.0), vec3(1.13, 1.09, 0.78), meadow * 0.68);
 	// Frange moussue des fondations, interrompue par la terre battue devant la porte.
 	float moss = smoothstep(0.10, 0.64, plot.b + edge) * (1.0 - plot.a);
 	float apron = smoothstep(0.18, 0.74, plot.a + edge);
 	planted *= mix(vec3(1.0), vec3(0.76, 0.91, 0.69), moss);
 	planted = mix(planted, vec3(0.53, 0.36, 0.19) * (1.0 + grain * 0.4), apron * 0.42);
+	if (canopy > 0.5) {
+		// La lumière des maisons s'étend sur le seuil réel, côté rue.
+		float pool = smoothstep(0.06, 0.98, plot.a) * sylve_night(iso_day_phase);
+		planted += vec3(0.27, 0.124, 0.022) * pool * (1.0 - iso_arena_on);
+	}
 	return mix(planted, col, iso_arena_on * 0.8);
 }
 
@@ -1131,7 +1171,7 @@ void fragment() {
 	if (crisp > 0.5) {
 		float crown;
 		vec3 ground = crisp_ground(s, dx, dy, crown);
-		ALBEDO = arena_dim(sun_patches(settlement_ground(ground), wpos.xz, TIME, crown), wpos.xz);
+		ALBEDO = arena_dim(sun_patches(settlement_ground(ground), wpos.xz, TIME, crown), wpos.xz, SCREEN_UV.y);
 	} else {
 	// Deux grilles de tuiles décalées d'une demi-tuile, fondues : plus aucun liseré de tuile visible.
 	vec3 ga; vec3 sa; float wa;
@@ -1164,7 +1204,7 @@ void fragment() {
 	// contraste local léger : couleurs plus franches
 	float lum = dot(col, vec3(0.299, 0.587, 0.114));
 	col = clamp(mix(vec3(lum), col, 1.10) * vec3(1.04, 1.01, 0.93), 0.0, 1.0);
-	ALBEDO = arena_dim(sun_patches(settlement_ground(col), wpos.xz, TIME), wpos.xz);
+	ALBEDO = arena_dim(sun_patches(settlement_ground(col), wpos.xz, TIME), wpos.xz, SCREEN_UV.y);
 	}
 }
 """
@@ -1274,7 +1314,23 @@ void fragment() {
 	col = mix(col, foam, rip * (0.22 + 0.25 * glow));
 	if (canopy > 0.5) {
 		float glint = 1.0 - smoothstep(0.002, 0.021, abs(r1 - r2));
-		col = mix(col, foam, glint * depth * 0.20 * (1.0 - iso_arena_on));
+		float rain = shower(t);
+		float active_light = 1.0 - iso_arena_on;
+		float shine = glint * depth * (1.0 - rain) * (1.0 - 0.7 * sylve_night(iso_day_phase));
+		// L'écume avance puis se retire sur les hauts-fonds. La frontière
+		// de l'eau reste fixe, identique au masque sous le tablier.
+		float crest = m - (0.66 + 0.061 * sin(t * 2.3 + wob * 7.0) + 0.15 * (r2 - 0.5));
+		float wash = (1.0 - smoothstep(0.0, 0.044, abs(crest))) * smoothstep(0.36, 0.67, r1);
+		float ripple = 0.0;
+		if (rain > 0.0) {
+			vec2 grid = wpos.xz * 0.74;
+			float seed = fract(dot(floor(grid), vec2(0.38197, 0.75488)));
+			float age = fract(t * 1.62 + seed);
+			vec2 center = vec2(0.5) + 0.22 * (fract(vec2(seed * 7.0, seed * 13.0)) - 0.5);
+			float ring = abs(length(fract(grid) - center) - age * 0.36);
+			ripple = (1.0 - smoothstep(0.006, 0.038, ring)) * rain * (1.0 - age) * smoothstep(0.0, 0.14, age);
+		}
+		col = mix(col, foam, (shine * 0.20 + wash * 0.36 + ripple * 0.42) * active_light);
 	}
 	if (glow > 0.5) {
 		// lave : croûte sombre mouvante et coeur qui pulse
@@ -1295,7 +1351,7 @@ void fragment() {
 	col = mix(col, foam, lip * 0.75);
 	col = mix(col, bank, edge);
 	if (glow < 0.5) { col = sun_patches(col, wpos.xz, TIME); }
-	ALBEDO = arena_dim(clamp(col, 0.0, 1.0), wpos.xz);
+	ALBEDO = arena_dim(clamp(col, 0.0, 1.0), wpos.xz, SCREEN_UV.y);
 }
 """
 
@@ -1521,6 +1577,7 @@ static func add_night_windows(root: Node3D, plan: Dictionary) -> Array:
 		s.pixel_size = 0.055
 		s.position = Adv3DWorld.cell_center(c as Vector2i) + Vector3.UP * 1.15
 		s.modulate = Color(1.0, 0.82, 0.45, 0.0)
+		s.visible = false
 		root.add_child(s)
 		out.append(s)
 	return out
@@ -3129,6 +3186,18 @@ static func _plant(groups: Dictionary, role: String, foot: Vector2, width: float
 	groups[key].append(Transform3D(basis, Vector3(foot.x, 0, foot.y) + TOWARD_CAM * bias))
 
 
+static func _plant_sway(leaf: String, small: bool) -> float:
+	if small or leaf.begins_with("buisson"):
+		return 0.045
+	if leaf in ["ble", "soja", "mais", "eau_roseaux"]:
+		return 0.032
+	if leaf == "arbre_maison":
+		return 0.0
+	if leaf.begins_with("arbre") or leaf.begins_with("sapin") or leaf.begins_with("oak") or leaf.begins_with("pine") or leaf in ["saule", "bouleau", "grand_arbre"]:
+		return 0.012
+	return 0.0
+
+
 static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Decor"
@@ -3310,11 +3379,10 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		if key2.contains("_wk/"):
 			mat.set_shader_parameter("outline", 1.0)   # éléments dessinés façon Wakfu : déjà encrés
 		var small: bool = leaf.begins_with("grass") or leaf.begins_with("flower") or leaf.begins_with("herbe") or leaf.begins_with("fleur") or leaf == "fougeres"
-		if t["biome"] == "Forêt" and DA and not GfxQuality.low():
-			if small or leaf.begins_with("buisson"):
-				mat.set_shader_parameter("sway", 0.045)
-			elif leaf.begins_with("arbre") or leaf.begins_with("sapin") or leaf.begins_with("oak") or leaf.begins_with("pine") or leaf in ["saule", "bouleau", "grand_arbre"]:
-				mat.set_shader_parameter("sway", 0.012)
+		if rich and DA and t.biome == "Forêt":
+			var sway := _plant_sway(leaf, small)
+			if sway > 0.0:
+				mat.set_shader_parameter("sway", sway)
 		# les ponts non plus : le héros marche dessus (il passe devant leur image, AdvIsoActor.set_on_bridge)
 		var deck: bool = leaf.begins_with("eau_pont") or leaf.begins_with("eau_passerelle")
 		mat.set_shader_parameter("fade_radius", 0.0 if small or deck else 1.2)

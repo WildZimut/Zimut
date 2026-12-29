@@ -10,6 +10,8 @@ uniform vec3 tint_srgb = vec3(1.0);
 uniform float ink_strength : hint_range(0.0, 1.0) = 0.55;
 // ISO bridge depth override; zero in every other view.
 uniform float front_bias = 0.0;
+uniform bool sylve_light = false;
+global uniform float iso_day_phase;
 
 vec3 to_srgb(vec3 rgb) {
 	return mix(12.92 * rgb, 1.055 * pow(max(rgb, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055,
@@ -72,6 +74,15 @@ void fragment() {
 		paint += metal*enamel + vec3(1.0,0.82,0.66)*(0.109*rim+0.18*reflected+0.036*sheen);
 		paint = mix(paint,base,0.58*(1.0-smoothstep(0.0,0.35,ink_strength)));
 		paint = clamp(paint*(1.0-0.42*edge),vec3(0.0),vec3(1.0));
+	}
+	// Seules les copies de matériaux du héros en exploration activent ce reflet.
+	if (sylve_light) {
+		float night = smoothstep(0.70, 0.84, iso_day_phase) * (1.0 - smoothstep(0.88, 0.99, iso_day_phase));
+		float rain = smoothstep(0.61, 0.95, sin(TIME * 0.172 - 1.0));
+		float cool = max(night, rain * 0.56);
+		vec3 reflected_sky = mix(vec3(1.0, 0.81, 0.42), vec3(0.44, 0.76, 1.0), cool);
+		paint *= mix(vec3(1.0), vec3(0.88, 0.93, 1.02), cool);
+		paint = min(vec3(1.0), paint + reflected_sky * rim * 0.105 * ink_strength);
 	}
 	ALBEDO = OUTPUT_IS_SRGB ? paint : to_linear(paint);
 }

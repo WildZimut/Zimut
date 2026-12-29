@@ -983,6 +983,7 @@ func _wave(from: Vector3, to: Vector3, cells: Array) -> void:
 	tw.tween_property(w, "position", to + dir * 0.6, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(w, "scale", Vector3(1.15, 1.15, 1.0), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await tw.finished
+	Accents.play_iso(self, to, Accents.Motif.WATER)
 	for c: Vector3 in cells:
 		sparks(c + Vector3(0, 0.8, 0), Color(0.4, 0.8, 1.0), Color(1, 1, 1), 12, true)
 	shake(0.22, 0.2)

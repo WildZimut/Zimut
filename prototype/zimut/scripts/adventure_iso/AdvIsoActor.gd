@@ -309,6 +309,14 @@ func _apply_modular_materials() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Matériaux privés de l'explorateur uniquement. Les aperçus et les
+## combattants peuvent partager les mêmes maillages sans recevoir ce reflet.
+func enable_sylve_light() -> void:
+	for mat: ShaderMaterial in [_mat] + _gear_materials:
+		if mat != null and mat.shader == HeroGlb.INK_SHADER:
+			mat.set_shader_parameter("sylve_light", true)
+
+
 ## Hauteur ramenée à `height`, pieds en y = 0, centré sur l'axe.
 func _normalize() -> void:
 	var lo := Vector3(1e9, 1e9, 1e9)

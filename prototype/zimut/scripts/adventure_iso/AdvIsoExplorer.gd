@@ -60,6 +60,8 @@ func _ready() -> void:
 		_dust.lifetime = 0.34
 		_dust.color = Color("c49977") if zone_id == "foret_sylve" else Color("8b6a65")
 		_pivot.add_child(_dust)
+		if zone_id == "foret_sylve":
+			actor.enable_sylve_light()
 		_build_weather()
 	_model = _pivot
 	_facing = PI * 0.25               # de face, vers la caméra
@@ -247,7 +249,9 @@ func _build_weather() -> void:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = quad
-	batch.instance_count = 128
+	# 32 emplacements réservés à la faune et aux rayons. Seule la pluie
+	# gagne des gouttes en Ultra, sans nouvelle passe ni émetteur.
+	batch.instance_count = 160 if zone_id == "foret_sylve" and GfxQuality.ultra() else 128
 	for i in batch.instance_count:
 		batch.set_instance_transform(i, Transform3D.IDENTITY)
 	layer.multimesh = batch
@@ -266,8 +270,13 @@ func _startle(cell: Vector2i) -> void:
 		var neighbor := cell + step
 		if not sites.has(neighbor) or neighbor == _last_flushed or terrain.get("bridge_clear", {}).has(neighbor):
 			continue
-		if not fire and (terrain.get("water", {}).has(neighbor) or absi(hash(neighbor)) % 3 != 0):
-			continue
+		if not fire:
+			if sites[neighbor] not in ["tree", "big_tree", "pine", "bush", "hedge"]:
+				continue
+			if terrain.get("water", {}).has(neighbor) or absi(hash(neighbor)) % 3 != 0:
+				continue
+			if AdvIsoWorld.settlement_plan(terrain).get("claims", {}).has(neighbor):
+				continue
 		_last_flushed = neighbor
 		_eruption = 0.0
 		_weather.set_shader_parameter("origin", Adv3DWorld.cell_center(neighbor))
@@ -365,8 +374,8 @@ func _physics_process(delta: float) -> void:
 				stick_input = Vector2(local.x, local.z) * amt
 				_auto_stick = stick_input
 	if _weather != null:
-		if _eruption < 2.6:
-			_weather.set_shader_parameter("age", minf(_eruption + delta, 2.6))
+		if _eruption < 3.0:
+			_weather.set_shader_parameter("age", minf(_eruption + delta, 3.0))
 		_eruption += delta
 	_remember_step()
 	var before: Vector3 = position

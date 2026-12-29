@@ -14,6 +14,11 @@ var _t0: int = 0
 var _t1: int = 0
 var _scene_max: float = 0.0
 var _draw_max: float = 0.0
+# Option de diagnostic de la Sylve. Les autres vues gardent le compteur court.
+var track_minute := false
+var _samples: Array[float] = []
+var _elapsed_us := 0
+var _last_minute := ""
 
 
 func _ready() -> void:
@@ -40,10 +45,29 @@ func _exit_tree() -> void:
 func _on_process_frame() -> void:
 	_t0 = Time.get_ticks_usec()
 	if _last_frame > 0:
-		_acc.append(float(_t0 - _last_frame) / 1000000.0)
+		var dt := _t0 - _last_frame
+		_acc.append(float(dt) / 1000000.0)
+		if track_minute:
+			_record_frame(dt)
 		if _acc.size() > 240:
 			_acc.pop_front()
 	_last_frame = _t0
+
+
+## Durées réelles entre deux images. Un seul tri toutes les 60 s,
+## sans conserver les échantillons des minutes précédentes.
+func _record_frame(dt_us: int) -> void:
+	_elapsed_us += dt_us
+	_samples.append(dt_us / 1000.0)
+	if _elapsed_us < 60000000:
+		return
+	_samples.sort()
+	var count := _samples.size()
+	var median := (_samples[(count - 1) >> 1] + _samples[count >> 1]) * 0.5
+	var p95 := _samples[ceili(count * 0.95) - 1]
+	_last_minute = "60 s · médiane %.1f ms · p95 %.1f ms" % [median, p95]
+	_samples.clear()
+	_elapsed_us = 0
 
 
 func _on_pre_draw() -> void:
@@ -71,6 +95,8 @@ func _process(delta: float) -> void:
 	while _acc.size() > 240:
 		_acc.remove_at(0)
 	text = summary(_acc, _scene_max, _draw_max)
+	if track_minute:
+		text += "\n" + (_last_minute if not _last_minute.is_empty() else "Mesure %.0f / 60 s" % (_elapsed_us / 1000000.0))
 	var cache := get_node_or_null("/root/AssetCache")
 	if cache != null:
 		text += "\ncache %s" % str(cache.call("diagnostics"))
