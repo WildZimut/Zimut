@@ -465,7 +465,7 @@ static func _bind_daylight(mat: ShaderMaterial, needs_noise: bool = false, biome
 const DECOR_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_prepass_alpha;
-uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float ember = 0.0;                     // chaud (+1) ou cristal violet (-1)
 uniform vec3 focus[8];                          // positions (monde) des personnages à dégager
 uniform int focus_count = 0;
@@ -498,12 +498,21 @@ void vertex() {
 }
 const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 void fragment() {
-	// léger biais de mipmap : sprites plus nets une fois réduits par la caméra
+	// Les contours utilisent la même empreinte projetée que le dessin, y compris dans les branches.
 	vec2 coords = UV;
 	if (furnace > 0.5 && ember > 0.0) {
 		coords.x += sin(TIME * 4.0 + 33.0 * UV.y) * 0.005 * sin(PI * UV.y) * (1.0 - iso_arena_on);
 	}
-	vec4 c = texture(tex, coords, -0.7);
+	vec2 gx = dFdx(coords);
+	vec2 gy = dFdy(coords);
+	vec2 texels = vec2(textureSize(tex, 0));
+	float footprint = max(length(gx * texels), length(gy * texels));
+	// Garder le détail au premier plan. À distance, ne pas forcer une mipmap trop fine.
+	float shrink = smoothstep(1.0, 3.0, footprint);
+	float detail = mix(0.82, 1.0, shrink);
+	gx *= detail;
+	gy *= detail;
+	vec4 c = textureGrad(tex, coords, gx, gy);
 	// Les filets d'eau ou de roche en fusion défilent à l'intérieur du dessin.
 	// La rive, la silhouette et les pierres gardent leurs coordonnées.
 	if (torrent > 0.0) {
@@ -513,22 +522,24 @@ void fragment() {
 		float streak = smoothstep(0.39, 0.72, fall);
 		c.rgb += mix(vec3(0.33, 0.34, 0.27), vec3(0.29, 0.50, 0.09), furnace) * ribbon * (streak - 0.20) * (1.0 - iso_arena_on);
 	}
-	// Contour encré façon Wakfu : un liseré sombre et chaud autour de la silhouette (8 voisins).
-	if (outline > 0.0 && c.a < 0.5) {
-		vec2 d = outline / vec2(textureSize(tex, 0));
-		float an = 0.0;
-		an = max(an, texture(tex, UV + vec2(d.x, 0.0)).a);
-		an = max(an, texture(tex, UV - vec2(d.x, 0.0)).a);
-		an = max(an, texture(tex, UV + vec2(0.0, d.y)).a);
-		an = max(an, texture(tex, UV - vec2(0.0, d.y)).a);
-		an = max(an, texture(tex, UV + d * 0.7).a);
-		an = max(an, texture(tex, UV - d * 0.7).a);
-		an = max(an, texture(tex, UV + vec2(d.x, -d.y) * 0.7).a);
-		an = max(an, texture(tex, UV + vec2(-d.x, d.y) * 0.7).a);
-		if (an > 0.5) { c = vec4(0.11, 0.07, 0.05, an); }
-	} else if (outline > 0.0) {
-		// volume : haut éclairé et doré, pied plus sombre ; lumière chaude (pas sur l'île peinte : outline = 0)
+	// Encre et couleur se rejoignent sur une plage d’alpha, sans bascule noir/couleur.
+	if (outline > 0.0) {
 		c.rgb *= mix(0.86, 1.07, 1.0 - UV.y) * vec3(1.04, 1.0, 0.93);
+		if (c.a < 0.74) {
+			vec2 d = outline / texels;
+			vec2 diagonal = vec2(d.x, -d.y) * 0.7;
+			float an = max(textureGrad(tex, coords + vec2(d.x, 0.0), gx, gy).a,
+			               textureGrad(tex, coords - vec2(d.x, 0.0), gx, gy).a);
+			an = max(an, textureGrad(tex, coords + vec2(0.0, d.y), gx, gy).a);
+			an = max(an, textureGrad(tex, coords - vec2(0.0, d.y), gx, gy).a);
+			an = max(an, textureGrad(tex, coords + d * 0.7, gx, gy).a);
+			an = max(an, textureGrad(tex, coords - d * 0.7, gx, gy).a);
+			an = max(an, textureGrad(tex, coords + diagonal, gx, gy).a);
+			an = max(an, textureGrad(tex, coords - diagonal, gx, gy).a);
+			float ink = smoothstep(0.31, 0.69, an) * (1.0 - smoothstep(0.20, 0.74, c.a));
+			c.rgb = mix(c.rgb, vec3(0.11, 0.07, 0.05), ink * mix(1.0, 0.65, shrink));
+			c.a = max(c.a, an * smoothstep(0.25, 0.60, an));
+		}
 	}
 	// Sur les calques peints et les évents, isoler la zone déjà lumineuse.
 	if (ember != 0.0 && iso_arena_on < 1.0) {
@@ -567,7 +578,8 @@ void fragment() {
 	}
 	if (fade > 0.0) {
 		// trame ordonnée 4 × 4, plus dense au centre : effet de transparence sans tri des sprites
-		ivec2 q = ivec2(FRAGCOORD.xy) % 4;
+		// La trame accompagne le décor pendant un travelling à zoom constant.
+		ivec2 q = ivec2(floor(UV * texels / max(footprint, 0.001))) % 4;
 		if (BAYER[q.y * 4 + q.x] / 16.0 < fade * 0.72) { discard; }
 	}
 	// Le même rayon traverse un arbre découpé et son fond peint, sans couture de lumière.
@@ -1045,7 +1057,8 @@ void layer(vec2 s, vec2 dx, vec2 dy, float salt, out vec3 grass, out vec3 sand, 
 
 // Sol net : les variantes forment des zones (bruit lent) au lieu d'un damier ; fleurs et détails en touches rares.
 float pick_zone(vec2 cell) {
-	float n = texture(noise, (cell + 0.5) * step_m * 0.018 + vec2(0.61, 0.27)).r;
+	// Le choix d’une tuile doit rester constant même sur un pixel à cheval entre deux cases.
+	float n = textureLod(noise, (cell + 0.5) * step_m * 0.018 + vec2(0.61, 0.27), 0.0).r;
 	float h = hash(cell + vec2(3.0, 11.0));
 	if (h < 0.05) { return 2.0; }                 // tuile fleurie
 	if (h < 0.09) { return 5.0; }
@@ -1187,8 +1200,13 @@ vec3 settlement_ground(vec3 col) {
 
 void fragment() {
 	vec2 s = wpos.xz / step_m;
-	vec2 dx = dFdx(s) * sharpen;
-	vec2 dy = dFdy(s) * sharpen;
+	vec2 dx = dFdx(s);
+	vec2 dy = dFdy(s);
+	// En vue éloignée, filtrer les pavés et les fleurs à leur taille réelle à l’écran.
+	float tiles_px = max(length(dx), length(dy)) * float(textureSize(atlas, 0).x) / cols;
+	float lod_scale = mix(sharpen, 1.0, smoothstep(1.5, 5.0, tiles_px));
+	dx *= lod_scale;
+	dy *= lod_scale;
 	if (crisp > 0.5) {
 		float crown;
 		vec3 ground = crisp_ground(s, dx, dy, crown);
