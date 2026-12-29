@@ -1,21 +1,24 @@
 extends RefCounted
 ## Traits animés en mètres, repère vertical orienté vers le haut. Un seul maillage
 ## par lancement, même sur une grande zone. Les deux plateaux partagent les poses.
-enum Motif { FIRE, FROST, STORM, LEAVES, LIGHT, STEEL, SHADOW, EARTH, ARROW, WATER, WARD }
+enum Motif { FIRE, FROST, STORM, LEAVES, LIGHT, STEEL, SHADOW, EARTH, ARROW, WATER, WARD, SPORES, CYCLONE, SIGIL }
 ## Les autres familles déclenchent leur accent au contact du projectile ou de l'arme.
 const IMMEDIATE := {
 	"quake": Motif.EARTH, "shock": Motif.EARTH, "lightning": Motif.STORM,
 	"ice": Motif.FROST, "crystal": Motif.FROST, "roots": Motif.LEAVES,
 	"leaves": Motif.LEAVES, "heal": Motif.LIGHT, "angel": Motif.LIGHT,
 	"holy": Motif.LIGHT, "shadow": Motif.SHADOW, "bubble": Motif.WARD,
+	"poison": Motif.SPORES, "tornado": Motif.CYCLONE, "glyph": Motif.SIGIL,
 }
 const INK := [
 	Color("ff5927"), Color("36caff"), Color("7478ff"), Color("56d35a"), Color("29dfbb"),
-	Color("ffbf51"), Color("a055ff"), Color("dd7b35"), Color("ff9f35"), Color("188cd9"), Color("549bff")
+	Color("ffbf51"), Color("a055ff"), Color("dd7b35"), Color("ff9f35"), Color("188cd9"), Color("549bff"),
+	Color("92c929"), Color("5eafc9"), Color("bf75f1")
 ]
 const EDGE := [
 	Color("ffec7a"), Color("e2ffff"), Color("abfaff"), Color("efff76"), Color("fff7a4"),
-	Color("fff7de"), Color("ff9dff"), Color("ffdf82"), Color("fff9a6"), Color("acfff6"), Color("e4fbff")
+	Color("fff7de"), Color("ff9dff"), Color("ffdf82"), Color("fff9a6"), Color("acfff6"), Color("e4fbff"),
+	Color("f4ffa9"), Color("dcfffb"), Color("fff3ae")
 ]
 const FRAMES := 16
 static var _frames: Dictionary = {}
@@ -103,6 +106,40 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 			for i in range(4):
 				var d := Vector2.from_angle(angle + (i - 1.5) * 0.29)
 				_shard(p + d * spread * (0.65 + 0.15 * i), d * 0.21, 0.036, ink, edge)
+	elif motif == Motif.SPORES:
+		# Chaque bulle enfle puis se rompt à sa propre hauteur.
+		for i in range(8):
+			var age := fmod(t + i * 0.23, 1.0)
+			var p := Vector2(sin(i * 4.2 + age) * spread * 0.82, 0.10 + age * (1.25 + 0.13 * (i % 4)))
+			var r := (0.095 + 0.043 * (i % 3)) * sin(age * PI)
+			for j in range(8):
+				var u := Vector2.from_angle(j * TAU / 8.0)
+				var v := Vector2.from_angle((j + 1) * TAU / 8.0)
+				_stroke(p + u * r, p + v * r, r * 0.20, r * 0.16, ink, edge if j < 3 else ink)
+			_shard(p + Vector2(-0.4, 0.42) * r, Vector2.RIGHT * r * 0.48, r * 0.19, white, edge)
+	elif motif == Motif.CYCLONE:
+		# Rubans en spirale, étroits au sol et plus ouverts au sommet.
+		for i in range(3):
+			var prev := Vector2.ZERO
+			for j in range(25):
+				var f := j / 24.0
+				var a := i * TAU / 3.0 + f * 8.6 - t * TAU * 1.35
+				var p := Vector2(cos(a) * (0.16 + 0.88 * f) * spread, 0.12 + f * (1.3 + spread) + sin(a) * 0.14)
+				var width := (0.028 + 0.046 * f) * fade
+				if j > 0:
+					_stroke(prev, p, width, width * 0.74, ink, edge if sin(a) > 0.0 else ink)
+				prev = p
+	elif motif == Motif.SIGIL:
+		# Six runes montent du sol autour du centre du glyphe.
+		for i in range(6):
+			var angle := i * TAU / 6.0 + t * 1.3
+			var p := Vector2(cos(angle) * spread, 0.18 + sin(angle) * 0.16 + t * 0.43)
+			var peak := p + Vector2.UP * (-0.52 * fade)
+			for side: int in [-1, 1]:
+				var mid := (p + peak) * 0.5 + Vector2.RIGHT * side * 0.085
+				_stroke(p, mid, 0.009, 0.031, ink, edge)
+				_stroke(mid, peak, 0.031, 0.008, edge, white)
+			_shard(peak, Vector2(0, 0.085), 0.033, ink, white)
 	elif motif == Motif.WATER:
 		# Deux crêtes au point de contact puis des gouttes en trajectoire balistique.
 		for side: int in [-1, 1]:

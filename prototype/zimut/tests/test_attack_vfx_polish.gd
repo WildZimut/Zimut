@@ -68,7 +68,7 @@ func _run() -> void:
 			bounded = bounded and mesh.get_surface_count() == 1 and mesh.surface_get_array_len(0) <= 750
 			bounded = bounded and mesh.get_aabb().is_finite() and mesh.get_aabb().size.length() > 0
 			bounded = bounded and mesh == accents.pose(motif, frame)
-	check(bounded, "11 motifs animés, maillages bornés et réutilisés")
+	check(bounded, "14 motifs animés, maillages bornés et réutilisés")
 	var world: Node3D = iso.new()
 	root.add_child(world)
 	var target := Vector2(150, 40)
@@ -85,7 +85,7 @@ func _run() -> void:
 		"même pose sur les deux plateaux pour une zone de deux cases")
 	await create_timer(0.78).timeout
 	check(not is_instance_valid(a) and not is_instance_valid(b), "les deux accents se libèrent")
-	for style in ["bubble", "wave"]:
+	for style in ["bubble", "wave", "poison", "tornado", "glyph"]:
 		v.play(style, Vector2.ZERO, target, [target, Vector2.ZERO], Color.WHITE, Color.WHITE)
 		world.play(style, Vector3.ZERO, ground, [ground, Vector3.ZERO], Color.WHITE, Color.WHITE)
 		await process_frame
