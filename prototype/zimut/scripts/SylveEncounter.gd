@@ -141,7 +141,14 @@ static func plan(ai: Node, e: Dictionary, acted: bool) -> Dictionary:
 	var moved: bool = e.get("_start_pos", start) != start
 	var separated: bool = role == "wolf" and mate.is_empty() and not e.get("regrouped", false)
 	if not moved and e.current_pm > 0 and not Combat.has_status(e, "root"):
-		var costs: Dictionary = gm.compute_reach(e).cost
+		var reach: Dictionary = gm.compute_reach(e)
+		var costs: Dictionary = reach.cost
+		# Seuls les glyphes visibles et encore actifs sur cette unité comptent.
+		# Un même glyphe traversé sur plusieurs cases ne frappe qu'une fois.
+		var hazards := []
+		for glyph: Dictionary in gm.glyphs:
+			if glyph.team != e.team and glyph.last.get(e.uid, -1) != gm.turn_count and not glyph.foes.is_empty():
+				hazards.append(glyph)
 		var blockers: Dictionary = gm.los_blockers()
 		var distances: Dictionary = ai._dist_map(aim, false)
 		var best := start
@@ -186,6 +193,13 @@ static func plan(ai: Node, e: Dictionary, acted: bool) -> Dictionary:
 							score += 15.0
 						if Combat.is_behind(c, aim, target.facing):
 							score += 4.0
+			if not hazards.is_empty() and c != start:
+				var path: Array = gm.reach_path(reach, start, c)
+				for glyph: Dictionary in hazards:
+					for step: Vector2i in path:
+						if glyph.cells.has(step):
+							score -= 35.0 if glyph.foes.get("dmg", 0) > 0 else 14.0
+							break
 			if gm.danger_at(c, e.team):
 				score -= 55.0
 			if score > best_score:

@@ -64,12 +64,31 @@ func take_orb() -> void:
 	var shot: Dictionary = ai.plan(hero, true, orb)
 	check(shot.get("type") == "cast" and gm.cast_spell(hero, shot.spell, shot.cell), "tir avec les PA récoltés")
 
+func avoid_glyph(iso: bool) -> void:
+	setup(1, iso)
+	arrange([Vector2i(3, 5), Vector2i(8, 8), Vector2i(9, 5)])
+	var archer: Dictionary = gm.enemies[1]
+	gm.active_entity = archer
+	var first: Dictionary = ai.plan(archer)
+	check(first.get("type") == "move", "tir après approche")
+	if first.get("type") != "move":
+		return
+	var danger := {"team":"player", "cells":[first.cell], "last":{}, "foes":{"dmg":8}}
+	gm.glyphs.append(danger)
+	var safer: Dictionary = ai.plan(archer)
+	check(safer.get("type") == "move" and safer.cell != first.cell, "l'archer évite le glyphe")
+	danger.last[archer.uid] = gm.turn_count
+	check(ai.plan(archer).get("cell") == first.cell, "glyphe déjà déclenché")
+	gm.glyphs.clear()
+
 func run() -> void:
 	gm = root.get_node("GameManager")
 	pm = root.get_node("ProgressionManager")
 	await process_frame
 	ai = (load("res://scripts/TurnManager.gd") as GDScript).new()
 	ai.game_manager = gm
+	avoid_glyph(false)
+	avoid_glyph(true)
 	evade_and_cast()
 	keep_cover(false)
 	keep_cover(true)
