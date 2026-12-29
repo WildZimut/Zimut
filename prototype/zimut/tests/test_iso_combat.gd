@@ -29,6 +29,15 @@ func _run() -> void:
 
 	root.get_node("GameSettings").set("hero_3d_direct", false)
 	var d: Dictionary = pm.new_game(4, "IsoCombatTest")
+	# Le jeu démarre en solo. Pour tester la répartition des trois héros,
+	# recruter les compagnons après le déblocage du troisième emplacement.
+	var unlock: GDScript = load("res://scripts/HeroUnlock.gd")
+	ck(unlock.pick_initial(d, ["Sylvain"]), "choix du héros initial")
+	ck(unlock.team_capacity(d) == 1 and d.team.size() == 1, "départ avec un seul héros")
+	d.player.level = unlock.THIRD_SLOT_LEVEL
+	d.player.xp = pm.xp_for_level(d.player.level)
+	for role in ["Chasseur", "Tank"]:
+		ck(unlock.unlock(d, role), "recrutement " + role)
 	pm.rebuild_team(d, ["Sylvain", "Chasseur", "Tank"])
 	d["campaign_mode"] = "adventure"
 	pm.adventure_state(d)
@@ -105,7 +114,7 @@ func _run() -> void:
 	var c55: Vector2i = Vector2i(5, 5)
 	ck(gv.world_cell(gv.cell_world(c55)) == c55, "repère case ↔ monde cohérent")
 	var tile: Vector3 = gv.cell_world(Vector2i(0, 0))
-	var tiled: bool = absf(fmod(tile.x, 1.5) - 0.75) < 0.01 and absf(fmod(tile.z, 1.5) - 0.75) < 0.01
+	var tiled: bool = absf(fposmod(tile.x, 1.5) - 0.75) < 0.01 and absf(fposmod(tile.z, 1.5) - 0.75) < 0.01
 	ck(tiled, "cases de combat alignées sur les tuiles du sol")
 	# Les obstacles du plateau correspondent à la carte.
 	var t: Dictionary = cs.terrain
@@ -128,12 +137,13 @@ func _run() -> void:
 	pc /= float(maxi(1, gm.players.size()))
 	ec /= float(maxi(1, gm.enemies.size()))
 	print("  info  centres des camps à %.1f cases (placement aléatoire partout)" % pc.distance_to(ec))
-	var with_sheet: int = 0
+	var models := 0
 	for p2: Dictionary in gm.players:
 		var v: Node3D = gv._view(p2)
-		if v != null and v.get_node_or_null("Body") is Sprite3D and v.get_node("Body").has_method("weapon_tip"):
-			with_sheet += 1
-	ck(with_sheet == 3, "planches de combat des trois héros (%d/3)" % with_sheet)
+		var body := v.get_node_or_null("Body") as AdvIsoActor if v != null else null
+		if body != null and body.model_key == p2.classe and is_instance_valid(body._inst) and body.has_method("play_role"):
+			models += 1
+	ck(models == 3, "modèles ISO des trois classes jouées (%d/3)" % models)
 	var zimut: int = 0
 	for e2: Dictionary in gm.enemies:
 		var ev: Node3D = gv._view(e2)

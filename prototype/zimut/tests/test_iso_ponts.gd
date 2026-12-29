@@ -22,6 +22,7 @@ func _go() -> void:
 	var gm: Node = root.get_node("GameManager")
 	var pm: Node = root.get_node("ProgressionManager")
 	var AW: GDScript = load("res://scripts/adventure3d/Adv3DWorld.gd")
+	var mobs: GDScript = load("res://scripts/AdventureMobs.gd")
 	var IW: GDScript = load("res://scripts/adventure_iso/AdvIsoWorld.gd")
 	# Les deux appuis doivent coïncider avec les centres des berges, y compris en miroir.
 	for key: String in IW.DECK_ANCHORS:
@@ -63,14 +64,14 @@ func _go() -> void:
 			unobstructed = unobstructed and not t.obstacles.has(c)
 		ck(unobstructed, z + " : aucun bâtiment sur les accès et leurs côtés")
 		# Une sauvegarde antérieure au déplacement des ponts garde ses groupes.
-		var groups: Array = AdventureMobs.groups(sc.manager.state, z)
+		var groups: Array = mobs.groups(sc.manager.state, z)
 		if not groups.is_empty() and not brs.is_empty():
 			var first: Vector2i = brs[0].cells[0]
 			var group: Dictionary = groups[0]
 			group.x = first.x
 			group.y = first.y
 			sc._fit_mobs_to_board()
-			ck(sc._mob_spot_clear(AdventureMobs.pos_of(group)), z + " : ancien groupe replacé")
+			ck(sc._mob_spot_clear(mobs.pos_of(group)), z + " : ancien groupe replacé")
 			ck(not sc._villager_free(AW.cell_center(first)), z + " : pas de figurant sur le pont")
 		var ex: Node3D = sc.explorer
 		ex.pan_camera(Vector3(9.0, 3.0, -6.0))
