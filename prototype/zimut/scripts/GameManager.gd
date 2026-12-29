@@ -1984,6 +1984,8 @@ func _resolve_dangers(e: Dictionary) -> void:
 			_apply_damage(e, t, int(r["dmg"]), dt, bool(r["crit"]), false, true)
 			hit += 1
 		if roots and hit == 0:
+			# Les racines s’accrochent au sol. Le Gardien met un tour à se dégager.
+			Combat.add_status(e, "stun", 1)
 			_expose_guardian(e)
 			continue
 		fx.emit("status", {"target": e, "text": "💥 Déchaîne !" if hit > 0 else "Raté !", "color": Color(1.0, 0.45, 0.2)})
@@ -4101,7 +4103,7 @@ func _announce_roots(e: Dictionary) -> void:
 	e.roots_armed = strength
 	dangers.append({"owner": e.uid, "team": e.team, "cells": cells, "dtype": "phys",
 		"base": 0.95 * float(e.get("force", 10)), "name": "Racines du Gardien", "sylve_roots": true})
-	message_requested.emit("Racines ! Quittez les cases rouges ou infligez %d dégâts directs au Gardien avant son prochain tour." % strength)
+	message_requested.emit("Racines ! Sortez tous des cases rouges pour étourdir le Gardien ou infligez-lui %d dégâts directs avant son tour." % strength)
 	fx.emit("status", {"target": e, "text": "Racines · %d PV" % strength, "color": Color(0.94, 0.58, 0.19)})
 	state_changed.emit()
 

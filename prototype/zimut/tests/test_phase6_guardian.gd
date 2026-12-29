@@ -55,6 +55,7 @@ func run() -> void:
 			gm._resolve_dangers(boss)
 			check((int(hero.current_pv) < hp) == (mode == "fail"), "contre " + mode)
 			check(Combat.has_status(boss, "def_down") == (mode in ["escape", "strike"]), "faiblesse " + mode)
+			check(Combat.has_status(boss, "stun") == (mode in ["escape", "stun"]), "seule l’esquive totale étourdit")
 			gm._check_boss_phase(boss)
 			gm._announce_roots(boss)
 			check(not gm.pending_danger_of(boss) and not boss.has("roots_armed"), "seuil unique")
