@@ -797,9 +797,10 @@ func arena_obstacles() -> Dictionary:
 
 ## Placement : chaque combattant (héros comme monstres) tiré au hasard n'importe où sur le plateau, jamais collé à
 ## un autre (au moins une case d'écart), tourné vers l'adversaire le plus proche.
-func _place_teams() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+func _place_teams(rng: RandomNumberGenerator = null) -> void:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
 	var units: Array = gm.players.duplicate()
 	for s: Dictionary in gm.summons:
 		units.append(s)
@@ -888,10 +889,12 @@ func _begin_placement() -> void:
 	_refresh_placement()
 
 
-func _roll_starts() -> void:
+func _roll_starts(rng: RandomNumberGenerator = null) -> void:
+	_forget_line()
 	_starts.clear()
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
 	var free: Array[Vector2i] = _free_cells()
 	var taken: Dictionary = {}
 	for e: Dictionary in gm.all_entities():
@@ -902,6 +905,111 @@ func _roll_starts() -> void:
 			break
 		_starts[c] = true
 		taken[c] = true
+
+
+## Formation facultative. Les seules destinations sont les cases bleues et les
+## positions des héros. Les monstres et les invocations ne bougent pas.
+var _previous_line: Array[Vector2i] = []
+var _line_button: Button
+
+
+func _line_available() -> bool:
+	return room_no == Dungeons.ROOMS and dungeon_key == "Forêt" and gm.players.size() in [2, 3]
+
+
+func _suggest_line() -> Array[Vector2i]:
+	if not _line_available() or gm.enemies.is_empty():
+		return []
+	var cells: Array[Vector2i] = []
+	for p: Dictionary in gm.players:
+		cells.append(gm.pos_of(p))
+	for c: Vector2i in _starts:
+		if gm.entity_at(c).is_empty() and not gm.obstacles.has(c):
+			cells.append(c)
+	# Préférer un groupe proche, avec le Tank devant et les tireurs en retrait.
+	# La distance est géométrique. Ni les pièges cachés ni l'IA ne sont consultés.
+	var distance := {}
+	for c: Vector2i in cells:
+		var nearest := 999
+		for enemy: Dictionary in gm.enemies:
+			nearest = mini(nearest, Combat.manhattan(c, gm.pos_of(enemy)))
+		distance[c] = nearest
+	var best: Array[Vector2i] = []
+	var line: Array[Vector2i] = []
+	_rank_lines(cells, distance, line, best, -100000)
+	return best
+
+
+## Au plus 9 × 8 × 7 formations, seulement à la demande du joueur.
+func _rank_lines(cells: Array[Vector2i], distance: Dictionary, line: Array[Vector2i],
+		best: Array[Vector2i], top: int) -> int:
+	if line.size() < gm.players.size():
+		for c: Vector2i in cells:
+			if not line.has(c):
+				line.append(c)
+				top = _rank_lines(cells, distance, line, best, top)
+				line.pop_back()
+		return top
+	var score := 0
+	for i in range(line.size()):
+		var d: int = distance[line[i]]
+		# Au-delà de six cases, ne pas repousser le groupe au fond du plateau.
+		score -= 7 * maxi(0, 4 - d)
+		if gm.players[i].get("classe") == "Tank":
+			score -= 2 * absi(4 - d)
+		else:
+			score += 2 * mini(6, d)
+		for j in range(i):
+			score -= 3 * maxi(0, Combat.manhattan(line[i], line[j]) - 3)
+	if score > top:
+		best.assign(line)
+		return score
+	return top
+
+
+func _forget_line() -> void:
+	_previous_line.clear()
+	if is_instance_valid(_line_button):
+		_line_button.text = "Grouper"
+		_line_button.disabled = false
+
+
+func _toggle_line() -> void:
+	if not _placing or not _line_available():
+		return
+	var undo := not _previous_line.is_empty()
+	var line := _previous_line.duplicate() if undo else _suggest_line()
+	if line.size() != gm.players.size():
+		return
+	if not undo:
+		var changed := false
+		for i in range(line.size()):
+			if line[i] != gm.pos_of(gm.players[i]):
+				changed = true
+				break
+		if not changed:
+			if is_instance_valid(_line_button):
+				_line_button.text = "Déjà groupés"
+				_line_button.disabled = true
+			return
+	# Libérer toutes les anciennes cases avant d'en réoccuper une (permutations).
+	for p: Dictionary in gm.players:
+		var old: Vector2i = gm.pos_of(p)
+		if not undo:
+			_previous_line.append(old)
+		gm.grid[old.y][old.x] = null
+		_starts[old] = true
+	for i in range(line.size()):
+		_put(gm.players[i], line[i])
+		_starts.erase(line[i])
+	if undo:
+		_forget_line()
+	elif is_instance_valid(_line_button):
+		_line_button.text = "Annuler"
+	for e: Dictionary in gm.all_entities():
+		_face_nearest_foe(e)
+	if grid_view != null:
+		_refresh_placement()
 
 
 func _on_cell(x: int, y: int) -> void:
@@ -916,6 +1024,7 @@ func _on_cell(x: int, y: int) -> void:
 	if not who.is_empty() and gm.players.has(who):
 		_sel = who
 	elif _starts.has(c) and not _sel.is_empty():
+		_forget_line()
 		var old: Vector2i = gm.pos_of(_sel)
 		_put(_sel, c)
 		_starts.erase(c)
@@ -995,6 +1104,16 @@ func _build_place_ui() -> void:
 	go.add_theme_font_size_override("font_size", 30)
 	go.pressed.connect(placement_ready)
 	row.add_child(go)
+	if _line_available():
+		again.custom_minimum_size.x = 200
+		go.custom_minimum_size.x = 176
+		_line_button = Button.new()
+		_line_button.custom_minimum_size = Vector2(192, 84)
+		_line_button.text = "Grouper"
+		_line_button.add_theme_font_size_override("font_size", 28)
+		_line_button.pressed.connect(_toggle_line)
+		row.add_child(_line_button)
+		row.move_child(_line_button, 1)
 
 
 func _place_group(list: Array, around: Vector2i, taken: Dictionary) -> void:

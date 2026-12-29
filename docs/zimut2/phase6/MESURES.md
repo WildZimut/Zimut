@@ -84,3 +84,27 @@ La série utilise les graines 802 à 823 et les deux ordres du duo. Pour chacun 
 Sur les 44 départs, les deux consignes gagnent dans 6 cas. La frappe l’emporte seule dans 3 cas. Aucun départ ne donne une victoire à la seule sortie. Les deux stratégies échouent dans 35 cas. Une victoire peut survenir sans que le contre soit réalisé, par exemple si le Gardien tombe avant la résolution des racines.
 
 Le placement initial et la capacité du duo à survivre jusqu’aux racines restent à examiner en jeu. Ces essais concernent un duo et un équipement précis. Ils ne mesurent ni le taux de victoire des joueurs ni le confort tactile. Une série exploratoire antérieure a donné 8 victoires sur 88, mais le planificateur et les actions autorisées après la sortie ont aussi évolué. La différence ne permet donc pas d’isoler l’effet de l’étourdissement.
+
+### Grouper avant le combat
+
+Le bouton **Grouper** est disponible à deux ou trois héros, dans la quatrième salle du premier donjon de la Forêt en ISO. Il propose une disposition à partir des cases bleues et des cases de départ des héros. Il privilégie la proximité entre alliés et une position du Tank plus près des ennemis. La distance est mesurée sur la grille et ne tient pas compte des détours autour des obstacles. Le placement initial reste aléatoire et le combat automatique conserve ce tirage.
+
+**Annuler** restaure les positions et les cases bleues avant la proposition. Une modification manuelle ou une relance remplace cette proposition. **Déjà groupés** indique que le calcul conserve les positions actuelles. Seul **Prêt** lance le combat.
+
+Depuis le répertoire du jeu importé, avec Godot 4.7.2, le premier test contrôle le placement sur 100 duos et 100 trios. Les deux simulations requièrent aussi les racines de la PR 726. Elles rejouent les mêmes 44 départs et deux réactions par départ. Le tirage des cases bleues utilise le générateur du placement après le tirage des combattants, pour reproduire les essais.
+
+```sh
+godot --headless --path . -s tests/test_phase6_formation.gd
+godot --headless --path . -s tests/sim_phase6_gardien.gd -- serie_iso
+godot --headless --path . -s tests/sim_phase6_gardien.gd -- formation_iso
+```
+
+| Consigne | Combats par variante | Victoires au départ initial | Victoires après regroupement | Défaites devenues victoires | Victoires devenues défaites |
+|---|---:|---:|---:|---:|---:|
+| Sortie | 44 | 6 | 9 | 7 | 4 |
+| Frappe | 44 | 9 | 10 | 5 | 4 |
+| Ensemble | 88 | 15 | 19 | 12 | 8 |
+
+Les deux placements gagnent dans 7 cas et perdent dans 61 cas. Le regroupement change donc l’issue dans les deux sens. Les 88 situations ne sont pas indépendantes et ne concernent que le duo Tank et Chasseur de niveau 12. Elles ne suffisent pas à valider la difficulté du Gardien pour les joueurs.
+
+Le contrôle du placement donne 188 propositions différentes sur 200 essais, sans modification des positions ennemies ni des statistiques. Vérifier sur Android le confort des trois boutons, l’annulation avant le combat, le déplacement manuel après regroupement et la relance.

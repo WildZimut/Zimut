@@ -4,6 +4,7 @@ extends "res://tests/test_phase6_sylve.gd"
 ## Aucun slot ni bonus synthétique. Le niveau et les objets suivent les règles de la partie.
 
 var room_layout := {}
+var formation := false
 var survey := false
 var results := {}
 
@@ -23,7 +24,8 @@ func run() -> void:
 	var scene: Dictionary = room.build("Forêt", room.kind_for("Forêt"), 4)
 	room_layout = scene.layout
 	scene.root.free()
-	survey = OS.get_cmdline_user_args().has("serie_iso")
+	formation = OS.get_cmdline_user_args().has("formation_iso")
+	survey = formation or OS.get_cmdline_user_args().has("serie_iso")
 	if survey:
 		# Série fixe, défaites incluses. Une partie inachevée reste une erreur.
 		for value in range(802, 824):
@@ -190,20 +192,12 @@ func place_room(combat_seed: int) -> void:
 		foe.current_pv = foe.max_pv
 	var rng := RandomNumberGenerator.new()
 	rng.seed = combat_seed
-	var units: Array = gm.players + gm.summons + gm.enemies
-	for unit: Dictionary in units:
-		var old: Vector2i = gm.pos_of(unit)
-		gm.grid[old.y][old.x] = null
-	var free: Array[Vector2i] = arena._free_cells()
-	var taken := {}
-	for unit: Dictionary in units:
-		var at: Vector2i = arena._random_spot(free, taken, rng)
-		if at.x < 0:
-			check(false, "placement impossible")
-			break
-		arena._put(unit, at)
-		taken[at] = true
-	for unit: Dictionary in units:
-		arena._face_nearest_foe(unit)
+	arena.room_no = 4
+	arena.dungeon_key = "Forêt"
+	arena._place_teams(rng)
+	if formation:
+		arena._roll_starts(rng)
+		arena._placing = true
+		arena._toggle_line()
 	gm._refresh_grid()
 	arena.free()
