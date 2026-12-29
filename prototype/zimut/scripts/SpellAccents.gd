@@ -169,8 +169,12 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 				if i % 5 == 0 and (i != 20 or side == 1):
 					_shard(p, (p - center).normalized() * 0.17, 0.075 * fade, edge, white)
 				prev = p
-	elif motif in [Motif.LIGHT, Motif.LEAVES]:
-		# Deux courants montants de feuilles ou d'étoiles à quatre branches.
+	elif motif == Motif.FROST:
+		_frost(t, ink, edge, white)
+	elif motif == Motif.LIGHT:
+		_radiance(t, ink, edge, white)
+	elif motif == Motif.LEAVES:
+		# Deux courants montants de feuilles.
 		for side: int in [-1, 1]:
 			var prev := Vector2.ZERO
 			for i in range(19):
@@ -181,10 +185,7 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 					_stroke(prev, p, 0.036 * sin(PI*f), 0.028 * sin(PI*f), ink, edge)
 				if i % 4 == 2:
 					var v := Vector2.from_angle(a + side) * 0.21
-					if motif == Motif.LIGHT:
-						_shard(p, Vector2(0.14, 0), 0.031, edge, white)
-						v = Vector2(0, 0.21)
-					_shard(p, v, 0.054, ink, white if motif == Motif.LIGHT else edge)
+					_shard(p, v, 0.054, ink, edge)
 				prev = p
 	else:
 		# Front d'onde brisé autour des pieds, puis éventail propre à l'élément.
@@ -219,8 +220,6 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 						_stroke(prev, p, w * sin((f-0.2)*PI), w * sin(f*PI), ink, edge)
 						prev = p
 					_shard(prev + d * t, d * 0.1, 0.038, ink, white)
-				Motif.FROST:
-					_shard(tip, d * 0.58, 0.12 * fade, ink, white)
 				Motif.EARTH:
 					tip.y = maxf(0.0, tip.y * 0.72 - t*t*1.7)
 					_shard(tip, Vector2.from_angle(i + t*5) * 0.22, 0.14, ink, edge)
@@ -231,3 +230,82 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Le gel file au sol avant la poussée des cristaux. L’axe de la cible reste libre.
+func _frost(t: float, ink: Color, edge: Color, white: Color) -> void:
+	var spread := 1.0 - pow(1.0 - t, 5.0)
+	var cold := Color("3368dd", ink.a)
+	for i in range(8):
+		var angle := TAU * i / 8.0 + 0.18
+		var axis := Vector2.from_angle(angle)
+		var reach := (1.55 + 0.24 * (i % 3)) * spread
+		var knee := (axis * reach * 0.54 + axis.orthogonal() * 0.14) * Vector2(1.0, 0.39)
+		var tip := axis * Vector2(reach, reach * 0.39)
+		_stroke(knee * t, knee, 0.008, 0.034, ink, edge)
+		_stroke(knee, tip, 0.034, 0.0, edge, ink)
+		_stroke(knee, knee + Vector2.from_angle(angle + 0.64) * Vector2(0.52, 0.19) * spread, 0.017, 0.0, white, ink)
+	for side: int in [-1, 1]:
+		for i in range(3):
+			var age := clampf((t - 0.048 * i - (0.035 if side < 0 else 0.0)) * 1.24, 0.0, 1.0)
+			if age <= 0.0:
+				continue
+			var rise := 1.0 - pow(1.0 - age, 4.0)
+			var cut := smoothstep(0.33, 1.0, age)
+			var base := Vector2(side * (0.57 + 0.32 * i), 0.05 - 0.09 * i)
+			var axis := Vector2(side * (0.26 + 0.21 * i), 1.0 - 0.30 * i).normalized()
+			var normal := axis.orthogonal()
+			var length := (1.75 - 0.35 * i) * rise
+			var tip := base + axis * length
+			var foot := base + axis * length * cut
+			var ridge := foot.lerp(tip, 0.70)
+			var w := normal * (0.13 - 0.016 * i) * rise * (1.0 - cut)
+			# Deux faces de valeurs distinctes et un trait blanc sur la crête.
+			for facet: int in [-1, 1]:
+				var shoulder := ridge + w * facet
+				for point: Vector2 in [foot, shoulder, ridge, ridge, shoulder, tip]:
+					_points.append(Vector3(point.x, point.y, 0.0))
+				var tone := cold if facet == side else ink
+				var lit := ink if facet == side else white
+				_colors.append_array(PackedColorArray([tone, tone, lit, lit, tone, edge]))
+			_stroke(ridge, tip, 0.017 * (1.0 - cut), 0.0, white, edge)
+			var chip := tip + axis * age * 0.65 + normal * side * 0.12
+			_shard(chip, axis * 0.16, 0.045 * rise, ink, white)
+
+
+## Deux filaments s’élèvent depuis les appuis. Les étincelles apparaissent
+## à des instants distincts et évitent le centre du visage.
+func _radiance(t: float, ink: Color, edge: Color, white: Color) -> void:
+	var lift := 1.0 - pow(1.0 - t, 2.0)
+	for side: int in [-1, 1]:
+		for layer in range(2):
+			var prev := Vector2.ZERO
+			var width := 0.0
+			var last_color := ink
+			for i in range(21):
+				var u := i / 20.0
+				var phase := u * 4.1 + t * 2.4 + layer * PI + 0.2 * side
+				var x := 0.91 + 0.27 * cos(phase) - 0.23 * lift
+				var y := 1.54 * t * t + u * (0.32 + 1.64 * lift) + 0.10 * sin(phase)
+				var point := Vector2(side * x, y)
+				var size := (0.061 - layer * 0.029) * sin(PI * u)
+				var color := ink.lerp(edge, smoothstep(0.15, 0.97, u))
+				if i > 0:
+					# Le mouvement monte toujours. Chaque coupe horizontale est
+					# commune à deux segments, même au creux du ruban.
+					var a := Vector2(width, 0)
+					var b := Vector2(size, 0)
+					for vertex: Vector2 in [prev + a, prev - a, point + b, point + b, prev - a, point - b]:
+						_points.append(Vector3(vertex.x, vertex.y, 0.0))
+					_colors.append_array(PackedColorArray([last_color, last_color, color, color, last_color, color]))
+				prev = point
+				width = size
+				last_color = color
+		for i in range(4):
+			var age := clampf((t - i * 0.092 - (0.06 if side < 0 else 0.0)) * 1.55, 0.0, 1.0)
+			var pulse := sin(PI * age)
+			if pulse < 0.001:
+				continue
+			var p := Vector2(side * (0.69 + 0.47 * (i % 2) + 0.15 * sin(age * PI)), 0.14 + 0.43 * i + age)
+			_shard(p, Vector2(0.15, 0.0) * pulse, 0.033 * pulse, edge, white)
+			_shard(p, Vector2(0.0, 0.23) * pulse, 0.048 * pulse, edge, white)
