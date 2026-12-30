@@ -72,6 +72,19 @@ func _run() -> void:
 		for point: Vector3 in points:
 			clear_center = clear_center and absf(point.x) > 0.30
 	check(clear_center, "axe du personnage dégagé pendant les soins")
+	var flame: ArrayMesh = accents.pose(accents.Motif.FIRE, 5)
+	var embers: ArrayMesh = accents.pose(accents.Motif.FIRE, 9)
+	var discharge: ArrayMesh = accents.pose(accents.Motif.STORM, 5)
+	check(embers.get_aabb().position.y > flame.get_aabb().position.y + 0.4, "les flammes quittent le sol")
+	check(discharge.get_aabb().position.y < -0.5 and discharge.get_aabb().size.x > flame.get_aabb().size.x, "fourches de foudre au sol")
+	var torso_clear := true
+	for element: int in [accents.Motif.FIRE, accents.Motif.STORM]:
+		for frame in range(accents.FRAMES):
+			var vertices: PackedVector3Array = accents.pose(element, frame).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for vertex: Vector3 in vertices:
+				if vertex.y > 0.55 and absf(vertex.x) < 0.25:
+					torso_clear = false
+	check(torso_clear, "le feu et la foudre dégagent le buste")
 	var bounded := true
 	for motif: int in accents.Motif.values():
 		for frame in range(accents.FRAMES):

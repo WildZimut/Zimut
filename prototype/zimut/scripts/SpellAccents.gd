@@ -273,9 +273,12 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 					var v := Vector2.from_angle(a + side) * 0.21
 					_shard(p, v, 0.054, ink, edge)
 				prev = p
-	else:
-		# Front d'onde brisé autour des pieds, puis éventail propre à l'élément.
-		var radius := 0.32 + spread * (2.05 if motif == Motif.EARTH else 1.72)
+	elif motif == Motif.FIRE:
+		_fire(t, ink, edge, white)
+	elif motif == Motif.STORM:
+		_storm(t, ink, edge, white)
+	elif motif == Motif.EARTH:
+		var radius := 0.32 + spread * 2.05
 		for i in range(36):
 			if i % 9 == 0:
 				continue
@@ -287,28 +290,8 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 			var d := Vector2.from_angle(0.12 + i * (PI - 0.24) / 10.0)
 			var length := 1.6 + 0.33 * ((i * 7) % 4)
 			var tip := d * length * spread
-			match motif:
-				Motif.STORM:
-					var prev := Vector2(0, 0.35)
-					for k in range(1, 5):
-						var p := tip * (k * 0.25) + d.orthogonal() * sin(i*8 + k*11 + floor(t*7)) * 0.24
-						_stroke(prev, p, 0.044, 0.021, ink, edge)
-						_stroke(prev, p, 0.017, 0.006, white, edge)
-						prev = p
-				Motif.FIRE:
-					# Langues de feu courbes, puis braises détachées en fin de course.
-					var prev := tip * t
-					for k in range(1, 6):
-						var f := k / 5.0
-						var bend := d.orthogonal() * sin(f * PI) * (0.19 + t * 0.2)
-						var p := tip * lerpf(t, 1.0, f) + bend + Vector2(0, f * t)
-						var w := 0.105 * fade
-						_stroke(prev, p, w * sin((f-0.2)*PI), w * sin(f*PI), ink, edge)
-						prev = p
-					_shard(prev + d * t, d * 0.1, 0.038, ink, white)
-				Motif.EARTH:
-					tip.y = maxf(0.0, tip.y * 0.72 - t*t*1.7)
-					_shard(tip, Vector2.from_angle(i + t*5) * 0.22, 0.14, ink, edge)
+			tip.y = maxf(0.0, tip.y * 0.72 - t*t*1.7)
+			_shard(tip, Vector2.from_angle(i + t*5) * 0.22, 0.14, ink, edge)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points
@@ -316,6 +299,95 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Deux langues par côté. Le pied s'éteint avant la pointe et laisse monter
+## les braises. La courbe commune aux trois couches garde un liseré continu.
+func _fire(t: float, ink: Color, edge: Color, white: Color) -> void:
+	var red := Color("eb3322", ink.a)
+	for side: int in [-1, 1]:
+		for branch in range(2):
+			var age := clampf((t - 0.095 * branch - 0.026 * side) * 1.12, 0.0, 1.0)
+			var head := 1.0 - pow(1.0 - age, 4.0)
+			var tail := smoothstep(0.20, 1.0, age)
+			var prev := Vector2.ZERO
+			var normal := Vector2.ZERO
+			var color := edge
+			var segments := 9 - branch
+			for i in range(segments + 1):
+				var u := float(i) / segments
+				var f := lerpf(tail, head, u)
+				var phase := f * 7.6 - age * 3.4 + branch * 1.3 + side * 0.38
+				var x := 0.38 + branch * 0.32 + f * (0.65 + 0.55 * branch) + sin(phase) * 0.30 * f
+				var y := f * (2.24 - 0.93 * branch + 0.16 * side) + age * 0.52
+				var p := Vector2(x * side, y)
+				var slope := 0.65 + 0.55 * branch + 0.30 * (sin(phase) + 7.6 * f * cos(phase))
+				var w := sin(u * PI) * (1.0 - 0.63 * u) * (0.32 - 0.12 * branch) * head * edge.a
+				var n := Vector2(side * (2.24 - 0.93 * branch + 0.16 * side), -slope).normalized() * w
+				var gold := edge.lerp(ink, u * u)
+				if i > 0:
+					_ribbon(prev, p, normal, n, red, red)
+					_ribbon(prev - normal * 0.16, p - n * 0.16, normal * 0.69, n * 0.69, color, gold)
+					_ribbon(prev - normal * 0.40, p - n * 0.40, normal * 0.21, n * 0.21, edge, edge)
+				prev = p
+				normal = n
+				color = gold
+		for i in range(5):
+			var age := maxf(0.0, t - 0.045 * i)
+			var speed := 0.72 + 0.32 * ((i * 3) % 5)
+			var lift := 3.3 + 0.42 * ((i * 5 + side + 1) % 6)
+			var p := Vector2(side * (0.47 + speed * age), age * (lift - 2.85 * age))
+			var v := Vector2(side * speed, lift - 5.7 * age).normalized()
+			_shard(p, v * 0.14, 0.046 * sin(PI * age), ink, white)
+
+
+## L'éclair vertical du sort se prolonge au sol. Les sommets de chaque
+## fourche restent fixes pendant le passage du front puis de sa traîne.
+func _arc(path: PackedVector2Array, age: float, width: float, ink: Color, edge: Color, white: Color) -> void:
+	var last := path.size() - 1
+	var head := clampf(age * 3.8, 0.0, 1.0) * last
+	var tail := smoothstep(0.28, 1.0, age) * last
+	# Partager la bissectrice aux coudes pour éviter les trous dans le cœur blanc.
+	var normal := (path[1] - path[0]).normalized().orthogonal()
+	for j in range(last):
+		var before := normal
+		normal = (path[j + 1] - path[j]).normalized().orthogonal()
+		if j + 1 < last:
+			var after := (path[j + 2] - path[j + 1]).normalized().orthogonal()
+			var bisector := (normal + after).normalized()
+			normal = bisector / maxf(0.5, normal.dot(bisector))
+		var start := clampf(tail - j, 0.0, 1.0)
+		var end := clampf(head - j, 0.0, 1.0)
+		if end <= start:
+			continue
+		var a := path[j].lerp(path[j + 1], start)
+		var b := path[j].lerp(path[j + 1], end)
+		var na := before.lerp(normal, start) * width * (1.0 - (j + start) / last * 0.82) * edge.a
+		var nb := before.lerp(normal, end) * width * (1.0 - (j + end) / last * 0.82) * edge.a
+		_ribbon(a, b, na, nb, ink, ink)
+		_ribbon(a, b, na * 0.61, nb * 0.61, edge, edge)
+		_ribbon(a, b, na * 0.27, nb * 0.27, white, white)
+
+
+func _storm(t: float, ink: Color, edge: Color, white: Color) -> void:
+	for side: int in [-1, 1]:
+		var d := Vector2(side, 1.0 + 0.14 * side)
+		var age := t - 0.018 * side
+		var knee := Vector2(0.92, 0.32) * d
+		var fork := Vector2(1.32, 1.04) * d
+		_arc(PackedVector2Array([Vector2.ZERO, Vector2(0.51, 0.08) * d, knee,
+			Vector2(0.82, 0.67) * d, fork, Vector2(1.14, 1.27) * d, Vector2(1.69, 1.96) * d]),
+			age, 0.105, ink, edge, white)
+		_arc(PackedVector2Array([knee, Vector2(1.39, 0.15) * d, Vector2(1.63, 0.29) * d,
+			Vector2(1.95, 0.19) * d, Vector2(2.42, 0.42) * d]), age - 0.088, 0.061, ink, edge, white)
+		_arc(PackedVector2Array([fork, Vector2(1.71, 1.16) * d, Vector2(1.83, 1.05) * d,
+			Vector2(2.24, 1.42) * d]), age - 0.176, 0.050, ink, edge, white)
+		_arc(PackedVector2Array([Vector2.ZERO, Vector2(0.42, -0.29) * d, Vector2(0.78, -0.24) * d,
+			Vector2(1.12, -0.52) * d, Vector2(1.92, -0.63) * d]), age - 0.07, 0.066, ink, edge, white)
+		for i in range(5):
+			var dir := Vector2.from_angle(0.12 + i * 0.24) * d
+			var p := dir * (0.28 + 0.19 * (i % 3) + t * 1.84)
+			_shard(p, dir * 0.135, 0.038 * edge.a * smoothstep(0.04, 0.27, t), edge, white)
 
 
 ## Le gel file au sol avant la poussée des cristaux. L’axe de la cible reste libre.
