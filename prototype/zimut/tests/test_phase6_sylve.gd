@@ -314,6 +314,138 @@ func advanced_spells() -> void:
 		check(gm.pos_of(foe) == aim + Vector2i(int(case[2]), 0), "placement " + case[1])
 
 
+func solo_care(iso: bool) -> void:
+	setup(1, iso, "Heal")
+	var hero: Dictionary = gm.players[0]
+	gm.active_entity = hero
+	var touch := {}
+	for spell: Dictionary in hero.spells:
+		if spell.name == "Toucher guérisseur":
+			touch = spell
+	hero.max_pv = 200
+	hero.current_pv = 131
+	check(not gm.solo_guard_available(hero, hero), "aucune protection au-dessus de 65 %")
+	hero.current_pv = 130
+	check(gm.solo_guard_available(hero, hero), "seuil inclus avant le soin")
+	check(gm.cast_spell(hero, touch, gm.pos_of(hero)), "soin de secours")
+	check(hero.current_pv > 130 and Combat.status_value(hero, "def_up") == gm.SOLO_GUARD \
+			and Combat.status_value(hero, "mres_up") == gm.SOLO_GUARD, "protection physique et magique")
+	hero.current_pv = 40
+	check(not gm.solo_guard_available(hero, hero), "une protection par tour")
+	gm.end_current_turn()
+	gm._epoch += 1
+	check(Combat.has_status(hero, "def_up"), "la protection survit au tour de soin")
+	gm._begin_turn(hero)
+	check(gm.solo_guard_available(hero, hero), "protection disponible au tour suivant")
+	gm.end_current_turn()
+	gm._epoch += 1
+	check(not Combat.has_status(hero, "def_up") and not Combat.has_status(hero, "mres_up"), "expiration sans nouveau soin")
+	for allies: Array in [["Tank"], ["Tank", "Mage"]]:
+		setup(1, iso, "Heal", 0, {}, allies)
+		hero = gm.players[0]
+		hero.current_pv = 1
+		check(not gm.solo_guard_available(hero, hero), "aucun bonus en groupe")
+		gm.players.resize(1)
+		check(not gm.solo_guard_available(hero, hero), "un dernier survivant reste en mode groupe")
+
+
+func ordinary_fight(iso: bool) -> void:
+	setup(0, iso, "Chasseur", 1, {}, [], 10)
+	gm.terrain.clear()
+	gm.obstacles.clear()
+	gm.active_save.difficulty = 1
+	check(gm.enemies.size() == 2 and gm.fight_enemies.size() == 2, "groupe errant et récompenses préservés")
+	arrange([Vector2i(2, 4), Vector2i(5, 4), Vector2i(4, 5)])
+	var hero: Dictionary = gm.players[0]
+	var guard: Dictionary = gm.enemies[0]
+	var buddy: Dictionary = gm.enemies[1]
+	guard.current_pm = 0
+	guard.current_pa = 3
+	guard.max_pv = 600
+	guard.current_pv = 600
+	var kit := Combat.enemy_spells("Gobelin", 30)
+	guard.spells = [kit[1], kit[2]]
+	gm.active_entity = hero
+	var shot := Combat._mk("Tir témoin", 1, 5, "10 dégâts")
+	var aim: Vector2i = gm.pos_of(guard)
+	check(gm.cast_spell(hero, shot, aim), "premier tir validé")
+	check(not gm.cast_spell(hero, shot, Vector2i(-1, -1)) and not hero.has("_readable_attack"), "essai invalide ignoré")
+	check(ai.plan(guard).get("spell", {}).get("name") == "Jet de dague", "tir ordinaire avant la répétition")
+	check(gm.cast_spell(hero, shot, aim), "deuxième tir validé")
+	check(ai.plan(guard).get("spell", {}).get("name") == "Lasso", "attirer un tireur prévisible")
+	check(ai._tactic_cue(guard, hero, kit[2]) == "Embuscade", "annonce de la manœuvre")
+	Combat.add_status(buddy, "stun", 1, 1)
+	check(ai.plan(guard).get("spell", {}).get("name") == "Jet de dague", "éviter un lasso sans relais")
+	Combat.remove_status(buddy, "stun")
+	gm.active_save.difficulty = 0
+	check(ai.plan(guard).get("spell", {}).get("name") == "Jet de dague", "facile conserve son comportement")
+	gm.active_save.difficulty = 1
+	var pull := Combat.parse(kit[2])
+	Combat.add_status(hero, "invisible", 1, 1)
+	check(ai._response_score(guard, hero, pull) == 0.0, "pas de lecture d’une cible invisible")
+	Combat.remove_status(hero, "invisible")
+	var heal := Combat._mk("Secours", 1, 1, "Restaure 5 PV", "Soin")
+	hero.current_pv -= 8
+	check(gm.cast_spell(hero, heal, gm.pos_of(hero)) and not hero.has("_readable_attack"), "changer de sort rompt la série")
+	arrange([Vector2i(3, 4), Vector2i(4, 4), Vector2i(2, 4)])
+	check(ai._response_score(guard, hero, pull) > 0.0, "pince à deux")
+	check(ai._tactic_cue(guard, hero, kit[0]) == "Tenaille", "annonce de la tenaille")
+	Combat.add_status(buddy, "stun", 1, 1)
+	check(ai._response_score(guard, hero, pull) == 0.0, "étourdir le partenaire brise la pince")
+	Combat.remove_status(buddy, "stun")
+	buddy.current_pv = 1
+	guard.spells = [kit[3]]
+	var rescue: Dictionary = ai.plan(guard)
+	check(rescue.get("cell") == gm.pos_of(buddy), "secours du partenaire en danger")
+	check(ai._tactic_cue(guard, buddy, kit[3]) == "Secours", "annonce du secours")
+	var shove: Dictionary = Combat.enemy_spells("Squelette", 20)[2]
+	hero["_readable_attack"] = "contact"
+	Combat.add_status(buddy, "stun", 1, 1)
+	check(ai._response_score(guard, hero, Combat.parse(shove)) > 0, "repousser une série au contact")
+	Combat.remove_status(buddy, "stun")
+	hero.erase("_readable_attack")
+	guard.current_pm = 3
+	guard.current_pa = 0
+	arrange([Vector2i(1, 4), Vector2i(7, 4), Vector2i(8, 6)])
+	var start: Vector2i = gm.pos_of(guard)
+	var goal := Vector2i(5, 4)
+	var reach: Dictionary = gm.compute_reach(guard)
+	var hazard := {"team": "player", "cells": [Vector2i(6, 4), goal], "last": {}, "foes": {"dmg": 10}}
+	gm.glyphs.append(hazard)
+	ai.plan(guard)
+	var danger: float = ai._path_risk(reach, start, goal)
+	hazard.cells = [Vector2i(6, 4)]
+	check(danger > 0 and ai._path_risk(reach, start, goal) == danger, "un seul risque sur le trajet entier")
+	hazard.last[guard.uid] = gm.turn_count
+	ai.plan(guard)
+	check(ai._path_risk(reach, start, goal) == 0, "glyphe déjà déclenché ignoré")
+	gm.glyphs.clear()
+
+
+## Exercices d'ouverture sur un groupe ordinaire de chaque nation. Ici on
+## teste le routage et la légalité des décisions, pas l'équilibre de fin de jeu.
+func nations(iso: bool) -> void:
+	setup(0, iso, "Mage", 1, {}, [], 10)
+	var adv: Dictionary = gm.active_save.adventure
+	gm.active_save.difficulty = 1
+	for zone: String in pm.ADVENTURE_ZONES:
+		adv.zone = zone
+		adv.pending_challenge = AdventureMobs.challenge_key(zone, 1)
+		gm.proc_monsters = iso
+		gm.init_grid()
+		gm.init_entities()
+		check(gm.fight_biome == pm.adventure_zone_biome(zone), "nation " + zone)
+		check(gm.enemies.size() == 2 and gm.fight_enemies.size() == 2, "effectif et récompenses " + zone)
+		for enemy: Dictionary in gm.enemies:
+			gm.active_entity = enemy
+			var action: Dictionary = ai.plan(enemy)
+			check(ai._adaptive and not enemy.has("sylve_role"), "comportement ordinaire " + zone)
+			if action.get("type") == "cast":
+				check(gm.validate_cast(enemy, action.spell, action.cell) == "", "ouverture légale " + zone)
+			elif action.get("type") == "move":
+				check(gm.compute_reach(enemy).cost.has(action.cell), "déplacement légal " + zone)
+
+
 func run() -> void:
 	gm = root.get_node("GameManager")
 	pm = root.get_node("ProgressionManager")
@@ -324,6 +456,9 @@ func run() -> void:
 	support_and_ice()
 	advanced_spells()
 	for iso in [false, true]:
+		solo_care(iso)
+		ordinary_fight(iso)
+		nations(iso)
 		squads(iso)
 		counter_charge(iso)
 		for hero: String in HeroUnlock.ACTIVE_CLASSES:

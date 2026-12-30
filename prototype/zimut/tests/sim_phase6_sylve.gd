@@ -4,6 +4,8 @@ extends "res://tests/test_phase6_sylve.gd"
 ## équipe avec ses voisines dans ACTIVE_CLASSES. Mesures par équipe entière.
 ## Quatrième argument « palier » : groupe errant de référence sur les mêmes
 ## reliefs, niveau 10 en solo/duo et 20 en trio, même tirage de butin par niveau.
+## « palier_carte » reprend en plus les PV renforcés en ISO. « palier » reste
+## disponible pour comparer les relevés historiques sans ce multiplicateur.
 ## Moteur sans animation. Départs tirés par init_entities sur les obstacles du lieu,
 ## sans le second tirage de placement ni le choix manuel de départ ISO.
 ## Témoin facultatif « mono » : l'IA conserve ses déplacements mais ne dispose
@@ -26,7 +28,8 @@ func run() -> void:
 	var mono := mode == "mono"
 	var size := clampi(int(args[2]), 1, 3) if args.size() > 2 else 1
 	var roaming_level := 0
-	if args.size() > 3 and args[3] == "palier":
+	var map_hp := args.size() > 3 and args[3] == "palier_carte"
+	if args.size() > 3 and args[3] in ["palier", "palier_carte"]:
 		roaming_level = HeroUnlock.THIRD_SLOT_LEVEL if size == 3 else HeroUnlock.SECOND_SLOT_LEVEL
 	var count := clampi(int(args[0]), 1, 100) if not args.is_empty() else 1
 	ai = (load("res://scripts/TurnManager.gd") as GDScript).new()
@@ -50,6 +53,13 @@ func run() -> void:
 				for sample in range(1, count + 1):
 					gm._uid_counter = 0
 					setup(i, iso, hero, sample, arena if iso else {}, allies, roaming_level)
+					# Le groupe est déjà au plafond héros + 1. Comme dans
+					# IsoCombat._start_on_map, seuls les ennemis ordinaires sont renforcés.
+					if map_hp and iso:
+						for enemy: Dictionary in gm.enemies:
+							if not enemy.has("sylve_role"):
+								enemy.max_pv = roundi(float(enemy.max_pv) * float(ic.ENEMY_HP_ISO))
+								enemy.current_pv = enemy.max_pv
 					ai._focus.clear()
 					var max_hp := 0
 					for player: Dictionary in gm.players:
@@ -149,7 +159,7 @@ func run() -> void:
 					if not groups.has(key):
 						groups[key] = []
 					check(invalid == 0, "action refusée " + key)
-					var row := {"mode": mode, "site": i, "iso": iso, "class": label, "heroes": size, "foes": enemy_count, "roaming_level": roaming_level, "seed": 610 + i + 10 * sample,
+					var row := {"mode": mode, "map_hp": map_hp and iso, "site": i, "iso": iso, "class": label, "heroes": size, "foes": enemy_count, "roaming_level": roaming_level, "seed": 610 + i + 10 * sample,
 						"elapsed_us": elapsed, "idle": idle, "actions": decisions, "invalid": invalid, "combos": combos, "terrain": reactions,
 						"combo_choices": combo_choices, "terrain_choices": terrain_choices,
 						"rounds": gm.turn_count, "win": gm.victory and gm.game_over, "timeout": not gm.game_over,
