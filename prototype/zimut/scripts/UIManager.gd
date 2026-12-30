@@ -2418,6 +2418,16 @@ func _on_timeline_target(e: Dictionary) -> void:
 
 func _on_game_ended(victory: bool) -> void:
 	await get_tree().create_timer(1.4).timeout
+	# Les chutes et les coups de zone peuvent encore occuper le plateau.
+	# Limiter l'attente supplémentaire si la scène ne se libère pas.
+	if victory:
+		var deadline := Time.get_ticks_msec() + 1800
+		while is_inside_tree() and is_instance_valid(_grid) and _grid.has_method("is_busy") and Time.get_ticks_msec() < deadline:
+			if not _grid.call("is_busy"):
+				break
+			await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	if game_manager == null or not game_manager.game_over:
 		return
 	if not game_manager.active_save.is_empty() and not game_manager.active_save.get("last_result", {}).is_empty():

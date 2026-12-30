@@ -72,12 +72,25 @@ func init(manager: Node) -> void:
 
 
 func _celebrate_heroes(won: bool) -> void:
-	if not won:
-		return
+	if won:
+		# La victoire peut être signalée pendant la dernière frappe.
+		_on_fx("victory", {})
+
+
+func _play_victory() -> void:
+	var played := false
 	for v: Node3D in views.values():
+		if not is_instance_valid(v):
+			continue
 		var e: Dictionary = v.get_meta("entity", {})
-		if _body(v) is CombatSprite and e.get("team") == "player" and game_manager.is_alive(e):
-			_role(v, "victory")
+		var body := _body(v)
+		if not (body is CombatSprite or (body is AdvIsoActor and body.uses_modular_renderer())):
+			continue
+		if e.get("team") == "player" and game_manager.is_alive(e):
+			if _role(v, "victory") > 0.0:
+				played = true
+	if played:
+		await _wait(0.60)
 
 
 func _on_camera_setting() -> void:
@@ -2303,6 +2316,8 @@ func _wait(sec: float) -> void:
 
 func _play(kind: String, d: Dictionary) -> void:
 	match kind:
+		"victory":
+			await _play_victory()
 		"turn":
 			cam_home()
 			Sfx.play("turn")
@@ -2335,6 +2350,10 @@ func _play(kind: String, d: Dictionary) -> void:
 			var st: Dictionary = d.get("target", {})
 			var sv: Node3D = _view(st)
 			if sv != null:
+				if bool(d.get("evaded", false)):
+					var body := _body(sv)
+					if body is CombatSprite or (body is AdvIsoActor and body.uses_modular_renderer()):
+						_role(sv, "dodge")
 				_float(sv, String(d.get("text", "")), d.get("color", Color(1, 1, 0.6)) as Color, 26)
 				if vfx != null and d.has("id"):
 					vfx.status_fx(sv.position, String(d["id"]), bool(d.get("good", false)), float(sv.get_meta("height", 2.0)))

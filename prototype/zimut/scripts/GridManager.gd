@@ -1294,11 +1294,21 @@ func _unhandled_input(event: InputEvent) -> void:
 # ═══════════════════════════════════════════════════════════════════════════
 
 func _celebrate_heroes(won: bool) -> void:
-	if not won:
-		return
+	if won:
+		# La victoire peut être signalée pendant la dernière frappe.
+		_on_fx("victory", {})
+
+
+func _play_victory() -> void:
+	var played := false
 	for v: EntityView in views.values():
-		if is_instance_valid(v) and v.uses_combat_sheet() and v.entity.get("team") == "player" and game_manager.is_alive(v.entity):
+		if not is_instance_valid(v) or not (v.uses_combat_sheet() or v.uses_modular_renderer()):
+			continue
+		if v.entity.get("team") == "player" and game_manager.is_alive(v.entity):
 			v.play_pose("victory", 0.6)
+			played = true
+	if played:
+		await _wait(0.60)
 
 
 func _on_fx(kind: String, data: Dictionary) -> void:
@@ -1349,6 +1359,8 @@ func _wait(sec: float) -> void:
 
 func _play(kind: String, d: Dictionary) -> void:
 	match kind:
+		"victory":
+			await _play_victory()
 		"turn":
 			Sfx.play("turn")
 			_update_outlines()
@@ -2115,7 +2127,7 @@ func _play_status(d: Dictionary) -> void:
 	var v: EntityView = _view(d["target"])
 	if v == null:
 		return
-	if String(d["text"]).begins_with("Esquive"):
+	if bool(d.get("evaded", false)):
 		v.dodge_react()
 	var col: Color = d.get("color", Color.WHITE)
 	var good: bool = bool(d.get("good", false))

@@ -676,6 +676,84 @@ const CLASS_GUARDS := {
 }
 
 
+## Le geste part de la garde de classe. Le solveur des mains et l'appui
+## des chaussures sont appliqués ensuite, comme pour les frappes.
+func _celebrate(p: float) -> void:
+	var gather := smoothstep(0.0, 0.16, p) * (1.0 - smoothstep(0.16, 0.38, p))
+	var rise := smoothstep(0.11, 0.43, p) * (1.0 - smoothstep(0.67, 1.0, p))
+	var follow := smoothstep(0.31, 0.57, p) * (1.0 - smoothstep(0.70, 0.97, p))
+	var dip := 0.19 * gather
+	for i in range(2):
+		legs[i].rotation.x -= dip
+		shins[i].rotation.x += 2.0 * dip
+	torso.rotation.x += 0.09 * gather - 0.075 * rise
+	head.rotation.x += 0.12 * gather - 0.10 * follow
+	cape.rotation.x += 0.17 * follow
+	match get_meta("hero_class", ""):
+		"Tank":
+			# Poing gauche en l'air, arme près du flanc.
+			arms[0].rotation.x -= 1.84 * rise
+			arms[0].rotation.z -= 0.19 * rise
+			fores[0].rotation.x -= 0.36 * follow
+			chest.rotation.y -= 0.21 * rise
+		"Chasseur":
+			# Salut de la main de corde, sans encocher de flèche.
+			_guard_weight *= 1.0 - rise
+			arms[1].rotation += Vector3(-1.06, 0.17, 0.33) * rise
+			fores[1].rotation.x -= 0.48 * follow
+			head.rotation.z -= 0.15 * follow
+		"Assassin":
+			# Révérence brève, lames rejetées de chaque côté.
+			torso.rotation.x += 0.35 * rise
+			chest.rotation.y += 0.26 * rise
+			head.rotation.x += 0.19 * follow
+			arms[0].rotation.z -= 0.63 * rise
+			arms[1].rotation.z += 0.73 * rise
+		"Heal":
+			# Ouvre les bras et relève le regard.
+			arms[0].rotation.z -= 0.86 * rise
+			arms[1].rotation.z += 0.81 * rise
+			fores[0].rotation.x += 0.49 * follow
+			chest.rotation.x -= 0.09 * rise
+		"Mage":
+			# Le bâton reste vertical, le bras libre décrit un arc.
+			arms[0].rotation += Vector3(-1.24, 0.0, -0.63) * rise
+			fores[0].rotation.x += 0.52 * follow
+			chest.rotation.y -= 0.30 * rise
+			head.rotation.y += 0.20 * follow
+		"Sylvain":
+			# Balayage vers l'extérieur avec transfert sur l'appui gauche.
+			hips.position.x -= 0.055 * rise
+			chest.rotation.z += 0.14 * rise
+			arms[0].rotation.x -= 0.83 * rise
+			arms[0].rotation.z -= 1.04 * follow
+			fores[0].rotation.x += 0.62 * follow
+
+
+## Sortir rapidement de la ligne puis reprendre l'appui, sans déplacer
+## le nœud du combattant ni modifier sa case. La tête garde la cible en vue.
+func _sidestep(p: float) -> float:
+	var evade := smoothstep(0.0, 0.24, p) * (1.0 - smoothstep(0.33, 0.83, p))
+	var load_leg := smoothstep(0.04, 0.31, p) * (1.0 - smoothstep(0.42, 0.94, p))
+	var recover := smoothstep(0.46, 0.74, p) * (1.0 - smoothstep(0.74, 1.0, p))
+	var side := -1.0 if get_meta("hero_class", "") in ["Chasseur", "Mage", "Tank"] else 1.0
+	var lean := side * (evade - 0.13 * recover)
+	hips.position.x += 0.092 * lean
+	hips.rotation.y += 0.12 * lean
+	torso.rotation += Vector3(-0.15 * evade, 0.18 * lean, -0.19 * lean)
+	chest.rotation += Vector3(-0.055 * evade, 0.14 * lean, -0.11 * lean)
+	head.rotation += Vector3(0.14 * evade, -0.36 * lean, 0.24 * lean)
+	cape.rotation.x += 0.21 * load_leg
+	for i in range(2):
+		var sign_i := -1.0 if i == 0 else 1.0
+		var knee := (0.25 + 0.06 * sign_i * side) * load_leg
+		legs[i].rotation.x -= knee
+		shins[i].rotation.x += 2.0 * knee
+		arms[i].rotation.z += sign_i * 0.23 * evade
+		fores[i].rotation.x -= 0.20 * load_leg
+	return load_leg
+
+
 func _rest_guard(amount: float, breath: float, sway: float) -> void:
 	_guard_weight = amount
 	if amount <= 0.0 or not has_meta("glb_source"):
@@ -756,6 +834,19 @@ func combat_pose(role: String, phase: float) -> void:
 		chest.rotation = Vector3(0.5 * lean + stride.x * 0.62, yaw_rel * 0.6, stride.z * 0.50 - hips.rotation.z * 0.64)
 		head.rotation = Vector3(-lean * 0.6 - stride.x * 0.76, -stride.y * 0.83, -stride.z * 0.78)
 		cape.rotation.x = 0.24 if role=="run" else 0.13
+	if has_meta("glb_source") and role in ["dodge", "victory"]:
+		_rest_guard(1.0, 0.0, 1.0)
+		var lag := 0.0
+		if role == "victory":
+			_celebrate(p)
+		else:
+			lag = _sidestep(p)
+		if nocked_arrow:
+			nocked_arrow.hide()
+		_follow = 0.0
+		_extremities(p * TAU, 0.0, 0.0, 0.0, lag, 0.0)
+		_sync_fabric()
+		return
 	# Anticipation → release near the existing keyframe → follow-through.
 	var aim_weight := smoothstep(0.0,0.24,p)*(1.0-smoothstep(0.58,1.0,p))
 	var wind := smoothstep(0.0,0.24,p)*(1.0-smoothstep(0.24,0.49,p))
