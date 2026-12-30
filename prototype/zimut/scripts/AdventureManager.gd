@@ -39,6 +39,12 @@ func load_state(data: Dictionary, slot_no: int) -> void:
 	state = ProgressionManager.adventure_state(save)
 	save["campaign_mode"] = "adventure"
 	_repair_after_resize()
+	# Rattraper une exploration déjà validée avant la correction des clés de lieu.
+	var q := QuestsMain.current(state, zone_id(), save)
+	if q.get("kind") == "explore" and q.get("st") == "active":
+		var cell_key := String(q.get("lieu_cle", ""))
+		if ProgressionManager.adventure_location_completed(state, zone_id(), cell_key):
+			QuestsMain.on_poi_completed(state, zone_id(), cell_key)
 	persist()
 
 ## V47 : une carte agrandie (ou au contour modifié) peut avoir déplacé des obstacles / cases vides ;
@@ -532,7 +538,7 @@ func complete_poi(key: String, kind: String) -> Array:
 	var revealed: Array = ProgressionManager.adventure_complete_poi(state, key, kind)
 	persist()
 	poi_completed.emit(key)
-	if QuestsMain.on_poi_completed(state, zone_id(), key) != "":
+	if QuestsMain.on_poi_completed(state, zone_id(), key.trim_prefix(zone_id() + ",")) != "":
 		persist()
 	var city_ids: Array = []
 	for r: String in revealed:

@@ -119,6 +119,7 @@ func _run() -> void:
 	# V81 : scène du monde ouvert instanciée — caméra reculée, mini-carte ronde,
 	# pop-up « combattre ou non », carte plein écran à onglets (instance + monde).
 	gs = root.get_node("GameSettings")
+	pm.adventure_enter_zone(r["adventure"], "foret_sylve")
 	gs.adventure_models_3d = false
 	var scene: Node = (load("res://scenes/AdventureOpen3D.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
@@ -149,12 +150,63 @@ func _run() -> void:
 			later.pressed.emit()
 			ck(scene._modal_root == null and scene._declined_mobs.has(int(g0["id"])),
 				"« PLUS TARD » ferme la fenêtre et laisse passer le groupe")
+	var menu := scene._hud.find_child("AdventureMenu", true, false) as Button
+	menu.pressed.emit()
+	ck(_find_btn(scene._modal_root, "Héros") != null and _find_btn(scene._modal_root, "Butins") != null and _find_btn(scene._modal_root, "←  Mes Parties") != null, "les trois raccourcis sont dans le menu")
+	_find_btn(scene._modal_root, "Fermer    ×").pressed.emit()
+	for key: String in ["3,2", "48,6"]:
+		scene._act_poi_key = key
+		scene._on_action_pressed()
+		var grids: Array = scene._modal_root.find_children("*", "GridContainer", true, false)
+		ck(grids.size() == 1 and grids[0].get_child_count() == (6 if key == "3,2" else 9), "3D · grille jouable " + key)
+		_find_btn(scene._modal_root, "FERMER").pressed.emit()
+		ck(not scene.manager.poi_done(Vector2i(3, 2) if key == "3,2" else Vector2i(48, 6)) and not scene.explorer.frozen, "annulation sans gain " + key)
+	scene._act_poi_key = "6,2"
+	scene._on_action_pressed()
+	_find_btn(scene._modal_root, "Le feu").pressed.emit()
+	ck(scene.manager.poi_done(Vector2i(6, 2)) and scene._modal_root == null, "3D · sanctuaire résolu")
 	# V504 : carte des nations — onglets Monde, une nation chacun, Progression
 	scene._open_full_map()
 	await process_frame
 	ck(scene._modal_root != null and scene._atlas != null, "carte des nations ouverte")
 	ck(scene._atlas.tab_count() == pm.ADVENTURE_ZONES.size() + 3,
 		"%d onglets : Monde + %d nations + Quêtes + Progression" % [scene._atlas.tab_count(), pm.ADVENTURE_ZONES.size()])
+	var mm: Control = scene._atlas._nation_maps[scene.zone_id]
+	var add := _find_btn(scene._atlas, "+ Repère")
+	add.button_pressed = true
+	mm._last_cell = 8.0
+	mm._last_origin = Vector2(12, 14)
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(120, 98)
+	touch.pressed = true
+	mm._input_full(touch)
+	touch.pressed = false
+	mm._input_full(touch)
+	ck(mm.pins == ["13,10"] and scene._guide_target == Vector2i(13, 10), "repère sur la case touchée, cible de la flèche")
+	ck(pm.load_save(4).adventure.waypoints.foret_sylve.cells == ["13,10"], "repère sauvegardé")
+	add.button_pressed = true
+	touch.pressed = true
+	mm._input_full(touch)
+	touch.position.x += 60
+	touch.pressed = false
+	mm._input_full(touch)
+	ck(mm.pins.size() == 1 and add.button_pressed, "un glisser ne pose rien")
+	touch.pressed = true
+	mm._input_full(touch)
+	var second := touch.duplicate() as InputEventScreenTouch
+	second.index = 1
+	second.position.x += 50
+	mm._input_full(second)
+	second.pressed = false
+	mm._input_full(second)
+	touch.pressed = false
+	mm._input_full(touch)
+	ck(mm.pins.size() == 1 and add.button_pressed, "un pincement ne pose rien")
+	mm.cell_tapped.emit(Vector2i(8, 8))
+	ck(scene._minimap.pins.size() == 2, "repères visibles sur la mini-carte")
+	_find_btn(scene._atlas, "Retirer").pressed.emit()
+	ck(mm.pins.size() == 1 and scene._guide_target.x < 0, "retrait et arrêt du guidage")
+	_find_btn(scene._atlas, "Guider").pressed.emit()
 	var tab0: int = scene._atlas.current_tab()
 	ck(scene._atlas.tab_title(tab0) == pm.adventure_zone_name(scene.zone_id),
 		"la nation courante est ouverte par défaut (%s)" % scene._atlas.tab_title(tab0))
@@ -162,11 +214,22 @@ func _run() -> void:
 	ck(scene._atlas.current_tab() != tab0, "la bascule change d'onglet (%d → %d)" % [tab0, scene._atlas.current_tab()])
 	scene._close_modal()
 	ck(scene._modal_root == null, "la carte des nations se ferme")
+	scene._update_guide()
+	ck(scene._guide_arrow.visible, "flèche en exploration")
+	scene.explorer.position = Vector3(13.5, 0, 10.5) * 3.0
+	scene._update_guide()
+	ck(not scene._guide_arrow.visible, "flèche discrète à l’arrivée")
 	scene.queue_free()
 	await process_frame
 	gs.adventure_models_3d = true
 
 	mgr.queue_free()
+	# Libérer les deux boucles d’ambiance avant la fermeture du serveur audio.
+	for player: Node in root.get_node("Music").get_children():
+		if player is AudioStreamPlayer:
+			player.stop()
+	await process_frame
+	await process_frame
 	pm.delete_save(4)
 	gm.active_save = {}
 	gm.active_slot = -1

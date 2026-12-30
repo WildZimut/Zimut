@@ -12,6 +12,12 @@ const LONG_SIDE := [300.0, 170.0]
 static var mode: int = MODE_BIG
 
 signal tapped
+signal cell_tapped(cell: Vector2i)
+
+var pins: Array = []  # chaînes « x,y » dans la sauvegarde, sans dépendance au format Vector2i
+var selected_pin := -1
+var _tap_start := Vector2.ZERO
+var _tap_candidate := false
 
 var full: bool = false                 # version plein écran (avec légende), indépendante des 3 états
 var _size: Vector2i = Vector2i(1, 1)
@@ -183,6 +189,19 @@ func _apply_size() -> void:
 
 ## ── Plein écran : zoom, pan et surbrillance ─────────────────────────────────
 
+func _finish_tap(at: Vector2) -> void:
+	var valid := _tap_candidate and at.distance_to(_tap_start) < 14.0
+	_tap_candidate = false
+	if not valid or _last_cell <= 0.0:
+		return
+	var area := _full_area()
+	if not Rect2(area[0], area[1]).has_point(at):
+		return
+	var cell := Vector2i(_cell_at(at).floor())
+	if Rect2i(Vector2i.ZERO, _size).has_point(cell):
+		cell_tapped.emit(cell)
+
+
 func _input_full(event: InputEvent) -> void:
 	if event is InputEventMagnifyGesture:
 		# piste / trackpad : zoom ancré au point du geste
@@ -204,7 +223,11 @@ func _input_full(event: InputEvent) -> void:
 			# wheel et pan souris réels passent, le tactile est traité plus bas.
 			_dragging = mb.pressed
 			if mb.pressed:
+				_tap_start = mb.position
+				_tap_candidate = true
 				_pan_start(mb.position)
+			else:
+				_finish_tap(mb.position)
 			accept_event()
 		return
 	if event is InputEventMouseMotion:
@@ -216,10 +239,15 @@ func _input_full(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.canceled:
+			_tap_candidate = false
 			_touches.erase(t.index)
 		elif t.pressed:
+			_tap_candidate = _touches.is_empty()
+			_tap_start = t.position
 			_touches[t.index] = t.position
 		else:
+			if _touches.has(t.index):
+				_finish_tap(t.position)
 			_touches.erase(t.index)
 		_after_touch_change(t.position)
 		accept_event()
@@ -273,6 +301,8 @@ func _pan_start(screen_pos: Vector2) -> void:
 
 ## Glisse la carte : le point de départ suit le doigt (delta en cases).
 func _pan_by(screen_pos: Vector2) -> void:
+	if screen_pos.distance_to(_tap_start) >= 14.0:
+		_tap_candidate = false
 	if _last_cell <= 0.0:
 		return
 	var cur: Vector2 = _cell_at(screen_pos)
@@ -446,6 +476,7 @@ func _draw() -> void:
 		var pl: Vector2 = origin + _player * cell
 		if not full or area_rect.has_point(pl):
 			_draw_player_pin(pl, maxf(cell * 1.2, 9.0) if not full else clampf(cell * 1.1, 16.0, 30.0))
+	_draw_pins(origin, cell, area_rect)
 	if full and highlight.x >= 0:
 		var hp: Vector2 = origin + (Vector2(highlight) + Vector2(0.5, 0.5)) * cell
 		if area_rect.has_point(hp):
@@ -489,8 +520,27 @@ func _draw_round(pad: Vector2) -> void:
 	# joueur : épingle avec le visage du héros
 	var pl: Vector2 = map_origin + _player * cell
 	_draw_player_pin(pl, maxf(cell * 1.6, 11.0))
+	_draw_pins(map_origin, cell, Rect2(origin, Vector2(side, side)))
 	# anneau doré
 	draw_arc(center, rad - 1.5, 0.0, TAU, 64, Color(0.85, 0.72, 0.35, 0.95), 3.0)
+
+
+func _draw_pins(origin: Vector2, cell: float, clip: Rect2) -> void:
+	for index: int in range(pins.size()):
+		var pos := origin + (Vector2(AdventureTerrain.parse(pins[index])) + Vector2(0.5, 0.5)) * cell
+		if not clip.has_point(pos):
+			continue
+		var r := 13.0 if full else 8.0
+		var ink := Color("102035")
+		var color := Color("ffdb68") if index == selected_pin else Color("58f3e5")
+		var head := pos - Vector2(0, r * 1.5)
+		draw_line(pos, head, ink, 5.0, true)
+		draw_circle(head, r + 2.0, ink, true, -1.0, true)
+		draw_circle(head, r, color, true, -1.0, true)
+		if full:
+			draw_string(ThemeDB.fallback_font, head + Vector2(-r, 6), str(index + 1), HORIZONTAL_ALIGNMENT_CENTER, r * 2, 17, ink)
+		else:
+			draw_circle(head, 3.0, ink)
 
 
 ## Plein écran : destination et niveau de chaque accès (une étiquette par carte voisine,

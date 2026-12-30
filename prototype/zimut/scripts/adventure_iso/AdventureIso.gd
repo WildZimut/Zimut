@@ -25,7 +25,6 @@ var _npc: AdvIsoActor = null          # premier PNJ de la carte (Aldric dans la 
 var _npc_defs: Array = []             # Quests.npcs_of de la carte
 var _dialog_npc_index: int = 0        # PNJ de la fenêtre de dialogue ouverte (choix, acceptation)
 var _npcs: Array = []                 # [{index, node, talked}]
-var _quest_box: VBoxContainer = null
 var _used_sprites: Dictionary = {}    # rangs des PNJ dessinés déjà portés sur la carte
 var _villagers: Array = []            # figurants : [{node, home, target, wait, sheep, cool, line, village, metier, pname, beh, phase, acc, work, rest}]
 var _villager_target: int = -1        # figurant visé d'un toucher : on lui parle en arrivant à côté (P7.5)
@@ -446,7 +445,7 @@ func _make_poi_node(key: String, poi: Dictionary) -> void:
 	if _poi_nodes.has(key) and is_instance_valid(_poi_nodes[key]):
 		(_poi_nodes[key] as Node3D).queue_free()
 	var kind: String = "dungeon" if Dungeons.is_dungeon(poi) else String(poi.get("kind", ""))
-	var done: bool = ProgressionManager.adventure_poi_completed(manager.state, key) and kind != "dungeon"
+	var done: bool = ProgressionManager.adventure_location_completed(manager.state, zone_id, key) and kind != "dungeon"
 	var col: Color = POI_COLORS.get(kind, Color(1, 1, 1))
 	if done:
 		col = col.lerp(Color(0.6, 0.6, 0.6), 0.6)
@@ -1860,55 +1859,6 @@ func _refresh_npc_marks() -> void:
 	_refresh_quest_tracker()
 
 
-## Encadré de suivi des quêtes (sous le bandeau de zone).
-func _refresh_quest_tracker() -> void:
-	if _zone_label == null:
-		return
-	if _quest_box == null or not is_instance_valid(_quest_box):
-		_quest_box = VBoxContainer.new()
-		_quest_box.name = "QuestTracker"
-		_quest_box.position = Vector2(26, 200)
-		_quest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_quest_box.add_theme_constant_override("separation", 2)
-		_zone_label.get_parent().add_child(_quest_box)
-	for c: Node in _quest_box.get_children():
-		c.queue_free()
-	var list: Array = Quests.tracked(manager.state, zone_id, manager.zone_biome(), _npc_defs)
-	# V565 : l'en-tête ouvre le journal des quêtes (détails, PNJ sur la carte) — toujours visible
-	var head: Button = U.btn("📜 Quêtes  ›", U.C_BORDER, 20, Vector2(0, 44))
-	head.name = "QuestLogButton"
-	head.add_theme_color_override("font_color", U.C_GOLD)
-	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	head.pressed.connect(_open_quest_log)
-	_quest_box.add_child(head)
-	# Code couleur : principales en rouge, secondaires en jaune (comme dans le journal).
-	var mq: Dictionary = QuestsMain.current(manager.state, zone_id, manager.save)
-	if not mq.is_empty():
-		var ml: Label = U.lbl("✦ %s — %s" % [String(mq["titre"]), QuestsMain.progress_text(mq)], 20, Color(1.0, 0.40, 0.35))
-		ml.name = "MainQuestTracker"
-		ml.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		ml.add_theme_constant_override("outline_size", 5)
-		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_quest_box.add_child(ml)
-	for q: Dictionary in list:
-		var ready: bool = String(q["st"]) == "ready"
-		var prog: String = "✓ à rendre à %s" % Quests._short(String(q["npc_name"])) if ready else "%d/%d" % [int(q["have"]), int(q["need"])]
-		if String(q["kind"]) == Quests.MESSAGE and not ready:
-			prog = "en cours"
-		var l: Label = U.lbl("• %s — %s" % [String(q["title"]), prog], 19, Color(1.0, 0.85, 0.30) if ready else Color(0.85, 0.72, 0.28))
-		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		l.add_theme_constant_override("outline_size", 5)
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_quest_box.add_child(l)
-
-
-## V565 : journal des quêtes = onglet « Quêtes » de la carte des nations.
-func _open_quest_log() -> void:
-	_open_full_map()
-	if _atlas != null and is_instance_valid(_atlas):
-		_atlas.open_quests()
-
-
 const Secrets := preload("res://scripts/SylveSecrets.gd")
 
 func _on_cell_changed(cell: Vector2i) -> void:
@@ -1919,9 +1869,6 @@ func _on_cell_changed(cell: Vector2i) -> void:
 			manager.persist()
 			_refresh_info()
 			_show_toast(clue)
-	if manager != null and not manager.refresh_quests().is_empty():
-		_show_info("📜  Quête accomplie", "Retournez voir qui vous l'a confiée.", U.C_GOLD, 4.0)
-		_refresh_npc_marks()
 
 
 func _show_pending_rewards() -> void:
@@ -1951,6 +1898,10 @@ func _watch_groups() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	# Une porte peut détacher la scène pendant le traitement du monde ouvert.
+	# Son viewport et ses villageois ne sont alors plus disponibles.
+	if not is_inside_tree():
+		return
 	AdvIsoWorld.advance_day(delta)
 	if not _left and explorer != null and zone_id in ["foret_sylve", "brasier_cendres"]:
 		_observe_in -= delta

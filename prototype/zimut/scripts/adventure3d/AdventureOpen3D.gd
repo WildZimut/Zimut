@@ -40,7 +40,9 @@ var _islets: Node3D = null
 var _ambient: CPUParticles3D = null
 var _companion: Adv3DCompanion = null
 var _minimap: Adv3DMinimap = null
-var _top_btns: HBoxContainer = null      # Héros / Butin / Mes Parties (sous la mini-carte)
+var _quest_box: VBoxContainer = null
+var _guide_arrow: Polygon2D
+var _guide_target := Vector2i(-1, -1)
 var _map_btn: Button = null
 var _map_icon: Adv3DChevrons = null
 var _map_tick: float = 0.0
@@ -413,7 +415,7 @@ func _make_poi_node(key: String, poi: Dictionary) -> void:
 	if _poi_nodes.has(key) and is_instance_valid(_poi_nodes[key]):
 		(_poi_nodes[key] as Node3D).queue_free()
 	var cell: Vector2i = AdventureTerrain.parse(key)
-	var done: bool = ProgressionManager.adventure_poi_completed(manager.state, key)
+	var done: bool = ProgressionManager.adventure_location_completed(manager.state, zone_id, key)
 	var mk_kind: String = "dungeon" if Dungeons.is_dungeon(poi) else String(poi.get("kind", ""))
 	var sub: String = ""
 	var locked: bool = false
@@ -472,6 +474,11 @@ func _on_cell_changed(cell: Vector2i) -> void:
 		var id := Routes.advance(manager.state, cell, _route_night(), _route_rng)
 		if not id.is_empty():
 			manager.persist()
+	if manager != null and not manager.refresh_quests().is_empty():
+		_show_info("📜  Quête accomplie", "Retournez voir qui vous l'a confiée.", U.C_GOLD, 4.0)
+		_refresh_npc_marks()
+	elif not got.is_empty():
+		_refresh_quest_tracker()
 	var frozen_id: int = -1
 	for id: int in _declined_mobs.keys():
 		frozen_id = id
@@ -549,6 +556,7 @@ func _process(delta: float) -> void:
 	_since_persist += delta
 	if _dirty and _since_persist >= PERSIST_EVERY:
 		_persist()
+	_update_guide()
 	if _modal_root != null or _overlay != null:
 		explorer.stick_input = Vector2.ZERO
 		return
@@ -826,7 +834,7 @@ func _update_action_button(pos2: Vector2) -> void:
 		return
 	_act_poi_key = near_key
 	var poi: Dictionary = pois[near_key]
-	var done: bool = ProgressionManager.adventure_poi_completed(manager.state, near_key)
+	var done: bool = ProgressionManager.adventure_location_completed(manager.state, zone_id, near_key)
 	var kind: String = String(poi.get("kind", ""))
 	_act_btn.visible = true
 	_act_btn.text = "%s  %s" % [_kind_icon(kind), String(poi.get("name", "Lieu"))] if (not done or kind == "camp") else "✓  %s" % String(poi.get("name", "Lieu"))
@@ -887,8 +895,31 @@ func _on_action_pressed() -> void:
 		"exit":
 			var revealed: Array = manager.take_exit(key)
 			_after_poi(key, poi, "Sentier découvert !" if not revealed.is_empty() else "Le sentier est déjà connu.")
-		_:
-			_show_toast("Énigme : à résoudre pour l'instant depuis la carte classique.")
+		"puzzle":
+			var cmd: Dictionary = manager.interact()
+			if cmd.get("action") != "puzzle":
+				return
+			var box := _modal("✦  " + String(poi.get("name", "Énigme")), Color(0.75, 0.65, 1.0))
+			var game := preload("res://scripts/AdventurePuzzle.gd").new()
+			box.add_child(game)
+			explorer.frozen = true
+			_modal_root.set_meta("puzzle", true)
+			game.canceled.connect(_close_modal)
+			game.solved.connect(_puzzle_solved.bind(key, poi), CONNECT_ONE_SHOT)
+			game.setup(manager, cmd)
+
+
+func _puzzle_solved(rewards: Dictionary, key: String, poi: Dictionary) -> void:
+	_close_modal()
+	var lines := PackedStringArray(["Énigme résolue !  +%d XP" % int(rewards.get("xp", 0))])
+	var resources: Dictionary = rewards.get("resources", {})
+	for res: String in resources:
+		lines.append("+%d %s" % [int(resources[res]), res])
+	_after_poi(key, poi, "  ·  ".join(lines))
+
+
+func _refresh_npc_marks() -> void:
+	_refresh_quest_tracker()
 
 
 func _confirm_poi_combat(key: String, poi: Dictionary) -> void:
@@ -927,6 +958,10 @@ func _launch_poi_battle(_cell: Vector2i, _pilot: bool) -> void:
 
 func _after_poi(key: String, poi: Dictionary, message: String) -> void:
 	_make_poi_node(key, poi)
+	manager.refresh_quests()
+	_refresh_info()
+	_refresh_minimap_markers()
+	_refresh_npc_marks()
 	_dirty = true
 	_persist()
 	_show_toast(message)
@@ -1052,19 +1087,6 @@ func _build_hud() -> void:
 	_resource_label.custom_minimum_size = Vector2(500, 24)
 	root.add_child(_resource_label)
 	_refresh_info()
-	# Boutons « Héros / Butin / Mes Parties » : sous la vignette de la carte (colonne de
-	# droite), ils ne chevauchent plus la bannière d'information du haut.
-	_top_btns = HBoxContainer.new()
-	_top_btns.add_theme_constant_override("separation", 8)
-	var heroes: Button = _btn("🧑 Héros", U.C_BORDER, 19, Vector2(140, 64))
-	heroes.pressed.connect(_open_heroes)
-	_top_btns.add_child(heroes)
-	var loot: Button = _btn("🎒 Butin", U.C_BORDER, 19, Vector2(140, 64))
-	loot.pressed.connect(_open_loot)
-	_top_btns.add_child(loot)
-	var menu: Button = _btn("← Mes Parties", U.C_BORDER, 19, Vector2(170, 64))
-	menu.pressed.connect(func() -> void: _leave_to("res://scenes/SaveSlots.tscn"))
-	_top_btns.add_child(menu)
 	# Bouton d'action contextuel (bas, entre les deux sticks)
 	_act_btn = _btn("", Color(0.30, 0.55, 0.85), 27, Vector2(420, 100))
 	_act_btn.anchor_left = 0.56
@@ -1085,7 +1107,7 @@ func _build_hud() -> void:
 	map_box.anchor_right = 1.0
 	map_box.offset_left = -500.0
 	map_box.offset_right = -20.0
-	map_box.offset_top = 90.0
+	map_box.offset_top = 24.0
 	map_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(map_box)
 	_map_btn = _btn("", U.C_BORDER, 20, Vector2(84, 56))
@@ -1095,7 +1117,20 @@ func _build_hud() -> void:
 	_map_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_btn.add_child(_map_icon)
 	_map_btn.pressed.connect(_cycle_map_mode)
-	map_box.add_child(_map_btn)
+	var tools := HBoxContainer.new()
+	tools.size_flags_horizontal = Control.SIZE_SHRINK_END
+	tools.add_theme_constant_override("separation", 10)
+	map_box.add_child(tools)
+	tools.add_child(_map_btn)
+	var menu := _btn("", U.C_BORDER, 22, Vector2(84, 64))
+	menu.name = "AdventureMenu"
+	menu.tooltip_text = "Menu d’aventure"
+	menu.draw.connect(func() -> void:
+		for y: int in [-10, 0, 10]:
+			var mid := menu.size * 0.5 + Vector2(0, y)
+			menu.draw_line(mid - Vector2(16, 0), mid + Vector2(16, 0), U.C_GOLD, 4.0, true))
+	menu.pressed.connect(_open_adventure_menu)
+	tools.add_child(menu)
 	_minimap = Adv3DMinimap.new()
 	_minimap.player_portrait = _explorer_portrait()
 	_minimap.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -1106,9 +1141,21 @@ func _build_hud() -> void:
 	_minimap_badge.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_minimap_badge.add_theme_constant_override("outline_size", 6)
 	map_box.add_child(_minimap_badge)
-	if _top_btns != null:
-		map_box.add_child(_top_btns)
 	_minimap.setup(terrain, Adv3DWorld.palette(String(terrain["biome"])))
+	_guide_arrow = Polygon2D.new()
+	_guide_arrow.name = "WaypointArrow"
+	_guide_arrow.polygon = PackedVector2Array([Vector2(19, 0), Vector2(-13, 14), Vector2(-6, 0), Vector2(-13, -14)])
+	_guide_arrow.color = Color("ffdb68")
+	_guide_arrow.antialiased = true
+	var rim := Line2D.new()
+	rim.points = _guide_arrow.polygon
+	rim.closed = true
+	rim.default_color = Color("172337")
+	rim.width = 3.0
+	rim.antialiased = true
+	_guide_arrow.add_child(rim)
+	root.add_child(_guide_arrow)
+	_read_pins()
 	_minimap.set_mode(Adv3DMinimap.mode)
 	_update_map_button()
 	_refresh_minimap_markers()
@@ -1122,7 +1169,9 @@ func _build_hud() -> void:
 	_cam_stick.anchor_top = 0.38
 	_cam_stick.anchor_bottom = 1.0
 	root.add_child(_cam_stick)
+	root.move_child(map_box, -1)
 	root.move_child(_act_btn, -1)
+	_refresh_quest_tracker()
 	# Panneau d'information (haut-centre)
 	_toast_panel = PanelContainer.new()
 	_toast_panel.anchor_left = 0.5
@@ -1146,6 +1195,120 @@ func _build_hud() -> void:
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast.custom_minimum_size = Vector2(780, 0)
 	tbox.add_child(_toast)
+
+
+func _open_adventure_menu() -> void:
+	if _modal_root != null or _overlay != null:
+		return
+	explorer.stick_input = Vector2.ZERO
+	var shade := ColorRect.new()
+	shade.name = "AdventureDrawer"
+	shade.color = Color(0.02, 0.04, 0.08, 0.26)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal_root = shade
+	_hud.add_child(shade)
+	var outside := Button.new()
+	outside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	outside.flat = true
+	outside.set_meta("backdrop", true)
+	outside.focus_mode = Control.FOCUS_NONE
+	outside.pressed.connect(_close_modal)
+	shade.add_child(outside)
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	panel.offset_right = -20
+	panel.offset_left = -300
+	panel.offset_top = 24
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.add_theme_stylebox_override("panel", U.box(Color(0.07, 0.10, 0.17, 0.98), U.C_GOLD, 18, 2, 14))
+	shade.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 9)
+	panel.add_child(col)
+	_menu_entry(col, "Fermer    ×", Callable())
+	_menu_entry(col, "Héros", _open_heroes)
+	_menu_entry(col, "Butins", _open_loot)
+	_menu_entry(col, "Carte et repères", _open_full_map)
+	_menu_entry(col, "Quêtes", _open_quest_log)
+	_menu_entry(col, "←  Mes Parties", _leave_to.bind("res://scenes/SaveSlots.tscn"))
+
+
+func _menu_entry(col: VBoxContainer, title: String, action: Callable) -> void:
+	var button := _btn(title, U.C_BORDER, 22, Vector2(244, 68))
+	button.pressed.connect(func() -> void:
+		if _modal_root == null or not _modal_root.is_ancestor_of(button):
+			return
+		_close_modal()
+		if action.is_valid():
+			action.call())
+	col.add_child(button)
+
+
+## Encadré de suivi des quêtes (sous le bandeau de zone).
+func _refresh_quest_tracker() -> void:
+	if _zone_label == null:
+		return
+	if _quest_box == null or not is_instance_valid(_quest_box):
+		_quest_box = VBoxContainer.new()
+		_quest_box.name = "QuestTracker"
+		_quest_box.position = Vector2(26, 200)
+		_quest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_quest_box.add_theme_constant_override("separation", 2)
+		_zone_label.get_parent().add_child(_quest_box)
+	for c: Node in _quest_box.get_children():
+		_quest_box.remove_child(c)
+		c.queue_free()
+	var list: Array = Quests.tracked(manager.state, zone_id, manager.zone_biome(), manager.quest_npcs())
+	# V565 : l'en-tête ouvre le journal des quêtes (détails, PNJ sur la carte) — toujours visible
+	var head: Button = U.btn("📜 Quêtes  ›", U.C_BORDER, 20, Vector2(0, 44))
+	head.name = "QuestLogButton"
+	head.add_theme_color_override("font_color", U.C_GOLD)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	head.pressed.connect(_open_quest_log)
+	_quest_box.add_child(head)
+	# Code couleur : principales en rouge, secondaires en jaune (comme dans le journal).
+	var mq: Dictionary = QuestsMain.current(manager.state, zone_id, manager.save)
+	if not mq.is_empty():
+		var ml: Label = U.lbl("✦ %s — %s" % [String(mq["titre"]), QuestsMain.progress_text(mq)], 20, Color(1.0, 0.40, 0.35))
+		ml.name = "MainQuestTracker"
+		ml.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		ml.add_theme_constant_override("outline_size", 5)
+		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_track_row(ml, "main")
+	for q: Dictionary in list:
+		var ready: bool = String(q["st"]) == "ready"
+		var prog: String = "✓ à rendre à %s" % Quests._short(String(q["npc_name"])) if ready else "%d/%d" % [int(q["have"]), int(q["need"])]
+		if String(q["kind"]) == Quests.MESSAGE and not ready:
+			prog = "en cours"
+		var l: Label = U.lbl("• %s — %s" % [String(q["title"]), prog], 19, Color(1.0, 0.85, 0.30) if ready else Color(0.85, 0.72, 0.28))
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		l.add_theme_constant_override("outline_size", 5)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_track_row(l, String(q["npc"]))
+
+
+func _track_row(label: Label, npc: String) -> void:
+	label.text += "  ›"
+	label.custom_minimum_size.y = 48
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_quest_box.add_child(label)
+	var hit := Button.new()
+	hit.name = "OpenQuest_" + npc
+	hit.flat = true
+	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hit.pressed.connect(_open_quest_log.bind(zone_id + ":" + npc))
+	label.add_child(hit)
+
+
+## V565 : journal des quêtes = onglet « Quêtes » de la carte des nations.
+func _open_quest_log(key: String = "") -> void:
+	if _modal_root != null or _overlay != null:
+		return
+	_open_full_map()
+	if _atlas != null and is_instance_valid(_atlas):
+		_atlas.open_quests(key)
 
 
 ## Surchargé par la vue ISO, qui compte dans le mode Aventure.
@@ -1254,6 +1417,10 @@ func _press_feedback(b: Button, down: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _modal_root != null and _modal_root.name == "AdventureDrawer":
+		_close_modal()
+		get_viewport().set_input_as_handled()
+		return
 	if not (event is InputEventScreenTouch):
 		return
 	var t := event as InputEventScreenTouch
@@ -1290,7 +1457,7 @@ func _button_at(p: Vector2) -> Button:
 		var n: Node = stack.pop_back()
 		if n is Button:
 			var cand := n as Button
-			if cand.is_visible_in_tree() and not cand.disabled and cand.get_global_rect().grow(10.0).has_point(p):
+			if not cand.has_meta("backdrop") and cand.is_visible_in_tree() and not cand.disabled and cand.get_global_rect().grow(10.0).has_point(p):
 				found = cand
 		for c: Node in n.get_children():
 			stack.append(c)
@@ -1302,13 +1469,16 @@ func _button_at(p: Vector2) -> Button:
 ## (toutes les nations et leurs portails).
 ## V504 : fenêtre « Carte des nations » — onglets Monde, une Nation chacun, Progression.
 func _open_full_map() -> void:
-	if _modal_root != null:
+	if _modal_root != null or _overlay != null:
 		return
 	explorer.stick_input = Vector2.ZERO
 	var atlas := Adv3DAtlas.new()
 	atlas.name = "Atlas"
 	_hud.add_child(atlas)
 	atlas.closed.connect(_close_modal)
+	atlas.pins_changed.connect(func() -> void:
+		_read_pins()
+		manager.persist())
 	atlas.setup(GameManager.active_save, manager.state, zone_id,
 		{"cell": Vector2(explorer.position.x, explorer.position.z) / Adv3DWorld.CELL, "yaw": explorer.yaw},
 		_explorer_portrait())
@@ -1320,6 +1490,40 @@ func _open_full_map() -> void:
 func _toggle_full_map_tab() -> void:
 	if _atlas != null and is_instance_valid(_atlas):
 		_atlas.next_tab()
+
+
+func _read_pins() -> void:
+	var page: Dictionary = (manager.state.get("waypoints", {}) as Dictionary).get(zone_id, {})
+	_minimap.pins = page.get("cells", [])
+	var idx := int(page.get("index", -1))
+	_minimap.selected_pin = idx
+	_minimap.queue_redraw()
+	_guide_target = Vector2i(-1, -1)
+	if page.get("guide", false) and idx >= 0 and idx < _minimap.pins.size():
+		_guide_target = AdventureTerrain.parse(_minimap.pins[idx])
+	_guide_arrow.hide()
+
+
+func _update_guide() -> void:
+	if _guide_arrow == null:
+		return
+	if _guide_target.x < 0 or _modal_root != null or _overlay != null or explorer.frozen:
+		_guide_arrow.hide()
+		return
+	var cam := explorer.camera
+	var here := explorer.global_position
+	var delta := (Vector2(_guide_target) + Vector2(0.5, 0.5)) * Adv3DWorld.CELL - Vector2(here.x, here.z)
+	if delta.length() < Adv3DWorld.CELL * 0.75 or cam == null:
+		_guide_arrow.hide()
+		return
+	# Projeter un petit pas devant le héros, jamais un point derrière la caméra.
+	var origin := cam.unproject_position(here)
+	var step := delta.normalized()
+	var dir := (cam.unproject_position(here + Vector3(step.x, 0, step.y)) - origin).normalized()
+	var bounds := get_viewport().get_visible_rect().grow(-44)
+	_guide_arrow.position = (origin + dir * 102.0).clamp(bounds.position, bounds.end)
+	_guide_arrow.rotation = dir.angle()
+	_guide_arrow.show()
 
 
 func _cycle_map_mode() -> void:
@@ -1351,7 +1555,7 @@ func _refresh_minimap_markers() -> void:
 		var is_d: bool = Dungeons.is_dungeon(poi)
 		pois.append({"cell": AdventureTerrain.parse(key), "kind": String(poi.get("kind", "")), "dungeon": is_d,
 			"locked": is_d and not manager.dungeon_lock(poi).is_empty(),
-			"done": ProgressionManager.adventure_poi_completed(manager.state, key)})
+			"done": ProgressionManager.adventure_location_completed(manager.state, zone_id, key)})
 	var gates: Array = []
 	for c: Vector2i in manager.gates().keys():
 		var gi: Dictionary = manager.gate_at(c)
@@ -1443,6 +1647,8 @@ func _modal(title: String, accent: Color) -> VBoxContainer:
 
 func _close_modal() -> void:
 	if _modal_root != null and is_instance_valid(_modal_root):
+		if _modal_root.has_meta("puzzle"):
+			explorer.frozen = false
 		_modal_root.queue_free()
 	_modal_root = null
 	_atlas = null

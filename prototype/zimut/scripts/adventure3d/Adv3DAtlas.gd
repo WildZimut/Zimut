@@ -21,6 +21,9 @@ extends Control
 const U = preload("res://scripts/UiKit.gd")
 
 signal closed
+signal pins_changed
+
+const MAX_PINS := 6
 
 const TAB_WORLD := "world"
 const TAB_GLOBAL := "global"
@@ -535,7 +538,10 @@ func _ensure_nation(zone: String) -> Control:
 	var zre := U.btn("⟲ Vue d'ensemble", U.C_BORDER, 17, Vector2(0, 40))
 	zre.pressed.connect(func() -> void: mm.reset_view())
 	zrow.add_child(zre)
-	zrow.add_child(U.lbl("molette ou doigt : zoom et déplacement", 14, U.C_DIM))
+	if zone == _zone:
+		_pin_controls(mm, map_col)
+	else:
+		zrow.add_child(U.lbl("molette ou doigt : zoom et déplacement", 14, U.C_DIM))
 	var s: Dictionary = nation_summary(_adv, zone)
 	map_col.add_child(_bar(float(s["done"]), float(maxi(1, int(s["total"]))), Color(0.30, 0.90, 0.55)))
 	var line: Label = U.lbl("🧭 %d/%d lieux · 🏰 %d/%d donjons · 🧾 %d/%d quêtes" % [
@@ -560,6 +566,75 @@ func _ensure_nation(zone: String) -> Control:
 	scroll.add_child(det)
 	_fill_nation_details(det, zone)
 	return holder
+
+
+## Les repères se posent dans la nation visitée. Le zoom et le glisser restent disponibles.
+func _pin_controls(mm: Adv3DMinimap, column: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.name = "WaypointTools"
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	var add := U.btn("+ Repère", Color("27746d"), 18, Vector2(0, 52))
+	add.toggle_mode = true
+	var next := U.btn("", U.C_BORDER, 18, Vector2(0, 52))
+	var guide := U.btn("", U.C_BORDER, 18, Vector2(0, 52))
+	var remove := U.btn("Retirer", Color("934456"), 18, Vector2(0, 52))
+	for b: Button in [add, next, guide, remove]:
+		row.add_child(b)
+	var book: Dictionary = _adv.get("waypoints", {})
+	var page: Dictionary = book.get(_zone, {"cells": [], "index": -1, "guide": false})
+	var cells: Array = page["cells"]
+	var refresh := func() -> void:
+		var idx := clampi(int(page["index"]), 0, cells.size() - 1) if not cells.is_empty() else -1
+		page["index"] = idx
+		mm.pins = cells
+		mm.selected_pin = idx
+		mm.queue_redraw()
+		add.disabled = cells.size() >= MAX_PINS
+		add.text = "Annuler" if add.button_pressed else "+ Repère"
+		next.visible = idx >= 0 and not add.button_pressed
+		next.text = "N° %d/%d  ›" % [idx + 1, cells.size()]
+		guide.visible = next.visible
+		guide.text = "Arrêter" if page["guide"] else "Guider"
+		remove.visible = next.visible
+	var hint := U.lbl("Touchez une case de la carte", 17, U.C_GOLD)
+	row.add_child(hint)
+	hint.visible = false
+	var save := func() -> void:
+		book[_zone] = page
+		_adv["waypoints"] = book
+		refresh.call()
+		pins_changed.emit()
+	add.toggled.connect(func(on: bool) -> void:
+		hint.visible = on
+		refresh.call())
+	mm.cell_tapped.connect(func(cell: Vector2i) -> void:
+		if not add.button_pressed:
+			return
+		var key := "%d,%d" % [cell.x, cell.y]
+		if not cells.has(key) and cells.size() < MAX_PINS:
+			cells.append(key)
+		page["index"] = cells.find(key)
+		page["guide"] = true
+		add.button_pressed = false
+		save.call())
+	next.pressed.connect(func() -> void:
+		if cells.is_empty():
+			return
+		page["index"] = (int(page["index"]) + 1) % cells.size()
+		mm.locate(AdventureTerrain.parse(cells[page["index"]]))
+		save.call())
+	guide.pressed.connect(func() -> void:
+		page["guide"] = not page["guide"]
+		save.call())
+	remove.pressed.connect(func() -> void:
+		if cells.is_empty():
+			return
+		cells.remove_at(int(page["index"]))
+		page["guide"] = false
+		mm.highlight = Vector2i(-9999, -9999)
+		save.call())
+	refresh.call()
 
 
 func _setup_nation_map(mm: Adv3DMinimap, zone: String) -> void:
@@ -1003,8 +1078,7 @@ static func next_achievements(save: Dictionary, n: int = 3) -> Array:
 
 ## Un lieu est accompli : la sauvegarde porte la clé brute (« 10,3 ») ou préfixée par la nation.
 func _poi_done(zone: String, key: String) -> bool:
-	return ProgressionManager.adventure_poi_completed(_adv, key) \
-		or ProgressionManager.adventure_poi_completed(_adv, zone + ":" + key)
+	return ProgressionManager.adventure_location_completed(_adv, zone, key)
 
 
 ## PNJ d'une nation, exactement comme AdventureManager : mêmes villages, mêmes identifiants.

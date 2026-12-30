@@ -106,6 +106,26 @@ func _go() -> void:
 	var mst2: Dictionary = (sc.manager.state.get("main_quests", {}) as Dictionary).get("foret_sylve", {})
 	ck(int(mst2["idx"]) == 1 and String(mst2["st"]) == "offer", "la chaîne avance : s2 proposée")
 
+	sc._close_modal()
+	sc.manager.accept_main_quest()
+	sc._refresh_npc_marks()
+	var link := sc._quest_box.find_child("OpenQuest_main", true, false) as Button
+	link.pressed.emit()
+	ck(sc._atlas._quest_sel == "foret_sylve:main", "le résumé ouvre directement la quête principale")
+	sc._close_modal()
+	sc._act_poi_key = "6,2"
+	sc._on_action_pressed()
+	ck(sc._modal_root != null and sc.explorer.frozen, "ISO · le sanctuaire ouvre la devinette sur place")
+	_find_btn(sc._modal_root, "Le vent").pressed.emit()
+	ck(not sc.manager.poi_done(Vector2i(6, 2)) and sc._modal_root != null, "erreur sans récompense, nouvelle tentative possible")
+	_find_btn(sc._modal_root, "Le feu").pressed.emit()
+	ck(sc._modal_root == null and not sc.explorer.frozen and String(mst2["st"]) == "ready", "L’encre et la mousse prête à rendre après résolution")
+	ck(not sc.manager.solve_puzzle("foret_sylve,6,2", "Le feu"), "pas de deuxième récompense")
+	mst2["st"] = "active"
+	sc.manager.load_state(data, 4)
+	ck(sc.manager.state.main_quests.foret_sylve.st == "ready", "reprise d’une ancienne partie bloquée au Sanctuaire")
+	await process_frame
+
 	# ── 4. Invitation autonome : l'ancien drapeau ne la masque pas, une chaîne commencée la supprime.
 	var invitation: GDScript = load("res://scripts/adventure3d/MainQuestInvitation.gd")
 	var legacy_adv: Dictionary = {"main_unlock_seen": true}
@@ -118,6 +138,12 @@ func _go() -> void:
 	ck(gultur_count >= 0, "Gultur instancié sans erreur (%d panneaux)" % gultur_count)
 
 	sc.queue_free()
+	await process_frame
+	# Libérer les deux boucles d’ambiance avant la fermeture du serveur audio.
+	for player: Node in root.get_node("Music").get_children():
+		if player is AudioStreamPlayer:
+			player.stop()
+	await process_frame
 	await process_frame
 	pm.delete_save(4)
 	gm.active_save = {}
