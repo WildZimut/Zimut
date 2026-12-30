@@ -61,6 +61,18 @@ func _run() -> void:
 	await create_timer(0.7).timeout
 	check(v.get_child_count()==0,"volley cleaned up")
 	var accents: GDScript = load("res://scripts/SpellAccents.gd")
+	var rock: ArrayMesh = accents.pose(accents.Motif.EARTH, 6)
+	var shards: ArrayMesh = accents.pose(accents.Motif.EARTH, 15)
+	check(rock.surface_get_array_len(0) > shards.surface_get_array_len(0) and rock.get_aabb().end.y > 1.0, "la roche émerge puis se résorbe")
+	var sweep: ArrayMesh = accents.pose(accents.Motif.SHADOW, 5)
+	var close: ArrayMesh = accents.pose(accents.Motif.SHADOW, 10)
+	check(close.get_aabb().size.x < sweep.get_aabb().size.x, "les lames d'ombre se rapprochent")
+	var clear_axis := true
+	for frame in range(accents.FRAMES):
+		var blades: PackedVector3Array = accents.pose(accents.Motif.SHADOW, frame).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for vtx: Vector3 in blades:
+			clear_axis = clear_axis and absf(vtx.x) > 0.35
+	check(clear_axis, "les lames d'ombre encadrent la cible")
 	var frost: ArrayMesh = accents.pose(accents.Motif.FROST, 5)
 	var light: ArrayMesh = accents.pose(accents.Motif.LIGHT, 5)
 	var later: ArrayMesh = accents.pose(accents.Motif.LIGHT, 11)

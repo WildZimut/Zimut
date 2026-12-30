@@ -183,15 +183,7 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 	elif motif == Motif.ARROW:
 		_arrow_hit(t, ink, edge, white)
 	elif motif == Motif.SHADOW:
-		# La lame traverse la cible, puis se dissipe par la pointe.
-		for side: int in [-1, 1]:
-			var angle := 0.67 * side
-			var axis := Vector2.from_angle(angle)
-			var p := Vector2(0, 0.86) + axis * (spread - 0.52)
-			_shard(p, axis * (1.45 - t), 0.094 * fade, ink, white)
-			for i in range(4):
-				var d := Vector2.from_angle(angle + (i - 1.5) * 0.29)
-				_shard(p + d * spread * (0.65 + 0.15 * i), d * 0.21, 0.036, ink, edge)
+		_shadow_blades(t, ink, edge, white)
 	elif motif == Motif.SPORES:
 		# Chaque bulle enfle puis se rompt à sa propre hauteur.
 		for i in range(8):
@@ -283,6 +275,8 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 			var r := Vector2(radius, radius * 0.43)
 			_stroke(Vector2.from_angle(a)*r, Vector2.from_angle(a+TAU/36.0)*r,
 				0.052*fade, 0.043*fade, ink, edge)
+		if motif == Motif.EARTH:
+			_fault(t, ink, edge)
 		for i in range(11):
 			var d := Vector2.from_angle(0.12 + i * (PI - 0.24) / 10.0)
 			var length := 1.6 + 0.33 * ((i * 7) % 4)
@@ -395,3 +389,64 @@ func _radiance(t: float, ink: Color, edge: Color, white: Color) -> void:
 			var p := Vector2(side * (0.69 + 0.47 * (i % 2) + 0.15 * sin(age * PI)), 0.14 + 0.43 * i + age)
 			_shard(p, Vector2(0.15, 0.0) * pulse, 0.033 * pulse, edge, white)
 			_shard(p, Vector2(0.0, 0.23) * pulse, 0.048 * pulse, edge, white)
+
+
+## La faille s’ouvre sous les débris. Chaque pan de roche attend que l’onde
+## atteigne son pied avant de sortir, puis retombe sur sa propre empreinte.
+func _fault(t: float, ink: Color, edge: Color) -> void:
+	var basalt := Color("5b3442", edge.a)
+	var clay := Color("ac5032", edge.a)
+	for side: int in [-1, 1]:
+		var last := Vector2.ZERO
+		for i in range(4):
+			var age := clampf((t - i * 0.083 - 0.02 * side) * 1.65, 0.0, 1.0)
+			var foot := Vector2(side * (0.50 + i * 0.45), 0.09 - 0.28 * (i % 2))
+			var tip := last.lerp(foot, smoothstep(0.0, 0.18, age))
+			_stroke(last, tip, 0.067, 0.047, basalt, clay)
+			_stroke(last, tip, 0.026, 0.012, ink, edge)
+			last = foot
+			var rise := smoothstep(0.09, 0.46, age) * (1.0 - smoothstep(0.47, 1.0, age))
+			if rise <= 0.0:
+				continue
+			var height: float = [0.39, 1.15, 0.83, 0.46][i]
+			var peak := foot + Vector2(side * (0.08 + i * 0.071), height + side * 0.073) * rise
+			var base := Vector2(side * 0.235, 0.0)
+			var top := Vector2(side * 0.15, (0.105 if i % 2 == 0 else -0.097) * rise)
+			_ribbon(foot - base * 0.45, peak - top * 0.45, base * 0.55, top * 0.55, clay, ink)
+			_ribbon(foot + base * 0.55, peak + top * 0.55, base * 0.45, top * 0.45, basalt, clay)
+			_ribbon(peak, peak + Vector2(0, 0.15 * rise), top, top * 0.59, edge, ink)
+			_stroke(peak - top, peak + top, 0.026 * rise, 0.009 * rise, edge, edge)
+			_stroke(foot + base * 0.10, peak + top * 0.10, 0.0, 0.022 * rise, ink, edge)
+
+
+## Deux croissants décalés, tranchant clair et dos violet. La pointe entraîne
+## la courbe, puis le talon la rattrape. La silhouette reste ouverte au centre.
+func _shadow_blades(t: float, ink: Color, edge: Color, white: Color) -> void:
+	var dark := Color("35164f", edge.a)
+	for side: int in [-1, 1]:
+		var age := clampf((t - (0.076 if side < 0 else 0.0)) * 1.09, 0.0, 1.0)
+		var head := smoothstep(-0.15, 0.57, age)
+		var tail := smoothstep(0.17, 1.0, age)
+		var radius := 1.76 - 0.88 * smoothstep(0.05, 0.73, age)
+		var prev := Vector2.ZERO
+		var normal := Vector2.ZERO
+		var color := ink
+		for i in range(17):
+			var u := i / 16.0
+			var a := lerpf(-1.11, 1.14, lerpf(tail, head, u))
+			var p := Vector2(side * (0.20 + radius * cos(a)), 0.86 + side * 1.46 * sin(a))
+			var n := Vector2(1.46 * cos(a), radius * sin(a)).normalized() * side
+			n *= sin(PI * u) * (0.23 - 0.14 * u) * smoothstep(0.0, 0.30, head - tail)
+			var glow := ink.lerp(edge, u)
+			if i > 0:
+				_ribbon(prev, p, normal, n, dark, dark)
+				_ribbon(prev - normal * 0.30, p - n * 0.30, normal * 0.66, n * 0.66, color, glow)
+				_ribbon(prev - normal * 0.83, p - n * 0.83, normal * 0.13, n * 0.13, white, white)
+			prev = p
+			normal = n
+			color = glow
+		for i in range(6):
+			var drift := clampf((age - i * 0.071) * 1.62, 0.0, 1.0)
+			var a := -1.02 + i * 0.34 + 0.39 * drift
+			var p := Vector2(side * (0.26 + cos(a) * (radius + 0.55 * drift)), 0.86 + side * 1.61 * sin(a))
+			_shard(p, Vector2.from_angle(a).orthogonal() * side * 0.17, 0.054 * sin(PI * drift), ink, edge)
