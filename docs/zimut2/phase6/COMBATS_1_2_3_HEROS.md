@@ -13,7 +13,7 @@ Les bonus s’appliquent aussi en jeu manuel. Le marqueur de combo et l’aperç
 | Heal | Bénédiction de vie soigne dans la durée et inflige 9 dégâts de base aux ennemis adjacents au bénéficiaire. Éclair sacré gagne 30 % après la bénédiction. Trait de lumière coûte 2 PA, reste limité à deux tirs et gagne 25 % sur une cible affaiblie. |
 | Sylvain | Épine ou le poison de l’Assassin prépare Ronce, qui gagne 25 % contre une cible empoisonnée. |
 
-L’IA tient compte du renouvellement des états, des PA disponibles pour la suite et des occasions de survie. Elle évite un retour immédiat à sa case de départ quand approche et repli se contredisent.
+L’IA tient compte du renouvellement des états, des PA disponibles pour la suite et des occasions de survie. Dans les trois lieux pilotes, elle évite un retour immédiat à sa case de départ quand approche et repli se contredisent.
 
 ## Trois lieux de la Sylve
 
@@ -33,9 +33,9 @@ Chaque ligne regroupe 144 combats par variante. Les héros ont le niveau du lieu
 
 | Héros | Tours moyens avant → après | Fin au premier tour avant → après | Tous les PV à la fin avant → après | Victoires après, mono / auto |
 | --- | --- | --- | --- | --- |
-| 1 | 3,98 → 3,93 | 0 → 0 | 73 → 58 | 144 / 144 |
-| 2 | 2,50 → 3,29 | 7 → 0 | 89 → 52 | 144 / 144 |
-| 3 | 1,92 → 3,11 | 30 → 0 | 105 → 48 | 144 / 144 |
+| 1 | 3,98 → 3,92 | 0 → 0 | 73 → 59 | 144 / 144 |
+| 2 | 2,50 → 3,29 | 7 → 0 | 89 → 53 | 144 / 144 |
+| 3 | 1,92 → 3,11 | 30 → 0 | 105 → 49 | 144 / 144 |
 
 ### Groupes errants de référence
 
@@ -43,18 +43,18 @@ Chaque ligne regroupe 108 combats par variante. On affronte un ennemi de plus qu
 
 | Héros | Niveau | Victoires auto avant | Victoires mono après | Victoires auto après | Tours moyens auto après | Combos auto avant → après |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 10 | 64 | 26 | 78 | 5,11 | 22 → 175 |
-| 2 | 10 | 90 | 43 | 92 | 5,01 | 26 → 321 |
-| 3 | 20 | 101 | 61 | 102 | 4,75 | 82 → 387 |
+| 1 | 10 | 64 | 26 | 76 | 5,01 | 22 → 176 |
+| 2 | 10 | 90 | 44 | 94 | 5,07 | 26 → 338 |
+| 3 | 20 | 101 | 63 | 102 | 4,66 | 82 → 378 |
 
 Détail en solo sur 18 combats par classe et par variante.
 
 | Héros seul au niveau 10 | Victoires auto avant | Victoires auto après | Victoires mono après |
 | --- | --- | --- | --- |
-| Tank | 16 | 17 | 10 |
+| Tank | 16 | 16 | 10 |
 | Assassin | 8 | 11 | 2 |
 | Chasseur | 14 | 16 | 13 |
-| Mage | 11 | 11 | 0 |
+| Mage | 11 | 10 | 0 |
 | Heal | 0 | 7 | 0 |
 | Sylvain | 15 | 16 | 1 |
 

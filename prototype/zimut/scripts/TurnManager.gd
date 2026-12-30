@@ -213,7 +213,7 @@ func plan(e: Dictionary, acted: bool = false, previous := Vector2i(-1, -1)) -> D
 		move = _plan_move(e)
 	# Quand approche et repli se contredisent, garder les PM pour pivoter.
 	# Esquives et déplacements qui permettent un sort restent prioritaires.
-	if not move.is_empty() and move.cell == previous:
+	if not move.is_empty() and _sylve_hero(e) and move.cell == previous:
 		return {}
 	return move
 
