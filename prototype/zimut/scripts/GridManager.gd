@@ -2032,7 +2032,7 @@ func _play_damage(d: Dictionary) -> void:
 	# V374 : le nombre prend la couleur de l'élément et grossit avec le poids du coup (part des PV max retirée)
 	var w: float = SpellFx.hit_weight(amount, int(t.get("max_pv", 0)))
 	# Passe 02 (05) : micro-recul à poids variable (parité ISO) — l'amplitude suit le coup et le critique.
-	v.hit_react(0.35 if dtype == "dot" else ((1.6 if crit else 1.0) * clampf(0.8 + w * 1.2, 0.8, 1.9)), src)
+	v.hit_react(SpellFx.hit_strength(w, crit, dtype == "dot"), src)
 	var kill: bool = int(d["pv_after"]) <= 0
 	var combo: int = v.next_combo()
 	var txt: String = "-%d" % amount
