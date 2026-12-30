@@ -61,6 +61,17 @@ func _run() -> void:
 	await create_timer(0.7).timeout
 	check(v.get_child_count()==0,"volley cleaned up")
 	var accents: GDScript = load("res://scripts/SpellAccents.gd")
+	var frost: ArrayMesh = accents.pose(accents.Motif.FROST, 5)
+	var light: ArrayMesh = accents.pose(accents.Motif.LIGHT, 5)
+	var later: ArrayMesh = accents.pose(accents.Motif.LIGHT, 11)
+	check(frost.get_aabb().size.x > light.get_aabb().size.x and frost.get_aabb().position.y < -0.3, "gel étalé au sol")
+	check(later.get_aabb().end.y > light.get_aabb().end.y, "la lumière remonte vers les épaules")
+	var clear_center := true
+	for frame in range(accents.FRAMES):
+		var points: PackedVector3Array = accents.pose(accents.Motif.LIGHT, frame).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for point: Vector3 in points:
+			clear_center = clear_center and absf(point.x) > 0.30
+	check(clear_center, "axe du personnage dégagé pendant les soins")
 	var bounded := true
 	for motif: int in accents.Motif.values():
 		for frame in range(accents.FRAMES):
