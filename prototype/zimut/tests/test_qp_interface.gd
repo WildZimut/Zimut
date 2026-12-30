@@ -112,6 +112,19 @@ func _go() -> void:
 	var link := sc._quest_box.find_child("OpenQuest_main", true, false) as Button
 	link.pressed.emit()
 	ck(sc._atlas._quest_sel == "foret_sylve:main", "le résumé ouvre directement la quête principale")
+	var detail: Node = sc._atlas._quest_detail
+	var qmap: Node = detail.find_child("QuestMap", true, false)
+	var mark_goal := _find_btn(detail, "Marquer la cible")
+	mark_goal.pressed.emit()
+	mark_goal.pressed.emit()
+	ck(sc._guide_target == qmap.highlight and qmap.pins.size() == 1, "la cible est guidée, sans doublon")
+	var add := _find_btn(detail, "+ Repère")
+	add.button_pressed = true
+	qmap.cell_tapped.emit(Vector2i(13, 10))
+	ck(sc._guide_target == Vector2i(13, 10) and sc._minimap.pins.size() == 2, "repère manuel partagé avec la mini-carte")
+	_find_btn(detail, "Retirer").pressed.emit()
+	ck(sc._guide_target.x < 0 and qmap.pins.size() == 1, "retirer le repère arrête le guidage")
+	_find_btn(detail, "Retirer").pressed.emit()
 	sc._close_modal()
 	sc._act_poi_key = "6,2"
 	sc._on_action_pressed()

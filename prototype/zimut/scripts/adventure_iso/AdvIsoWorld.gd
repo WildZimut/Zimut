@@ -3194,6 +3194,17 @@ const FRONTAGE := Adv3DWorld.CELL * sqrt(2.0) * 0.96
 const DOOR_RIGHT := ["maison", "maison_2", "art_boutique"]
 
 
+## Échelle visuelle uniquement. On préserve les seuils et on ménage la place entre voisins.
+static func _facade_scale(fam: String, cell: Vector2i, layout: Dictionary) -> float:
+	if fam == "grand":
+		return 1.12
+	var claims: Dictionary = layout.get("claims", {})
+	for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if String(claims.get(cell + step, "")).get_slice(":", 0) in ["building", "grand", "skip"]:
+			return 1.15
+	return 1.36
+
+
 static func _facade_flip(role: String, delta: Vector2i) -> float:
 	var right := delta.x > delta.y
 	return 1.0 if right == (role in DOOR_RIGHT) else -1.0
@@ -3320,6 +3331,11 @@ static func _build_decor(t: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			w = minf(w, FRONTAGE * (2 if fam == "grand" else 1))
 		var h: float = w * float(tex.get_height()) / float(tex.get_width())
 		var w_foot: float = w           # empreinte au sol (le pied reste à l'angle avant de la case)
+		if fam in ["building", "grand"]:
+			var lot := Adv3DWorld.world_to_cell(Vector3(e[1], 0, e[2]))
+			var factor := _facade_scale(fam, lot, layout)
+			w *= factor
+			h *= factor
 		if fam == "building" and h > BUILDING_MAX_H:
 			# tours, clochers et flèches très hautes : ramenés à la hauteur d'une grande maison
 			w *= BUILDING_MAX_H / h

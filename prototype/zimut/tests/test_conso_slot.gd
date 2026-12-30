@@ -103,6 +103,15 @@ func _boot() -> void:
 		if t.contains("Tonique de vie") and t.contains("×3"):
 			shown = true
 	check(shown, "l'emplacement affiche le flacon équipé et la pile restante (×3)")
+	var equipped := ui.find_child("ConsoSocket", true, false).find_child("ConsumableArt", true, false) as TextureRect
+	check(equipped != null and equipped.texture.resource_path.ends_with("/tonique_vita.svg"), "le tonique équipé a son illustration")
+	var seen := {}
+	for cid: String in pm.CONSUMABLES:
+		var art := ui._conso_icon(cid, 46.0) as TextureRect
+		check(art != null and art.texture != null and not seen.has(art.texture), "illustration propre à " + cid)
+		if art != null:
+			seen[art.texture] = true
+			art.free()
 
 	# ── 5. Retirer depuis le sélecteur ──────────────────────────────────────────────
 	if pick == null:

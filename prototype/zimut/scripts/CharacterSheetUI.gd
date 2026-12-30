@@ -7,6 +7,13 @@ extends CanvasLayer
 signal closed
 
 const StonesScript = preload("res://scripts/StonesUI.gd")
+const CONSO_ART := {
+	"corne_rituelle": preload("res://assets/ui/consumables/corne_rituelle.svg"),
+	"elixir_force": preload("res://assets/ui/consumables/elixir_force.svg"),
+	"gris_gris": preload("res://assets/ui/consumables/gris_gris.svg"),
+	"philtre_intelligence": preload("res://assets/ui/consumables/philtre_intelligence.svg"),
+	"tonique_vita": preload("res://assets/ui/consumables/tonique_vita.svg"),
+}
 const C_BG := Color(0.05, 0.07, 0.12, 1.0)
 const C_PANEL := Color(0.09, 0.11, 0.17, 0.98)
 const C_CARD := Color(0.12, 0.15, 0.23, 1.0)
@@ -2793,8 +2800,26 @@ func _stone_socket(index: int, biome: String) -> Control:
 	return card
 
 
-## Emplacement Consommable (sous les pierres) : le flacon que le héros boira à chaque combat,
-## même donnée que l'emplacement ⚗️ de la fenêtre Équipe (Passe 02 - 08). Clic : choisir ou retirer.
+func _conso_icon(cid: String, px: float) -> Control:
+	if not CONSO_ART.has(cid):
+		var empty := _lbl("＋" if cid.is_empty() else "?", 24, C_DIM)
+		empty.custom_minimum_size = Vector2(px, px)
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return empty
+	var art := TextureRect.new()
+	art.name = "ConsumableArt"
+	art.texture = CONSO_ART[cid]
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.custom_minimum_size = Vector2(px, px)
+	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return art
+
+
+## Emplacement partagé avec la fenêtre Équipe. Toute la case ouvre le sélecteur.
 func _consumable_socket() -> Control:
 	var card := PanelContainer.new()
 	card.name = "ConsoSocket"
@@ -2806,19 +2831,13 @@ func _consumable_socket() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	card.add_child(row)
-	var icon := _lbl(String(cdef.get("icon", "⚗️")) if not cdef.is_empty() else "⚗️", 26,
-		col if not cdef.is_empty() else C_DIM)
-	icon.custom_minimum_size = Vector2(46, 46)
-	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(icon)
+	row.add_child(_conso_icon(cid, 46))
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.add_theme_constant_override("separation", 0)
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(mid)
-	mid.add_child(_lbl("FLACON ÉQUIPÉ", 12, C_DIM))
+	mid.add_child(_lbl("CHOISIR" if cdef.is_empty() else "OBJET ÉQUIPÉ", 12, C_DIM))
 	if cdef.is_empty():
 		mid.add_child(_lbl("— vide —", 16, C_DIM))
 	else:
@@ -2893,7 +2912,8 @@ func _show_conso_picker() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		rows.add_child(row)
-		var lbl := _lbl("%s  %s ×%d\n%s" % [String(def["icon"]), String(def["label"]), qty, String(def["desc"])], 19, C_TXT)
+		row.add_child(_conso_icon(id, 46))
+		var lbl := _lbl("%s ×%d\n%s" % [String(def["label"]), qty, String(def["desc"])], 19, C_TXT)
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lbl)
@@ -3988,7 +4008,7 @@ func _inv_section_conso(left: VBoxContainer) -> void:
 		shown = true
 		var def: Dictionary = ProgressionManager.CONSUMABLES[id]
 		var key: String = "conso:" + id
-		var vg := _inv_vignette(key, _lbl(String(def["icon"]), int(34 * fs), C_TXT), String(def["label"]), "", qty, C_GOOD)
+		var vg := _inv_vignette(key, _conso_icon(id, 44 * fs), String(def["label"]), "", qty, C_GOOD)
 		_inv_entries[key] = {"kind": "conso", "id": id, "qty": qty}
 		grid.add_child(vg)
 	if not shown:
@@ -4138,9 +4158,7 @@ func _inv_refresh_detail() -> void:
 	match String(e["kind"]):
 		"conso":
 			var def: Dictionary = ProgressionManager.CONSUMABLES[String(e["id"])]
-			var ic := _lbl(String(def["icon"]), int(52 * fs), C_TXT)
-			ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_inv_detail_box.add_child(ic)
+			_inv_detail_box.add_child(_conso_icon(String(e["id"]), 60 * fs))
 			_inv_detail_box.add_child(_lbl("%s ×%d" % [String(def["label"]), int(e["qty"])], int(22 * fs), C_TXT, true))
 			var d := _note(String(def["desc"]), int(17 * fs), C_TXT)
 			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

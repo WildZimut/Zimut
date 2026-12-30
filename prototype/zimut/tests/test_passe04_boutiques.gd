@@ -211,6 +211,11 @@ func _boot() -> void:
 	await process_frame
 	await process_frame
 	check(_named(sc, "ShopTabBuy") != null and _named(sc, "ShopTabSell") != null, "les deux onglets Acheter/Vendre sont présents")
+	var buy_tab := _named(sc, "ShopTabBuy")
+	var green_buy := (buy_tab.get_theme_stylebox("disabled") as StyleBoxFlat).bg_color
+	var item_bg := (_named(sc, "ShopBuy_0").get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+	check(buy_tab.disabled and green_buy.g > maxf(green_buy.b, green_buy.r), "ACHETER sélectionné en vert")
+	check(item_bg.b > maxf(item_bg.g, item_bg.r), "les articles ont un fond bleu distinct")
 	for tab_name: String in ["ShopTabBuy", "ShopTabSell", "ShopBack"]:
 		var tab_button: Button = _named(sc, tab_name)
 		check(tab_button != null and tab_button.custom_minimum_size.y >= 48.0, "%s : cible tactile ≥ 48 px" % tab_name)
@@ -286,6 +291,9 @@ func _boot() -> void:
 	_press(_named(sc, "ShopTabSell"), "l'onglet VENDRE est pressé depuis l'achat")
 	await process_frame
 	await process_frame
+	var sell_tab := _named(sc, "ShopTabSell")
+	var green_sell := (sell_tab.get_theme_stylebox("disabled") as StyleBoxFlat).bg_color
+	check(sell_tab.disabled and green_sell == green_buy and not _named(sc, "ShopTabBuy").disabled, "la sélection verte passe sur VENDRE")
 	scroll = sc._shop_scroll()
 	var sell_gold: Label = _label(sc, "ShopGold")
 	check(sell_gold != null and sell_gold.is_visible() and (scroll == null or not scroll.is_ancestor_of(sell_gold)),
