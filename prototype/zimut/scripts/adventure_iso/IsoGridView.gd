@@ -2653,7 +2653,7 @@ func _play_damage(d: Dictionary) -> void:
 		_trace_step("sound_request")
 		Sfx.play("crit" if crit else "hit", -2.0 if crit else -4.0)
 		Sfx.impact(el)   # Passe 02 (05) : texture sonore de l'impact par élément
-		await _fatal_blow(v, t)
+		await _fatal_blow(v, t, el)
 		return
 	_role(v, "hit")
 	_flash(v)
@@ -2681,50 +2681,31 @@ func _play_damage(d: Dictionary) -> void:
 
 ## Créature qui compte (héros, monstre) : pas les mécanismes, invocations de terrain, balises.
 func _is_fighter(e: Dictionary) -> bool:
-	return not e.is_empty() and String(e.get("mech", "")) == "" and not bool(e.get("terrain", false)) \
-		and not bool(e.get("beacon", false)) and String(e.get("entity_type", "")) != "Summon"
+	return SpellFx.is_fighter(e)
 
 
 ## Coup fatal : arrêt sur image, ralenti, écran assombri et « K.O. » qui claque au-dessus de la victime.
 ## Aucun mouvement de caméra (coûteux sur mobile).
-func _fatal_blow(v: Node3D, e: Dictionary) -> void:
+func _fatal_blow(v: Node3D, e: Dictionary, element: String = "physical") -> void:
 	_role(v, "hit")
 	_flash(v)
 	var h: float = float(v.get_meta("height", 2.0))
 	_update_hp(v, e, 0)
+	var palette := SpellFx.colors(element)
+	var at := v.position + Vector3.UP * h * 0.55
 	if vfx != null:
 		vfx.dim(0.55, 0.45)
-		vfx.impact_elem(v.position + Vector3(0.0, h * 0.55, 0.0), "physical", true)
-	_burst(v.position + Vector3(0.0, h * 0.55, 0.0), Color(1.0, 0.35, 0.25), Color(1.0, 0.95, 0.7), 34)
-	_pulse(v.position, Color(1.0, 0.3, 0.2), 0.7)
+		vfx.impact_elem(at, element, true)
+	_burst(at, palette[0], palette[1], 16 if GfxQuality.low() else 34)
+	_pulse(v.position, palette[0], 0.7)
 	Sfx.play("boom", -3.0)
-	var ko := Label3D.new()
-	ko.text = "K.O."
-	ko.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	ko.no_depth_test = true
-	ko.fixed_size = true
-	ko.pixel_size = 0.00225
-	ko.font_size = 52
-	ko.outline_size = 15
-	ko.modulate = Color(1.0, 0.95, 0.85)
-	ko.outline_modulate = Color(0.55, 0.0, 0.0, 1.0)
-	ko.render_priority = 11
-	# Les dégâts partent au-dessus de la barre de vie. Le K.O. reste sur la ligne de la chute.
-	ko.position = v.position + Vector3.UP * h * 0.66
-	add_child(ko)
+	SpellFx.knockout_iso(self, v.position + Vector3.UP * h * 0.66, element)
 	# Déc. 2026 : SlowMo (plusieurs K.O. à la fois ne laissent plus le combat au ralenti)
 	SlowMo.pulse(0.06, 0.14)                            # arrêt sur image
 	SlowMo.pulse(0.3, 0.59)                             # puis ralenti
 	await get_tree().create_timer(0.14, true, false, true).timeout
-	if not is_instance_valid(ko):
+	if not is_inside_tree():
 		return
-	var tw: Tween = ko.create_tween()
-	tw.set_ignore_time_scale(true)
-	tw.tween_property(ko, "pixel_size", 0.00185, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(ko, "modulate", Color(1.0, 0.3, 0.22), 0.25)
-	tw.tween_interval(0.55)
-	tw.tween_property(ko, "modulate:a", 0.0, 0.3)
-	tw.tween_callback(ko.queue_free)
 	_shake(0.25, 0.3)
 
 

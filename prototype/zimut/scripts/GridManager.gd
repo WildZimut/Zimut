@@ -2055,6 +2055,8 @@ func _play_damage(d: Dictionary) -> void:
 			_float_text(v, "☠ ×%d" % dots, Color(0.85, 0.5, 1.0), 18)
 	else:
 		_impact(v.position + Vector2(0, -44), elem, crit)
+	if kill and SpellFx.is_fighter(t):
+		SpellFx.knockout_2d(_fx_layer, v.position + Vector2.UP * v.height * 0.60, elem)
 	_decal(game_manager.pos_of(t), elem)
 	_react_step(game_manager.pos_of(t), Vector2.INF)
 	_ring(v.position, Color(1.0, 0.84, 0.32) if crit else SpellFx.colors(elem)[0], 6.0, 46.0 if crit else 34.0, 0.4, 4.0)   # onde au sol sous la cible
