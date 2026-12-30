@@ -316,6 +316,68 @@ static func impact_accent(element: String, critical: bool) -> Color:
 	return Color(1.0, 0.82, 0.32) if critical else colors(element)[0].lerp(Color.WHITE, 0.35)
 
 
+## Réserver le K.O. aux combattants. Les mécanismes et invocations
+## gardent leur disparition habituelle sur les deux plateaux.
+static func is_fighter(entity: Dictionary) -> bool:
+	return not entity.is_empty() and String(entity.get("mech", "")) == "" \
+		and not bool(entity.get("terrain", false)) and not bool(entity.get("beacon", false)) \
+		and String(entity.get("entity_type", "")) != "Summon"
+
+
+## Le texte est centré sur la chute, sous la ligne des dégâts. Un seul
+## indicateur par victime, indépendant du ralenti et du nœud qui disparaît.
+static func knockout_2d(layer: Node2D, at: Vector2, element: String) -> Label:
+	var ko := Label.new()
+	ko.text = "K.O."
+	ko.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ko.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ko.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ko.size = Vector2(144, 64)
+	ko.pivot_offset = ko.size * 0.5
+	ko.position = at - ko.pivot_offset
+	ko.add_theme_font_size_override("font_size", 39)
+	ko.add_theme_constant_override("outline_size", 9)
+	ko.add_theme_color_override("font_outline_color", Color("301425"))
+	ko.z_index = 4
+	layer.add_child(ko)
+	_animate_knockout(ko, element)
+	return ko
+
+
+static func knockout_iso(layer: Node3D, at: Vector3, element: String) -> Label3D:
+	var ko := Label3D.new()
+	ko.text = "K.O."
+	ko.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	ko.no_depth_test = true
+	ko.fixed_size = true
+	ko.pixel_size = 0.00185
+	ko.font_size = 52
+	ko.outline_size = 15
+	ko.outline_modulate = Color("301425")
+	ko.render_priority = 11
+	ko.position = at
+	layer.add_child(ko)
+	_animate_knockout(ko, element)
+	return ko
+
+
+static func _animate_knockout(ko: Node, element: String) -> void:
+	var accent := impact_accent(element, false)
+	var tw := ko.create_tween().set_ignore_time_scale(true)
+	if ko is Label3D:
+		ko.pixel_size *= 1.22
+		tw.tween_property(ko, "pixel_size", 0.00185, 0.23).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		(ko as Label).scale = Vector2.ONE * 1.22
+		tw.tween_property(ko, "scale", Vector2.ONE, 0.23).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(ko, "modulate", accent, 0.23).from(Color.WHITE)
+	tw.tween_interval(0.54)
+	tw.tween_property(ko, "modulate:a", 0.0, 0.23)
+	if ko is Label3D:
+		tw.parallel().tween_property(ko, "outline_modulate:a", 0.0, 0.23)
+	tw.tween_callback(ko.queue_free)
+
+
 ## Taille du nombre : de 28 (égratignure) à 44 (coup lourd), +10 en critique.
 static func dmg_size(weight: float, crit: bool) -> int:
 	return int(round(lerpf(28.0, 44.0, clampf(weight / 0.4, 0.0, 1.0)))) + (10 if crit else 0)

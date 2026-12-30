@@ -109,6 +109,17 @@ func _run() -> void:
 	root.add_child(world)
 	var target := Vector2(150, 40)
 	var ground := Vector3(3, 0, 5)
+	check(SpellFx.is_fighter({"team":"player"}) and SpellFx.is_fighter({"team":"enemy","boss":true}), "K.O. des combattants")
+	for excluded: Dictionary in [{}, {"mech":"trap"}, {"terrain":true}, {"beacon":true}, {"entity_type":"Summon"}]:
+		check(not SpellFx.is_fighter(excluded), "pas de K.O. des mécanismes ou invocations")
+	var ko_flat := SpellFx.knockout_2d(v, target, "ice")
+	var ko_iso := SpellFx.knockout_iso(world, ground, "ice")
+	check(ko_flat.position + ko_flat.pivot_offset == target and ko_flat.mouse_filter == Control.MOUSE_FILTER_IGNORE, "K.O. centré sans interception tactile")
+	check(ko_iso.position == ground and ko_iso.fixed_size and ko_iso.text == ko_flat.text, "K.O. ISO au même point de chute")
+	await create_timer(0.35, true, false, true).timeout
+	check(ko_flat.modulate.is_equal_approx(ko_iso.modulate) and ko_iso.modulate.is_equal_approx(SpellFx.impact_accent("ice", false)), "teinte du coup décisif partagée")
+	await create_timer(0.95, true, false, true).timeout
+	check(not is_instance_valid(ko_flat) and not is_instance_valid(ko_iso), "fin des deux K.O.")
 	v.play("ice", Vector2.ZERO, target, [target, Vector2.ZERO], Color.WHITE, Color.WHITE)
 	world.play("ice", Vector3.ZERO, ground, [ground, Vector3.ZERO], Color.WHITE, Color.WHITE)
 	await process_frame
