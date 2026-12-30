@@ -2,7 +2,7 @@ Classe,Nom,Cout_PA,Cout_PM,Portee,Effet,Niveau_requis,Type,Degats_physiques,Dega
 Tank,Coup de bouclier,1,0,1,17 dégâts + étourdit 1 tour (50%),1,Attaque,17,0,0,0,0,0,0,0,0
 Tank,Protection,2,0,1,+15% défense pour l'équipe (2 tours),1,Buff,0,0,0,15,0,0,0,0,0
 Tank,Soin de combat,2,0,1,Restaure 24 PV,1,Soin,0,0,24,0,0,0,0,0,0
-Tank,Lancer de bouclier,2,0,3,19 dégâts + -20% dégâts (1 tour) [croix],2,Attaque,19,0,0,0,0,0,0,0,0
+Tank,Lancer de bouclier,2,0,3,19 dégâts + -20% dégâts (1 tour) [croix] [Combo étourdissement : bonus 35%],2,Attaque,19,0,0,0,0,0,0,0,0
 Tank,Garde haute,1,0,0,+12% défense (2 tours) [guet] [1/tour],3,Buff,0,0,0,0,0,0,0,0,0
 Tank,Charge,2,1,3,27 dégâts + ralentit 1 pm (1 tour) [min 2],5,Attaque,27,0,0,0,0,0,0,0,0
 Tank,Javelot lourd,3,0,4,39 dégâts (ignore 25% défense) [min 2] [diagonale],7,Attaque,39,0,0,0,0,0,0,0,0
@@ -31,7 +31,7 @@ Tank,Bastion vivant,4,0,0,Restaure 58 PV à tous les alliés,85,Soin,0,0,58,0,0,
 Tank,Écrasement tellurique,4,0,3,90 dégâts en losange + immobilise (1 tour) [zone losange 2] [tir ami] [min 2],90,Attaque,90,0,0,0,0,0,0,0,0
 Tank,Fureur du titan,3,0,0,+40% dégâts et +25% défense (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
 Tank,Bouclier légendaire,4,0,1,Immunité à tous les dégâts (1 tour),100,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Lame fatale,3,1,2,45 dégâts (critique si dos tourné) [croix] [crit +10%],1,Attaque,45,0,0,0,0,0,0,0,0
+Assassin,Lame fatale,3,1,2,45 dégâts (critique si dos tourné) [croix] [crit +10%] [Combo poison : bonus 20%],1,Attaque,45,0,0,0,0,0,0,0,0
 Assassin,Poison,4,0,3,49 dégâts/tour (3 tours),1,Debuff,0,0,0,0,0,0,88,0,0
 Assassin,Soin rapide,2,0,1,Restaure 17 PV,1,Soin,0,0,17,0,0,0,0,0,0
 Assassin,Estoc rapide,1,0,1,14 dégâts [Enchaînement après Lame fatale : bonus 30%],3,Attaque,14,0,0,0,0,0,0,0,0
@@ -49,7 +49,7 @@ Assassin,Hémorragie,3,0,1,51 dégâts + saignement (16 dégâts/tour; 3 tours),
 Assassin,Glyphe de venin,2,0,3,Trace un glyphe (croix; 3 tours) : ennemis 25 dégâts/tour (2 tours),35,Debuff,0,0,0,0,0,0,0,0,0
 Assassin,Lame jumelle,3,0,1,49 dégâts (2 cibles),38,Attaque,49,0,0,0,0,0,0,0,0
 Assassin,Soif de sang,2,0,0,+15% dégâts pour l'équipe (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Frappe sournoise,3,0,1,65 dégâts (critique si dos tourné) [Combo poison : bonus 50%] [crit +8%],44,Attaque,65,0,0,0,0,0,0,0,0
+Assassin,Frappe sournoise,3,0,1,65 dégâts (critique si dos tourné) (ignore 15% défense) [Combo poison : bonus 50%] [crit +8%],44,Attaque,65,0,0,0,0,0,0,0,0
 Assassin,Éviscération,4,1,1,83 dégâts + saignement (30 dégâts/tour; 2 tours) + -1 PA (2 tours),50,Attaque,83,0,0,0,0,0,88,0,0
 Assassin,Exécution,3,0,1,117 dégâts (<30% pv),55,Attaque,117,0,0,0,0,0,0,0,0
 Assassin,Voile mortel,3,0,3,54 dégâts en ligne + -1 PA (1 tour) [zone ligne 3] [min 2],62,Attaque,54,0,0,0,0,0,0,0,0
@@ -62,7 +62,7 @@ Assassin,Danse macabre,4,0,2,116 dégâts à tous les ennemis adjacents [Combo s
 Assassin,Coup final,4,0,1,133 dégâts (tue si <20% PV ennemi),100,Attaque,133,0,0,0,0,0,0,0,0
 Chasseur,Glyphe d'entrave,2,0,6,Trace un glyphe (croix; 3 tours) : ennemis ralentis 2 pm (1 tour),1,Debuff,0,0,0,0,0,0,0,0,0
 Chasseur,Soin de chasseur,3,0,1,Restaure 20 PV,1,Soin,0,0,20,0,0,0,0,0,0
-Chasseur,Tir précis,2,0,7,41 dégâts [po evolutive] [crit +6%],1,Attaque,41,0,0,0,0,0,0,0,0
+Chasseur,Tir précis,2,0,7,41 dégâts [po evolutive] [crit +6%] [Combo ralentissement : bonus 40%],1,Attaque,41,0,0,0,0,0,0,0,0
 Chasseur,Volée de flèches,2,0,6,24 dégâts en carré 3x3 [zone carre 3] [ligne],3,Attaque,24,0,0,0,0,0,0,0,0
 Chasseur,Roulade,1,0,0,+30% esquive (2 tours) [guet] [1/tour],8,Buff,0,0,0,0,0,0,0,0,0
 Chasseur,Balise de chasse,2,0,6,Plante une balise (3 max; la plus ancienne disparaît) : un sort de zone du Chasseur qui touche une balise se réplique autour de toutes les autres,10,Invocation,0,0,0,0,0,0,0,0,0
@@ -78,7 +78,7 @@ Chasseur,Flèche de feu,3,0,7,50 dégâts + brûle 13 dégâts/tour (2 tours) [m
 Chasseur,Flèche-grappin,3,0,7,40 dégâts + attire de 2 cases [min 2],32,Attaque,40,0,0,0,0,0,0,0,0
 Chasseur,Flèche enflammée,3,0,7,34 dégâts en croix + brûle (8 dégâts/tour; 2 tours) [zone croix 2] [croix],34,Attaque,34,0,0,0,0,0,0,0,0
 Chasseur,Rappel de balise,1,0,9,Rappelle une de vos balises (elle disparaît du terrain),35,Invocation,0,0,0,0,0,0,0,0,0
-Chasseur,Tir du chasseur,3,0,8,61 dégâts [Combo ralentissement : bonus 40%] [min 3] [po evolutive],38,Attaque,61,0,0,0,0,0,0,0,0
+Chasseur,Tir du chasseur,3,0,8,61 dégâts + repousse de 1 case [Combo ralentissement : bonus 40%] [min 3] [po evolutive],38,Attaque,61,0,0,0,0,0,0,0,0
 Chasseur,Pluie de flèches,4,0,8,66 dégâts en croix + saignement (10 dégâts/tour; 2 tours) [zone croix 2] [min 3],42,Attaque,66,0,0,0,0,0,0,0,0
 Chasseur,Tir ciblé,3,0,8,69 dégâts [Combo immobilisation : bonus 50%] [min 3] [crit +10%],45,Attaque,69,0,0,0,0,0,0,0,0
 Chasseur,Gerbe de glace,4,0,8,62 dégâts en zone (3x3) + ralentit 2 pm (2 tours) [terrain glace] [min 3],48,Attaque,62,0,0,0,0,0,0,0,0
@@ -95,12 +95,12 @@ Chasseur,Flèche du destin,4,0,10,150 dégâts (ignore 40% défense) [min 4],90,
 Chasseur,Déluge de plomb,4,0,8,129 dégâts en carré 4x4 [zone carre 4] [tir ami] [min 3],95,Attaque,129,0,0,0,0,0,0,0,0
 Chasseur,Tir perçant ultime,4,0,8,100 dégâts (ignore 60% défense) (2 cibles) [diagonale],100,Attaque,100,0,0,60,0,0,0,0,0
 Mage,Bouclier magique,2,0,1,+20% résistance magie (3 tours),1,Buff,0,0,0,0,20,0,0,0,20
-Mage,Boule de feu,4,0,6,50 dégâts magiques,1,Attaque,50,0,0,0,0,0,0,0,0
+Mage,Boule de feu,4,0,6,50 dégâts magiques [Combo affaiblissement : bonus 25%],1,Attaque,50,0,0,0,0,0,0,0,0
 Mage,Éclair,3,0,6,29 dégâts magiques (2 cibles) [3/tour] [crit +5%],1,Attaque,29,0,0,0,0,0,0,0,0
 Mage,Étincelle,1,0,6,14 dégâts magiques [2/tour],3,Attaque,0,14,0,0,0,0,0,0,0
 Mage,Armure de givre,2,0,0,+20% défense (3 tours),5,Buff,0,0,0,0,0,0,0,0,0
 Mage,Trait de glace,2,0,6,29 dégâts magiques + ralentit 1 pm (2 tours) [min 2],8,Attaque,0,29,0,0,0,0,0,0,0
-Mage,Explosion,4,0,6,62 dégâts en losange [zone losange 2] [min 2],10,Attaque,0,62,0,0,0,0,0,0,0
+Mage,Explosion,4,0,6,62 dégâts en losange [zone losange 2] [min 2] [Combo ralentissement : bonus 25%],10,Attaque,0,62,0,0,0,0,0,0,0
 Mage,Brûlure,2,0,6,brûle 13 dégâts/tour (3 tours),12,Debuff,0,0,0,0,0,0,0,0,0
 Mage,Foudre,3,0,6,45 dégâts magiques [Combo ralentissement : bonus 40%] [croix],15,Attaque,0,45,0,0,0,0,0,0,0
 Mage,Mur de flammes,3,0,6,43 dégâts en ligne + brûle 8 dégâts/tour (2 tours) [zone ligne 4] [terrain brule],18,Attaque,0,43,0,0,0,0,0,0,0
@@ -153,10 +153,10 @@ Druide,Foudre céleste,4,0,5,180 dégâts (<30% pv) [min 3],85,Attaque,0,180,0,0
 Druide,Grâce suprême,4,0,3,Restaure 120 PV et immunité aux effets négatifs (1 tour; allié),90,Soin,0,0,120,0,0,0,0,0,0
 Druide,Bénédiction ultime,3,0,0,+30% dégâts pour l'équipe (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
 Druide,Jugement,4,0,3,133 dégâts à tous les ennemis + étourdit 1 tour (25%),100,Attaque,133,0,0,0,0,0,0,0,0
-Heal,Bénédiction de vie,2,0,3,Soigne 7 PV/tour pendant 3 tours,1,Soin,0,0,0,0,0,0,0,0,0
+Heal,Bénédiction de vie,2,0,3,Soigne 7 PV/tour pendant 3 tours + 9 dégâts aux ennemis adjacents,1,Soin,0,0,0,0,0,0,0,0,0
 Heal,Toucher guérisseur,3,0,1,Restaure 31 PV,1,Soin,0,0,31,0,0,0,0,0,0
-Heal,Éclair sacré,3,0,4,20 dégâts magiques + -20% dégâts (1 tour) [croix],1,Attaque,0,20,0,0,0,0,20,0,0
-Heal,Trait de lumière,3,0,5,26 dégâts magiques (2 cibles) [ligne],3,Attaque,0,26,0,0,0,0,0,0,0
+Heal,Éclair sacré,3,0,4,20 dégâts magiques + -20% dégâts (1 tour) [croix] [Enchaînement après Bénédiction de vie : bonus 30%],1,Attaque,0,20,0,0,0,0,20,0,0
+Heal,Trait de lumière,2,0,5,26 dégâts magiques (2 cibles) [ligne] [2/tour] [Combo affaiblissement : bonus 25%],3,Attaque,0,26,0,0,0,0,0,0,0
 Heal,Gouttes de rosée,1,0,4,Restaure 12 PV,5,Soin,0,0,12,0,0,0,0,0,0
 Heal,Prière,3,0,2,Restaure 20% PV,8,Soin,0,0,0,0,0,0,0,0,0
 Heal,Bouclier de lumière,3,0,3,+25% défense (2 tours; allié),10,Buff,0,0,0,25,0,0,0,0,0
@@ -215,14 +215,14 @@ Invocateur,Fusion d'âmes,4,0,6,155 dégâts magiques [Combo malédiction : bonu
 Invocateur,Légion des ombres,3,0,0,L'invocation gagne +40% dégâts et +30% esquive (2 tours),95,Buff,0,0,0,0,0,0,0,0,0
 Invocateur,Invoquer Esprit de la Forêt,4,0,1,Invoque un Esprit de la Forêt (contrôlable; 3PM/4PA),100,Invocation,0,0,0,0,0,0,0,0,0
 Sylvain,Invoquer Archer Sylvestre,2,0,1,Invoque un Archer Sylvestre (contrôlable; 3PM/4PA),1,Invocation,0,0,0,0,0,0,0,0,0
-Sylvain,Ronce,2,0,3,22 dégâts magiques [croix],1,Attaque,0,22,0,0,0,0,0,0,0
+Sylvain,Ronce,2,0,3,22 dégâts magiques [croix] [Combo poison : bonus 25%],1,Attaque,0,22,0,0,0,0,0,0,0
 Sylvain,Sève vitale,2,0,1,Restaure 25 PV,1,Soin,0,0,25,0,0,0,0,0,0
 Sylvain,Épine,1,0,3,10 dégâts magiques + poison (5 dégâts/tour; 2 tours),3,Attaque,0,10,0,0,0,0,0,0,0
 Sylvain,Écorce,2,0,0,+15% défense (2 tours) [guet],5,Buff,0,0,0,0,0,0,0,0,0
 Sylvain,Lierre,2,0,4,23 dégâts magiques + ralentit 1 pm (2 tours),8,Attaque,0,23,0,0,0,0,0,0,0
 Sylvain,Poison de ronce,2,0,3,33 dégâts/tour (2 tours),10,Debuff,0,0,0,0,0,60,0,0,0
 Sylvain,Sève régénératrice,2,0,3,Soigne 7 PV/tour pendant 3 tours,12,Soin,0,0,0,0,0,0,0,0,0
-Sylvain,Fouet épineux,2,0,3,32 dégâts magiques [Combo poison : bonus 40%] [min 2],15,Attaque,0,32,0,0,0,0,0,0,0
+Sylvain,Fouet épineux,2,0,3,32 dégâts magiques + attire de 1 case [Combo poison : bonus 40%] [min 2],15,Attaque,0,32,0,0,0,0,0,0,0
 Sylvain,Bourgeon guérisseur,3,0,1,Restaure 20% PV,18,Soin,0,0,0,0,0,0,0,0,0
 Sylvain,Invoquer Arbre,3,0,2,Plante un arbre immobile : bloque la vue et relaie les soins du Sylvain aux alliés autour de lui (1 arbre max),20,Invocation,0,0,0,0,0,0,0,0,0
 Sylvain,Feuille au vent,1,0,0,+30% esquive (2 tours),22,Buff,0,0,0,0,0,0,0,0,0

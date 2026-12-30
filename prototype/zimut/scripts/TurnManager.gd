@@ -254,6 +254,64 @@ func _best_cast_here(e: Dictionary) -> Dictionary:
 	return {"act": best, "eff": best_eff}
 
 
+## Gain d’un effet périodique après rafraîchissement, sans modifier la cible.
+func _extra_ticks(t: Dictionary, id: String, value: float, turns: int) -> float:
+	for status: Dictionary in t.get("statuses", []):
+		if status.id == id:
+			return maxf(value, status.value) * maxi(turns, status.turns) - float(status.value) * int(status.turns)
+	return value * turns
+
+
+## Le glyphe agit dès sa pose. Ne compter que les tirs encore légaux ce tour
+## et estimer le risque de contact à partir de la distance à vol d’oiseau.
+func _slow_follow_up(e: Dictionary, glyph: Dictionary, t: Dictionary, slow: int) -> float:
+	var gm: Node = game_manager
+	var budget := int(e.current_pa) - int(glyph.cost_pa)
+	if budget <= 0 or Combat.has_status(t, "stun") or Combat.has_status(t, "root"):
+		return 0.0
+	var aim: Vector2i = gm.pos_of(t)
+	var chance := StatEffects.alteration_land(float(e.wisdom), float(t.wisdom))
+	for shot: Dictionary in e.spells:
+		var profile := Combat.parse(shot)
+		var cost := int(shot.cost_pa)
+		if profile.combo_status != "slow" or cost <= 0 or budget < cost:
+			continue
+		if gm.validate_cast(e, shot, aim) != "" or int(shot.get("cost_pm", 0)) > int(e.current_pm) - int(glyph.get("cost_pm", 0)):
+			continue
+		var damage: float = gm.estimate_damage(e, shot, t)
+		var shots := mini(gm.casts_left(e, shot), floori(float(budget) / cost))
+		if int(shot.get("cost_pm", 0)) > 0:
+			shots = mini(shots, floori(float(e.current_pm - glyph.get("cost_pm", 0)) / int(shot.get("cost_pm", 0))))
+		var remaining := float(t.current_pv) - damage * shots
+		if remaining <= 0.0:
+			return 0.0
+		var bonus := minf(remaining, damage * shots * float(profile.combo_pct) / 100.0)
+		var gap := Combat.manhattan(gm.pos_of(e), aim) - 1
+		var mobility := int(t.max_pm) + int(Combat.status_value(t, "pm_up"))
+		if gap <= mobility and gap > mobility - slow and _attack_range(t) == 1:
+			bonus += float(t.force)
+		return chance * bonus
+	return 0.0
+
+
+## Comparer un soin utile suivi d’une attaque au tir immédiat.
+## Une seule cible, sans anticiper de déplacement ni de critique.
+func _heal_follow_up(e: Dictionary, heal: Dictionary) -> float:
+	var gm: Node = game_manager
+	var bonus := 0.0
+	for shot: Dictionary in e.spells:
+		if heal.cost_pa + shot.cost_pa > e.current_pa or heal.get("cost_pm", 0) + shot.get("cost_pm", 0) > e.current_pm:
+			continue
+		var p := Combat.parse(shot)
+		if p.kind != "attack" or p.chain_spell != String(heal.name).to_lower():
+			continue
+		for foe: Dictionary in gm.enemies_of(e):
+			if gm.validate_cast(e, shot, gm.pos_of(foe)) == "":
+				var dealt: float = gm.estimate_damage(e, shot, foe)
+				bonus = maxf(bonus, minf(float(foe.current_pv) - dealt, dealt * float(p.chain_pct) / 100.0))
+	return bonus
+
+
 func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -> float:
 	var gm: Node = game_manager
 	match String(p["kind"]):
@@ -293,11 +351,15 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 						total += 12.0 * float(p["push"])
 				if _cur_smart and String(t.get("team", "")) != String(e["team"]):
 					total += _focus_bonus(e, t, minf(dmg, hp), dmg >= hp)
-				for dt: Dictionary in p["dots"]:
-					total += float(dt["value"]) * float(dt["turns"]) * 0.55
-				total += 12.0 * float(p["debuffs"].size())
-				if int(p["stun_turns"]) > 0:
-					total += 0.4 * float(p["stun_chance"])
+				# Combat.add_status conserve le maximum, jamais deux fois le même effet.
+				if dmg < hp and not Combat.has_status(t, "immune_neg") and not Combat.has_status(t, "immune"):
+					for dt: Dictionary in p["dots"]:
+						total += minf(hp - dmg, _extra_ticks(t, dt.id, dt.value, dt.turns)) * 0.55
+					for malus: Dictionary in p["debuffs"]:
+						if _extra_ticks(t, malus.id, malus.value, malus.turns) > 0.0:
+							total += 12.0
+					if int(p["stun_turns"]) > 0 and not Combat.has_status(t, "stun"):
+						total += 0.4 * float(p["stun_chance"])
 				if int(p["push"]) > 0:
 					total += 8.0
 				if int(p["pull"]) > 0:
@@ -319,7 +381,7 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 				if not e.get(MasteryCombat.SNAP, {}).is_empty():
 					amt = float(gm._heal_amount(e, p, t2))
 				if int(p["regen"]) > 0:
-					amt = maxf(amt, float(p["regen"]) * float(p["regen_turns"]) * 0.6)
+					amt = maxf(amt, _extra_ticks(t2, "regen", p.regen, p.regen_turns) * 0.75)
 				if missing > 0.0:
 					total2 += minf(missing, amt) * 1.1
 					if not mastery_protection_scored and amt > 0.0 and MasteryCombat.heal_guard(e, t2) > 0.0:
@@ -331,6 +393,8 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 				for en: Dictionary in gm.enemies_of(e):
 					if Combat.manhattan(gm.pos_of(en), c) == 1:
 						total2 += float(p["adj_dmg"]) * 0.8
+			if total2 > 0.0 and int(p.regen) > 0 and not e.casts.has(spell.name):
+				total2 += _heal_follow_up(e, spell)
 			return total2 if total2 >= 12.0 else 0.0
 		"buff":
 			var tgts: Array = []
@@ -381,7 +445,13 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					gs += float(foes_fx["dmg"]) * 1.4 * MasteryCombat.damage_multiplier(e, x, String(foes_fx["dtype"]), "field")
 					for dt: Dictionary in foes_fx["dots"]:
 						gs += float(dt["value"]) * float(dt["turns"]) * 0.7
-					gs += 14.0 * float(foes_fx["debuffs"].size())
+					for malus: Dictionary in foes_fx["debuffs"]:
+						if Combat.has_status(x, "immune_neg") or Combat.has_status(x, "immune"):
+							continue
+						if _extra_ticks(x, malus.id, malus.value, malus.turns) > 0.0:
+							gs += 14.0
+						if malus.id == "slow" and not Combat.has_status(x, "slow") and not Combat.has_status(x, "burn"):
+							gs += _slow_follow_up(e, spell, x, int(malus.value))
 					gs += SylveEncounter.prevented_charge_score(gm, e, x, foes_fx)
 			return gs if gs >= 20.0 else 0.0
 		"summon":

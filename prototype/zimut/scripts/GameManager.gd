@@ -657,7 +657,8 @@ func init_entities() -> void:
 			lvl = maxi(1, int(adv.get("pending_level", lvl)))
 	fight_enemies = []
 	fight_is_boss = false
-	var pilot := _sylve_roles()
+	var base_roles := _sylve_roles()
+	var pilot := SylveEncounter.formation(base_roles, player_classes.size())
 	var boss_fight: bool = not active_save.is_empty() and ProgressionManager.is_boss_fight(active_save)
 	fight_is_boss = boss_fight
 	var campaign_mode: String = String(active_save.get("campaign_mode", "")) if not active_save.is_empty() else ""
@@ -818,7 +819,10 @@ func init_entities() -> void:
 			Combat.add_status(enemy, "regen", 999, 5.0)
 		if etype == "Dragonnet":
 			enemy["fly"] = true
-		fight_enemies.append({"type": stat_type, "level": minion_lvl, "boss": false, "proc": etype if proc else ""})
+		# La formation adapte le défi sans gonfler la récompense du lieu.
+		# Un éventuel ennemi rituel reste après la formation et rapporte son XP.
+		if i < base_roles.size() or i >= pilot.size():
+			fight_enemies.append({"type": stat_type, "level": minion_lvl, "boss": false, "proc": etype if proc else ""})
 		enemies.append(enemy)
 		grid[pos.y][pos.x] = enemy
 	if pilot.has("guard"):

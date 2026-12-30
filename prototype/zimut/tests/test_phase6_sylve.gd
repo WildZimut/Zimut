@@ -15,7 +15,7 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 		printerr("ÉCHEC ", label)
 
-func setup(index: int, iso := false, hero := "Tank", sample := 0, layout := {}) -> void:
+func setup(index: int, iso := false, hero := "Tank", sample := 0, layout := {}, allies := [], roaming_level := 0) -> void:
 	gm.active_slot = -1
 	gm.game_over = false
 	gm.turn_count = 1
@@ -27,18 +27,40 @@ func setup(index: int, iso := false, hero := "Tank", sample := 0, layout := {}) 
 	data.campaign_mode = "adventure"
 	data.adventure_view = "iso" if iso else "open3d"
 	HeroUnlock.pick_initial(data, [hero])
-	data.roster[hero] = pm._new_entry(3 if index == 2 else 2)
+	var level := roaming_level if roaming_level > 0 else (3 if index == 2 else 2)
+	data.roster[hero] = pm._new_entry(level)
 	pm.ensure_roster(data)
+	# Même niveau de héros pour comparer les formats. Seul le compte ouvre les emplacements.
+	var team := [hero]
+	if not allies.is_empty():
+		data.player.level = HeroUnlock.slot_level(1 + allies.size())
+		for ally: String in allies:
+			check(HeroUnlock.unlock(data, ally), "recrutement " + ally)
+			data.roster[ally] = pm._new_entry(level)
+			team.append(ally)
+		pm.rebuild_team(data, team)
 	var adv: Dictionary = pm.adventure_state(data)
 	adv.pending_challenge = SITES[index]
-	adv.pending_level = 3 if index == 2 else 2
+	adv.pending_level = level
+	if roaming_level > 0:
+		data.player.level = level
+		adv.pending_challenge = AdventureMobs.challenge_key("foret_sylve", sample)
+		adv.pending_count = team.size() + 1
+		for c: String in team:
+			var entry: Dictionary = data.roster[c]
+			entry.unspent = ClassRules.auto_allocate(c, entry.invested, entry.unspent)
+		pm._rng.seed = 61234
+		for n in range(1, level + 1):
+			data.inventory.append_array(pm._roll_loots(n))
+		check(pm.auto_equip(data) > 0, "butin du palier")
 	gm.active_save = data
-	gm.set_custom_team([{"classe": hero}])
+	gm.set_custom_team(team.map(func(c: String) -> Dictionary: return {"classe": c}))
 	gm.grid_size = layout.get("n", gm.GRID_SIZE)
 	gm.init_grid()
 	if not layout.is_empty():
 		gm.obstacles = layout.obs.duplicate()
 	gm.init_entities()
+	check(gm.players.size() == team.size(), "effectif " + str(team))
 	if sample == 0:
 		check(gm._all_free_connected(), "arène connexe")
 		check(gm.obstacles.values().count("tree") + gm.obstacles.values().count("rock") == 3, "couvert classique")
@@ -158,13 +180,151 @@ func counter_charge(iso: bool) -> void:
 				gm._begin_turn(boar)
 				check(hero.current_pv == 1 and Combat.has_status(boar, "stun"), "impact évité " + case)
 
+func squads(iso: bool) -> void:
+	var trios := [["boar", "boar", "boar"], ["guard", "archer", "archer", "guard"], ["wolf", "wolf", "wolf", "wolf"]]
+	for i in range(3):
+		for allies in [["Mage"], ["Mage", "Heal"]]:
+			setup(i, iso, "Tank", 0, {}, allies)
+			var count := 1 if i == 0 else 2
+			var actual: Array = gm.enemies.map(func(e: Dictionary): return e.sylve_role)
+			check(actual == trios[i].slice(0, count + allies.size()), "formation " + SITES[i])
+			check(gm.fight_enemies.size() == count, "XP de base " + SITES[i])
+			check(SylveEncounter.roles(SITES[i], pm.adventure_poi_by_key(SITES[i])).size() == count, "rôles immuables")
+	# La cible la plus proche est à couvert. L’autre est à portée sans bouger.
+	setup(1, iso, "Tank", 0, {}, ["Mage"])
+	arrange([Vector2i(4, 4), Vector2i(6, 1), Vector2i(3, 7), Vector2i(6, 4), Vector2i(7, 7)])
+	var archer: Dictionary = gm.enemies[1]
+	gm.active_entity = archer
+	archer.current_pm = 0
+	gm.obstacles[Vector2i(5, 4)] = "tree"
+	check(ai.plan(archer).get("cell") == Vector2i(6, 1), "changer de ligne de tir")
+	Combat.add_status(archer, "taunted", 1, gm.players[0].uid)
+	check(ai.plan(archer).is_empty(), "provocation prioritaire malgré le couvert")
+	setup(0, iso)
+	arrange([Vector2i(2, 3), Vector2i(1, 3)])
+	check(ai.plan(gm.enemies[0]).get("spell", {}).get("name") == "Défenses", "défense au contact")
+
+
+func openings() -> void:
+	var pairs := {
+		"Tank": ["Lancer de bouclier", "stun", 35], "Assassin": ["Lame fatale", "poison", 20],
+		"Chasseur": ["Tir précis", "slow", 40], "Mage": ["Boule de feu", "weaken", 25],
+		"Heal": ["Éclair sacré", "Bénédiction de vie", 30], "Sylvain": ["Ronce", "poison", 25],
+	}
+	for hero: String in pairs:
+		setup(0, false, hero)
+		var unit: Dictionary = gm.players[0]
+		var foe: Dictionary = gm.enemies[0]
+		gm.active_entity = unit
+		var pair: Array = pairs[hero]
+		var spell := {}
+		for s: Dictionary in unit.spells:
+			if s.name == pair[0]:
+				spell = s
+		check(not spell.is_empty(), "sort " + hero)
+		if spell.is_empty():
+			continue
+		var profile := Combat.parse(spell)
+		unit.casts[spell.name] = 1
+		check(Combat.synergy_pct(profile, foe, unit.casts) == 0, "répétition seule " + hero)
+		var before: int = gm.estimate_damage(unit, spell, foe)
+		if hero == "Heal":
+			unit.casts[pair[1]] = 1
+		else:
+			Combat.add_status(foe, pair[1], 1, 1)
+		check(Combat.synergy_pct(profile, foe, unit.casts) == pair[2], "bonus " + hero)
+		check(gm.estimate_damage(unit, spell, foe) > before and not gm.synergy_hint(unit, spell, foe).is_empty(), "aperçu " + hero)
+	setup(0, false, "Chasseur")
+	arrange([Vector2i(5, 3), Vector2i(1, 3)])
+	var hunter: Dictionary = gm.players[0]
+	var boar: Dictionary = gm.enemies[0]
+	gm.active_entity = hunter
+	boar.facing = Vector2i.LEFT
+	check(ai.plan(hunter).get("spell", {}).get("name") == "Tir précis", "profiter du dos exposé")
+	boar.facing = Vector2i.RIGHT
+	var action: Dictionary = ai.plan(hunter)
+	check(action.get("spell", {}).get("name") == "Glyphe d'entrave", "préparer les deux tirs")
+	if action.get("spell", {}).get("name") == "Glyphe d'entrave":
+		check(gm.cast_spell(hunter, action.spell, action.cell), "ouverture du Chasseur")
+		var shot: Dictionary = ai.plan(hunter)
+		check(shot.get("spell", {}).get("name") == "Tir précis" and Combat.has_status(boar, "slow"), "tir sur le ralentissement")
+		check(ai._extra_ticks(boar, "slow", 2, 1) == 0.0, "aucun cumul fictif")
+
+
+func support_and_ice() -> void:
+	setup(1, true, "Heal", 0, {}, ["Tank"])
+	arrange([Vector2i(1, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(7, 7), Vector2i(8, 7)])
+	var healer: Dictionary = gm.players[0]
+	var tank: Dictionary = gm.players[1]
+	var guard: Dictionary = gm.enemies[0]
+	var archer: Dictionary = gm.enemies[1]
+	gm.active_entity = healer
+	tank.current_pv -= 15
+	var blessing := {}
+	var bolt := {}
+	for spell: Dictionary in healer.spells:
+		if spell.name == "Bénédiction de vie":
+			blessing = spell
+		if spell.name == "Éclair sacré":
+			bolt = spell
+	check(gm.cast_spell(healer, blessing, gm.pos_of(tank)), "bénir le Tank")
+	check(Combat.has_status(tank, "regen") and guard.current_pv < guard.max_pv, "soin et riposte au contact")
+	check(archer.current_pv == archer.max_pv, "hors de portée de la riposte")
+	check(Combat.synergy_pct(Combat.parse(bolt), guard, healer.casts) == 30, "bénédiction puis éclair")
+	var light := {}
+	for spell: Dictionary in gm._build_spells("Heal", 3):
+		if spell.name == "Trait de lumière":
+			light = spell
+	check(light.get("cost_pa") == 2 and Combat.max_casts(light) == 2, "deux tirs et un soin à six PA")
+	Combat.add_status(guard, "weaken", 1, 20)
+	check(Combat.synergy_pct(Combat.parse(light), guard, {}) == 25, "trait sur une cible affaiblie")
+	var mage_spells: Array = gm._build_spells("Mage", 10)
+	var explosion := {}
+	for spell: Dictionary in mage_spells:
+		if spell.name == "Explosion":
+			explosion = spell
+	var profile := Combat.parse(explosion)
+	Combat.add_status(guard, "slow", 1, 1)
+	check(Combat.synergy_pct(profile, guard, {}) == 25 and Combat.synergy_pct(profile, archer, {}) == 0, "explosion par cible")
+
+
+func advanced_spells() -> void:
+	for case in [["Chasseur", "Tir du chasseur", 1], ["Sylvain", "Fouet épineux", -1], ["Assassin", "Frappe sournoise", 0]]:
+		setup(0, false, case[0])
+		var unit: Dictionary = gm.players[0]
+		var foe: Dictionary = gm.enemies[0]
+		var aim := Vector2i(5, 4)
+		arrange([Vector2i(4 if case[2] == 0 else 2, 4), aim])
+		gm.active_entity = unit
+		unit.level = 44
+		unit.spells = gm._build_spells(case[0], unit.level)
+		foe.max_pv = 5000
+		foe.current_pv = foe.max_pv
+		var attack := {}
+		for spell: Dictionary in unit.spells:
+			if spell.name == case[1]:
+				attack = spell
+		check(not attack.is_empty(), case[1])
+		if attack.is_empty():
+			continue
+		if case[2] == 0:
+			var profile := Combat.parse(attack)
+			check(profile.ignore_def == 15 and profile.cond == "back_crit", "percer la défense dans le dos")
+		check(gm.cast_spell(unit, attack, aim), "lancement " + case[1])
+		check(gm.pos_of(foe) == aim + Vector2i(int(case[2]), 0), "placement " + case[1])
+
+
 func run() -> void:
 	gm = root.get_node("GameManager")
 	pm = root.get_node("ProgressionManager")
 	await process_frame
 	ai = (load("res://scripts/TurnManager.gd") as GDScript).new()
 	ai.game_manager = gm
+	openings()
+	support_and_ice()
+	advanced_spells()
 	for iso in [false, true]:
+		squads(iso)
 		counter_charge(iso)
 		for hero: String in HeroUnlock.ACTIVE_CLASSES:
 			for i in range(3):
@@ -225,5 +385,5 @@ func run() -> void:
 		pm._apply_campaign_defeat(gm.active_save)
 		check(gm.active_save.adventure.completed.is_empty() and gm.active_save.adventure.pending_challenge == "", "défi rejouable")
 	ai.free()
-	print("Phase 6.1 — 36 compositions et scénarios tactiques, erreurs ", failures)
+	print("Phase 6.1 — formations et scénarios tactiques, erreurs ", failures)
 	quit(1 if failures else 0)
