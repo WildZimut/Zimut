@@ -9,6 +9,7 @@ extends Node2D
 signal cell_clicked(x: int, y: int)
 signal hover_changed(pos: Vector2i)
 
+const ChargeCue := preload("res://scripts/ChargeCue.gd")
 const TILE_W := 128.0
 const TILE_H := 64.0
 
@@ -913,6 +914,7 @@ func _clear_highlights() -> void:
 			c.aura_hl = false
 			c.rune_hl = false
 			c.blast_hl = false
+			c.charge_dir = Vector2.ZERO
 	for v: EntityView in views.values():
 		v.preview_text = ""
 
@@ -934,16 +936,18 @@ func _show_objective_rune() -> void:
 func _show_dangers() -> void:
 	if not ("dangers" in game_manager):
 		return
-	for dz: Dictionary in game_manager.dangers:
-		for c: Vector2i in (dz.get("cells", []) as Array):
-			if c.y < 0 or c.y >= cell_nodes.size():
-				continue
-			var row: Array = cell_nodes[c.y]
-			if c.x < 0 or c.x >= row.size():
-				continue
-			var cell: Cell = row[c.x]
-			if is_instance_valid(cell):
-				cell.blast_hl = true
+	var marks := ChargeCue.marks(game_manager.dangers)
+	for c: Vector2i in marks:
+		if c.y < 0 or c.y >= cell_nodes.size():
+			continue
+		var row: Array = cell_nodes[c.y]
+		if c.x < 0 or c.x >= row.size():
+			continue
+		var cell: Cell = row[c.x]
+		if is_instance_valid(cell):
+			cell.blast_hl = true
+			var step: Vector2i = marks[c]
+			cell.charge_dir = grid_to_screen(step.x, step.y).normalized()
 
 
 ## V479 : halo discret autour du chef ennemi — l'aura qui renforce ses troupes proches.

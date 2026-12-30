@@ -16,6 +16,7 @@ extends Node3D
 signal cell_clicked(x: int, y: int)
 signal hover_changed(pos: Vector2i)
 
+const ChargeCue := preload("res://scripts/ChargeCue.gd")
 const CombatSprite := preload("res://scripts/adventure_iso/CombatSprite.gd")
 const STEP := 1.5                    # côté d'une case de combat (m) = une tuile de sol
 const UNIT_H := 1.85                 # hauteur des héros (m) : proportions plus justes face aux bâtiments
@@ -613,6 +614,7 @@ func set_explore_mode(on: bool) -> void:
 	explore = on
 	if not on or _cells.is_empty():
 		return
+	_update_danger_marks({})
 	for v: Node3D in views.values():
 		_set_preview(v, "")
 	var st: Dictionary = _clear_cells()
@@ -627,6 +629,7 @@ func refresh_highlights() -> void:
 	_sync_board_fx()
 	var state: Dictionary = _clear_cells()
 	if not placement.is_empty():
+		_update_danger_marks({})
 		for v0: Node3D in views.values():
 			_set_preview(v0, "")
 		for pc: Vector2i in placement.keys():
@@ -832,26 +835,55 @@ func _declutter_previews() -> void:
 
 ## Une seule surimpression par case, même si plusieurs ennemis y préparent une attaque.
 static func _merge_dangers(state: Dictionary, zones: Array) -> Dictionary:
-	var marked := {}
-	for zone: Dictionary in zones:
-		for c: Vector2i in zone.cells:
-			if marked.has(c) or not state.has(c):
-				continue
-			marked[c] = true
-			var previous := String(state[c])
-			state[c] = "danger" if previous in ["", "threat"] else previous + "_danger"
+	var marked := ChargeCue.marks(zones)
+	for c: Vector2i in marked.keys():
+		if not state.has(c):
+			marked.erase(c)
+			continue
+		var previous := String(state[c])
+		state[c] = "danger" if previous in ["", "threat"] else previous + "_danger"
 	return marked
 
 
-## Petits « ! » rouges qui pulsent au-dessus des zones préparées.
+var _charge_plane: PlaneMesh
+func _charge_marker(c: Vector2i, step: Vector2i) -> MeshInstance3D:
+	if _charge_plane == null:
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_texture = ChargeCue.texture()
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mat.render_priority = 7
+		_charge_plane = PlaneMesh.new()
+		_charge_plane.size = Vector2.ONE * STEP * 0.48
+		_charge_plane.material = mat
+	var mark := MeshInstance3D.new()
+	mark.mesh = _charge_plane
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Le passage en coordonnées monde applique les retournements du plateau.
+	var direction := (cell_world(c + step) - cell_world(c)).normalized()
+	mark.position = cell_world(c) + direction * STEP * 0.20 + Vector3.UP * 0.075
+	mark.rotation.y = atan2(direction.x, direction.z)
+	mark.set_meta("charge_step", step)
+	return mark
+
+
+## Conserver le marqueur tant que l'annonce et sa direction restent les mêmes.
 var _danger_marks: Dictionary = {}
 func _update_danger_marks(cells: Dictionary) -> void:
 	for c: Vector2i in _danger_marks.keys():
-		if not cells.has(c):
-			(_danger_marks[c] as Node).queue_free()
+		var old: Node3D = _danger_marks[c]
+		if not cells.has(c) or old.get_meta("charge_step", Vector2i.ZERO) != cells[c]:
+			old.hide()
+			old.queue_free()
 			_danger_marks.erase(c)
-	for c2: Vector2i in cells.keys():
+	for c2: Vector2i in cells:
 		if _danger_marks.has(c2):
+			continue
+		if cells[c2] != Vector2i.ZERO:
+			var mark := _charge_marker(c2, cells[c2])
+			add_child(mark)
+			_danger_marks[c2] = mark
 			continue
 		var l := Label3D.new()
 		l.text = "!"
@@ -865,8 +897,8 @@ func _update_danger_marks(cells: Dictionary) -> void:
 		l.position = cell_world(c2) + Vector3(0.0, 0.25, 0.0)
 		add_child(l)
 		var tw := l.create_tween().set_loops()
-		tw.tween_property(l, "position:y", 0.55, 0.45)
-		tw.tween_property(l, "position:y", 0.25, 0.45)
+		tw.tween_property(l, "position:y", l.position.y + 0.30, 0.45)
+		tw.tween_property(l, "position:y", l.position.y, 0.45)
 		_danger_marks[c2] = l
 
 
