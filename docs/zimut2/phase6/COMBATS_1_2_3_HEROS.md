@@ -13,6 +13,12 @@ Les bonus s’appliquent aussi en jeu manuel. Le marqueur de combo et l’aperç
 | Heal | Bénédiction de vie soigne dans la durée et inflige 9 dégâts de base aux ennemis adjacents au bénéficiaire. Éclair sacré gagne 30 % après la bénédiction. Trait de lumière coûte 2 PA, reste limité à deux tirs et gagne 25 % sur une cible affaiblie. |
 | Sylvain | Épine ou le poison de l’Assassin prépare Ronce, qui gagne 25 % contre une cible empoisonnée. |
 
+Les sorts avancés conservent leurs combos et offrent une option distincte quand on dispose des deux sorts dans son jeu.
+
+- Au niveau 15, Fouet épineux attire sa cible d’une case. Ronce la laisse sur place.
+- Au niveau 38, Tir du chasseur repousse d’une case. Tir précis préserve le placement.
+- Au niveau 44, Frappe sournoise ignore 15 % de la défense au contact. Lame fatale permet toujours de frapper à deux cases.
+
 L’IA tient compte du renouvellement des états, des PA disponibles pour la suite et des occasions de survie. Dans les trois lieux pilotes, elle évite un retour immédiat à sa case de départ quand approche et repli se contredisent.
 
 ## Trois lieux de la Sylve
@@ -45,7 +51,7 @@ Chaque ligne regroupe 108 combats par variante. On affronte un ennemi de plus qu
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 10 | 64 | 26 | 76 | 5,01 | 22 → 176 |
 | 2 | 10 | 90 | 44 | 94 | 5,07 | 26 → 338 |
-| 3 | 20 | 101 | 63 | 102 | 4,66 | 82 → 378 |
+| 3 | 20 | 101 | 63 | 102 | 4,66 | 82 → 381 |
 
 Détail en solo sur 18 combats par classe et par variante.
 

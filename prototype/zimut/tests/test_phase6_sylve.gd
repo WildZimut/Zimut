@@ -288,6 +288,32 @@ func support_and_ice() -> void:
 	check(Combat.synergy_pct(profile, guard, {}) == 25 and Combat.synergy_pct(profile, archer, {}) == 0, "explosion par cible")
 
 
+func advanced_spells() -> void:
+	for case in [["Chasseur", "Tir du chasseur", 1], ["Sylvain", "Fouet épineux", -1], ["Assassin", "Frappe sournoise", 0]]:
+		setup(0, false, case[0])
+		var unit: Dictionary = gm.players[0]
+		var foe: Dictionary = gm.enemies[0]
+		var aim := Vector2i(5, 4)
+		arrange([Vector2i(4 if case[2] == 0 else 2, 4), aim])
+		gm.active_entity = unit
+		unit.level = 44
+		unit.spells = gm._build_spells(case[0], unit.level)
+		foe.max_pv = 5000
+		foe.current_pv = foe.max_pv
+		var attack := {}
+		for spell: Dictionary in unit.spells:
+			if spell.name == case[1]:
+				attack = spell
+		check(not attack.is_empty(), case[1])
+		if attack.is_empty():
+			continue
+		if case[2] == 0:
+			var profile := Combat.parse(attack)
+			check(profile.ignore_def == 15 and profile.cond == "back_crit", "percer la défense dans le dos")
+		check(gm.cast_spell(unit, attack, aim), "lancement " + case[1])
+		check(gm.pos_of(foe) == aim + Vector2i(int(case[2]), 0), "placement " + case[1])
+
+
 func run() -> void:
 	gm = root.get_node("GameManager")
 	pm = root.get_node("ProgressionManager")
@@ -296,6 +322,7 @@ func run() -> void:
 	ai.game_manager = gm
 	openings()
 	support_and_ice()
+	advanced_spells()
 	for iso in [false, true]:
 		squads(iso)
 		counter_charge(iso)

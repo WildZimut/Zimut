@@ -49,7 +49,7 @@ Assassin,Hémorragie,3,0,1,51 dégâts + saignement (16 dégâts/tour; 3 tours),
 Assassin,Glyphe de venin,2,0,3,Trace un glyphe (croix; 3 tours) : ennemis 25 dégâts/tour (2 tours),35,Debuff,0,0,0,0,0,0,0,0,0
 Assassin,Lame jumelle,3,0,1,49 dégâts (2 cibles),38,Attaque,49,0,0,0,0,0,0,0,0
 Assassin,Soif de sang,2,0,0,+15% dégâts pour l'équipe (2 tours),40,Buff,0,0,0,0,0,0,0,0,0
-Assassin,Frappe sournoise,3,0,1,65 dégâts (critique si dos tourné) [Combo poison : bonus 50%] [crit +8%],44,Attaque,65,0,0,0,0,0,0,0,0
+Assassin,Frappe sournoise,3,0,1,65 dégâts (critique si dos tourné) (ignore 15% défense) [Combo poison : bonus 50%] [crit +8%],44,Attaque,65,0,0,0,0,0,0,0,0
 Assassin,Éviscération,4,1,1,83 dégâts + saignement (30 dégâts/tour; 2 tours) + -1 PA (2 tours),50,Attaque,83,0,0,0,0,0,88,0,0
 Assassin,Exécution,3,0,1,117 dégâts (<30% pv),55,Attaque,117,0,0,0,0,0,0,0,0
 Assassin,Voile mortel,3,0,3,54 dégâts en ligne + -1 PA (1 tour) [zone ligne 3] [min 2],62,Attaque,54,0,0,0,0,0,0,0,0
@@ -78,7 +78,7 @@ Chasseur,Flèche de feu,3,0,7,50 dégâts + brûle 13 dégâts/tour (2 tours) [m
 Chasseur,Flèche-grappin,3,0,7,40 dégâts + attire de 2 cases [min 2],32,Attaque,40,0,0,0,0,0,0,0,0
 Chasseur,Flèche enflammée,3,0,7,34 dégâts en croix + brûle (8 dégâts/tour; 2 tours) [zone croix 2] [croix],34,Attaque,34,0,0,0,0,0,0,0,0
 Chasseur,Rappel de balise,1,0,9,Rappelle une de vos balises (elle disparaît du terrain),35,Invocation,0,0,0,0,0,0,0,0,0
-Chasseur,Tir du chasseur,3,0,8,61 dégâts [Combo ralentissement : bonus 40%] [min 3] [po evolutive],38,Attaque,61,0,0,0,0,0,0,0,0
+Chasseur,Tir du chasseur,3,0,8,61 dégâts + repousse de 1 case [Combo ralentissement : bonus 40%] [min 3] [po evolutive],38,Attaque,61,0,0,0,0,0,0,0,0
 Chasseur,Pluie de flèches,4,0,8,66 dégâts en croix + saignement (10 dégâts/tour; 2 tours) [zone croix 2] [min 3],42,Attaque,66,0,0,0,0,0,0,0,0
 Chasseur,Tir ciblé,3,0,8,69 dégâts [Combo immobilisation : bonus 50%] [min 3] [crit +10%],45,Attaque,69,0,0,0,0,0,0,0,0
 Chasseur,Gerbe de glace,4,0,8,62 dégâts en zone (3x3) + ralentit 2 pm (2 tours) [terrain glace] [min 3],48,Attaque,62,0,0,0,0,0,0,0,0
@@ -222,7 +222,7 @@ Sylvain,Écorce,2,0,0,+15% défense (2 tours) [guet],5,Buff,0,0,0,0,0,0,0,0,0
 Sylvain,Lierre,2,0,4,23 dégâts magiques + ralentit 1 pm (2 tours),8,Attaque,0,23,0,0,0,0,0,0,0
 Sylvain,Poison de ronce,2,0,3,33 dégâts/tour (2 tours),10,Debuff,0,0,0,0,0,60,0,0,0
 Sylvain,Sève régénératrice,2,0,3,Soigne 7 PV/tour pendant 3 tours,12,Soin,0,0,0,0,0,0,0,0,0
-Sylvain,Fouet épineux,2,0,3,32 dégâts magiques [Combo poison : bonus 40%] [min 2],15,Attaque,0,32,0,0,0,0,0,0,0
+Sylvain,Fouet épineux,2,0,3,32 dégâts magiques + attire de 1 case [Combo poison : bonus 40%] [min 2],15,Attaque,0,32,0,0,0,0,0,0,0
 Sylvain,Bourgeon guérisseur,3,0,1,Restaure 20% PV,18,Soin,0,0,0,0,0,0,0,0,0
 Sylvain,Invoquer Arbre,3,0,2,Plante un arbre immobile : bloque la vue et relaie les soins du Sylvain aux alliés autour de lui (1 arbre max),20,Invocation,0,0,0,0,0,0,0,0,0
 Sylvain,Feuille au vent,1,0,0,+30% esquive (2 tours),22,Buff,0,0,0,0,0,0,0,0,0
