@@ -4,6 +4,7 @@ var gm: Node
 var pm: Node
 var ai: Node
 var failures := 0
+const ChargeCue := preload("res://scripts/ChargeCue.gd")
 const SITES := ["foret_sylve,8,15", "foret_sylve,16,10", "foret_sylve,21,16"]
 
 func _initialize() -> void:
@@ -75,6 +76,12 @@ func charge(outcome: String) -> void:
 	if gm.dangers.is_empty():
 		return
 	check(gm.dangers[0].cells == [Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3)], "ligne fixe")
+	var marks := ChargeCue.marks(gm.dangers)
+	check(marks.size() == 4 and marks.values().count(Vector2i.RIGHT) == 4, "sens annoncé de la charge")
+	var crossing := {"cells": [Vector2i(3, 3)]}
+	for zones: Array in [[crossing, gm.dangers[0]], [gm.dangers[0], crossing]]:
+		var mixed := ChargeCue.marks(zones)
+		check(mixed[Vector2i(3, 3)] == Vector2i.ZERO and mixed[Vector2i(4, 3)] == Vector2i.RIGHT, "croisement local")
 	check(ai.plan(boar, true).is_empty(), "pas de deuxième action")
 	match outcome:
 		"evade", "wall":

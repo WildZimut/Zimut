@@ -7,6 +7,7 @@ static var EDGE_PTS := PackedVector2Array([Vector2(-64, 0), Vector2(0, -32), Vec
 	Vector2(64, 0), Vector2(0, 32), Vector2(0, 32), Vector2(-64, 0)])
 static var EDGE_COLS := PackedColorArray([Color(0.93, 1.0, 0.82, 0.32), Color(0.93, 1.0, 0.82, 0.24),
 	Color(0.13, 0.24, 0.12, 0.28), Color(0.13, 0.24, 0.12, 0.28)])
+const ChargeCue := preload("res://scripts/ChargeCue.gd")
 const HW := 64.0
 const HH := 32.0
 const DEPTH := 68.0
@@ -40,6 +41,7 @@ var aura_hl: bool = false
 var rune_hl: bool = false
 ## V484 : case d'une zone annoncée (sort [annonce] ou attaque préparée) — frappe au tour suivant.
 var blast_hl: bool = false
+var charge_dir := Vector2.ZERO
 ## V65 : case de départ d'une équipe (1 = alliés, 2 = ennemis), affichée au début du combat puis estompée.
 var team_mark: int = 0
 var mark_a: float = 0.0
@@ -452,9 +454,18 @@ func _draw() -> void:
 	# contour de ciblage, le coût en PM ou le centre du trajet.
 	if blast_hl:
 		_outline(_diamond(0.96), Color(1.0, 0.25, 0.14, 0.8 + 0.2 * pulse), 3.0)
-		var font_b: Font = ThemeDB.fallback_font
-		var point := Vector2(18, 5)
-		draw_string_outline(font_b, point, "!", HORIZONTAL_ALIGNMENT_CENTER, 32, 18, 4, Color(0.26, 0.02, 0.0, 0.95))
-		draw_string(font_b, point, "!", HORIZONTAL_ALIGNMENT_CENTER, 32, 18, Color(1.0, 0.85, 0.70))
+		if charge_dir != Vector2.ZERO:
+			# Décaler vers le bord libre en cas de coût de déplacement.
+			var offset := charge_dir * 25.0
+			if hover and path_cost > 0:
+				offset = Vector2(signf(charge_dir.x) * 40.0, 0)
+			draw_set_transform(offset, charge_dir.angle() - PI * 0.5)
+			draw_texture_rect(ChargeCue.texture(), Rect2(-11, -11, 22, 22), false)
+			draw_set_transform(Vector2.ZERO, 0.0)
+		else:
+			var font_b: Font = ThemeDB.fallback_font
+			var point := Vector2(18, 5)
+			draw_string_outline(font_b, point, "!", HORIZONTAL_ALIGNMENT_CENTER, 32, 18, 4, Color(0.26, 0.02, 0.0, 0.95))
+			draw_string(font_b, point, "!", HORIZONTAL_ALIGNMENT_CENTER, 32, 18, Color(1.0, 0.85, 0.70))
 	if flash > 0.0:
 		draw_colored_polygon(_diamond(1.0), Color(1, 0.95, 0.7, flash * 0.6))
