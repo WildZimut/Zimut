@@ -15,6 +15,12 @@ func _check(ok: bool, label: String) -> void:
 
 func _run() -> void:
 	var world: GDScript = load("res://scripts/adventure_iso/AdvIsoWorld.gd")
+	for source: String in [world.DECOR_SHADER, world.GROUND_SHADER]:
+		var shader := Shader.new()
+		shader.code = source
+		_check(not shader.get_shader_uniform_list().is_empty(), "compilation des matières filtrées")
+	_check(not world.DECOR_SHADER.contains("FRAGCOORD"), "trame indépendante du déplacement de la caméra")
+	_check(world.DECOR_SHADER.contains("textureGrad(tex, coords") and world.GROUND_SHADER.contains("textureLod(noise, (cell"), "filtrage des contours et variante de sol stable")
 	var terrain: GDScript = load("res://scripts/AdventureTerrain.gd")
 	var grid: GDScript = load("res://scripts/adventure3d/Adv3DWorld.gd")
 	root.get_node("GameManager").active_save = {"adventure_view": "iso"}
@@ -32,7 +38,8 @@ func _run() -> void:
 		_check(names.size() == 9, "rotation à 9 variétés " + zone)
 		var solids: Dictionary = t.obstacles.duplicate(true)
 		for key: String in names:
-			_check(world.decor_texture("paysages/" + key) != null, "illustration manquante " + key)
+			var tex: Texture2D = world.decor_texture("paysages/" + key)
+			_check(tex != null and tex.get_image().has_mipmaps(), "illustration et mipmaps " + key)
 		for e: Array in world.decor_list(t, rng):
 			var fam: String = String(e[0]).get_slice("#", 0).get_slice(":", 0)
 			var c: Vector2i = grid.world_to_cell(Vector3(e[1], 0.0, e[2]))
