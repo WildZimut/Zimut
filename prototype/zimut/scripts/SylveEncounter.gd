@@ -20,6 +20,18 @@ static func roles(key: String, poi: Dictionary) -> Array:
 		return []
 	return ROLES.get(poi.get("name", ""), [])
 
+## Le premier rôle identifie la rencontre. Les invocations et les pertes
+## ultérieures ne changent jamais la composition tirée au départ.
+static func formation(actors: Array, heroes: int) -> Array:
+	if actors.is_empty() or heroes <= 1:
+		return actors
+	var extra: Array = {
+		"boar": ["boar", "boar"],
+		"guard": ["archer", "guard"],
+		"wolf": ["wolf", "wolf"],
+	}.get(actors[0], [])
+	return actors + extra.slice(0, mini(heroes - 1, 2))
+
 static func clue(key: String, poi: Dictionary) -> String:
 	var actors := roles(key, poi)
 	return "" if actors.is_empty() else CLUE[actors[0]]
@@ -101,7 +113,19 @@ static func partner(gm: Node, role: String, e: Dictionary) -> Dictionary:
 			return a
 	return {}
 
-static func prey(gm: Node, e: Dictionary, pack: bool) -> Dictionary:
+## Une cible à portée ce tour prime sur une cible que le relief protège.
+## La recherche de déplacement est partagée avec le choix de la case.
+static func can_engage(gm: Node, e: Dictionary, aim: Vector2i, costs: Dictionary, blockers: Dictionary) -> bool:
+	for c: Vector2i in costs:
+		var d := Combat.manhattan(c, aim)
+		if e.sylve_role == "archer":
+			if d >= 2 and d <= 5 and Combat.has_los(c, aim, blockers):
+				return true
+		elif d == 1 or (e.sylve_role == "boar" and aligned(gm, e, c, aim)):
+			return true
+	return false
+
+static func prey(gm: Node, e: Dictionary, pack: bool, costs := {}, blockers := {}) -> Dictionary:
 	var best := {}
 	var best_score := -INF
 	var foes: Array = gm.enemies_of(e)
@@ -119,6 +143,8 @@ static func prey(gm: Node, e: Dictionary, pack: bool) -> Dictionary:
 					break
 			if isolated:
 				score += 10.0
+		if foes.size() > 1 and not costs.is_empty() and can_engage(gm, e, gm.pos_of(f), costs, blockers):
+			score += 40.0
 		if score > best_score:
 			best = f
 			best_score = score
@@ -133,23 +159,23 @@ static func plan(ai: Node, e: Dictionary, acted: bool) -> Dictionary:
 	var role := String(e.sylve_role)
 	var mate := partner(gm, "wolf" if role == "wolf" else "archer", e) if role in ["wolf", "guard"] else {}
 	var pack := role == "wolf" and not mate.is_empty()
-	var target := prey(gm, e, pack)
+	var start: Vector2i = gm.pos_of(e)
+	var mobile: bool = e.get("_start_pos", start) == start and e.current_pm > 0 and not Combat.has_status(e, "root")
+	var reach: Dictionary = gm.compute_reach(e) if mobile else {}
+	var costs: Dictionary = reach.get("cost", {start: 0})
+	var blockers: Dictionary = gm.los_blockers() if role == "archer" else {}
+	var target := prey(gm, e, pack, costs, blockers)
 	if target.is_empty():
 		return {}
-	var start: Vector2i = gm.pos_of(e)
 	var aim: Vector2i = gm.pos_of(target)
-	var moved: bool = e.get("_start_pos", start) != start
 	var separated: bool = role == "wolf" and mate.is_empty() and not e.get("regrouped", false)
-	if not moved and e.current_pm > 0 and not Combat.has_status(e, "root"):
-		var reach: Dictionary = gm.compute_reach(e)
-		var costs: Dictionary = reach.cost
+	if mobile:
 		# Seuls les glyphes visibles et encore actifs sur cette unité comptent.
 		# Un même glyphe traversé sur plusieurs cases ne frappe qu'une fois.
 		var hazards := []
 		for glyph: Dictionary in gm.glyphs:
 			if glyph.team != e.team and glyph.last.get(e.uid, -1) != gm.turn_count and not glyph.foes.is_empty():
 				hazards.append(glyph)
-		var blockers: Dictionary = gm.los_blockers()
 		var distances: Dictionary = ai._dist_map(aim, false)
 		var best := start
 		var best_score := -INF
@@ -159,7 +185,10 @@ static func plan(ai: Node, e: Dictionary, acted: bool) -> Dictionary:
 			var score := -6.0 * steps - float(costs[c]) * 0.4
 			match role:
 				"boar":
-					if aligned(gm, e, c, aim):
+					# Au contact, défendre la tanière au lieu de reculer pour réannoncer.
+					if d == 1 and (c == start or e.get("missed_charge", false)):
+						score = 50.0 - float(costs[c])
+					elif aligned(gm, e, c, aim):
 						score = 40.0 - absf(d - 3.0) * 2.0 - float(costs[c])
 				"guard":
 					if not mate.is_empty():
@@ -171,6 +200,8 @@ static func plan(ai: Node, e: Dictionary, acted: bool) -> Dictionary:
 								score += 10.0
 						elif gap <= 1 and d == 1:
 							score += 16.0
+					if d == 1:
+						score += 12.0
 					if d == 1 and Combat.is_behind(c, aim, target.facing):
 						score += 7.0
 				"archer":
@@ -230,6 +261,7 @@ static func aligned(gm: Node, e: Dictionary, start: Vector2i, aim: Vector2i) -> 
 	return cost <= int(e.max_pm)
 
 static func announce(gm: Node, e: Dictionary, aim: Vector2i, spell: Dictionary) -> String:
+	e.erase("missed_charge")
 	var origin: Vector2i = gm.pos_of(e)
 	var step := Combat.dir_to(origin, aim)
 	var cells: Array[Vector2i] = []
@@ -326,5 +358,7 @@ static func resolve(gm: Node, e: Dictionary, dz: Dictionary) -> void:
 	if wall:
 		gm._apply_damage({}, e, maxi(1, roundi(float(e.max_pv) * 0.08)), "fall", false, false, true)
 	if gm.is_alive(e):
+		# La prochaine ouverture à portée de mêlée sert à frapper directement.
+		e.missed_charge = true
 		Combat.add_status(e, "stun", 1)
 		gm.fx.emit("status", {"target": e, "text": "Choc !" if wall else "Esquivé !", "color": Color.GOLD})

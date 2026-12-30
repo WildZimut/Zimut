@@ -1,5 +1,9 @@
 extends "res://tests/test_phase6_sylve.gd"
 ## godot --headless --path . -s tests/sim_phase6_sylve.gd -- 20
+## Ajouter le mode puis la taille (ex. -- 5 auto 3). Chaque classe mène une
+## équipe avec ses voisines dans ACTIVE_CLASSES. Mesures par équipe entière.
+## Quatrième argument « palier » : groupe errant de référence sur les mêmes
+## reliefs, niveau 10 en solo/duo et 20 en trio, même tirage de butin par niveau.
 ## Moteur sans animation. Départs tirés par init_entities sur les obstacles du lieu,
 ## sans le second tirage de placement ni le choix manuel de départ ISO.
 ## Témoin facultatif « mono » : l'IA conserve ses déplacements mais ne dispose
@@ -20,6 +24,10 @@ func run() -> void:
 		quit(2)
 		return
 	var mono := mode == "mono"
+	var size := clampi(int(args[2]), 1, 3) if args.size() > 2 else 1
+	var roaming_level := 0
+	if args.size() > 3 and args[3] == "palier":
+		roaming_level = HeroUnlock.THIRD_SLOT_LEVEL if size == 3 else HeroUnlock.SECOND_SLOT_LEVEL
 	var count := clampi(int(args[0]), 1, 100) if not args.is_empty() else 1
 	ai = (load("res://scripts/TurnManager.gd") as GDScript).new()
 	ai.game_manager = gm
@@ -34,15 +42,25 @@ func run() -> void:
 		var arena: Dictionary = ic.layout(world, ic.best_center(world, spot))
 		for iso in [false, true]:
 			for hero: String in HeroUnlock.ACTIVE_CLASSES:
+				var classes := HeroUnlock.ACTIVE_CLASSES
+				var allies := []
+				for offset in range(1, size):
+					allies.append(classes[(classes.find(hero) + offset) % classes.size()])
+				var label := "+".join([hero] + allies)
 				for sample in range(1, count + 1):
-					setup(i, iso, hero, sample, arena if iso else {})
+					gm._uid_counter = 0
+					setup(i, iso, hero, sample, arena if iso else {}, allies, roaming_level)
 					ai._focus.clear()
-					var player: Dictionary = gm.players[0]
-					if mono:
-						for j in range(player.spells.size() - 1, -1, -1):
-							if player.spells[j].name != SINGLE[hero]:
-								player.spells.remove_at(j)
-						check(player.spells.size() == 1, "témoin introuvable " + hero)
+					var max_hp := 0
+					for player: Dictionary in gm.players:
+						check(player.level == (roaming_level if roaming_level > 0 else (3 if i == 2 else 2)), "niveau du héros")
+						max_hp += int(player.max_pv)
+						if mono:
+							for j in range(player.spells.size() - 1, -1, -1):
+								if player.spells[j].name != SINGLE[player.classe]:
+									player.spells.remove_at(j)
+							check(player.spells.size() == 1, "témoin introuvable " + player.classe)
+					var enemy_count: int = gm.enemies.size()
 					var log_spells := {}
 					var charges := 0
 					var start_us := Time.get_ticks_usec()
@@ -124,15 +142,18 @@ func run() -> void:
 						gm._epoch += 1
 						gm.advance_turn()
 					var elapsed := Time.get_ticks_usec() - start_us
-					var key := "%d/%s/%s" % [i, "iso" if iso else "classique", hero]
+					var key := "%d/%s/%s" % [i, "iso" if iso else "classique", label]
+					var hp := 0
+					for player: Dictionary in gm.players:
+						hp += maxi(0, player.current_pv)
 					if not groups.has(key):
 						groups[key] = []
 					check(invalid == 0, "action refusée " + key)
-					var row := {"mode": mode, "site": i, "iso": iso, "class": hero, "seed": 610 + i + 10 * sample,
+					var row := {"mode": mode, "site": i, "iso": iso, "class": label, "heroes": size, "foes": enemy_count, "roaming_level": roaming_level, "seed": 610 + i + 10 * sample,
 						"elapsed_us": elapsed, "idle": idle, "actions": decisions, "invalid": invalid, "combos": combos, "terrain": reactions,
 						"combo_choices": combo_choices, "terrain_choices": terrain_choices,
 						"rounds": gm.turn_count, "win": gm.victory and gm.game_over, "timeout": not gm.game_over,
-						"hp": maxi(0, player.current_pv), "max_hp": player.max_pv, "returns": returns, "charges": charges, "spells": log_spells}
+						"hp": hp, "max_hp": max_hp, "returns": returns, "charges": charges, "spells": log_spells}
 					groups[key].append(row)
 					print("P6 ", JSON.stringify(row))
 					if not gm.game_over:
