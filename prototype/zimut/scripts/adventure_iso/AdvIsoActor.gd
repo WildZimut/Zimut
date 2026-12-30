@@ -77,6 +77,7 @@ const BLEND := 0.18                  # fondu entre clips (s)
 var _freeze_gen: int = 0             # annule un gel de pose programmé si l'animation a changé entre-temps
 var _idle_pose: float = -1.0         # >= 0 : repos = pose figée à cet instant du clip (ex. Tank : Axe_Stance à 5,6 s)
 var _modular_role := ""
+var _hit_strength := 1.0
 var _modular_time := 0.0
 var _hold: bool = false              # clip ponctuel en cours (marche / repos suspendus)
 
@@ -391,12 +392,13 @@ func _pose_gesture(role: String) -> void:
 
 ## Joue un clip ponctuel (attack, cast, hit, dead) ; renvoie sa durée (0 si absent). « dead » reste figé à la fin.
 ## Monstres sans squelette : petit bond (attaque) ou recul (coup reçu) procédural.
-func play_role(role: String) -> float:
+func play_role(role: String, hit_strength: float = 1.0) -> float:
 	if _inst == null:
 		return 0.0
 	_end_gesture()
 	if _inst is Adv3DHeroRig:
 		_modular_role = role
+		_hit_strength = hit_strength
 		_modular_time = 0.0
 		return 0.60
 	if is_static or _ap == null or not _clips.has(role) or not _ap.has_animation(String(_clips[role])):
@@ -519,7 +521,7 @@ func _process(delta: float) -> void:
 		var rig := _inst as Adv3DHeroRig
 		if _modular_role != "":
 			_modular_time += delta
-			rig.combat_pose(_modular_role, minf(_modular_time / 0.60, 1.0))
+			rig.combat_pose(_modular_role, minf(_modular_time / 0.60, 1.0), _hit_strength)
 			if _modular_time >= 0.60 and _modular_role != "dead":
 				_modular_role = ""
 		else:

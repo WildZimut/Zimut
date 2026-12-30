@@ -713,7 +713,81 @@ func _rest_guard(amount: float, breath: float, sway: float) -> void:
 		fores[i].rotation = fores[i].rotation.lerp(lower, amount)
 
 
-func combat_pose(role: String, phase: float) -> void:
+## Le thorax encaisse en premier, le bassin amortit, la tête et les tissus suivent.
+## Les trois composantes règlent le recul, la torsion et la flexion des jambes.
+const IMPACT_RESPONSE := {
+	"Tank": Vector3(0.54, 0.44, 1.12),
+	"Chasseur": Vector3(0.91, -0.85, 0.80),
+	"Assassin": Vector3(0.74, 1.35, 1.04),
+	"Heal": Vector3(1.05, -0.54, 0.80),
+	"Mage": Vector3(1.08, 0.70, 0.74),
+	"Sylvain": Vector3(0.79, -1.08, 0.96),
+}
+
+
+func _absorb_hit(p: float, strength: float) -> float:
+	var response: Vector3 = IMPACT_RESPONSE.get(get_meta("hero_class", ""), Vector3.ONE)
+	var force := clampf(strength, 0.0, 1.38)
+	var shock := smoothstep(0.0, 0.14, p) * (1.0 - smoothstep(0.14, 0.54, p)) * force
+	var lag := smoothstep(0.055, 0.24, p) * (1.0 - smoothstep(0.24, 0.71, p)) * force
+	var settle := smoothstep(0.32, 0.56, p) * (1.0 - smoothstep(0.56, 0.94, p)) * force
+	var pitch := (shock - 0.21 * settle) * response.x
+	var twist := (shock - 0.24 * settle) * response.y
+	var crouch := lag * response.z
+	hips.position.y -= 0.066 * crouch
+	hips.position.x += 0.028 * response.y * lag
+	hips.rotation.y -= 0.055 * response.y * lag
+	torso.rotation += Vector3(-0.102 * pitch, 0.115 * twist, 0.052 * twist)
+	chest.rotation += Vector3(-0.226 * pitch, 0.116 * twist, 0.042 * twist)
+	head.rotation += Vector3((0.115 * shock - 0.16 * lag) * response.x, -0.11 * twist, -0.045 * twist)
+	cape.rotation.x += 0.18 * lag
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		arms[i].rotation += Vector3(0.21 * pitch, 0.0, side * 0.09 * lag)
+		fores[i].rotation.x -= 0.18 * lag
+		legs[i].rotation.x -= 0.28 * crouch
+		shins[i].rotation.x += 0.56 * crouch
+	return lag
+
+
+## Accent de classe avant le calcul des prises. Le moment de libération du
+## sort, la visée de l'arc et les contraintes des armes restent communs.
+func _class_gesture(wind: float, release: float, p: float) -> void:
+	var follow := smoothstep(0.46, 0.63, p) * (1.0 - smoothstep(0.63, 0.96, p))
+	match get_meta("hero_class", ""):
+		"Tank":
+			# Engager le poids de l'épaule, puis freiner une arme lourde.
+			torso.rotation.x += 0.095 * release + 0.061 * follow
+			chest.rotation.z += 0.085 * wind - 0.11 * follow
+			arms[1].rotation.x -= 0.19 * wind
+		"Chasseur":
+			# Tir stable, retour de l'épaule de corde après la décoche.
+			torso.rotation.x -= 0.074 * release
+			chest.rotation.z += 0.048 * wind - 0.041 * follow
+			head.rotation.x += 0.046 * release
+		"Assassin":
+			# Traverse en diagonale puis ramène le coude près du corps.
+			torso.rotation.z += 0.105 * wind - 0.126 * release
+			hips.position.x -= 0.034 * release
+			fores[0].rotation.x -= 0.31 * follow
+		"Heal":
+			# Ouvre les deux mains en remontant le buste.
+			chest.rotation.x -= 0.085 * release
+			for i in range(2):
+				arms[i].rotation.z += (-1.0 if i == 0 else 1.0) * (0.36 * release + 0.12 * follow)
+		"Mage":
+			# Arme haut, projette le foyer puis replie la main libre.
+			arms[1].rotation.x -= 0.28 * wind
+			torso.rotation.x += 0.13 * release - 0.074 * wind
+			fores[0].rotation.x -= 0.37 * follow
+		"Sylvain":
+			# Balayage latéral guidé par le bras gauche.
+			chest.rotation.z += 0.115 * release - 0.068 * wind
+			arms[0].rotation.z -= 0.34 * wind + 0.21 * follow
+			hips.position.x += 0.044 * follow
+
+
+func combat_pose(role: String, phase: float, hit_strength: float = 1.0) -> void:
 	var p := clampf(phase, 0.0, 1.0)
 	var beat := sin(p * PI)
 	var locomotion := role in ["walk","run"]
@@ -802,16 +876,6 @@ func combat_pose(role: String, phase: float) -> void:
 				arms[i].rotation.x -= 0.65*wind+1.15*release
 				arms[i].rotation.z += (-1.0 if i==0 else 1.0)*0.24*wind
 				fores[i].rotation.x -= 0.62*wind+0.35*release
-		"hit":
-			chest.rotation.x -= beat*0.30
-			torso.rotation.x -= beat*0.10
-			torso.rotation.y += beat*0.14
-			head.rotation.x -= beat*0.13
-			head.rotation.z += beat*0.08
-			hips.position.y -= beat*0.10
-			for i in range(2):
-				shins[i].rotation.x += beat*0.22
-				arms[i].rotation.x += beat*0.30
 		"dodge":
 			# Esquive : le poids fuit l'impact vers l'arrière-côté, buste creusé, bras qui s'ouvrent,
 			# appuis fléchis ; retour à la garde sur la fin de la phase.
@@ -834,11 +898,14 @@ func combat_pose(role: String, phase: float) -> void:
 		"dead":
 			hips.position.y = HIP_Y*(1.0-p*0.78)
 			hips.rotation.z = p*1.35
+	var strike := role in ["attack","volley","ranged","cast"]
+	if strike:
+		_class_gesture(wind, release, p)
 	# Appliquer la garde après les clés de tir qui imposent les angles du coude.
 	_guard_weight = 0.0
 	if not locomotion:
 		var edge := p if role == "dead" else minf(p, 1.0 - p)
-		var guard := 1.0 if role == "idle" else 1.0 - smoothstep(0.0, 0.22, edge)
+		var guard := 1.0 if role in ["idle", "hit"] else 1.0 - smoothstep(0.0, 0.22, edge)
 		_rest_guard(guard, breath, cos(p * TAU))
 	if weapon_kind=="bow" and role in ["attack","volley","ranged","cast"]:
 		var turn := lerpf(0.76,1.08,smoothstep(0.25,0.4,arms[1].position.x))
@@ -854,11 +921,13 @@ func combat_pose(role: String, phase: float) -> void:
 	# Reporter l'abaissement du bassin sur les genoux pour garder la semelle au sol.
 	if not ankles.is_empty() and not locomotion and role!="dead":
 		var bend := 0.34*wind+0.18*release if role in ["attack","volley","ranged"] else 0.0
-		if role in ["dodge","hit"]: bend = 0.34*beat
+		if role == "dodge": bend = 0.34*beat
 		for i in range(2):
 			legs[i].rotation.x -= bend
 			shins[i].rotation.x += 1.95*bend
-	var strike := role in ["attack","volley","ranged","cast"]
+	var recoil := beat if role == "dodge" else 0.0
+	if role == "hit":
+		recoil = _absorb_hit(p, hit_strength)
 	var flow := smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.60,1.0,p)) if strike else 0.0
 	var tension := smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.425,0.49,p)) if strike else 0.0
 	if strike and _is_heavy_grip() and not two_handed:
@@ -870,7 +939,6 @@ func combat_pose(role: String, phase: float) -> void:
 		# La trajectoire au-delà de l'arc reste gérée par le combat.
 		nocked_arrow.visible = strike and p>=0.205 and p<0.49
 		_follow = smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.425,0.66,p)) if strike else 0.0
-	var recoil := beat if role in ["dodge","hit"] else 0.0
 	var lift := 0.038*(1.0-absf(step)) if role=="run" else 0.0
 	_extremities(p*TAU,1.0 if locomotion else 0.0,flow,tension,recoil,-1.0 if role=="dead" else lift)
 	_sync_fabric()

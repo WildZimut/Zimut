@@ -82,6 +82,7 @@ var _outl: Array[Sprite2D] = []
 static var shader_outline: bool = not OS.has_feature("mobile")
 var _base_sc: float = 1.0
 var _light: Dictionary = {}
+var _hit_strength := 1.0
 var _tilt: float = 0.0          # inclinaison (coup reçu), revient à 0
 var _kb: Vector2 = Vector2.ZERO # recul (coup reçu), revient à 0
 var _stretch: float = 0.0       # étirement d'élan (attaque)
@@ -597,7 +598,7 @@ func _seq_tex_3d() -> Texture2D:
 		var ph: float = _sq_act_t / _sq_act_dur
 		if ph < 1.0:
 			# la planche cuite montre l'image i à la phase i/(n-1) pendant [i/n, (i+1)/n[ : on garde l'image clé au même instant
-			_h3d.show_pose(_sq_act, minf(ph * float(n) / float(n - 1), 1.0), back, side)
+			_h3d.show_pose(_sq_act, minf(ph * float(n) / float(n - 1), 1.0), back, side, _hit_strength)
 			_sq_tip = _h3d.tip_px()
 			return _h3d.texture()
 		_sq_act = ""
@@ -1293,6 +1294,7 @@ func cast_pose(key: String = "") -> Tween:
 
 func hit_react(strength: float = 1.0, from: Vector2 = Vector2.INF) -> void:
 	if _sq_ok and not dying:
+		_hit_strength = strength
 		_sq_start("hit", 0.4)
 	_flash = 1.0
 	_shake = 0.35 * strength

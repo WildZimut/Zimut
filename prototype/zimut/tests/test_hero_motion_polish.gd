@@ -107,6 +107,31 @@ func _run() -> void:
 		check(start.is_equal_approx(h3.chest.transform), role + " boucle continue")
 	h2.queue_free()
 	h3.queue_free()
+	var recoil_by_class := {}
+	var gestures: Array[Transform3D] = []
+	for cls: String in ["Tank", "Chasseur", "Assassin", "Heal", "Mage", "Sylvain"]:
+		var fighter: Adv3DHeroRig = Adv3DHeroModel.make_hero(cls, true, false)
+		root.add_child(fighter)
+		fighter.combat_pose("hit", 0.0)
+		var guard := fighter.chest.transform
+		var stance := fighter.hips.transform
+		fighter.combat_pose("hit", 0.14, SpellFx.hit_strength(0.1, false, true))
+		var tick := guard.basis.get_rotation_quaternion().angle_to(fighter.chest.quaternion)
+		fighter.combat_pose("hit", 0.14, SpellFx.hit_strength(0.1, false, false))
+		var normal := guard.basis.get_rotation_quaternion().angle_to(fighter.chest.quaternion)
+		fighter.combat_pose("hit", 0.14, SpellFx.hit_strength(0.1, true, false))
+		var peak := guard.basis.get_rotation_quaternion().angle_to(fighter.chest.quaternion)
+		recoil_by_class[cls] = peak
+		check(tick < normal and normal < peak and peak < 0.55, cls + " intensité du recul")
+		fighter.combat_pose("hit", 1.0)
+		check(guard.is_equal_approx(fighter.chest.transform) and stance.is_equal_approx(fighter.hips.transform), cls + " retour en garde")
+		fighter.combat_pose("cast", 0.52)
+		var pose := Transform3D(fighter.chest.global_basis, fighter.fores[0].global_position)
+		for other in gestures:
+			check(pose.origin.distance_to(other.origin) > 0.025 or pose.basis.get_rotation_quaternion().angle_to(other.basis.get_rotation_quaternion()) > 0.025, cls + " geste de sort distinct")
+		gestures.append(pose)
+		fighter.free()
+	check(recoil_by_class.Tank < recoil_by_class.Mage, "le Tank amortit davantage")
 	var class_rigs := {}
 	for cls: String in ["Tank","Assassin","Heal"]:
 		var rg: Adv3DHeroRig = Adv3DHeroModel.make_hero(cls, true)

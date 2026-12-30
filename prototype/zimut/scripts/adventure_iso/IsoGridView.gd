@@ -2181,12 +2181,12 @@ func _face_point(v: Node3D, p: Vector3) -> void:
 		_orient(b, d)
 
 
-func _role(v: Node3D, role: String) -> float:
+func _role(v: Node3D, role: String, hit_strength: float = 1.0) -> float:
 	var b: Node3D = _body(v)
 	if b is CombatSprite:
 		return (b as CombatSprite).play_role(role)
 	if b is AdvIsoActor:
-		return (b as AdvIsoActor).play_role(role)
+		return (b as AdvIsoActor).play_role(role, hit_strength)
 	if b is AdvIsoProcActor:
 		return (b as AdvIsoProcActor).play_role(role)
 	return 0.0
@@ -2623,7 +2623,7 @@ func _play_damage(d: Dictionary) -> void:
 		Sfx.impact(el)   # Passe 02 (05) : texture sonore de l'impact par élément
 		await _fatal_blow(v, t)
 		return
-	_role(v, "hit")
+	_role(v, "hit", SpellFx.hit_strength(weight, crit, dot))
 	_flash(v)
 	if not dot:
 		_knockback(v, d.get("attacker", {}), 0.49 if crit else 0.24 + weight * 0.18)

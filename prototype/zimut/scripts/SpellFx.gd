@@ -272,6 +272,11 @@ static func hit_weight(amount: int, max_pv: int) -> float:
 	return clampf(float(amount) / float(max_pv), 0.0, 1.0) if max_pv > 0 else 0.0
 
 
+## Même impulsion visuelle sur les deux plateaux, sans modifier les dégâts.
+static func hit_strength(weight: float, crit: bool, dot: bool) -> float:
+	return 0.35 if dot else (1.6 if crit else 1.0) * clampf(0.8 + weight * 1.2, 0.8, 1.9)
+
+
 ## Couleur du nombre de dégâts : celle de l'élément, éclaircie pour rester lisible sur tous les décors.
 static func dmg_color(elem: String, dtype: String) -> Color:
 	if dtype == "dot":

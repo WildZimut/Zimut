@@ -806,7 +806,7 @@ func _alpha_bbox(img: Image) -> Rect2i:
 
 ## Pose + rendu demandé. Phase ∈ [0, 1] de l'animation [anim] (voir HeroAnim). Rien n'est refait si la pose ne change pas
 ## (phase arrondie au 1/72).
-func show_pose(anim: String, phase: float, back: bool, side: float = 0.0) -> void:
+func show_pose(anim: String, phase: float, back: bool, side: float = 0.0, hit_strength: float = 1.0) -> void:
 	if not ready_ok:
 		return
 	# V391 : fondu entre deux actions (0,12 s) : la pose affichée juste avant le changement sert de point de départ
@@ -826,10 +826,12 @@ func show_pose(anim: String, phase: float, back: bool, side: float = 0.0) -> voi
 	_blend_w = float(wq) / float(BLEND_STEPS)
 	_side = side
 	var key: String = "%s|%d|%d|%d|%d" % [anim, roundi(phase * 72.0), 1 if back else 0, wq, roundi(side)]
+	if anim == "hit" and _model is Adv3DHeroRig:
+		key += "|%d" % roundi(hit_strength * 100.0)
 	if key == _last_key:
 		return
 	_last_key = key
-	_set_pose(anim, phase, back)
+	_set_pose(anim, phase, back, hit_strength)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	rendered += 1
 
@@ -937,10 +939,10 @@ func _set_pose_clip(anim: String, ph: float, back: bool) -> void:
 	_holder.rotation_degrees = Vector3(pitch, yaw, 0)
 
 
-func _set_pose(anim: String, ph: float, back: bool) -> void:
+func _set_pose(anim: String, ph: float, back: bool, hit_strength: float = 1.0) -> void:
 	if _model is Adv3DHeroRig:
 		_holder.rotation.y = (PI if back else 0.0) + _side * 0.55
-		(_model as Adv3DHeroRig).combat_pose(anim, ph)
+		(_model as Adv3DHeroRig).combat_pose(anim, ph, hit_strength)
 		return
 	if _flap_mat != null:
 		_set_pose_static(anim, ph, back)
