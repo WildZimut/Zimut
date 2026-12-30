@@ -43,6 +43,23 @@ func _run() -> void:
 	h.queue_free()
 	view.queue_free()
 	await process_frame
+	# Les saluts et esquives ne modifient ni la case ni la phase de tir.
+	for hero_class: String in ["Tank","Chasseur","Assassin","Heal","Mage","Sylvain"]:
+		var hero: Adv3DHeroRig = Adv3DHeroModel.make_hero(hero_class, true, false)
+		root.add_child(hero)
+		for action: String in ["victory","dodge"]:
+			hero.combat_pose(action, 0.0)
+			var start_chest := hero.chest.global_transform
+			var start_hand := hero.fores[0].global_transform
+			hero.combat_pose(action, 0.32 if action == "dodge" else 0.52)
+			var delta_x := absf(hero.chest.global_position.x - start_chest.origin.x)
+			if action == "dodge":
+				check(delta_x > 0.08, hero_class + " sort de la ligne")
+			else:
+				check(start_hand.origin.distance_to(hero.fores[0].global_position) > 0.07 or start_chest.basis.get_rotation_quaternion().angle_to(hero.chest.global_basis.get_rotation_quaternion()) > 0.05, hero_class + " salue")
+			hero.combat_pose(action, 1.0)
+			check(start_chest.is_equal_approx(hero.chest.global_transform) and start_hand.is_equal_approx(hero.fores[0].global_transform), hero_class + " reprend sa garde après " + action)
+		hero.free()
 	var h2: Adv3DHeroRig = Adv3DHeroModel.make_hero("Chasseur")
 	root.add_child(h2)
 	h2.weapon_kind = "bow"

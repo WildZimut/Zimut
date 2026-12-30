@@ -521,6 +521,7 @@ func _try_clip_model() -> void:
 		clips = {"idle": {"dur": 1.8, "loop": true, "key": 0.0}, "walk": {"dur": 0.65, "loop": true, "key": 0.0},
 			"run": {"dur": 0.52, "loop": true, "key": 0.0}, "attack": {"dur": 0.60, "loop": false, "key": 0.48}, "volley": {"dur": 0.60, "loop": false, "key": 0.48}, "ranged": {"dur": 0.60, "loop": false, "key": 0.48},
 			"cast": {"dur": 0.72, "loop": false, "key": 0.52}, "hit": {"dur": 0.35, "loop": false, "key": 0.25},
+			"victory": {"dur": 0.60, "loop": false, "key": 0.45},
 			"dodge": {"dur": 0.5, "loop": false, "key": 0.3},
 			"dead": {"dur": 0.60, "loop": false, "key": 0.65}}
 	for an: String in clips.keys():

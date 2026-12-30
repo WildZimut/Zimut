@@ -92,6 +92,10 @@ static func hero(key_or_class: String, h: float = 1.9) -> AdvIsoActor:
 	return a
 
 
+func uses_modular_renderer() -> bool:
+	return _inst is Adv3DHeroRig
+
+
 static func player(classe: String, h: float = 1.9) -> AdvIsoActor:
 	if not HeroGearRig.active():
 		return hero(classe, h)

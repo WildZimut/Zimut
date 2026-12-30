@@ -3012,7 +3012,7 @@ func _apply_damage(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype: Strin
 		# La Sagesse (précision) de l'attaquant réduit l'esquive de la cible
 		var dodge_chance: float = StatEffects.dodge_chance(Combat.status_value(tgt, "dodge"), float(attacker.get("wisdom", 0)))
 		if _rng.randf() * 100.0 < dodge_chance:
-			fx.emit("status", {"target": tgt, "text": "Esquive !", "color": Color(0.7, 0.95, 0.5)})
+			fx.emit("status", {"target": tgt, "evaded": true, "text": "Esquive !", "color": Color(0.7, 0.95, 0.5)})
 			return 0
 	if _combo_mult > 1.0:
 		dmg = roundi(float(dmg) * _combo_mult)
