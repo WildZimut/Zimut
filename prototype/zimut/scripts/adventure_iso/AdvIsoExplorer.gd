@@ -393,7 +393,8 @@ func _physics_process(delta: float) -> void:
 		_place_feet(moved.length())
 		var desired_lead := (moved / delta * 0.24).limit_length(1.35)
 		_lead = _lead.lerp(desired_lead, 1.0 - exp(-delta * 5.2))
-		actor.set_moving(clampf(moved.length() / delta / _speed(), 0.0, 1.0))
+		var turn := wrapf(_facing - _prev_facing, -PI, PI) / delta
+		actor.set_moving(clampf(moved.length() / delta / _speed(), 0.0, 1.0), turn)
 		# V573 : un bruit de pas tous les 0,9 m, selon le sol de la Nation
 		_step_dist += moved.length()
 		if _step_dist > 0.9:

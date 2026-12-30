@@ -67,6 +67,7 @@ var _playing: String = ""
 var _t: float = 0.0
 var _phase: float = 0.0
 var _moving: float = 0.0
+var _turn_rate := 0.0
 var _base_y: float = 0.0
 var _rest_z: float = 0.0
 var _gesture: Tween
@@ -437,7 +438,8 @@ func freeze_combat_idle() -> void:
 	set_moving(0.0)
 
 
-func set_moving(amount: float) -> void:
+func set_moving(amount: float, turn_rate: float = 0.0) -> void:
+	_turn_rate = clampf(turn_rate, -4.0, 4.0)
 	_moving = amount
 	if _ap == null or _hold:
 		return
@@ -521,7 +523,7 @@ func _process(delta: float) -> void:
 			if _modular_time >= 0.60 and _modular_role != "dead":
 				_modular_role = ""
 		else:
-			rig.animate(delta, _moving * 4.0, 0.0)
+			rig.animate(delta, _moving * Adv3DHeroRig.RUN_FULL, _turn_rate)
 		return
 	if not is_static:
 		# Héros figés sur une pose de repos : légère respiration (le corps ne reste jamais pétrifié).

@@ -83,6 +83,28 @@ func _run() -> void:
 	for i in range(30): h3.animate(1.0/60.0,4.5,0.0)
 	var cadence_straight: float = wrapf(h3._phase - p1,0.0,TAU)
 	check(cadence_turn > cadence_straight,"turns quicken the cadence")
+	# Mesurer le mouvement cumulé des trois articulations, pas seulement la rotation locale.
+	for speed: float in [2.0, 4.9]:
+		for frame in range(100):
+			h3.animate(1.0 / 60.0, speed, 0.0)
+		var amplitude := Vector3.ZERO
+		var head_yaw := 0.0
+		for frame in range(90):
+			h3.animate(1.0 / 60.0, speed, 0.0)
+			var body := h3.hips.basis * h3.torso.basis * h3.chest.basis
+			var gaze := body * h3.head.basis
+			var e := body.get_euler()
+			amplitude = amplitude.max(Vector3(e.x - (0.015 if speed < 3.4 else 0.185), e.y, e.z).abs())
+			head_yaw = maxf(head_yaw, absf(gaze.get_euler().y))
+		check(amplitude.y > (0.14 if speed < 3.4 else 0.20) and amplitude.z > 0.03 and amplitude.x > 0.02, "appuis et buste à %.1f m/s %s" % [speed, amplitude])
+		check(head_yaw < 0.07, "regard stabilisé")
+	for role: String in ["walk", "run"]:
+		h3.combat_pose(role, 0.0)
+		var start := h3.chest.transform
+		h3.combat_pose(role, 0.25)
+		check(h3.hips.rotation.y * h3.chest.rotation.y < 0.0, role + " épaules opposées au bassin")
+		h3.combat_pose(role, 1.0)
+		check(start.is_equal_approx(h3.chest.transform), role + " boucle continue")
 	h2.queue_free()
 	h3.queue_free()
 	var class_rigs := {}
