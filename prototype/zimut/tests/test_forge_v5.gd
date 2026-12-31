@@ -62,6 +62,22 @@ func _run() -> void:
 	for sl: String in ["arme", "bouclier", "casque", "armure", "bottes", "bague", "collier", "gants", "boucle_oreille", "cape"]:
 		if ui.find_child("Slot_" + sl, true, false) != null:
 			n_slots += 1
+	var preview: Node = ui.find_child("HeroBody", true, false)
+	ck(preview != null and preview.get("_figure").get_meta("hero_class", "") == "Tank", "modèle 3D du porteur")
+	var rules: GDScript = load("res://scripts/ItemRules.gd")
+	var piece := {"name": "Bottes en cuir"}
+	var worn := {"bottes": piece, "arme": {"set": "fer"}, "casque": {"set": "fer"}}
+	var progress: Dictionary = rules.set_progress(piece, worn)
+	ck(progress.pieces.size() == 1 and progress.active.stats.is_empty(), "ni bonus anticipé ni panoplie voisine")
+	worn.gants = {"set": "cuir"}
+	ck(rules.set_progress(piece, worn).active.stats.agility == 4, "premier palier")
+	worn.cape = {"set": "cuir"}
+	worn.armure = {"set": "cuir"}
+	progress = rules.set_progress(piece, worn)
+	ck(progress.active.stats == {"agility": 12, "vita": 30}, "les paliers se cumulent")
+	for slot in worn:
+		worn[slot] = {"set": "runique"}
+	ck(rules.set_progress(worn.bottes, worn).active.fx.pa == 1, "effet au sixième objet")
 	ck(n_slots == 10, "10 emplacements sur la silhouette")
 	ck(ui._hero == "Tank" and ui._gear_slot == "arme", "héros et emplacement par défaut")
 	ck(ui.find_child("Sug_now", true, false) != null, "proposition « prêt à forger »")
@@ -84,6 +100,31 @@ func _run() -> void:
 	await process_frame
 	ck(not pm.hero_equipment(data, "Tank").get("arme", {}).is_empty(), "objet forgé et équipé sur le Tank")
 	ck((data["inventory"] as Array).size() == inv_n, "rien de plus dans le sac")
+	var equipped_model: Node = ui.find_child("HeroBody", true, false)
+	_btn(ui, "Slot_bottes").pressed.emit()
+	await process_frame
+	ck(ui._gear_slot == "bottes" and ui.find_child("HeroBody", true, false) == equipped_model, "choix de la case sans recharger le modèle")
+	var weapon := _btn(ui, "Slot_arme")
+	weapon.button_down.emit()
+	var timer := weapon.get_node("InspectTimer") as Timer
+	weapon.button_up.emit()
+	ck(timer.is_stopped(), "relâcher annule le délai")
+	weapon.button_down.emit()
+	await create_timer(0.55, true, false, true).timeout
+	weapon.button_up.emit()
+	weapon.pressed.emit()
+	ck(ui.find_child("WornInspect", true, false) != null and ui._gear_slot == "bottes", "appui long sans changement de case")
+	_btn(ui, "CloseInspect").pressed.emit()
+	await process_frame
+	weapon.button_down.emit()
+	weapon.button_up.emit()
+	weapon.pressed.emit()
+	await process_frame
+	ck(ui._gear_slot == "arme", "le toucher bref est rétabli après la fiche")
+	_btn(ui, "InspectWorn").pressed.emit()
+	ck(ui.find_child("WornInspect", true, false) != null, "fiche également disponible au toucher simple")
+	_btn(ui, "CloseInspect").pressed.emit()
+	await process_frame
 	# Catalogue
 	_btn(ui, "OpenCatalog").pressed.emit()
 	await process_frame
@@ -162,6 +203,9 @@ func _run() -> void:
 	await process_frame
 	ck((data["inventory"] as Array).size() == 1 and is_same(data["inventory"][0], guarded), "broyage groupé : il ne reste que l'objet fortifié")
 
+	ui.queue_free()
+	await process_frame
+	await process_frame
 	pm.delete_save(4)
 	print("ÉCHECS : %d" % _fails)
 	quit(1 if _fails > 0 else 0)

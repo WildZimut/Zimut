@@ -225,14 +225,36 @@ static func set_key(item_name: String) -> String:
 	return ""
 
 
+## Accepte aussi les objets des anciennes sauvegardes, sans clé explicite.
+static func item_set_key(item: Dictionary) -> String:
+	var key: String = String(item.get("set", ""))
+	if key.is_empty():
+		key = set_key(String(item.get("name", "")))
+	return key if SETS.has(key) else ""
+
+
+## Isole la panoplie inspectée afin de ne pas y inclure les bonus des autres sets.
+static func set_progress(item: Dictionary, equipment: Dictionary) -> Dictionary:
+	var key := item_set_key(item)
+	if key.is_empty():
+		return {}
+	var worn := {}
+	var names: Array[String] = []
+	for slot: String in equipment:
+		var piece: Dictionary = equipment[slot]
+		if item_set_key(piece) == key:
+			worn[slot] = piece
+			names.append(display_name(piece))
+	return {"label": SETS[key]["label"], "bonus": SETS[key]["bonus"], "pieces": names,
+		"active": set_bonuses(worn)}
+
+
 ## Bonus de panoplies d'un équipement : { "stats": {...}, "fx": {...}, "lines": [...] }
 static func set_bonuses(equipment: Dictionary) -> Dictionary:
 	var counts: Dictionary = {}
 	for slot: String in equipment.keys():
 		var it: Dictionary = equipment[slot]
-		var key: String = String(it.get("set", ""))
-		if key == "":
-			key = set_key(String(it.get("name", "")))
+		var key := item_set_key(it)
 		if key != "":
 			counts[key] = int(counts.get(key, 0)) + 1
 	var stats: Dictionary = {}
@@ -324,9 +346,7 @@ static func describe(item: Dictionary) -> String:
 		lines.append(st)
 	for l: String in fx_lines(parse_effect(String(item.get("effect", "")))):
 		lines.append("✦ " + l)
-	var sk: String = String(item.get("set", ""))
-	if sk == "":
-		sk = set_key(String(item.get("name", "")))
+	var sk := item_set_key(item)
 	if sk != "":
 		lines.append("◈ " + String(SETS[sk]["label"]))
 	return "\n".join(lines)

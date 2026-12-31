@@ -2,12 +2,43 @@ class_name Portraits
 extends RefCounted
 ## Portraits.gd — Cache de textures pour l'interface (timeline, panneau du personnage actif).
 
+## Rendus des GLB en tenue de base. Une seule texture par classe, même en équipe.
+const HERO_ART := {
+	"Assassin": preload("res://assets/ui/heroes/Assassin.png"),
+	"Chasseur": preload("res://assets/ui/heroes/Chasseur.png"),
+	"Heal": preload("res://assets/ui/heroes/Heal.png"),
+	"Mage": preload("res://assets/ui/heroes/Mage.png"),
+	"Sylvain": preload("res://assets/ui/heroes/Sylvain.png"),
+	"Tank": preload("res://assets/ui/heroes/Tank.png"),
+}
+const HERO_HEADS := {
+	"Assassin": Rect2(78, 22, 282, 282),
+	"Chasseur": Rect2(116, 65, 278, 278),
+	"Heal": Rect2(88, 43, 278, 278),
+	"Mage": Rect2(85, 24, 290, 290),
+	"Sylvain": Rect2(73, 51, 290, 290),
+	"Tank": Rect2(87, 69, 298, 298),
+}
+
 static var _cache: Dictionary = {}
+
+
+static func hero(classe: String, face: bool = false) -> Texture2D:
+	var tex := get_texture({"classe": classe, "team": "player", "entity_type": "Player"})
+	if not face or tex == null:
+		return tex
+	var portrait := AtlasTexture.new()
+	portrait.atlas = tex
+	portrait.region = head_region(tex)
+	return portrait
 
 
 static func get_texture(entity: Dictionary) -> Texture2D:
 	var folders: Array[String] = ["enemies", "players"]
 	if entity.get("team", "") == "player":
+		var classe: String = entity.get("classe", "")
+		if entity.get("entity_type", "Player") == "Player" and HERO_ART.has(classe):
+			return HERO_ART[classe]
 		folders = ["players", "enemies"]
 	if entity.get("entity_type", "") == "Summon":
 		folders = ["summons", "enemies", "players"]
@@ -39,6 +70,9 @@ static func get_texture(entity: Dictionary) -> Texture2D:
 
 ## Zone carrée du haut du sprite (visage) pour les portraits.
 static func head_region(tex: Texture2D) -> Rect2:
+	for classe: String in HERO_ART:
+		if tex == HERO_ART[classe]:
+			return HERO_HEADS[classe]
 	var w: float = float(tex.get_width())
 	var h: float = float(tex.get_height())
 	var side: float = minf(w, h * 0.8)

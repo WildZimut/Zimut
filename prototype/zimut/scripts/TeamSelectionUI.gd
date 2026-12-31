@@ -487,8 +487,7 @@ func _build() -> void:
 
 ## Portrait d'une classe (sprite du héros).
 func _class_texture(classe: String) -> Texture2D:
-	var tex_path := "res://assets/sprites/players/%s.png" % EntityView.sprite_key(classe)
-	return load(tex_path) as Texture2D if ResourceLoader.exists(tex_path) else null
+	return Portraits.hero(classe, true)
 
 
 ## Retour à la fenêtre des parties : l'équipe composée ici est enregistrée (avant, elle ne l'était
