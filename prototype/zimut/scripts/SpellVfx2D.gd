@@ -715,12 +715,27 @@ func _dagger(from: Vector2, to: Vector2) -> void:
 	_impact(hit, Color(0.85, 0.7, 1.0), 60.0)
 
 
+func _hit_layer(key: String, pos: Vector2, px: float, col: Color, crit: bool, ring: bool) -> void:
+	var s := _spr(key, px, true, col)
+	if s == null:
+		return
+	s.position = pos
+	var full := s.scale
+	s.scale *= 0.35
+	var duration := SpellFx.impact_duration(crit)
+	var fade := SpellFx.impact_fade_start(crit)
+	var tw := s.create_tween().set_ignore_time_scale(true).set_parallel()
+	tw.tween_property(s, "scale", full, duration if ring else SpellFx.IMPACT_RISE).set_trans(
+		Tween.TRANS_CUBIC if ring else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "modulate:a", 0.0, duration - fade).set_delay(fade)
+	tw.chain().tween_callback(s.queue_free)
+
+
 func impact_mark(pos: Vector2, element: String, crit: bool) -> void:
 	var mark: Array = IsoSpellVfx.ELEM_IMPACT.get(element, IsoSpellVfx.ELEM_IMPACT["physical"])
-	_pop(mark[0], pos, 96.0 if crit else 59.0, SpellFx.impact_duration(crit), mark[1])
-	# Thin high-contrast accent even if the elemental texture is missing.
+	_hit_layer(mark[0], pos, 96.0 if crit else 59.0, mark[1], crit, false)
 	if crit or not GfxQuality.low():
-		_ring(pos, SpellFx.impact_accent(element, crit), 114.0 if crit else 67.0, SpellFx.impact_duration(crit))
+		_hit_layer("impact_anneau", pos, 130.0 if crit else 77.0, SpellFx.impact_accent(element, crit), crit, true)
 
 
 func cast_fx(profile: String, caster: Node2D, height: float, release: float) -> void:

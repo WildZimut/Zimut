@@ -20,6 +20,8 @@ var _focus: Dictionary = {}
 ## Planification en cours avec l'IA tactique (calculé au début de plan()).
 var _cur_smart: bool = false
 var _adaptive := false
+var _formation: Array[Vector2i] = []
+var _family := ""
 var _hazards: Array[Dictionary] = []
 
 
@@ -139,10 +141,14 @@ func _pivot_toward_foe(e: Dictionary) -> void:
 ## préparent plus souvent et plus large.
 func _maybe_prepare(e: Dictionary) -> void:
 	var gm: Node = game_manager
-	if e.has("sylve_role") or not gm.dynamic_rules or String(e["team"]) != "enemy" or e.get("entity_type", "") == "Summon" \
-			or bool(e.get("terrain", false)):
+	if e.has("sylve_role") or String(e["team"]) != "enemy" or e.get("entity_type", "") != "Enemy" \
+			or e.get("terrain", false) or e.get("beacon", false):
 		return
 	var boss: bool = bool(e.get("boss", false))
+	var trio: bool = not boss and not gm.fight_is_boss and gm.players.size() == 3 and _smart(e)
+	# En classique, une seule alerte et seulement contre un groupe serré.
+	if not gm.dynamic_rules and (not trio or not gm.dangers.is_empty() or gm.fight_dungeon_room > 0):
+		return
 	var cd: int = int(e.get("danger_cd", int(e["uid"]) % 3))
 	if cd > 0:
 		e["danger_cd"] = cd - 1
@@ -150,6 +156,10 @@ func _maybe_prepare(e: Dictionary) -> void:
 	for dz: Dictionary in gm.dangers:
 		if int(dz["owner"]) == int(e["uid"]):
 			return
+	if trio and _trio_warning(e):
+		return
+	if not gm.dynamic_rules:
+		return
 	var epos: Vector2i = gm.pos_of(e)
 	var best := Vector2i(-1, -1)
 	var best_sc: float = 0.0
@@ -177,6 +187,62 @@ func _maybe_prepare(e: Dictionary) -> void:
 	e["danger_cd"] = 1 if boss else 2
 
 
+## Contre trois héros visibles, les monstres ordinaires répartissent leurs
+## zones plutôt que d’empiler les alertes sur la même case. On vérifie les
+## sorties à l’annonce avec le tacle, les obstacles et les autres alertes.
+func _trio_warning(e: Dictionary) -> bool:
+	var gm: Node = game_manager
+	var heroes: Array = []
+	for hero: Dictionary in gm.players:
+		if gm.is_alive(hero) and not Combat.has_status(hero, "invisible"):
+			heroes.append(hero)
+	if heroes.size() < 3:
+		return false
+	var origin: Vector2i = gm.pos_of(e)
+	var options := {}
+	var best := Vector2i(-1, -1)
+	var best_score := -INF
+	for hero: Dictionary in heroes:
+		var center: Vector2i = gm.pos_of(hero)
+		var dist := Combat.manhattan(center, origin)
+		if dist > DANGER_RANGE or gm.danger_at(center, "player"):
+			continue
+		var score := -float(dist)
+		var safe := true
+		var threatened := 0
+		var zone := Rect2i(center - Vector2i.ONE, Vector2i(3, 3))
+		for other: Dictionary in heroes:
+			var pos: Vector2i = gm.pos_of(other)
+			if not zone.has_point(pos):
+				continue
+			if gm.danger_at(pos, "player") or Combat.has_status(other, "root") or Combat.has_status(other, "stun"):
+				safe = false
+				break
+			if not options.has(other.uid):
+				var budget := maxi(0, int(other.max_pm) - int(Combat.status_value(other, "slow"))
+					+ mini(0, BiomeEffects.pm_bonus(gm.fight_biome, gm.turn_count + 1)))
+				if gm.fight_dungeon_room == 3:
+					budget = mini(budget, Dungeons.ROOM_GLIDE_PM)
+				options[other.uid] = gm.compute_reach(other, budget).cost.keys()
+			var exit_found := false
+			for c: Vector2i in options[other.uid]:
+				if not zone.has_point(c) and not gm.danger_at(c, "player"):
+					exit_found = true
+					break
+			if not exit_found:
+				safe = false
+				break
+			threatened += 1
+			score += 10.0
+		if safe and (gm.dynamic_rules or threatened >= 2) and score > best_score:
+			best_score = score
+			best = center
+	if best.x >= 0:
+		gm.prepare_danger(e, best, 1, "phys", true)
+		e["danger_cd"] = 2
+	return true
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 #  Planification
 # ═══════════════════════════════════════════════════════════════════════════
@@ -188,6 +254,13 @@ func plan(e: Dictionary, acted: bool = false, previous := Vector2i(-1, -1)) -> D
 	_cur_smart = _smart(e)
 	_adaptive = _cur_smart and e.get("entity_type") == "Enemy" and not e.get("boss", false) \
 			and not e.has("sylve_role") and not e.get("terrain", false) and not e.get("beacon", false)
+	_formation.clear()
+	_family = ""
+	if _adaptive and game_manager.players.size() > 1:
+		_family = _enemy_family(e)
+		for hero: Dictionary in game_manager.players:
+			if game_manager.is_alive(hero) and not Combat.has_status(hero, "invisible"):
+				_formation.append(game_manager.pos_of(hero))
 	_hazards.clear()
 	if _adaptive or e.has("sylve_role"):
 		for glyph: Dictionary in game_manager.glyphs:
@@ -196,7 +269,8 @@ func plan(e: Dictionary, acted: bool = false, previous := Vector2i(-1, -1)) -> D
 	if e.has("sylve_role"):
 		return SylveEncounter.plan(self, e, acted)
 	# règles dynamiques : sortir d'abord d'une zone préparée par l'adversaire
-	if game_manager.dynamic_rules and int(e["current_pm"]) > 0 \
+	if int(e["current_pm"]) > 0 and not Combat.has_status(e, "root") \
+			and (game_manager.dynamic_rules or game_manager.dangers.any(func(zone: Dictionary) -> bool: return zone.get("interruptible", false))) \
 			and game_manager.danger_at(game_manager.pos_of(e), String(e["team"])):
 		var away: Dictionary = _plan_move(e)
 		if not away.is_empty():
@@ -356,6 +430,7 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 			if taunt_uid >= 0 and p["aoe"] == "single" and int(targets[0]["uid"]) != taunt_uid:
 				return 0.0
 			var total: float = 0.0
+			var clustered := 0
 			var mastery_control_scored := false
 			for t: Dictionary in targets:
 				var hp: float = float(t["current_pv"])
@@ -386,6 +461,12 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					total += _focus_bonus(e, t, minf(dmg, hp), dmg >= hp)
 					if _adaptive and dmg > 0.0 and dmg < hp:
 						total += _response_score(e, t, p)
+						if _family in ["Dragonnet", "Troll"] and p.aoe == "zone" and _formation.has(gm.pos_of(t)):
+							clustered += 1
+					elif dmg > 0.0 and not String(p.get("combo_status", "")).is_empty():
+						var relay: Dictionary = gm.relay_partner(e, p, t)
+						if not relay.is_empty():
+							total += float(relay.max_pv) * gm.RELAY_HEAL
 				# Combat.add_status conserve le maximum, jamais deux fois le même effet.
 				if dmg < hp and not Combat.has_status(t, "immune_neg") and not Combat.has_status(t, "immune"):
 					for dt: Dictionary in p["dots"]:
@@ -401,6 +482,10 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					total += 6.0
 				if taunt_uid >= 0 and int(t["uid"]) == taunt_uid:
 					total += 15.0
+			# Un souffle ou une onde ne gagne en priorité que si plusieurs
+			# héros sont réellement dans la zone, après les pénalités de tir ami.
+			if clustered >= 2 and total > 0.0:
+				total += 9.0 * (clustered - 1)
 			return total
 		"heal":
 			var targets2: Array = gm.entities_of_team(String(e["team"])) if p["aoe"] == "team" else [gm.entity_at(c)]
@@ -653,6 +738,35 @@ func _pull_to_partner(e: Dictionary, t: Dictionary, distance: int) -> bool:
 	return false
 
 
+func _enemy_family(e: Dictionary) -> String:
+	var type := String(e.get("classe", ""))
+	return Bestiaire.base_type(type) if Bestiaire.is_proc(type) else type
+
+
+## Les loups chassent les isolés. Les autres familles cherchent à rompre
+## les formations ou à exploiter une zone. Le groupe peut se réorganiser.
+func _formation_score(e: Dictionary, t: Dictionary, p: Dictionary, d: int) -> float:
+	if _formation.size() < 2:
+		return 0.0
+	var near := 0
+	var pos: Vector2i = game_manager.pos_of(t)
+	for cell: Vector2i in _formation:
+		if cell != pos and Combat.manhattan(pos, cell) <= 2:
+			near += 1
+	var bonus := 10.0 if _formation.size() >= 3 else 6.0
+	match _family:
+		"Loup":
+			if near == 0 and (d == 1 or not Combat.has_status(t, "slow")):
+				return bonus
+		"Gobelin":
+			if near > 0 and d > 1 and p.pull > 0 and _pull_to_partner(e, t, p.pull):
+				return bonus
+		"Squelette":
+			if near > 0 and d == 1 and p.push > 0:
+				return bonus
+	return 0.0
+
+
 ## Position de tir réelle ou simulée. La pince est rompue dès qu'un
 ## partenaire est déplacé ou neutralisé. Ces points ne sont pas des dégâts.
 func _response_score(e: Dictionary, t: Dictionary, p: Dictionary) -> float:
@@ -683,7 +797,7 @@ func _response_score(e: Dictionary, t: Dictionary, p: Dictionary) -> float:
 					if malus.id == "slow":
 						score += 6.0
 						break
-	return score
+	return score + _formation_score(e, t, p, d)
 
 
 ## Indice bref sur le premier sort réellement joué. Les simulations de
@@ -699,8 +813,12 @@ func _tactic_cue(e: Dictionary, t: Dictionary, spell: Dictionary) -> String:
 		return ""
 	if int(p.pull) > 0 and _pull_to_partner(e, t, p.pull):
 		return "Embuscade"
-	if Combat.manhattan(game_manager.pos_of(e), game_manager.pos_of(t)) == 1 and score >= PINCER_SCORE:
+	var d := Combat.manhattan(game_manager.pos_of(e), game_manager.pos_of(t))
+	var formation := _formation_score(e, t, p, d)
+	if d == 1 and score - formation >= PINCER_SCORE:
 		return "Tenaille"
+	if formation > 0.0:
+		return "Proie isolée" if _family == "Loup" else "Dispersion"
 	return "Attaque anticipée"
 
 

@@ -307,9 +307,16 @@ static func float_lane(slot: int) -> Vector2:
 	return Vector2(1 if col == 1 else (-1 if col == 2 else 0), -floorf(float(slot) / 3.0))
 
 
-## Shared visual signature; criticals have a longer, brighter readable beat.
+## Temps réel, indépendamment de la vitesse de combat. La marque se déploie
+## puis reste lisible à pleine couleur avant le fondu. Aucun délai de tour.
+const IMPACT_RISE := 0.085
+
+static func impact_fade_start(critical: bool) -> float:
+	return 0.22 if critical else 0.16
+
+
 static func impact_duration(critical: bool) -> float:
-	return 0.32 if critical else 0.23
+	return 0.54 if critical else 0.40
 
 
 static func impact_accent(element: String, critical: bool) -> Color:

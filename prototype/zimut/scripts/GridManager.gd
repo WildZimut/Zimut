@@ -1980,7 +1980,7 @@ func _impact(pos: Vector2, elem: String, crit: bool) -> void:
 	var col: Color = cols[0]
 	var col2: Color = cols[1]
 	var n: float = 1.6 if crit else 1.0
-	if vfx != null and (crit or not GfxQuality.low()):
+	if vfx != null:
 		vfx.impact_mark(pos, elem, crit)
 	# V391 : flash lumineux + étoile de rayons communs à tous les éléments (plus marqués sur un critique)
 	_glow(pos, col2, 8.0, 74.0 if crit else 52.0, 0.3)
