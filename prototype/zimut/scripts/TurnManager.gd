@@ -19,10 +19,14 @@ static var legacy_teams: Array = []
 var _focus: Dictionary = {}
 ## Planification en cours avec l'IA tactique (calculé au début de plan()).
 var _cur_smart: bool = false
+var _adaptive := false
+var _hazards: Array[Dictionary] = []
 
 
 ## Portée (cases) à laquelle un monstre prépare une attaque de zone.
 const DANGER_RANGE := 7
+const PINCER_SCORE := 12.0
+const RESCUE_RATIO := 0.35
 
 
 func init(manager: Node) -> void:
@@ -77,7 +81,10 @@ func _run(e: Dictionary) -> void:
 		var ok: bool = false
 		if act["type"] == "cast":
 			var tgt: Dictionary = game_manager.entity_at(act["cell"])
+			var cue := _tactic_cue(e, tgt, act.spell) if _adaptive and not acted else ""
 			ok = game_manager.cast_spell(e, act["spell"], act["cell"])
+			if ok and cue != "" and game_manager.is_alive(e):
+				game_manager.fx.emit("status", {"target": e, "text": cue, "color": Color("ffd093")})
 			if ok:
 				acted = true
 				previous = Vector2i(-1, -1)
@@ -146,18 +153,19 @@ func _maybe_prepare(e: Dictionary) -> void:
 	var epos: Vector2i = gm.pos_of(e)
 	var best := Vector2i(-1, -1)
 	var best_sc: float = 0.0
+	var visible_cells: Array[Vector2i] = []
 	for f: Dictionary in gm.enemies_of(e):
-		if not gm.is_alive(f) or bool(f.get("terrain", false)):
-			continue
-		var fp: Vector2i = gm.pos_of(f)
+		if SylveEncounter.visible(gm, e, f):
+			visible_cells.append(gm.pos_of(f))
+	for fp: Vector2i in visible_cells:
 		if Combat.manhattan(fp, epos) > DANGER_RANGE:
 			continue
 		for dy: int in range(-1, 2):
 			for dx: int in range(-1, 2):
 				var c: Vector2i = fp + Vector2i(dx, dy)
 				var n: int = 0
-				for f2: Dictionary in gm.enemies_of(e):
-					if gm.is_alive(f2) and maxi(absi(gm.pos_of(f2).x - c.x), absi(gm.pos_of(f2).y - c.y)) <= 1:
+				for other: Vector2i in visible_cells:
+					if maxi(absi(other.x - c.x), absi(other.y - c.y)) <= 1:
 						n += 1
 				var sc: float = float(n) * 10.0 - float(Combat.manhattan(c, epos)) * 0.3 + (2.0 if c == fp else 0.0)
 				if sc > best_sc:
@@ -177,9 +185,16 @@ func _maybe_prepare(e: Dictionary) -> void:
 ## (l'IA tactique en profite pour se replier avec ses PM restants).
 ## previous est le départ du dernier déplacement, oublié après chaque sort.
 func plan(e: Dictionary, acted: bool = false, previous := Vector2i(-1, -1)) -> Dictionary:
+	_cur_smart = _smart(e)
+	_adaptive = _cur_smart and e.get("entity_type") == "Enemy" and not e.get("boss", false) \
+			and not e.has("sylve_role") and not e.get("terrain", false) and not e.get("beacon", false)
+	_hazards.clear()
+	if _adaptive or e.has("sylve_role"):
+		for glyph: Dictionary in game_manager.glyphs:
+			if glyph.team != e.team and glyph.last.get(e.uid, -1) != game_manager.turn_count and not glyph.foes.is_empty():
+				_hazards.append(glyph)
 	if e.has("sylve_role"):
 		return SylveEncounter.plan(self, e, acted)
-	_cur_smart = _smart(e)
 	# règles dynamiques : sortir d'abord d'une zone préparée par l'adversaire
 	if game_manager.dynamic_rules and int(e["current_pm"]) > 0 \
 			and game_manager.danger_at(game_manager.pos_of(e), String(e["team"])):
@@ -210,12 +225,30 @@ func plan(e: Dictionary, acted: bool = false, previous := Vector2i(-1, -1)) -> D
 	if acted or (_wants_distance(e) and _foe_adjacent(e)):
 		move = _plan_retreat(e, not acted)
 	if move.is_empty():
+		# Une fois à couvert, ne pas dépenser les derniers PM pour se réexposer.
+		if acted and _adaptive and _covered_from_shooter(e):
+			return {}
 		move = _plan_move(e)
 	# Quand approche et repli se contredisent, garder les PM pour pivoter.
 	# Esquives et déplacements qui permettent un sort restent prioritaires.
-	if not move.is_empty() and _sylve_hero(e) and move.cell == previous:
+	if not move.is_empty() and (_sylve_hero(e) or _adaptive) and move.cell == previous:
 		return {}
 	return move
+
+
+## Un même glyphe traversé sur plusieurs cases ne frappe qu'une fois.
+## Considérer le trajet calculé par le moteur, pas seulement la destination.
+func _path_risk(reach: Dictionary, start: Vector2i, goal: Vector2i) -> float:
+	if _hazards.is_empty() or goal == start:
+		return 0.0
+	var path: Array = game_manager.reach_path(reach, start, goal)
+	var risk := 0.0
+	for glyph: Dictionary in _hazards:
+		for step: Vector2i in path:
+			if glyph.cells.has(step):
+				risk += 35.0 if glyph.foes.get("dmg", 0) > 0 else 14.0
+				break
+	return risk
 
 
 func _sylve_hero(e: Dictionary) -> bool:
@@ -351,6 +384,8 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 						total += 12.0 * float(p["push"])
 				if _cur_smart and String(t.get("team", "")) != String(e["team"]):
 					total += _focus_bonus(e, t, minf(dmg, hp), dmg >= hp)
+					if _adaptive and dmg > 0.0 and dmg < hp:
+						total += _response_score(e, t, p)
 				# Combat.add_status conserve le maximum, jamais deux fois le même effet.
 				if dmg < hp and not Combat.has_status(t, "immune_neg") and not Combat.has_status(t, "immune"):
 					for dt: Dictionary in p["dots"]:
@@ -384,6 +419,11 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					amt = maxf(amt, _extra_ticks(t2, "regen", p.regen, p.regen_turns) * 0.75)
 				if missing > 0.0:
 					total2 += minf(missing, amt) * 1.1
+					# Sauver un partenaire en danger, sans favoriser un soin gaspillé.
+					if _adaptive and t2.uid != e.uid and t2.get("entity_type") == "Enemy" and gm.hp_ratio(t2) <= RESCUE_RATIO:
+						total2 += minf(missing, amt) * 0.65
+					if e.get("_solo_heal", false) and gm.solo_guard_available(e, t2) and gm._heal_amount(e, p, t2) > 0:
+						total2 += minf(18.0, float(t2.max_pv) * 0.09)
 					if not mastery_protection_scored and amt > 0.0 and MasteryCombat.heal_guard(e, t2) > 0.0:
 						total2 += 10.0
 						mastery_protection_scored = true
@@ -597,6 +637,73 @@ func _smart(e: Dictionary) -> bool:
 	return true
 
 
+## Éviter de sacrifier un tir pour rapprocher une cible dont personne
+## ne peut profiter. Si le trajet est bloqué, le lasso perd sa priorité.
+func _pull_to_partner(e: Dictionary, t: Dictionary, distance: int) -> bool:
+	var gm: Node = game_manager
+	var path: Array = gm.preview_displacement(e, t, distance, true).get("path", [])
+	if path.is_empty():
+		return false
+	var landing: Vector2i = path.back()
+	for ally: Dictionary in gm.enemies:
+		if ally.uid == e.uid or not gm.is_alive(ally) or Combat.has_status(ally, "stun"):
+			continue
+		if Combat.manhattan(gm.pos_of(ally), landing) == 1:
+			return true
+	return false
+
+
+## Position de tir réelle ou simulée. La pince est rompue dès qu'un
+## partenaire est déplacé ou neutralisé. Ces points ne sont pas des dégâts.
+func _response_score(e: Dictionary, t: Dictionary, p: Dictionary) -> float:
+	var gm: Node = game_manager
+	if t.get("entity_type") != "Player" or Combat.has_status(t, "invisible"):
+		return 0.0
+	var here: Vector2i = gm.pos_of(e)
+	var target: Vector2i = gm.pos_of(t)
+	var d := Combat.manhattan(here, target)
+	var score := 0.0
+	if d == 1 and gm.enemies.size() > 1:
+		var partner: Dictionary = gm.entity_at(target + (target - here))
+		if partner.get("entity_type") == "Enemy" and gm.is_alive(partner) and not Combat.has_status(partner, "stun"):
+			score += PINCER_SCORE
+	match t.get("_readable_attack", ""):
+		"ranged":
+			if d == 1:
+				score += 8.0
+			elif int(p.pull) > 0 and _pull_to_partner(e, t, p.pull):
+				score += 14.0
+			elif gm.terrain.get(here, "") == "herbe":
+				score += 9.0
+		"contact":
+			if d == 1 and int(p.push) > 0 and score == 0.0:
+				score += 8.0
+			elif d > 1 and not Combat.has_status(t, "slow"):
+				for malus: Dictionary in p.debuffs:
+					if malus.id == "slow":
+						score += 6.0
+						break
+	return score
+
+
+## Indice bref sur le premier sort réellement joué. Les simulations de
+## déplacement et les survols ne produisent aucun effet visuel.
+func _tactic_cue(e: Dictionary, t: Dictionary, spell: Dictionary) -> String:
+	if t.is_empty():
+		return ""
+	var p := Combat.parse(spell)
+	if p.kind == "heal" and t.get("entity_type") == "Enemy" and t.uid != e.uid and game_manager.hp_ratio(t) <= RESCUE_RATIO:
+		return "Secours"
+	var score := _response_score(e, t, p) if p.kind == "attack" else 0.0
+	if score <= 0.0:
+		return ""
+	if int(p.pull) > 0 and _pull_to_partner(e, t, p.pull):
+		return "Embuscade"
+	if Combat.manhattan(game_manager.pos_of(e), game_manager.pos_of(t)) == 1 and score >= PINCER_SCORE:
+		return "Tenaille"
+	return "Attaque anticipée"
+
+
 ## Bonus de « concentration » : finir les blessés, viser les soigneurs, suivre la cible
 ## déjà entamée par l'équipe — ce que fait un joueur humain et que l'IA ignorait.
 func _focus_bonus(e: Dictionary, t: Dictionary, dealt: float, kills: bool) -> float:
@@ -787,13 +894,30 @@ func _best_move_then_cast(e: Dictionary) -> Dictionary:
 		e["current_pm"] = pm0
 		if cbest <= 0.0:
 			continue
-		cbest -= float(cost) * 0.5
+		cbest -= float(cost) * 0.5 + 0.25 * _path_risk(reach, start, c)
 		if fragile:
 			cbest *= clampf(1.0 - 0.12 * _threat_at(c, info), 0.4, 1.0)
 		if cbest > best_eff:
 			best_eff = cbest
 			best = {"cell": c, "eff": cbest}
 	return best
+
+
+func _cover(c: Vector2i, shooter: Vector2i, blockers: Dictionary) -> float:
+	if Combat.manhattan(c, shooter) <= 1:
+		return 0.0
+	if not Combat.has_los(shooter, c, blockers):
+		return 16.0
+	return 9.0 if game_manager.terrain_at(c) == "herbe" else 0.0
+
+
+func _covered_from_shooter(e: Dictionary) -> bool:
+	var gm: Node = game_manager
+	for foe: Dictionary in gm.players:
+		if foe.get("_readable_attack") == "ranged" and not Combat.has_status(foe, "invisible") \
+				and _cover(gm.pos_of(e), gm.pos_of(foe), gm.los_blockers()) > 0:
+			return true
+	return false
 
 
 ## Après avoir frappé (ou pour un soigneur sans rien à faire) : se mettre à l'abri
@@ -827,10 +951,17 @@ func _plan_retreat(e: Dictionary, force: bool = false) -> Dictionary:
 	var best_cell: Vector2i = start
 	var best_sc: float = -_threat_at(start, info) * 20.0 - absf(float(Combat.manhattan(start, anchor) - desired)) * 2.0
 	var avoid_charge := _avoid_charge(e, start)
+	var take_cover: bool = _adaptive and target.get("_readable_attack") == "ranged" and not Combat.has_status(target, "invisible")
+	var blockers: Dictionary = gm.los_blockers() if take_cover else {}
+	if take_cover:
+		best_sc += _cover(start, gm.pos_of(target), blockers)
 	for c: Vector2i in reach["cost"].keys():
 		if c == start or (avoid_charge and gm.danger_at(c, e.team)):
 			continue
 		var sc: float = -_threat_at(c, info) * 20.0 - absf(float(Combat.manhattan(c, anchor) - desired)) * 2.0 - float(reach["cost"][c]) * 0.3
+		sc -= _path_risk(reach, start, c)
+		if take_cover:
+			sc += _cover(c, gm.pos_of(target), blockers)
 		if sc > best_sc + 2.0:
 			best_sc = sc
 			best_cell = c
@@ -951,6 +1082,7 @@ func _plan_move(e: Dictionary) -> Dictionary:
 		if c == epos:
 			continue
 		var sc: float = _cell_score(e, c, tpos, dmap, desired, reach_rng, int(reach["cost"][c]))
+		sc -= _path_risk(reach, epos, c)
 		if sc > best_score + 1.0:
 			best_score = sc
 			best_cell = c
@@ -1021,6 +1153,8 @@ func _cell_score(e: Dictionary, c: Vector2i, tpos: Vector2i, dmap: Dictionary, d
 	if tile == "herbe":
 		if _fragile(e):
 			sc += 6.0
+		if _adaptive and tgt.get("_readable_attack", "") == "ranged" and not Combat.has_status(tgt, "invisible"):
+			sc += 7.0
 	elif tile == "eau":
 		sc -= 4.0
 	# Ne pas offrir une riposte : se coller à une unité en garde coûte cher.

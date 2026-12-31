@@ -577,6 +577,9 @@ func init_entities() -> void:
 			"max_pa": int(st["pa"]), "current_pa": int(st["pa"]), "max_pm": int(st["pm"]), "current_pm": int(st["pm"]),
 			"color": st["color"], "fx": pfx,
 		}, true)
+		# Effectif initial, indépendant des morts, résurrections et invocations.
+		if classe == "Heal" and player_classes.size() == 1:
+			player["_solo_heal"] = true
 		player["spells"] = _build_spells(classe, plevel)
 		if MasteryCombat.enabled(active_save, classe):
 			player[MasteryCombat.SNAP] = MasteryCombat.snapshot(active_save, classe, ProgressionManager.roster_entry(active_save, classe))
@@ -1565,6 +1568,10 @@ func _begin_turn(e: Dictionary) -> void:
 	e["_start_pos"] = pos_of(e)
 	e["_mastery_hit_used"] = false
 	e["_mastery_heal_used"] = false
+	e.erase("_solo_guard_used")
+	e.erase("_readable_attack")
+	if int(e.get("_last_strike_round", -2)) < turn_count - 1:
+		e.erase("_last_strike")
 	e["_mastery_feedback_chain"] = -1
 	if String(e["team"]) == "enemy" and turn_count > ENRAGE_AFTER_TURN:
 		Combat.add_status(e, "dmg_up", 2, 10.0 * float(turn_count - ENRAGE_AFTER_TURN))
@@ -1641,6 +1648,9 @@ func _begin_turn(e: Dictionary) -> void:
 	elif not controllable:
 		ai_turn_requested.emit(e)
 	else:
+		if solo_guard_available(e, e) and not e.has("_solo_guard_hint"):
+			e["_solo_guard_hint"] = true
+			message_requested.emit("Heal solo · À 65 %% de PV ou moins, un soin direct sur vous donne +%d %% de défense physique et magique pour un tour." % SOLO_GUARD)
 		# V43 : chrono de tour, uniquement pour un héros contrôlé par le joueur
 		_start_turn_timer()
 
@@ -2528,6 +2538,21 @@ func _aim_at(unit: Dictionary, cell: Vector2i) -> void:
 		unit["aim_dir"] = cell - start
 
 
+## Mémoire limitée à deux lancers validés. Un soin, un utilitaire ou une
+## autre attaque rompt la série. Aucun aperçu de sort ne modifie cet état.
+func _remember_strike(caster: Dictionary, spell: Dictionary, kind: String, distance: int) -> void:
+	if caster.get("entity_type") != "Player":
+		return
+	caster.erase("_readable_attack")
+	if kind != "attack":
+		caster.erase("_last_strike")
+		return
+	if caster.get("_last_strike", "") == spell.name:
+		caster["_readable_attack"] = "ranged" if distance > 1 else "contact"
+	caster["_last_strike"] = spell.name
+	caster["_last_strike_round"] = turn_count
+
+
 func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 	if game_over or not is_alive(caster):
 		return false
@@ -2542,6 +2567,7 @@ func cast_spell(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> bool:
 	caster["current_pa"] = int(caster["current_pa"]) - int(spell["cost_pa"])
 	caster["current_pm"] = int(caster["current_pm"]) - int(spell.get("cost_pm", 0))
 	caster["casts"][spell["name"]] = int(caster["casts"].get(spell["name"], 0)) + 1
+	_remember_strike(caster, spell, p.kind, Combat.manhattan(cpos, cell))
 	caster["chain"] = int(caster.get("chain", 0)) + 1
 	if int(caster["chain"]) >= 2:
 		var ch_bonus: int = mini(25, (int(caster["chain"]) - 1) * 5)
@@ -3239,6 +3265,14 @@ func beacons_of(owner: Dictionary) -> Array:
 	return out
 
 
+const SOLO_GUARD := 16.0
+
+
+func solo_guard_available(caster: Dictionary, target: Dictionary) -> bool:
+	return caster.get("_solo_heal", false) and not caster.has("_solo_guard_used") \
+			and caster.uid == target.uid and hp_ratio(caster) <= 0.65
+
+
 func _resolve_heal(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
 	var targets: Array = []
 	if p["aoe"] == "team":
@@ -3248,11 +3282,18 @@ func _resolve_heal(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: V
 		if not t0.is_empty():
 			targets.append(t0)
 	var total: int = 0
+	var guard_txt := ""
 	var names: Array[String] = []
 	for t: Dictionary in targets:
 		var amt: int = _heal_amount(caster, p, t)
 		var guard_pct := MasteryCombat.heal_guard(caster, t)
+		var guard := solo_guard_available(caster, t)
 		var healed := _do_heal(caster, t, amt)
+		if guard and healed > 0:
+			caster["_solo_guard_used"] = true
+			_apply_status(caster, t, "def_up", 1, SOLO_GUARD)
+			_apply_status(caster, t, "mres_up", 1, SOLO_GUARD)
+			guard_txt = " · Protection solo +%d %%" % SOLO_GUARD
 		total += healed
 		if healed > 0 and guard_pct > 0.0:
 			caster["_mastery_heal_used"] = true
@@ -3294,7 +3335,7 @@ func _resolve_heal(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: V
 	var relay_txt: String = ("  🌳 relais : %s" % ", ".join(relayed)) if not relayed.is_empty() else ""
 	if names.is_empty() and relayed.is_empty():
 		return "%s lance %s." % [caster["name"], spell["name"]]
-	return "%s lance %s : +%d PV (%s)%s" % [caster["name"], spell["name"], total, ", ".join(names), relay_txt]
+	return "%s lance %s : +%d PV (%s)%s" % [caster["name"], spell["name"], total, ", ".join(names), relay_txt + guard_txt]
 
 
 func _resolve_buff(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
