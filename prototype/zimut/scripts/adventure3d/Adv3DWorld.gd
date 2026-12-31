@@ -304,9 +304,16 @@ static func _patch(x: float, z: float) -> float:
 # ══════════════════════════════════════════════════════════════════════
 
 ## Racine 3D de la zone : sol, falaises, dessous d'île, arbres/rochers, décors de sol, ombres.
-static func build(zone_id: String, open_world: bool = false) -> Node3D:
+static func build(zone_id: String, open_world: bool = false, settlement: Dictionary = {}) -> Node3D:
 	set_relief(zone_id, open_world)
 	var t: Dictionary = AdventureTerrain.zone_terrain(zone_id)
+	if not settlement.is_empty():
+		# Le cache de navigation reste commun à toutes les vues.
+		t = t.duplicate()
+		t.paths = t.paths.duplicate()
+		t.paths.merge(settlement.roads)
+		t.paths.merge(settlement.plaza)
+		t["house_cells"] = settlement.houses
 	var biome: String = String(t["biome"])
 	var pal: Dictionary = palette(biome)
 	var tod: String = time_of_day(zone_id, biome)
@@ -573,7 +580,10 @@ static func _build_props(root: Node3D, zone_id: String, t: Dictionary, biome: St
 	var snow: bool = biome == "Montagne"
 	var nation: Dictionary = {}          # clé de décor de Nation → {xf, cl}
 	var nation_kit: Dictionary = {}      # V88 : décors de Nation rendus par un modèle du kit
+	var houses: Dictionary = t.get("house_cells", {})
 	for c: Vector2i in (t["obstacles"] as Dictionary).keys():
+		if houses.has(c):
+			continue
 		var kind: String = String(t["obstacles"][c])
 		if Adv3DNationMeshes.has(kind):
 			var nc := Vector3((float(c.x) + 0.5) * CELL + rng.randf_range(-0.2, 0.2), 0.0, (float(c.y) + 0.5) * CELL + rng.randf_range(-0.2, 0.2))
@@ -1050,7 +1060,7 @@ static func _xf(pos: Vector3, yaw: float, scl: Vector3) -> Transform3D:
 ## Décors de sol nombreux et petits : découpés en carrés de CHUNK mètres (MultiMesh par carré) pour que
 ## le moteur ne dessine que ceux qui sont dans le champ de la caméra et pas trop loin.
 const CHUNK := 15.0
-const CHUNKED := ["Dalles", "Herbes", "HerbesProches", "HerbesKit", "Fleurs", "Champignons", "Cailloux", "Roseaux", "Buissons", "Nenuphars", "Feuillus", "Pins"]
+const CHUNKED := ["Chaumieres", "Epis", "Dalles", "Herbes", "HerbesProches", "HerbesKit", "Fleurs", "Champignons", "Cailloux", "Roseaux", "Buissons", "Nenuphars", "Feuillus", "Pins"]
 
 
 static func _multi(parent: Node3D, node_name: String, mesh: Mesh, xforms: Array, colors: Array, mat: Material) -> void:
@@ -1119,7 +1129,7 @@ static func _multi_kit(parent: Node3D, node_name: String, models: Array, xforms:
 
 ## V85 : seuls les gros décors projettent l'ombre du soleil (pas l'herbe, les fleurs, les cailloux).
 static func _casts_shadow(node_name: String) -> bool:
-	for pre: String in ["Pins", "Feuillus", "Bouleaux", "Palmiers", "Rochers", "Cactus", "Souches", "Cristaux", "Piliers", "Buissons", "Nation_", "Ruines_arch", "Ruines_col", "Ruines_wall", "Ruines_slabs"]:
+	for pre: String in ["Chaumieres", "Pins", "Feuillus", "Bouleaux", "Palmiers", "Rochers", "Cactus", "Souches", "Cristaux", "Piliers", "Buissons", "Nation_", "Ruines_arch", "Ruines_col", "Ruines_wall", "Ruines_slabs"]:
 		if node_name.begins_with(pre):
 			return true
 	return false

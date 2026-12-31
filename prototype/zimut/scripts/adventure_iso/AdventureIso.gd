@@ -1868,18 +1868,6 @@ func _refresh_npc_marks() -> void:
 	_refresh_quest_tracker()
 
 
-const Secrets := preload("res://scripts/SylveSecrets.gd")
-
-func _on_cell_changed(cell: Vector2i) -> void:
-	super._on_cell_changed(cell)
-	if zone_id == "foret_sylve" and manager != null and AdventureTerrain.walkable(zone_id, cell):
-		var clue := Secrets.visit(manager.save, manager.state, cell, AdvIsoWorld.is_night())
-		if not clue.is_empty():
-			manager.persist()
-			_refresh_info()
-			_show_toast(clue)
-
-
 func _show_pending_rewards() -> void:
 	super._show_pending_rewards()
 	manager.refresh_quests()

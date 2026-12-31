@@ -16,6 +16,9 @@ extends Node3D
 ## Lancement : « Mes Parties » → 4e bouton de mode « Monde Ouvert 3D »
 ## (la vue d'Aventure utilisée est mémorisée dans la sauvegarde : adventure_view).
 
+const Hameaux = preload("res://scripts/adventure3d/SylveHameaux.gd")
+const Secrets = preload("res://scripts/SylveSecrets.gd")
+const Chimes = preload("res://scripts/SylveCarillons.gd")
 const U = preload("res://scripts/UiKit.gd")
 const MainQuestInvitation = preload("res://scripts/adventure3d/MainQuestInvitation.gd")
 
@@ -35,6 +38,9 @@ var zone_id: String = ""
 var terrain: Dictionary = {}
 var explorer: Adv3DExplorer = null
 var world_root: Node3D = null
+var _hamlets: Hameaux
+var _chimes: Chimes
+var _song_offer := ""
 var _clouds: Node3D = null
 var _islets: Node3D = null
 var _ambient: CPUParticles3D = null
@@ -101,8 +107,13 @@ func _ready() -> void:
 	zone_id = manager.zone_id()
 	terrain = AdventureTerrain.zone_terrain(zone_id)
 	_build_environment()
-	world_root = Adv3DWorld.build(zone_id, true)
+	var plan := Hameaux.layout(terrain) if zone_id == "foret_sylve" else {}
+	world_root = Adv3DWorld.build(zone_id, true, plan)
 	add_child(world_root)
+	if not plan.is_empty():
+		_hamlets = Hameaux.new()
+		world_root.add_child(_hamlets)
+		_hamlets.populate(plan)
 	var wpal: Dictionary = Adv3DWorld.palette(String(terrain["biome"]))
 	_clouds = Adv3DWorld.make_clouds(terrain["size"], absi(zone_id.hash()), not bool(wpal.get("sea", false)))
 	if bool(wpal.get("sea", false)):
@@ -383,6 +394,10 @@ func _spawn_static_markers() -> void:
 		node.position = Adv3DWorld.cell_center(c)
 		world_root.add_child(node)
 		_gate_nodes[c] = node
+	if zone_id == "foret_sylve":
+		_chimes = Chimes.new()
+		world_root.add_child(_chimes)
+		_chimes.setup()
 
 
 ## Passe 02 (09) : brouillard de découverte — un lieu est visible seulement s'il a été découvert.
@@ -471,7 +486,7 @@ func _on_cell_changed(cell: Vector2i) -> void:
 	if not ev.is_empty():
 		_show_event(ev)
 	if zone_id == "foret_sylve" and got.is_empty() and ev.is_empty() and not terrain.get("bridge_clear", {}).has(cell) and manager.poi_at(cell).is_empty():
-		var id := Routes.advance(manager.state, cell, _route_night(), _route_rng)
+		var id := Routes.advance(manager.state, cell, _route_night(), _route_rng, terrain.get("villages", []))
 		if not id.is_empty():
 			manager.persist()
 	if manager != null and not manager.refresh_quests().is_empty():
@@ -496,6 +511,12 @@ func _on_cell_changed(cell: Vector2i) -> void:
 		_mob_tweens[int(m["id"])] = tw
 	if not manager.ensure_mobs().is_empty():
 		_sync_mobs(false)
+	if zone_id == "foret_sylve" and manager != null and AdventureTerrain.walkable(zone_id, cell):
+		var clue := Secrets.visit(manager.save, manager.state, cell, _route_night())
+		if not clue.is_empty():
+			manager.persist()
+			_refresh_info()
+			_show_toast(clue)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -553,6 +574,10 @@ func _process(delta: float) -> void:
 	_animate_world(delta)
 	if explorer == null or _left:
 		return
+	if is_instance_valid(_hamlets):
+		_hamlets.advance(delta, explorer.position, GfxQuality.low())
+	if is_instance_valid(_chimes):
+		_chimes.advance(delta, explorer.position, GfxQuality.low(), manager.state)
 	_since_persist += delta
 	if _dirty and _since_persist >= PERSIST_EVERY:
 		_persist()
@@ -810,7 +835,56 @@ func _open_route(id: String) -> void:
 	no.pressed.connect(choose.bind(false))
 
 
+func _open_chimes() -> void:
+	var pos := Vector2(explorer.position.x, explorer.position.z)
+	if _modal_root != null or not is_instance_valid(_chimes) or Chimes.offer(manager.state, pos) != _song_offer:
+		return
+	if Chimes.claim(ProgressionManager, manager.save, manager.state, pos):
+		_persist()
+		_refresh_info()
+		_show_toast("Cache du geai · +4 bois")
+		_update_action_button(pos)
+		return
+	if explorer.has_method("stop"):
+		explorer.call("stop")
+	_chimes.reset_tune()
+	var panel := _modal("Le carillon du geai", U.C_GOLD)
+	var ready_now := Chimes.ready_to_play(manager.state)
+	var clue := "Retrouve les trois traces de la Sylve. " + Secrets.hint(manager.state)
+	if ready_now:
+		clue = "Le sanglier s’éveille. Les lucioles dansent. Une plume se pose sur l’eau. Joue leur histoire dans l’ordre."
+	var desc := U.lbl(clue, 22, U.C_TXT)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size.x = 590
+	panel.add_child(desc)
+	if ready_now:
+		var progress := U.lbl("0 / 3 notes", 21, U.C_GOLD)
+		panel.add_child(progress)
+		for i in Chimes.NOTES.size():
+			var note := _btn(Chimes.NOTES[i], Color("276172"), 22, Vector2(560, 62))
+			note.pressed.connect(_play_note.bind(i, progress))
+			panel.add_child(note)
+	var leave := _btn("Reprendre la route", U.C_BORDER, 22, Vector2(560, 62))
+	leave.pressed.connect(_close_modal)
+	panel.add_child(leave)
+
+
+func _play_note(i: int, progress: Label) -> void:
+	if _modal_root == null or not _modal_root.is_ancestor_of(progress):
+		return
+	var count := _chimes.strike(manager.state, i)
+	if count == Chimes.TUNE.size():
+		_persist()
+		_close_modal()
+		_show_toast("Suis le geai et ses plumes bleues jusqu’à la cache.")
+	elif count > 0:
+		progress.text = "%d / 3 · %s" % [count, Chimes.NOTES[i]]
+	else:
+		progress.text = "Fausse note · Reprends au début."
+
+
 func _update_action_button(pos2: Vector2) -> void:
+	_song_offer = ""
 	_route_offer = ""
 	var near_key: String = ""
 	var pois: Dictionary = ProgressionManager.pois_of(zone_id)
@@ -826,6 +900,12 @@ func _update_action_button(pos2: Vector2) -> void:
 		_act_btn.visible = false
 		_act_poi_key = ""
 		if zone_id == "foret_sylve":
+			_song_offer = Chimes.offer(manager.state, pos2)
+			if not _song_offer.is_empty():
+				_act_btn.visible = true
+				_act_btn.disabled = false
+				_act_btn.text = _song_offer
+				return
 			_route_offer = Routes.current(manager.state, _route_night())
 			if not _route_offer.is_empty():
 				_act_btn.visible = true
@@ -858,6 +938,9 @@ func _kind_icon(kind: String) -> String:
 
 
 func _on_action_pressed() -> void:
+	if not _song_offer.is_empty():
+		_open_chimes()
+		return
 	if not _route_offer.is_empty() and _modal_root == null:
 		_open_route(_route_offer)
 		return
