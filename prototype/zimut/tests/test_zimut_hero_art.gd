@@ -28,6 +28,11 @@ func _run() -> void:
 	var save := {"zimut2_roster":true,"team":[]}
 	gm.active_save = save
 	for c in classes:
+		var portraits: GDScript = load("res://scripts/Portraits.gd")
+		var body: Texture2D = portraits.hero(c)
+		var face := portraits.hero(c, true) as AtlasTexture
+		check(body.resource_path.ends_with("/heroes/"+c+".png"), c+" GLB portrait")
+		check(face.atlas == body and face.region.size.x == face.region.size.y and Rect2(Vector2.ZERO,body.get_size()).encloses(face.region), c+" thumbnail")
 		var bare := HeroGearRig.build(c,{},false)
 		root.add_child(bare)
 		check(bare.get_meta("art_generation",0)==2 and bare.get_meta("hero_class","")==c,c+" generation")

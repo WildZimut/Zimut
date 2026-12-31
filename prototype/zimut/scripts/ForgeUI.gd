@@ -24,6 +24,7 @@ const CATEGORIES: Array = [
 const ART := "res://assets/ui/forge/"
 
 var _root: Control
+var _inspection: ColorRect
 var _save: Dictionary = {}
 var _slot: int = -1
 var _filter: String = "all"
@@ -337,6 +338,7 @@ func _tab_of(mode: String) -> String:
 
 
 func refresh() -> void:
+	_close_inspection()
 	# Succès débloqués par la dernière action (fabrication, fusion, amélioration)
 	var ach: Dictionary = _save.get("achievements", {})
 	var new_names: PackedStringArray = []
@@ -983,14 +985,21 @@ func _doll() -> Control:
 	halo.offset_left = 40
 	halo.offset_right = -40
 	stage.add_child(halo)
-	var body := TextureRect.new()
-	body.name = "HeroBody"
-	body.texture = Portraits.get_texture({"classe": _hero, "team": "player", "entity_type": "Player"})
-	body.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	body.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage.add_child(body)
+	if Portraits.HERO_ART.has(_hero):
+		var preview := HeroEquipmentPreview.new()
+		preview.name = "HeroBody"
+		stage.add_child(preview)
+		preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		preview.setup(_hero, eq)
+	else:
+		var body := TextureRect.new()
+		body.name = "HeroBody"
+		body.texture = Portraits.get_texture({"classe": _hero, "team": "player", "entity_type": "Player"})
+		body.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		body.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		stage.add_child(body)
 	var leg := HBoxContainer.new()
 	leg.alignment = BoxContainer.ALIGNMENT_CENTER
 	leg.add_theme_constant_override("separation", 10)
@@ -1044,11 +1053,135 @@ func _slot_button(sl: String, eq: Dictionary) -> Control:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
 	b.tooltip_text = "%s : %s%s" % [GearUi.slot_label(sl), String(it.get("name", "vide")), "\n▲ un objet meilleur est forgeable" if ready else ""]
+	if not it.is_empty():
+		b.tooltip_text += "\nAppui long pour voir l’objet et sa panoplie"
+		var timer := Timer.new()
+		timer.name = "InspectTimer"
+		timer.one_shot = true
+		timer.wait_time = 0.48
+		timer.ignore_time_scale = true
+		b.add_child(timer)
+		b.button_down.connect(func() -> void:
+			b.set_meta("inspected", false)
+			timer.start())
+		b.button_up.connect(timer.stop)
+		b.mouse_exited.connect(timer.stop)
+		timer.timeout.connect(func() -> void:
+			if b.is_visible_in_tree() and not b.is_queued_for_deletion():
+				b.set_meta("inspected", true)
+				_inspect_worn(sl))
 	b.pressed.connect(func() -> void:
+		if b.get_meta("inspected", false):
+			return
 		_gear_slot = sl
 		_message = ""
 		refresh())
 	return b
+
+
+func _input(event: InputEvent) -> void:
+	if is_instance_valid(_inspection) and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_inspection()
+
+
+func _close_inspection() -> void:
+	if is_instance_valid(_inspection):
+		_inspection.hide()
+		_inspection.queue_free()
+		_inspection = null
+
+
+func _info_line(parent: Control, text: String, color: Color = U.C_TXT, px: int = 20) -> void:
+	if text.is_empty():
+		return
+	var line := U.lbl(text, px, color)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(line)
+
+
+func _bonus_text(stats: Dictionary, fx: Dictionary) -> String:
+	var parts := ItemRules.fx_lines(fx)
+	var stats_text := ItemRules.stat_line(stats)
+	if not stats_text.is_empty():
+		parts.push_front(stats_text)
+	return "  ·  ".join(parts)
+
+
+func _inspect_worn(sl: String) -> void:
+	if is_instance_valid(_inspection):
+		return
+	var eq: Dictionary = ProgressionManager.hero_equipment(_save, _hero)
+	var it: Dictionary = eq.get(sl, {})
+	if it.is_empty():
+		return
+	var accent := ItemRules.rarity_color(it).lightened(0.25)
+	var green := Color("#91e4aa")
+	var gold := Color("#f6cb80")
+	_inspection = ColorRect.new()
+	_inspection.name = "WornInspect"
+	_inspection.color = Color(0.02, 0.015, 0.02, 0.78)
+	_inspection.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_inspection)
+	_inspection.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", U.box(Color("#1e191a"), accent, 18, 2, 22))
+	_inspection.add_child(panel)
+	panel.custom_minimum_size = Vector2(760, 550)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 14)
+	panel.add_child(content)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	content.add_child(top)
+	top.add_child(_vig(it, 84))
+	var title := VBoxContainer.new()
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	_info_line(title, ItemRules.display_name(it), accent, 25)
+	_info_line(title, "%s  ·  %s  ·  %s  ·  Niv. %d" % [_hero, GearUi.slot_label(sl),
+		ItemRules.rarity_label(it), int(it.get("level", 0))], U.C_DIM, 17)
+	var done := U.btn("FERMER", Color("#916337"), 18, Vector2(138, 56))
+	done.name = "CloseInspect"
+	done.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	done.pressed.connect(_close_inspection)
+	top.add_child(done)
+	content.add_child(HSeparator.new())
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+	TouchScroll.install(scroll)
+	var lines := VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.add_theme_constant_override("separation", 13)
+	scroll.add_child(lines)
+	_info_line(lines, ItemRules.stat_line(it))
+	var effect := String(it.get("effect", ""))
+	var effects := ItemRules.fx_lines(ItemRules.parse_effect(effect))
+	_info_line(lines, "  ·  ".join(effects) if not effects.is_empty() else effect, accent)
+	var progress := ItemRules.set_progress(it, eq)
+	if progress.is_empty():
+		_info_line(lines, "Cet objet ne fait partie d’aucune panoplie.", U.C_DIM)
+		return
+	lines.add_child(HSeparator.new())
+	var count: int = progress.pieces.size()
+	_info_line(lines, "%s  ·  %d %s" % [progress.label, count, "pièce portée" if count == 1 else "pièces portées"], gold, 23)
+	_info_line(lines, "  ·  ".join(progress.pieces), U.C_DIM, 17)
+	var active := _bonus_text(progress.active.stats, progress.active.fx)
+	if active.is_empty():
+		_info_line(lines, "Aucun bonus de panoplie actif", U.C_DIM)
+	else:
+		_info_line(lines, "Cumul actif   " + active, green)
+	var tiers: Array = progress.bonus.keys()
+	tiers.sort()
+	for need: int in tiers:
+		var tier: Dictionary = progress.bonus[need]
+		var missing := need - count
+		var state := "Actif" if missing <= 0 else ("Encore 1 pièce" if missing == 1 else "Encore %d pièces" % missing)
+		_info_line(lines, "%d pièces  ·  %s  —  %s" % [need, state, _bonus_text(tier, tier.get("fx", {}))],
+			green if missing <= 0 else gold, 18)
 
 
 ## Lignes « Force 24 → 31 ▲ +7 » : les caractéristiques qui bougent, priorités d'abord.
@@ -1122,10 +1255,15 @@ func _refresh_suggestions() -> void:
 	tv.add_theme_constant_override("separation", -2)
 	head.add_child(tv)
 	tv.add_child(U.lbl(GearUi.slot_label(_gear_slot).to_upper(), 24, Color(1.0, 0.82, 0.45), true))
-	var cl := U.lbl("Porté : %s" % (ItemRules.display_name(cur) if not cur.is_empty() else "rien"), 16, U.C_DIM)
-	cl.clip_text = true
-	cl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	tv.add_child(cl)
+	if cur.is_empty():
+		tv.add_child(U.lbl("Porté : rien", 16, U.C_DIM))
+	else:
+		var inspect := U.btn("Voir  ·  " + ItemRules.display_name(cur), Color("#50749b"), 16, Vector2(0, 48))
+		inspect.name = "InspectWorn"
+		inspect.clip_text = true
+		inspect.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		inspect.pressed.connect(_inspect_worn.bind(_gear_slot))
+		tv.add_child(inspect)
 	var n_cat: int = ForgeAdvisor.recipes_for_slot(_gear_slot).size()
 	var cat := U.btn("Tout le catalogue (%d)" % n_cat, Color(0.95, 0.65, 0.30), 16, Vector2(0, 46))
 	cat.name = "OpenCatalog"

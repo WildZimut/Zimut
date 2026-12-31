@@ -69,6 +69,10 @@ func set_card(c: Dictionary) -> void:
 static func art_texture(sprite: String) -> Texture2D:
 	if sprite == "":
 		return null
+	if sprite.begins_with("players/"):
+		for classe: String in Portraits.HERO_ART:
+			if sprite.get_file().get_basename().to_lower() == EntityView.sprite_key(classe):
+				return Portraits.HERO_ART[classe]
 	if _tex_cache.has(sprite):
 		return _tex_cache[sprite]
 	var tex: Texture2D = null

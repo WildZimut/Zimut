@@ -234,8 +234,7 @@ func _refresh() -> void:
 			GOLD if c == _focus else col.darkened(0.1), 14, 4 if c == _focus else 2, 8)
 		for s in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(s, st)
-	var tex_path := "res://assets/sprites/players/%s.png" % EntityView.sprite_key(_focus)
-	_portrait.texture = load(tex_path) as Texture2D if ResourceLoader.exists(tex_path) else null
+	_portrait.texture = Portraits.hero(_focus)
 	_name.text = "%s  %s" % [ClassInfo.icon(_focus), _focus]
 	_text.text = ClassInfo.full_text(_focus)
 	_toggle.text = "✕  RETIRER" if _picked.has(_focus) else ("✓  CHOISIR %s" % _focus.to_upper())

@@ -184,8 +184,7 @@ func _fill_view(v: ConquestCityView) -> void:
 	v.troops = ConquestSystem.troops(conq, _city_id)
 	var hero: String = ConquestSystem.hero_of(conq, _city_id)
 	if hero != "":
-		var tex_path := "res://assets/sprites/players/%s.png" % EntityView.sprite_key(hero)
-		v.hero_tex = load(tex_path) as Texture2D if ResourceLoader.exists(tex_path) else null
+		v.hero_tex = Portraits.hero(hero)
 	var used: int = ConquestSystem.buildings_of(conq, _city_id).size()
 	var slots: int = ConquestSystem.building_slots(conq, _city_id)
 	for key: String in ProgressionManager.CONQUEST_BUILDINGS.keys():

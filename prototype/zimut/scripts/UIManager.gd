@@ -2866,8 +2866,7 @@ func _result_hero_card(classe: String, r: Dictionary, st: Dictionary, is_mvp: bo
 	top.add_theme_constant_override("separation", 10)
 	v.add_child(top)
 	var pic := TextureRect.new()
-	var tex_path := "res://assets/sprites/players/%s.png" % EntityView.sprite_key(classe)
-	pic.texture = load(tex_path) as Texture2D if ResourceLoader.exists(tex_path) else null
+	pic.texture = Portraits.hero(classe, true)
 	pic.custom_minimum_size = Vector2(76, 76)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

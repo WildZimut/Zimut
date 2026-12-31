@@ -211,11 +211,7 @@ func _root_of_frame_setup(frame: PanelContainer, classe: String, member_idx: int
 
 	# Portrait (sprite du personnage)
 	var portrait := TextureRect.new()
-	var tex_path := "res://assets/sprites/players/%s.png" % EntityView.sprite_key(classe)
-	if not ResourceLoader.exists(tex_path):
-		tex_path = "res://assets/sprites/players/%s.svg" % EntityView.sprite_key(classe)
-	if ResourceLoader.exists(tex_path):
-		portrait.texture = load(tex_path)
+	portrait.texture = Portraits.hero(classe)
 	portrait.custom_minimum_size = Vector2(180, 230)
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
