@@ -1,6 +1,7 @@
 extends Node3D
 ## Le plan ISO fournit les seuils et les parcelles. Les maisons ne remplacent
 ## que des obstacles existants et l'animation du village ne modifie pas la grille.
+const Chimes = preload("res://scripts/SylveCarillons.gd")
 const Plan = preload("res://scripts/adventure_iso/AdvIsoSettlement.gd")
 const M = preload("res://scripts/adventure3d/Adv3DMeshes.gd")
 const OAK := Color("75452c")
@@ -19,6 +20,14 @@ static func layout(t: Dictionary) -> Dictionary:
 		if role.begins_with("building:") and t.obstacles.has(c):
 			houses[c] = plan.doors[c]
 	plan.houses = houses
+	# Une arche ou un mur peut dépasser sur la case voisine.
+	var reserved: Dictionary = plan.fields.duplicate()
+	for cell: Vector2i in Chimes.PATH:
+		reserved[cell] = true
+	for cell: Vector2i in reserved.keys():
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			reserved[cell + d] = true
+	plan.reserved = reserved
 	return plan
 
 
@@ -100,6 +109,8 @@ func populate(plan: Dictionary) -> void:
 		if not groups[i].is_empty():
 			Adv3DWorld._multi(self, "Chaumieres_%d" % i, _cottage(i), groups[i], _white(groups[i].size()), material)
 	var crops := []
+	var rows := [-0.82, 0.82] if GfxQuality.low() else [-1.12, -0.46, 0.46, 1.12]
+	var ears := 3 if GfxQuality.low() else 5
 	var workers := {}
 	var farmer := _gardener()
 	var boot := M._begin()
@@ -111,9 +122,9 @@ func populate(plan: Dictionary) -> void:
 		var first: Vector2i = plot.cells[0]
 		for cell: Vector2i in plot.cells:
 			var center := Adv3DWorld.cell_center(cell)
-			for i in [-1, 1]:
-				for j in range(-1, 2):
-					var pos := center + Vector3(i * 0.82, 0, j * 0.81)
+			for x: float in rows:
+				for j in range(ears):
+					var pos := center + Vector3(x, 0, (j + 0.5) * 3.0 / ears - 1.5)
 					pos.y = Adv3DWorld.height_at(pos.x, pos.z)
 					crops.append(Transform3D(Basis.IDENTITY, pos))
 		if workers.has(plot.center):

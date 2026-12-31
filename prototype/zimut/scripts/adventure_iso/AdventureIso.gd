@@ -90,6 +90,9 @@ func _ready() -> void:
 	manager.persist()
 	zone_id = manager.zone_id()
 	terrain = AdventureTerrain.zone_terrain(zone_id)
+	if zone_id == "foret_sylve":
+		# Les mares procédurales du monde ouvert ne sont pas dessinées en ISO.
+		terrain["ponds"] = {}
 	_build_environment()
 	world_root = AdvIsoWorld.build(zone_id)
 	add_child(world_root)

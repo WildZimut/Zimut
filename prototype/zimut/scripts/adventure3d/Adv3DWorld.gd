@@ -307,6 +307,7 @@ static func _patch(x: float, z: float) -> float:
 static func build(zone_id: String, open_world: bool = false, settlement: Dictionary = {}) -> Node3D:
 	set_relief(zone_id, open_world)
 	var t: Dictionary = AdventureTerrain.zone_terrain(zone_id)
+	var navigation := t
 	if not settlement.is_empty():
 		# Le cache de navigation reste commun à toutes les vues.
 		t = t.duplicate()
@@ -325,7 +326,13 @@ static func build(zone_id: String, open_world: bool = false, settlement: Diction
 	_build_underside(root, zone_id, t, pal)
 	_build_props(root, zone_id, t, biome)
 	_build_decor(root, zone_id, t, biome)
+	# Les mares et ruines évitent aussi les cultures et la piste. Ajouter
+	# les réservations après la peinture du sol préserve son aspect naturel.
+	if not settlement.is_empty():
+		t.paths.merge(settlement.reserved)
 	_build_water(root, zone_id, t, biome)
+	if not settlement.is_empty():
+		navigation["ponds"] = t.ponds
 	Adv3DRuins.build(root, zone_id, t, biome)   # V437 : ruines à facettes autour des lieux (Sylve)
 	return root
 

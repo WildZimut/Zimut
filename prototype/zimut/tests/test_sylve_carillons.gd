@@ -22,6 +22,8 @@ func run() -> void:
 	var old_paths: Dictionary = t.paths.duplicate()
 	var plan := Hameaux.layout(t)
 	check(plan.districts.size() == 5 and plan.houses.size() == 42, "cinq hameaux de la Sylve")
+	for c: Vector2i in plan.fields.keys() + Chimes.PATH:
+		check(plan.reserved.has(c), "les ruines évitent les cultures et la piste")
 	check(t.paths == old_paths, "les chemins de navigation sont intacts")
 	for c: Vector2i in plan.houses:
 		check(t.obstacles.has(c) and not t.pois.has(c), "bâti sur obstacle existant")
