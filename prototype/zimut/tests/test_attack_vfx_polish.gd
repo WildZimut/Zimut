@@ -45,7 +45,7 @@ func _run() -> void:
 	await create_timer(0.35).timeout
 	check(not is_instance_valid(arrow) and not is_instance_valid(trail),"arrow and trail cleaned up")
 	# The impact dust is deliberately longer-lived than the flight itself.
-	await create_timer(0.25).timeout
+	await create_timer(0.39).timeout
 	check(v.get_child_count()==0,"direct arrow impact cleaned up")
 	# Economy mode still animates the projectile but avoids the additional trail sprite.
 	settings.set("graphics_quality", 1)
@@ -191,7 +191,9 @@ func _run() -> void:
 	var axis := (cam.global_basis.x * tip.x - cam.global_basis.y * tip.y).normalized()
 	check(shaft2 != null and shaft2.position == end2 and shaft2.transform.x.normalized().dot(slope) > 0.99, "flèche tactique dans le sens de la descente")
 	check(shaft3 != null and shaft3.position == end3 and shaft3.global_basis.x.dot(axis) > 0.99, "flèche ISO dans le sens de la descente")
-	await create_timer(0.6).timeout
+	await create_timer(0.36, true, false, true).timeout
+	check(is_instance_valid(shaft2) and is_instance_valid(shaft3), "rémanence de la décoche sur les deux plateaux")
+	await create_timer(0.24, true, false, true).timeout
 	check(not is_instance_valid(shaft2) and not is_instance_valid(shaft3), "fin des éclats de flèche")
 	cam.queue_free()
 	settings.set("graphics_quality", 1)

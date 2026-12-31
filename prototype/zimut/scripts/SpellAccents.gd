@@ -75,7 +75,11 @@ static func _animate(node: Node, motif: Motif) -> void:
 	node.name = "SpellAccent"
 	node.set("mesh", pose(motif, 0))
 	var duration := 0.34 if motif in [Motif.STEEL, Motif.SHADOW, Motif.ARROW] else 0.52
+	# La rémanence de la décoche reste lisible même à vitesse triple.
 	var tw := node.create_tween()
+	if motif == Motif.ARROW:
+		duration = 0.44
+		tw.set_ignore_time_scale(true)
 	tw.tween_method(func(frame: int) -> void:
 		node.set("mesh", pose(motif, frame)), 0, FRAMES - 1, duration)
 	tw.tween_callback(node.queue_free)
@@ -147,7 +151,17 @@ func _blade(t: float, ink: Color, edge: Color, white: Color) -> void:
 ## Deux demi-ondes de compression se séparent au point d'impact.
 func _arrow_hit(t: float, ink: Color, edge: Color, white: Color) -> void:
 	var spread := 1.0 - pow(1.0 - t, 3.0)
+	# Éclair dans le sens du tir puis éclats qui ricochent et retombent.
+	# La seconde salve reste dans le même maillage que les demi-ondes.
+	var flash := 1.0 - smoothstep(0.14, 0.51, t)
+	_stroke(Vector2(-0.88 * flash, 0), Vector2(0.62 * flash, 0), 0.0, 0.064 * flash, ink, white)
 	for side: int in [-1, 1]:
+		for i in range(4):
+			var age := clampf((t - 0.10 - i * 0.05) * 1.42, 0.0, 1.0)
+			var v := Vector2(0.58 + 0.23 * i, side * (1.36 - 0.15 * i))
+			var point := v * (age * (1.7 - age)) + Vector2.DOWN * 0.94 * age * age
+			var axis := (v + Vector2.DOWN * 1.88 * age).normalized()
+			_shard(point, axis * (0.18 - age * 0.13), 0.045 * sin(PI * age), ink, white)
 		var prev := Vector2.ZERO
 		var normal := Vector2.ZERO
 		var color := edge

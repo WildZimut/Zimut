@@ -45,6 +45,7 @@ var locks: Skeleton3D
 var two_handed := false
 var has_ferrule := false
 var _soles: Array[PackedVector3Array] = []
+var _ankle_heights: Array[float] = []
 var _guard_weight := 0.0
 var _aim := 0.0
 var _draw := 0.0
@@ -59,6 +60,10 @@ func _measure_soles() -> void:
 			if p.y < -0.5 and not sole.has(p):
 				sole.append(p)
 		_soles.append(sole)
+		var bottom := 0.0
+		for point in sole:
+			bottom = minf(bottom, point.y)
+		_ankle_heights.append(ankles[_ankle_heights.size()].get_bone_rest(1).origin.y - bottom)
 
 func _plant_feet(lift: float = 0.0) -> void:
 	if _soles.is_empty(): return
@@ -299,7 +304,7 @@ func sync_grips() -> void:
 
 ## Les phases sont évaluées en absolu (la fiche et le tactique peuvent sauter
 ## directement à une clé). Aucun retard accumulé ni interpolation dépendante des FPS.
-func _extremities(wave: float, stride_weight: float, action: float, pull: float, recoil: float, lift: float) -> void:
+func _extremities(wave: float, stride_weight: float, action: float, pull: float, recoil: float, lift: float, strike_phase := -1.0) -> void:
 	if wrists.is_empty(): return
 	_aim = action
 	_draw = pull
@@ -320,6 +325,8 @@ func _extremities(wave: float, stride_weight: float, action: float, pull: float,
 	if _is_heavy_grip() and not two_handed:
 		# Laisser passer le manche devant le flanc pendant le balancement.
 		arms[1].rotation.z += 0.19*stride_weight
+	if strike_phase >= 0.0 and ATTACK_STANCES.has(get_meta("hero_class", "")) and _ankle_heights.size() == 2:
+		_brace_strike(strike_phase, pull, action - pull)
 	if lift>=0.0: _plant_feet(lift)
 	if has_ferrule and not two_handed and stride_weight>0.0:
 		var carry := arms[1].position+Vector3(0.268,-0.279,0.346-0.081*sin(wave))
@@ -865,6 +872,76 @@ func _class_gesture(wind: float, release: float, p: float) -> void:
 			hips.position.x += 0.044 * follow
 
 
+## Demi-largeur, avance du pied gauche (+Z), flexion, transfert avant.
+## Les chevilles restent à des coordonnées fixes dans le repère du héros
+## pendant le passage du poids de la jambe arrière à la jambe avant.
+const ATTACK_STANCES := {
+	"Chasseur": Vector4(0.335, 0.195, 0.035, 0.026),
+	"Tank": Vector4(0.365, 0.155, 0.072, 0.095),
+	"Assassin": Vector4(0.275, 0.245, 0.094, 0.132),
+	"Heal": Vector4(0.255, 0.115, 0.027, 0.032),
+	"Mage": Vector4(0.290, 0.170, 0.048, 0.070),
+	"Sylvain": Vector4(0.315, 0.175, 0.060, 0.065),
+}
+
+
+func _brace_strike(p: float, wind: float, release: float) -> void:
+	var cls := String(get_meta("hero_class", ""))
+	var style: Vector4 = ATTACK_STANCES[cls]
+	var bow := weapon_kind == "bow"
+	if bow:
+		style = ATTACK_STANCES.Chasseur
+	var brace := smoothstep(0.0, 0.23, p) * (1.0 - smoothstep(0.72, 1.0, p))
+	var drive := maxf(0.0, release) - 0.65 * wind
+	var recoil := smoothstep(0.45, 0.54, p) * (1.0 - smoothstep(0.54, 0.76, p))
+	# L'archer ouvre le bassin avant de tendre la corde. Conserver l'axe
+	# des épaules et de la flèche, y compris avec un arc interclasse.
+	var upper := hips.basis * torso.basis
+	var turn := 0.47 if bow else 0.17 + drive * 0.13
+	hips.rotation.y = lerpf(hips.rotation.y, turn, brace)
+	torso.basis = hips.basis.inverse() * upper
+	var sink := style.z * (0.55 + 0.45 * wind)
+	if cls == "Heal" and not bow:
+		sink *= 1.0 - release
+	hips.position.y = lerpf(hips.position.y, 0.86 - sink, brace)
+	hips.position.z = style.w * drive - (0.032 if bow else 0.012) * recoil
+	hips.position.x = lerpf(hips.position.x, 0.012 - style.w * drive * 0.55, brace)
+	cape.rotation.x += 0.14 * wind + 0.28 * recoil
+	cape.rotation.z += 0.12 * drive
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		var yaw := (0.78 if bow else 0.40) if i == 1 else -0.10
+		var sole := Basis(Vector3.UP, yaw)
+		var pivot := ankles[i].get_bone_rest(1).origin
+		var target := Vector3(side * style.x, _ankle_heights[i], -side * style.y)
+		# Ouverture en deux temps, jambe arrière puis pied avant. Le pied
+		# de départ reste en garde tant que l'autre se met en place.
+		var delay := 0.075 if i == 0 else 0.0
+		var step := smoothstep(delay, delay + 0.19, p) * (1.0 - smoothstep(0.70 + delay, 0.925 + delay, p))
+		var thigh: Vector3 = CLASS_GUARDS[cls].thigh[i]
+		var guard_shin := Basis(Vector3.UP, side * float(CLASS_GUARDS[cls].knee))
+		var home := Basis.from_euler(thigh) * shins[i].position + guard_shin * pivot + legs[i].position
+		var rest := Basis(Vector3.UP, float(CLASS_GUARDS[cls].turn)) * home
+		rest.x += float(CLASS_GUARDS[cls].shift)
+		rest.y = target.y
+		var foot := rest.lerp(target, step)
+		foot.y += 0.045 * sin(PI * step)
+		# Deux segments de longueur constante. Le genou pointe dans le
+		# sens des orteils, même quand les hanches pivotent.
+		var delta := foot - hips.transform * legs[i].position
+		var reach := minf(delta.length(), _thigh_len + pivot.length() - 0.0001)
+		var axis := delta.normalized()
+		var pole := sole.z.slide(axis).normalized()
+		var along := (reach * reach + _thigh_len * _thigh_len - pivot.length_squared()) / (2.0 * reach)
+		var knee := axis * along + pole * sqrt(maxf(0.0, _thigh_len * _thigh_len - along * along))
+		var thigh_world := Basis(Quaternion(Vector3.DOWN, knee.normalized())) * sole
+		var shin_world := Basis(Quaternion((sole * pivot).normalized(), (axis * reach - knee).normalized())) * sole
+		legs[i].quaternion = legs[i].quaternion.slerp((hips.basis.inverse() * thigh_world).get_rotation_quaternion(), brace)
+		shins[i].quaternion = shins[i].quaternion.slerp((thigh_world.inverse() * shin_world).get_rotation_quaternion(), brace)
+		var sk := ankles[i]
+		sk.set_bone_pose_rotation(1, sk.get_bone_pose_rotation(1).slerp((shin_world.inverse() * sole).get_rotation_quaternion(), brace))
+
+
 func combat_pose(role: String, phase: float, hit_strength: float = 1.0) -> void:
 	var p := clampf(phase, 0.0, 1.0)
 	var beat := sin(p * PI)
@@ -1031,5 +1108,5 @@ func combat_pose(role: String, phase: float, hit_strength: float = 1.0) -> void:
 		nocked_arrow.visible = strike and p>=0.205 and p<0.49
 		_follow = smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.425,0.66,p)) if strike else 0.0
 	var lift := 0.038*(1.0-absf(step)) if role=="run" else 0.0
-	_extremities(p*TAU,1.0 if locomotion else 0.0,flow,tension,recoil,-1.0 if role=="dead" else lift)
+	_extremities(p*TAU,1.0 if locomotion else 0.0,flow,tension,recoil,-1.0 if role=="dead" else lift, p if strike else -1.0)
 	_sync_fabric()
