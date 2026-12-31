@@ -90,6 +90,9 @@ func _ready() -> void:
 	manager.persist()
 	zone_id = manager.zone_id()
 	terrain = AdventureTerrain.zone_terrain(zone_id)
+	if zone_id == "foret_sylve":
+		# Les mares procédurales du monde ouvert ne sont pas dessinées en ISO.
+		terrain["ponds"] = {}
 	_build_environment()
 	world_root = AdvIsoWorld.build(zone_id)
 	add_child(world_root)
@@ -1866,18 +1869,6 @@ func _refresh_npc_marks() -> void:
 		mark.text = m
 		mark.visible = m != ""
 	_refresh_quest_tracker()
-
-
-const Secrets := preload("res://scripts/SylveSecrets.gd")
-
-func _on_cell_changed(cell: Vector2i) -> void:
-	super._on_cell_changed(cell)
-	if zone_id == "foret_sylve" and manager != null and AdventureTerrain.walkable(zone_id, cell):
-		var clue := Secrets.visit(manager.save, manager.state, cell, AdvIsoWorld.is_night())
-		if not clue.is_empty():
-			manager.persist()
-			_refresh_info()
-			_show_toast(clue)
 
 
 func _show_pending_rewards() -> void:
