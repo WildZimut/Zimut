@@ -110,13 +110,15 @@ static func spacer() -> Control:
 
 
 ## Portrait carré (tête du sprite) d'une classe ou d'un type d'ennemi.
-static func portrait(classe: String, px: float, team: String = "player") -> Control:
+static func portrait(classe: String, px: float, team: String = "player", save: Variant = null) -> Control:
 	var tr := TextureRect.new()
 	tr.custom_minimum_size = Vector2(px, px)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var tex: Texture2D = Portraits.get_texture({"classe": classe, "team": team,
-		"entity_type": "Player" if team == "player" else "Enemy"})
+	if team == "player":
+		tr.texture = Portraits.hero(classe, true, save)
+		return tr
+	var tex: Texture2D = Portraits.get_texture({"classe": classe, "team": team, "entity_type": "Enemy"})
 	if tex != null:
 		var at := AtlasTexture.new()
 		at.atlas = tex

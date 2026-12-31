@@ -289,7 +289,7 @@ func _portrait(classe: String, px: float) -> Control:
 	tr.custom_minimum_size = Vector2(px, px)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var tex: Texture2D = Portraits.get_texture({"classe": classe, "team": "player", "entity_type": "Player"})
+	var tex: Texture2D = Portraits.hero(classe, false, _save)
 	if tex != null:
 		var at := AtlasTexture.new()
 		at.atlas = tex
@@ -773,7 +773,7 @@ func _build_overview() -> void:
 	c1.add_child(stage)
 	var pic := TextureRect.new()
 	pic.name = "OverviewPortrait"
-	pic.texture = Portraits.get_texture({"classe": _classe, "team": "player", "entity_type": "Player"})
+	pic.texture = Portraits.hero(_classe, false, _save)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.custom_minimum_size = Vector2(290, 250)
@@ -2543,7 +2543,7 @@ func _gear_ring(eq: Dictionary) -> Control:
 	ring.add_child(stage)
 	var hero := TextureRect.new()
 	hero.name = "DollHero"
-	hero.texture = Portraits.get_texture({"classe": _classe, "team": "player", "entity_type": "Player"})
+	hero.texture = Portraits.hero(_classe, false, _save)
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hero.clip_contents = true
@@ -3059,13 +3059,7 @@ func _build_gear_detail(slot: String) -> void:
 		var el := _lbl("✦ " + f, 19, C_TXT)
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(el)
-	var sk: String = String(cur.get("set", ""))
-	if sk == "":
-		sk = ItemRules.set_key(String(cur.get("name", "")))
-	if sk != "" and ItemRules.SETS.has(sk):
-		var pl := _lbl("◈ " + String(ItemRules.SETS[sk]["label"]), 18, C_GOLD)
-		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(pl)
+	GearUi.set_details(v, cur, ProgressionManager.hero_equipment(_save, _classe))
 	if _gear_msg != "":
 		_content.add_child(_lbl(_gear_msg, 18, C_BAD))
 	var fortify := _btn("❖  FORTIFIER  (éclats : %d)" % Shards.stat_total(_save), Color(0.72, 0.60, 1.0), 20, Vector2(0, 52))
@@ -3262,6 +3256,8 @@ func _build_gear_picker(slot: String) -> void:
 		dl.offset_right = -14
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.add_child(dl)
 		var idx: int = int(row["i"])
 		b.pressed.connect(func() -> void:
@@ -3273,7 +3269,15 @@ func _build_gear_picker(slot: String) -> void:
 				_gear_pick = ""
 				_persist()
 			refresh())
-		_content.add_child(b)
+		var choice := HBoxContainer.new()
+		choice.add_theme_constant_override("separation", 10)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice.add_child(b)
+		var compare := _btn("COMPARER", Color("#50749b"), 17, Vector2(148, 54))
+		compare.name = "CompareGear_" + str(idx)
+		compare.pressed.connect(GearUi.inspect.bind(_root, _save, it, slot, _classe))
+		choice.add_child(compare)
+		_content.add_child(choice)
 
 
 # ═══════════════════════════════════════════════════════════════════════════

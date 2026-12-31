@@ -355,3 +355,42 @@ static func describe(item: Dictionary) -> String:
 ## Une arme à deux mains bloque l'emplacement du bouclier.
 static func is_two_handed(item: Dictionary) -> bool:
 	return String(item.get("type", "")).contains("2 mains")
+
+
+## Remplacement en lecture seule. Mêmes incompatibilités que equip_hero_item.
+## Recalculer l'ensemble pour respecter les plafonds et les paliers perdus.
+static func preview_swap(equipment: Dictionary, slot: String, item: Dictionary) -> Dictionary:
+	if slot.is_empty():
+		return {"error": "Emplacement inconnu"}
+	if slot == "bouclier" and is_two_handed(equipment.get("arme", {})):
+		return {"error": "Retire l’arme à deux mains pour porter ce bouclier."}
+	var next := equipment.duplicate()
+	var shield := slot == "arme" and is_two_handed(item) and next.has("bouclier")
+	if shield:
+		next.erase("bouclier")
+	next[slot] = item
+	var before := aggregate(equipment)
+	var after := aggregate(next)
+	var transitions: Array[String] = []
+	var keys := {}
+	for piece: Dictionary in [equipment.get(slot, {}), item, equipment.get("bouclier", {}) if shield else {}]:
+		var key := item_set_key(piece)
+		if key.is_empty() or keys.has(key):
+			continue
+		keys[key] = true
+		var old := set_progress(piece, equipment)
+		var fresh := set_progress(piece, next)
+		var a: int = old.pieces.size()
+		var b: int = fresh.pieces.size()
+		if a == b:
+			continue
+		transitions.append("%s   ·   %d → %d pièces" % [old.label, a, b])
+		for need: int in old.bonus:
+			if (a >= need) != (b >= need):
+				var tier: Dictionary = old.bonus[need]
+				var details := fx_lines(tier.get("fx", {}))
+				var stats := stat_line(tier)
+				if not stats.is_empty():
+					details.push_front(stats)
+				transitions.append("%s · %d pièces   %s" % ["Acquis" if b >= need else "Perdu", need, " · ".join(details)])
+	return {"before": before, "after": after, "equipment": next, "sets": transitions, "shield": shield}

@@ -29,6 +29,12 @@ func _run() -> void:
 	gm.active_save = save
 	for c in classes:
 		var portraits: GDScript = load("res://scripts/Portraits.gd")
+		var raised := eq.duplicate(true)
+		raised.arme.rank = 4
+		var signature: String = portraits.appearance_key(c, eq)
+		check(signature == portraits.appearance_key(c, raised), c+" same appearance after upgrade")
+		raised.erase("casque")
+		check(signature != portraits.appearance_key(c, raised), c+" new portrait without helmet")
 		var body: Texture2D = portraits.hero(c)
 		var face := portraits.hero(c, true) as AtlasTexture
 		check(body.resource_path.ends_with("/heroes/"+c+".png"), c+" GLB portrait")

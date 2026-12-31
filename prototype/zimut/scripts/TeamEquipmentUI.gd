@@ -211,7 +211,8 @@ func _root_of_frame_setup(frame: PanelContainer, classe: String, member_idx: int
 
 	# Portrait (sprite du personnage)
 	var portrait := TextureRect.new()
-	portrait.texture = Portraits.hero(classe)
+	portrait.name = "TeamPortrait"
+	portrait.texture = Portraits.hero(classe, false, _save)
 	portrait.custom_minimum_size = Vector2(180, 230)
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -246,6 +247,8 @@ func refresh() -> void:
 		var m: Dictionary = team[i]
 		var eq: Dictionary = m.get("equipment", {})
 		var holder: Control = frame.get_child(0)
+		var portrait := holder.get_node("TeamPortrait") as TextureRect
+		portrait.texture = Portraits.hero(String(m.classe), false, _save)
 		for slot_name: String in SLOT_LAYOUT:
 			var btn: Button = holder.get_node_or_null("slot_%s" % slot_name) as Button
 			if btn == null:
@@ -342,6 +345,7 @@ func _on_slot_pressed(member_idx: int, slot_name: String) -> void:
 			ItemRules.display_name(equipped), ItemRules.stat_line(equipped)]
 		cur_lbl.add_theme_font_size_override("font_size", 16)
 		cur_lbl.add_theme_color_override("font_color", ItemRules.rarity_color(equipped).darkened(0.4))
+		cur_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(cur_lbl)
 	if eq.has(slot_name):
 		var unequip := Button.new()
@@ -368,9 +372,11 @@ func _on_slot_pressed(member_idx: int, slot_name: String) -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return ItemRules.power(inv[a]) > ItemRules.power(inv[b]))
 	var scroll := ScrollContainer.new()
 	TouchScroll.install(scroll)
-	var vw: float = get_viewport().get_visible_rect().size.x
+	var vw: float = _root.size.x
 	scroll.custom_minimum_size = Vector2(minf(860.0, vw * 0.92), minf(430.0, 92.0 * float(maxi(1, order.size()))))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 	box.add_child(scroll)
@@ -398,7 +404,15 @@ func _on_slot_pressed(member_idx: int, slot_name: String) -> void:
 			ProgressionManager.write_save(_slot, _save)
 			_close_popup()
 			refresh())
-		list.add_child(item_btn)
+		var line := HBoxContainer.new()
+		item_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		item_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		item_btn.custom_minimum_size.y = 68
+		line.add_child(item_btn)
+		var compare := UiKit.btn("COMPARER", Color("#50749b"), 16, Vector2(140, 50))
+		compare.pressed.connect(GearUi.inspect.bind(_root, _save, it, slot_name, String(m.classe)))
+		line.add_child(compare)
+		list.add_child(line)
 	if shown == 0 and not eq.has(slot_name):
 		var none := Label.new()
 		none.text = "Aucun objet compatible dans l'inventaire."
