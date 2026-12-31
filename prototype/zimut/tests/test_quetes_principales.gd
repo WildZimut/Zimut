@@ -130,6 +130,11 @@ func _go() -> void:
 
 	# ── 6. Rapporter (s4) : butin déterministe + garde-fou ─────────────────────────
 	QM.accept(adv, zone)
+	QM.on_mob_defeated(adv, zone, {"id": 2})
+	QM.on_mob_defeated(adv, zone, {"id": 2})
+	var cur6: Dictionary = QM.current(adv, zone, {"level": 10})
+	ck(int(cur6["have"]) == 2, "quête « rapport » en cours : le suivi lit les objets (2/3)")
+	ck(String(QM.progress_text(cur6)) == "2/3", "le journal affiche 2/3 (avant : 0/3 figé)")
 	for i2: int in range(5):
 		if String(_st(adv, zone)["st"]) == "ready":
 			break

@@ -174,6 +174,10 @@ static func current(adv: Dictionary, zone: String, save: Dictionary = {}) -> Dic
 	q["have"] = int(s.get("have", 0))
 	q["need"] = int(q.get("n", 1))
 	q["items"] = (s.get("items", {}) as Dictionary).duplicate()
+	# Quête « rapport » : la progression vit dans les objets de quête, pas dans have
+	# (le journal et les barres lisent have — sans ceci, le suivi reste figé à 0/N).
+	if String(q.get("kind", "")) == "fetch":
+		q["have"] = mini(int((q["items"] as Dictionary).get(String(q.get("objet", "")), 0)), int(q["need"]))
 	q["index"] = idx
 	q["zone"] = zone
 	q["main"] = true
