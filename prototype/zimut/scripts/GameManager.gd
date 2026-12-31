@@ -1939,7 +1939,7 @@ func danger_at(c: Vector2i, team: String) -> bool:
 
 ## Un monstre prépare une attaque de zone (3 × 3 autour de [center]) : elle frappe au début de son prochain
 ## tour tout adversaire resté dedans. Les joueurs voient la zone et ont un tour pour en sortir.
-func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1, dtype: String = "phys") -> void:
+func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1, dtype: String = "phys", interruptible: bool = false) -> void:
 	var cells: Array[Vector2i] = []
 	for dy: int in range(-radius, radius + 1):
 		for dx: int in range(-radius, radius + 1):
@@ -1948,8 +1948,11 @@ func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1, dtype:
 				cells.append(c)
 	var base: float = float(owner.get("force", owner.get("atk", 10))) * DANGER_MULT
 	dangers.append({"owner": int(owner["uid"]), "team": String(owner["team"]), "cells": cells, "base": base,
-		"name": String(owner["name"]), "dtype": dtype})
-	message_requested.emit("⚠ %s prépare une attaque : sortez de la zone rouge !" % owner["name"])
+		"name": String(owner["name"]), "dtype": dtype, "interruptible": interruptible})
+	if interruptible:
+		message_requested.emit("⚠ Sortez de la zone rouge ou étourdissez %s !" % owner["name"])
+	else:
+		message_requested.emit("⚠ %s prépare une attaque : sortez de la zone rouge !" % owner["name"])
 	fx.emit("status", {"target": owner, "text": "Prépare…", "color": Color(1.0, 0.35, 0.25)})
 	state_changed.emit()
 
@@ -1981,6 +1984,10 @@ func _resolve_dangers(e: Dictionary) -> void:
 	for dz: Dictionary in dangers:
 		if int(dz["owner"]) != int(e["uid"]):
 			kept.append(dz)
+			continue
+		if dz.get("interruptible", false) and (not is_alive(e) or Combat.has_status(e, "stun")):
+			if is_alive(e):
+				fx.emit("status", {"target": e, "text": "Interrompu", "color": Color("#ffd093")})
 			continue
 		if dz.has("charge"):
 			SylveEncounter.resolve(self, e, dz)
@@ -2428,6 +2435,30 @@ func get_aoe_cells(caster: Dictionary, spell: Dictionary, cell: Vector2i) -> Arr
 	return out
 
 
+const RELAY_HP_LIMIT := 0.35
+const RELAY_HEAL := 0.08
+
+## Un héros en difficulté peut préparer un état pour un allié. Seule
+## l’exploitation effective de cet état le soigne, une fois par manche.
+func relay_partner(caster: Dictionary, profile: Dictionary, target: Dictionary) -> Dictionary:
+	var combo: String = profile.get("combo_status", "")
+	if combo.is_empty() or int(profile.get("combo_pct", 0)) <= 0 or caster.get("entity_type") != "Player" \
+			or caster.get("team") != "player" or target.get("entity_type") != "Enemy" or target.get("terrain", false) \
+			or target.get("team") == caster.team or target.get("beacon", false) or not is_alive(caster):
+		return {}
+	for state: Dictionary in target.get("statuses", []):
+		if state.id != combo or state.get("source_team") != caster.team:
+			continue
+		var uid := int(state.get("source_uid", -1))
+		if uid == caster.uid or uid < 0:
+			return {}
+		var source := _entity_by_uid(uid)
+		if source.get("entity_type") == "Player" and source.team == caster.team and source.classe != caster.classe \
+				and int(source.get("_relay_round", -1)) != turn_count and hp_ratio(source) <= RELAY_HP_LIMIT:
+			return source
+	return {}
+
+
 ## Libellé de la prime déjà incluse dans la fourchette. Un allié est identifié
 ## par sa classe, même s’il a quitté le plateau depuis la préparation.
 func synergy_hint(caster: Dictionary, spell: Dictionary, target: Dictionary) -> String:
@@ -2448,7 +2479,8 @@ func synergy_hint(caster: Dictionary, spell: Dictionary, target: Dictionary) -> 
 				and not String(state.get("source_class", "")).is_empty():
 			label = String(state.source_class)
 		break
-	return "%s +%d %%" % [label, pct]
+	var relay := relay_partner(caster, p, target)
+	return "%s +%d %%" % [label, pct] + (" · Secours" if not relay.is_empty() else "")
 
 
 ## Un repère sur la carte seulement si le sort peut profiter du bonus maintenant.
@@ -2964,6 +2996,7 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 		else:
 			var forced_crit: bool = p["cond"] == "back_crit" and Combat.is_behind(cpos, tpos, t["facing"])
 			var syn: int = Combat.synergy_pct(p, t, caster["casts"])
+			var relay := relay_partner(caster, p, t) if syn > 0 else {}
 			if syn > 0:
 				fx.emit("status", {"target": t, "text": "Combo +%d%%" % syn, "color": Color(1.0, 0.82, 0.30), "good": true})
 			var focus: float = focus_mult(caster, t)
@@ -2983,6 +3016,11 @@ func _hit_target(caster: Dictionary, spell: Dictionary, p: Dictionary, t: Dictio
 				dmg_out = maxi(1, roundi(float(dmg_out) * (1.0 - Passives.SECONDE_PEAU_PCT / 100.0)))
 				fx.emit("status", {"target": t, "text": "Seconde peau", "color": Color(0.50, 0.70, 0.98), "good": true})
 			dealt = _apply_damage(caster, t, dmg_out, String(p["dtype"]), bool(r["crit"]), bool(r["back"]))
+			if dealt > 0 and not relay.is_empty() and is_alive(relay):
+				relay["_relay_round"] = turn_count
+				_do_heal(caster, relay, maxi(1, roundi(float(relay.max_pv) * RELAY_HEAL)))
+				fx.emit("status", {"target": caster, "text": "Secours · " + String(relay.classe),
+					"color": Color("#91e4aa"), "good": true})
 			if dealt > 0 and r.has("mastery_mult") and int(caster.get("_mastery_feedback_chain", -1)) != int(caster.get("chain", 0)):
 				caster["_mastery_feedback_chain"] = int(caster.get("chain", 0))
 				var pct := roundi((float(r["mastery_mult"]) - 1.0) * 100.0)

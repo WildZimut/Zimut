@@ -446,6 +446,49 @@ func nations(iso: bool) -> void:
 				check(gm.compute_reach(enemy).cost.has(action.cell), "déplacement légal " + zone)
 
 
+func trio_pressure() -> void:
+	setup(0, true, "Chasseur", 1, {}, ["Tank", "Mage"], 20)
+	gm.terrain.clear()
+	gm.obstacles.clear()
+	gm.active_save.difficulty = 1
+	arrange([Vector2i(3, 3), Vector2i(3, 4), Vector2i(6, 6), Vector2i(5, 6),
+		Vector2i(1, 1), Vector2i(7, 1), Vector2i(1, 7)])
+	var wolf: Dictionary = gm.enemies[0]
+	wolf.classe = "Loup"
+	wolf.spells = Combat.enemy_spells("Loup", 25)
+	ai.plan(wolf)
+	var bite := Combat.parse(wolf.spells[0])
+	check(ai._formation_score(wolf, gm.players[2], bite, 1) == 10.0, "la meute repère le troisième héros isolé")
+	check(ai._formation_score(wolf, gm.players[0], bite, 1) == 0.0, "rester proche protège de la traque")
+	check(ai._enemy_family({"classe": "Golem de mousse"}) == "Troll", "famille des monstres procéduraux")
+	gm.dangers.clear()
+	wolf.danger_cd = 0
+	ai._maybe_prepare(wolf)
+	check(gm.dangers.size() == 1 and gm.danger_at(Vector2i(3, 3), "player") and gm.danger_at(Vector2i(3, 4), "player"), "alerte sur le duo groupé")
+	var next: Dictionary = gm.enemies[1]
+	next.danger_cd = 0
+	Combat.add_status(gm.players[2], "root", 1)
+	ai._maybe_prepare(next)
+	check(gm.dangers.size() == 1, "sans sortie, aucune nouvelle alerte")
+	Combat.remove_status(gm.players[2], "root")
+	var third: Dictionary = gm.enemies[2]
+	third.danger_cd = 0
+	ai._maybe_prepare(third)
+	check(gm.dangers.size() == 2 and gm.danger_at(Vector2i(6, 6), "player"), "les menaces se répartissent")
+	gm.dangers.clear()
+	gm.dynamic_rules = false
+	wolf.danger_cd = 0
+	ai._maybe_prepare(wolf)
+	check(gm.dangers.size() == 1, "la formation serrée est aussi menacée en classique")
+	third.danger_cd = 0
+	ai._maybe_prepare(third)
+	check(gm.dangers.size() == 1, "une seule alerte en classique")
+	var hp: int = gm.players[0].current_pv
+	Combat.add_status(wolf, "stun", 1)
+	gm._resolve_dangers(wolf)
+	check(gm.dangers.is_empty() and gm.players[0].current_pv == hp, "étourdir le lanceur interrompt la frappe")
+
+
 func run() -> void:
 	gm = root.get_node("GameManager")
 	pm = root.get_node("ProgressionManager")
@@ -455,6 +498,7 @@ func run() -> void:
 	openings()
 	support_and_ice()
 	advanced_spells()
+	trio_pressure()
 	for iso in [false, true]:
 		solo_care(iso)
 		ordinary_fight(iso)

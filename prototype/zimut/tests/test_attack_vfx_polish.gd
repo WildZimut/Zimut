@@ -107,6 +107,7 @@ func _run() -> void:
 	check(bounded, "14 motifs animés, maillages bornés et réutilisés")
 	var world: Node3D = iso.new()
 	root.add_child(world)
+	await _check_impacts(v, world)
 	var target := Vector2(150, 40)
 	var ground := Vector3(3, 0, 5)
 	check(SpellFx.is_fighter({"team":"player"}) and SpellFx.is_fighter({"team":"enemy","boss":true}), "K.O. des combattants")
@@ -203,3 +204,28 @@ func _run() -> void:
 	await process_frame
 	print("Failures: ",fails)
 	quit(1 if fails else 0)
+
+func _check_impacts(flat: Node, iso_view: Node) -> void:
+	var previous_speed := Engine.time_scale
+	Engine.time_scale = 3.0
+	for crit in [false, true]:
+		var start2 := flat.get_child_count()
+		var start3 := iso_view.get_child_count()
+		flat.impact_mark(Vector2.ZERO, "fire", crit)
+		iso_view.impact_elem(Vector3.ZERO, "fire", crit)
+		if flat.get_child_count() < start2 + 2 or iso_view.get_child_count() < start3 + 3:
+			check(false, "marque et anneau présents sur les deux plateaux")
+			continue
+		var mark := flat.get_child(start2) as Sprite2D
+		var depth := iso_view.get_child(start3) as MeshInstance3D
+		var ring := flat.get_child(start2 + 1)
+		var wave := iso_view.get_child(start3 + 2)
+		await create_timer(0.26 if not crit else 0.34, true, false, true).timeout
+		var alive := is_instance_valid(mark) and is_instance_valid(depth)
+		check(alive and is_instance_valid(ring) and is_instance_valid(wave), "onde et marque encore visibles à vitesse triple")
+		if alive:
+			var tint: Color = (depth.material_override as ShaderMaterial).get_shader_parameter("tint")
+			check(mark.modulate.a > 0.2 and absf(mark.modulate.a - tint.a) < 0.08, "fondu synchronisé des deux vues")
+		await create_timer(0.35, true, false, true).timeout
+		check(not is_instance_valid(mark) and not is_instance_valid(depth) and not is_instance_valid(ring) and not is_instance_valid(wave), "fin des impacts sans résidu")
+	Engine.time_scale = previous_speed

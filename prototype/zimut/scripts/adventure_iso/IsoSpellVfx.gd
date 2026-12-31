@@ -836,14 +836,24 @@ func _arrow(from: Vector3, hit: Vector3, delay: float, arc: bool) -> void:
 	_fade_free(a, 0.1)
 
 
+## Animation et disparition partagent la même horloge. La forme reste
+## nette après le bref noyau blanc, tandis que l’onde continue de grandir.
+func _hit_layer(mi: MeshInstance3D, col: Color, crit: bool, scale_to: float, ring: bool = false) -> void:
+	var duration := SpellFx.impact_duration(crit)
+	var fade := SpellFx.impact_fade_start(crit)
+	var tw := mi.create_tween().set_ignore_time_scale(true).set_parallel()
+	tw.tween_property(mi, "scale", Vector3.ONE * scale_to, duration if ring else SpellFx.IMPACT_RISE).set_trans(
+		Tween.TRANS_CUBIC if ring else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tp(tw, mi, "tint", col, Color(col, 0.0), duration - fade).set_delay(fade)
+	tw.chain().tween_callback(mi.queue_free)
+
+
 func _impact(p: Vector3, s: float, col: Color) -> void:
 	var im: MeshInstance3D = spr("impact_coup", 1.6 * s, true, 0, false, col)
 	im.position = p
 	_p(im, "spin", randf() * TAU)
 	im.scale = Vector3.ONE * 0.4
-	var tw: Tween = create_tween()
-	tw.tween_property(im, "scale", Vector3.ONE * 1.1, 0.07)
-	tw.tween_callback(func() -> void: _fade_free(im, 0.12))
+	_hit_layer(im, col, false, 1.1)
 
 
 # ── coup de lame ───────────────────────────────────────────────────────
@@ -1067,20 +1077,18 @@ func impact_elem(p: Vector3, elem: String, crit: bool) -> void:
 	im.position = p
 	_p(im, "spin", randf_range(-0.5, 0.5) if elem in ["holy", "ice"] else randf() * TAU)
 	im.scale = Vector3.ONE * 0.35
-	var tw: Tween = create_tween()
-	tw.tween_property(im, "scale", Vector3.ONE * 1.1, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func() -> void: _fade_free(im, 0.16, 0.0, col))
+	_hit_layer(im, col, crit, 1.1)
 	var core: MeshInstance3D = spr(String(e[0]), sz * 0.55, true, 0, false, Color(1, 1, 1, 0.9))
 	core.position = p
 	_p(core, "spin", randf() * TAU)
-	_fade_free(core, 0.12, 0.03, Color(1, 1, 1, 0.9))
+	var flash := core.create_tween().set_ignore_time_scale(true)
+	_tp(flash, core, "tint", Color(1, 1, 1, 0.9), Color(1, 1, 1, 0), 0.11).set_delay(0.025)
+	flash.tween_callback(core.queue_free)
 	if (crit or not GfxQuality.low()) and tex("impact_anneau") != null:
 		var accent := SpellFx.impact_accent(elem, crit)
 		var ring: MeshInstance3D = spr("impact_anneau", 1.2 if crit else 0.8, true, 0, false, accent)
 		ring.position = p
-		var t2: Tween = create_tween()
-		t2.tween_property(ring, "scale", Vector3.ONE * (2.6 if crit else 1.7), SpellFx.impact_duration(crit)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_fade_free(ring, 0.22 if crit else 0.14, 0.08, accent)
+		_hit_layer(ring, accent, crit, 2.6 if crit else 1.7, true)
 	# aura résiduelle : anneau lumineux qui s'élargit autour du point d'impact
 	if not GfxQuality.low() and tex("aura_impact") != null:
 		var au: MeshInstance3D = spr("aura_impact", 0.9, true, 0, false, col)

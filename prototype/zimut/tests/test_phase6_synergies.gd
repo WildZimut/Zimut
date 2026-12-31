@@ -118,8 +118,19 @@ func run() -> void:
 		check(bounds.x > gm.estimate_damage_range(second, answer, foe).x, "aperçu " + str(pair[3]))
 		check(not gm.has_synergy_target(second, answer) and gm.synergy_hint(second, answer, foe).is_empty(), "aide retirée après purge")
 		foe.statuses = saved
+		first.max_pv = 200
+		first.current_pv = 70
+		check(gm.synergy_hint(second, answer, foe) == label + " · Secours", "secours annoncé au seuil")
+		check(gm.relay_partner(first, profile, foe).is_empty(), "pas de secours pour son propre état")
+		first.current_pv = 0
+		check(gm.relay_partner(second, profile, foe).is_empty(), "un allié KO ne revient pas")
+		first.current_pv = 70
 		var hp: int = foe.current_pv
 		check(gm.cast_spell(second, answer, pos), "résolution")
+		check(first.current_pv == 86, "secours de 8 % sur combo effectif")
+		foe.statuses = saved.duplicate(true)
+		first.current_pv = 40
+		check(gm.relay_partner(second, profile, foe).is_empty(), "un seul secours par héros et par manche")
 		var actual: int = hp - foe.current_pv
 		check(actual >= bounds.x - 1 and actual <= bounds.y + 1, "dégâts dans la fourchette, sans bonus en double")
 	var follow := spell_of(gm, "Assassin", "Estoc rapide")
