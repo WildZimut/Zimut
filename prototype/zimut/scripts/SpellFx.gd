@@ -57,6 +57,10 @@ static func cast_profile(caster: Dictionary, spell: String, kind: String, dtype:
 		match _norm(spell):
 			"boule de feu": return "flames"
 			"eclair", "etincelle": return "levitate"
+		var family := element_for(spell, dtype, kind)
+		if family == "ice": return "crystals"
+		if family == "fire": return "cinders"
+		if family == "lightning": return "charge_storm"
 	if hero in CAST_MOTIFS and (kind == "attack" or (hero == "Heal" and kind == "heal")
 			or (hero == "Invocateur" and kind == "summon")):
 		return hero
@@ -66,6 +70,9 @@ static func cast_profile(caster: Dictionary, spell: String, kind: String, dtype:
 ## Chaque paire encadre le lanceur. La seconde démarre plus tard et plus près du corps.
 ## Les deux lecteurs projettent la même trajectoire, en fractions de hauteur du héros.
 const CAST_MOTIFS := {
+	"cinders": {"tex": "impact_flamme", "size": 0.29, "color": Color(1.0, 0.66, 0.19)},
+	"crystals": {"tex": "impact_givre", "size": 0.28, "color": Color(0.51, 0.83, 1.0)},
+	"charge_storm": {"tex": "eclair_1", "size": 0.45, "color": Color(0.63, 0.76, 1.0)},
 	"flames": {"tex": "impact_flamme", "size": 0.38, "color": Color(1.0, 0.72, 0.34)},
 	"Chasseur": {"tex": "arc_tranchant", "size": 0.14, "color": Color(0.66, 0.97, 1.0)},
 	"Assassin": {"tex": "lame_ombre", "size": 0.40, "color": Color(0.88, 0.74, 1.0), "add": false},
@@ -111,7 +118,13 @@ class CastMote:
 		size = motif.size * (0.65 if inner else 1.0) * (0.4 + 0.6 * power)
 		var width := 0.26 if inner else 0.38
 		match profile:
-			"flames":
+			"crystals":
+				offset = Vector2(side * (0.52 - u * 0.32), 0.12 + 0.52 * power)
+				spin = side * (1.1 - u)
+			"charge_storm":
+				offset = Vector2(side * (width + 0.07 * sin(3.0 * TAU * u)), 0.85 - 0.56 * u)
+				spin = side * (0.36 + 0.33 * cos(2.0 * TAU * u))
+			"flames", "cinders":
 				offset = Vector2(side * (width + 0.055 * sin(u * TAU)), 0.05 + u * 0.74)
 				spin = side * (0.36 - 0.65 * u)
 				tint.g = 0.95 - 0.52 * u

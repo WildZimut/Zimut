@@ -110,6 +110,31 @@ func _run() -> void:
 	await _check_impacts(v, world)
 	var target := Vector2(150, 40)
 	var ground := Vector3(3, 0, 5)
+	var mage := {"team":"player", "entity_type":"Player", "classe":"Mage"}
+	for spell: String in ["Trait de glace", "Foudre", "Explosion"]:
+		var profile := SpellFx.cast_profile(mage, spell, "attack", "mag")
+		var mote := SpellFx.CastMote.new()
+		mote.sample(profile, 0, 0.4)
+		check(mote.offset.is_finite() and mote.tint.a > 0.1 and mote.size > 0.0, "préparation " + spell)
+	var valid := true
+	for element: int in accents.ELEMENTS:
+		for frame in range(accents.TOTAL):
+			var mesh: ArrayMesh = accents.sequence(element, frame)
+			valid = valid and mesh == accents.sequence(element, frame) and mesh.get_surface_count() == 1
+			valid = valid and mesh.surface_get_array_len(0) <= 750 and mesh.get_aabb().is_finite()
+			if frame >= accents.FRAMES:
+				for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+					valid = valid and (point.y < 0.55 or absf(point.x) > 0.25)
+	check(valid, "six fins d'effets réutilisées, axe du buste dégagé")
+	var speed := Engine.time_scale
+	Engine.time_scale = 3.0
+	accents.play_2d(v, target, accents.Motif.STORM, 60.0)
+	accents.play_iso(world, ground, accents.Motif.STORM)
+	await create_timer(0.39, true, false, true).timeout
+	check(v.has_node("SpellAccent") and world.has_node("SpellAccent"), "foudre encore visible à vitesse triple")
+	await create_timer(0.37, true, false, true).timeout
+	Engine.time_scale = speed
+	check(not v.has_node("SpellAccent") and not world.has_node("SpellAccent"), "extinction de la foudre")
 	check(SpellFx.is_fighter({"team":"player"}) and SpellFx.is_fighter({"team":"enemy","boss":true}), "K.O. des combattants")
 	for excluded: Dictionary in [{}, {"mech":"trap"}, {"terrain":true}, {"beacon":true}, {"entity_type":"Summon"}]:
 		check(not SpellFx.is_fighter(excluded), "pas de K.O. des mécanismes ou invocations")
