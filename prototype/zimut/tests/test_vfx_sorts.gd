@@ -109,6 +109,7 @@ func _run() -> void:
 	var anomalies: Array[String] = []
 	var classes: Dictionary = {}
 	var motifs := {}
+	var by_class := {}
 	var matrix_rows: int = 0
 	var special: Dictionary = {}
 	var unresolved: Array[String] = []
@@ -143,6 +144,9 @@ func _run() -> void:
 		var profile := SpellFx.cast_profile(caster, name, kind)
 		if profile != "":
 			motifs[profile] = true
+			if not by_class.has(classe):
+				by_class[classe] = {}
+			by_class[classe][name] = profile
 		if profile == "levitate":
 			ck(classe == "Mage" and name in ["Éclair", "Étincelle"], "lévitation réservée au Mage " + name)
 		var max_range: int = int(cols[4])
@@ -221,8 +225,21 @@ func _run() -> void:
 	# ── Lecture réelle de chaque famille dans un arbre de scène ───────────────────
 	var vfx: Node3D = V.new()
 	root.add_child(vfx)
-	ck(motifs.size() == classes.size() + 1 and motifs.has("flames") and motifs.has("levitate"),
-		"deux préparations pour le Mage et une pour chaque autre classe")
+	# Contrôler les affectations réelles : un simple décompte global masquerait
+	# une préparation manquante dans une classe et une variante de trop ailleurs.
+	var mage_spells := {"Boule de feu": "flames", "Éclair": "levitate", "Étincelle": "levitate",
+		"Trait de glace": "crystals", "Explosion": "cinders", "Foudre": "charge_storm"}
+	var mage_profiles: Dictionary = by_class.get("Mage", {})
+	for spell_name: String in mage_spells:
+		ck(mage_profiles.get(spell_name) == mage_spells[spell_name], "préparation du Mage · " + spell_name)
+	for hero: String in classes:
+		var active_profiles := {}
+		for profile: String in (by_class.get(hero, {}) as Dictionary).values():
+			active_profiles[profile] = true
+		if hero == "Mage":
+			ck(active_profiles.size() == 5 and active_profiles.has_all(mage_spells.values()), "cinq préparations pour le Mage")
+		else:
+			ck(active_profiles.size() == 1 and active_profiles.has(hero), "préparation propre à la classe " + hero)
 	var tactical: Node2D = V2D.new()
 	root.add_child(tactical)
 	var caster2 := Node2D.new()
