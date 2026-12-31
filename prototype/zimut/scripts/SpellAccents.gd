@@ -71,7 +71,129 @@ static func play_iso(parent: Node3D, at: Vector3, motif: Motif, heading := 0.0) 
 	_animate(node, motif)
 
 
+## Un seul dessin pour l'impact et sa traîne. À partir de la 12e image,
+## le second mouvement prend le relais avant la disparition du premier.
+const ELEMENTS := [Motif.FIRE, Motif.FROST, Motif.STORM, Motif.LEAVES, Motif.LIGHT, Motif.SHADOW]
+const TOTAL := 24
+const RELAY := 11
+static var _late_frames: Dictionary = {}
+
+
+static func sequence(motif: Motif, frame: int) -> ArrayMesh:
+	if frame < RELAY:
+		return pose(motif, frame)
+	var key := motif * TOTAL + frame
+	if not _late_frames.has(key):
+		var drawing := new()
+		drawing._residue(motif, (frame - RELAY + 0.5) / (TOTAL - RELAY))
+		if frame < FRAMES:
+			_late_frames[key] = drawing._draw_pose(motif, (frame + 0.5) / FRAMES)
+		else:
+			_late_frames[key] = drawing._mesh()
+	return _late_frames[key]
+
+
+static func _element(node: Node, motif: Motif) -> void:
+	node.name = "SpellAccent"
+	node.set("mesh", sequence(motif, 0))
+	# L'animation commence au contact, sans attente supplémentaire pour le tour.
+	var tw := node.create_tween().set_ignore_time_scale(true)
+	var duration := 0.59 if motif in [Motif.STORM, Motif.SHADOW] else 0.69
+	tw.tween_method(func(frame: int) -> void:
+		node.set("mesh", sequence(motif, frame)), 0, TOTAL - 1, duration)
+	tw.tween_callback(node.queue_free)
+
+
+func _residue(motif: Motif, t: float) -> void:
+	var alpha := smoothstep(0.0, 0.24, t) * (1.0 - smoothstep(0.50, 1.0, t))
+	var ink := Color(INK[motif], alpha * 0.86)
+	var rim := Color(EDGE[motif], alpha)
+	var snow := Color(1.0, 1.0, 1.0, alpha)
+	for side: int in [-1, 1]:
+		match motif:
+			Motif.FIRE:
+				# Braises légères entraînées par l'air chaud, scories lourdes en cloche.
+				for i in range(6):
+					var u := clampf((t - 0.023 * i) * 1.13, 0.0, 1.0)
+					var drift := 0.12 * sin(u * TAU + i * 1.77)
+					var y := 0.33 + u * (1.4 + 0.23 * i)
+					if i % 2 == 0:
+						y = 0.78 + (2.6 + 0.24 * i) * u - 4.1 * u * u
+					var p := Vector2(side * (0.50 + i * 0.16 + 0.51 * u + drift), maxf(0.04, y))
+					var tangent := Vector2(side * 0.42, 1.6 if i % 2 else 2.6 + 0.24 * i - 8.2 * u)
+					_shard(p, tangent.normalized() * (0.22 - 0.14 * u), 0.052 * alpha, ink, rim)
+			Motif.FROST:
+				# Givre ramifié, propagation du centre vers les bords puis fracture.
+				for i in range(3):
+					var dir := Vector2(side, (i - 1.0) * 0.40)
+					var u := smoothstep(0.05 * i, 0.56 + i * 0.05, t)
+					var start := Vector2(side * 0.18, 0)
+					var end := start + dir * (1.55 * u)
+					_stroke(start, end, 0.056 * alpha, 0.008, rim, snow)
+					for fork: int in [-1, 1]:
+						var split := start.lerp(end, 0.59)
+						_stroke(split, split + dir.rotated(fork * 0.72) * 0.43 * u, 0.031, 0.0, rim, ink)
+					var air := smoothstep(0.23, 0.96, t)
+					var tip := end + Vector2(side * air * 0.36, air * (2.8 + i * 0.4 - 3.1 * air))
+					_shard(tip, Vector2.from_angle(air * 4.1 + i) * 0.25, 0.09 * alpha, ink, snow)
+			Motif.STORM:
+				# L'arc secondaire suit la trace au sol en remontant une fourche.
+				var last := Vector2(side * 0.32, 0.0)
+				for i in range(1, 8):
+					var u := i / 7.0
+					var zig := (0.18 if i % 2 else -0.18) * (1.0 - t)
+					var p := Vector2(side * (0.40 + 1.20 * u + zig), u * (0.54 + 1.70 * t))
+					var width := alpha * (0.10 - 0.062 * u)
+					_stroke(last, p, width, width * 0.7, ink, rim)
+					_stroke(last, p, width * 0.34, width * 0.21, snow, snow)
+					if i % 2 == 1:
+						_stroke(p, p + Vector2(side * 0.45, -0.27), width * 0.61, 0.0, rim, ink)
+					last = p
+			Motif.LEAVES:
+				# Deux racines émergent puis se couvrent de jeunes pousses.
+				var last := Vector2(side * 0.26, 0.0)
+				for i in range(1, 13):
+					var u := i / 12.0
+					var growth := smoothstep(0.0, 0.48, t)
+					var x := 0.26 + 0.99 * sin(2.15 * u) + 0.12 * sin(8.0 * u)
+					var p := Vector2(side * x, growth * u * u * 1.92)
+					var bark := Color("75442b", alpha)
+					_stroke(last, p, (1.08 - u) * 0.14, (1.0 - u) * 0.14, bark, ink)
+					_stroke(last, p, 0.028 * alpha, 0.012, ink, rim)
+					if i % 3 == 0:
+						var axis := Vector2(side * (0.23 if i % 6 else -0.19), 0.17) * growth
+						_shard(p + axis, axis, 0.10 * alpha, ink, rim)
+					last = p
+			Motif.LIGHT:
+				# Deux rayons descendants, puis une vague de soin basse.
+				for i in range(2):
+					var x := side * (0.62 + i * 0.46)
+					_stroke(Vector2(x + side * 0.29, 2.94), Vector2(x, 2.0 * (1.0 - smoothstep(0.0, 0.48, t))),
+						0.036, 0.092, Color(rim, 0.0), snow)
+				var last := Vector2(side * 0.36, 0.0)
+				for i in range(1, 7):
+					var u := i / 6.0
+					var p := Vector2(side * (0.36 + u * 1.49 * t), 0.32 * sin(u * PI))
+					_stroke(last, p, 0.048, 0.016, rim, ink)
+					last = p
+			Motif.SHADOW:
+				# Fumée repliée vers les lames, avec un liseré irrégulier.
+				var last := Vector2(side * 1.62, -0.2)
+				for i in range(1, 13):
+					var u := i / 12.0
+					var x := 1.62 - (0.53 + 0.43 * t) * u + 0.22 * sin(8.0 * u - t * 5.0)
+					var p := Vector2(side * x, -0.2 + u * (1.32 + t))
+					var w := sin(u * PI) * (0.10 + 0.09 * t)
+					_stroke(last, p, w, w * 0.91, Color("271437", alpha), ink)
+					if i % 6 == 0:
+						_shard(p, Vector2(side * 0.08, 0.15), 0.057, rim, ink)
+					last = p
+
+
 static func _animate(node: Node, motif: Motif) -> void:
+	if motif in ELEMENTS:
+		_element(node, motif)
+		return
 	node.name = "SpellAccent"
 	node.set("mesh", pose(motif, 0))
 	var duration := 0.34 if motif in [Motif.STEEL, Motif.SHADOW, Motif.ARROW] else 0.52
@@ -300,6 +422,10 @@ func _draw_pose(motif: Motif, t: float) -> ArrayMesh:
 			var tip := d * length * spread
 			tip.y = maxf(0.0, tip.y * 0.72 - t*t*1.7)
 			_shard(tip, Vector2.from_angle(i + t*5) * 0.22, 0.14, ink, edge)
+	return _mesh()
+
+
+func _mesh() -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points
@@ -321,7 +447,7 @@ func _fire(t: float, ink: Color, edge: Color, white: Color) -> void:
 			var prev := Vector2.ZERO
 			var normal := Vector2.ZERO
 			var color := edge
-			var segments := 9 - branch
+			var segments := (7 if t >= 0.70 else 9) - branch
 			for i in range(segments + 1):
 				var u := float(i) / segments
 				var f := lerpf(tail, head, u)
@@ -517,8 +643,9 @@ func _shadow_blades(t: float, ink: Color, edge: Color, white: Color) -> void:
 		var prev := Vector2.ZERO
 		var normal := Vector2.ZERO
 		var color := ink
-		for i in range(17):
-			var u := i / 16.0
+		var segments := 11 if t >= 0.70 else 16
+		for i in range(segments + 1):
+			var u := float(i) / segments
 			var a := lerpf(-1.11, 1.14, lerpf(tail, head, u))
 			var p := Vector2(side * (0.20 + radius * cos(a)), 0.86 + side * 1.46 * sin(a))
 			var n := Vector2(1.46 * cos(a), radius * sin(a)).normalized() * side
