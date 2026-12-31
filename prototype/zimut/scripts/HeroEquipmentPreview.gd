@@ -58,7 +58,11 @@ func setup(classe: String, equipment: Dictionary) -> void:
 ## Fit the complete visible silhouette, including a long weapon or shield,
 ## rather than clipping it when the mobile paperdoll becomes narrow.
 func _fit_camera() -> void:
+	# Le conteneur peut être redimensionné avant l’entrée des enfants 3D
+	# dans l’arbre. Le rappel différé de setup reprend alors le cadrage.
 	if not is_instance_valid(_figure) or not is_instance_valid(_camera) or size.y <= 0.0:
+		return
+	if not _camera.is_inside_tree() or not _figure.is_inside_tree():
 		return
 	var aspect := maxf(0.1, size.x / size.y)
 	var inv := _camera.global_transform.affine_inverse()

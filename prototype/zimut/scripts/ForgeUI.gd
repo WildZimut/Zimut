@@ -25,6 +25,8 @@ const ART := "res://assets/ui/forge/"
 
 var _root: Control
 var _inspection: ColorRect
+var _selected_case: Button
+var _selected_caption: Label
 var _save: Dictionary = {}
 var _slot: int = -1
 var _filter: String = "all"
@@ -1027,6 +1029,16 @@ static func _halo_tex() -> Texture2D:
 	return _halo
 
 
+func _slot_style(b: Button, caption: Label, on: bool) -> void:
+	var edge: Color = Color(1.0, 0.78, 0.35) if on else Color(0, 0, 0, 0)
+	for st: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, U.box(Color(0.30, 0.22, 0.12, 0.65) if on else Color(0, 0, 0, 0), edge, 14, 3, 2))
+	caption.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45) if on else U.C_DIM)
+	if on:
+		_selected_case = b
+		_selected_caption = caption
+
+
 func _slot_button(sl: String, eq: Dictionary) -> Control:
 	var on: bool = sl == _gear_slot
 	var it: Dictionary = eq.get(sl, {})
@@ -1034,9 +1046,6 @@ func _slot_button(sl: String, eq: Dictionary) -> Control:
 	b.name = "Slot_" + sl
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(108, 104)
-	var edge: Color = Color(1.0, 0.78, 0.35) if on else Color(0, 0, 0, 0)
-	for st: String in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(st, U.box(Color(0.30, 0.22, 0.12, 0.65) if on else Color(0, 0, 0, 0), edge, 14, 3, 2))
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1048,7 +1057,8 @@ func _slot_button(sl: String, eq: Dictionary) -> Control:
 		else ForgeIcons.empty_vignette(sl, 78.0, {"corner": "▲" if ready else ""})
 	vg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(vg)
-	var l := U.lbl(GearUi.slot_label(sl).to_upper() if sl != "boucle_oreille" else "BOUCLE", 13, Color(1.0, 0.82, 0.45) if on else U.C_DIM)
+	var l := U.lbl(GearUi.slot_label(sl).to_upper() if sl != "boucle_oreille" else "BOUCLE", 13)
+	_slot_style(b, l, on)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
@@ -1071,11 +1081,15 @@ func _slot_button(sl: String, eq: Dictionary) -> Control:
 				b.set_meta("inspected", true)
 				_inspect_worn(sl))
 	b.pressed.connect(func() -> void:
-		if b.get_meta("inspected", false):
+		if b.get_meta("inspected", false) or _gear_slot == sl:
 			return
+		# Changer de case ne doit pas reconstruire le modèle équipé.
+		if is_instance_valid(_selected_case):
+			_slot_style(_selected_case, _selected_caption, false)
+		_slot_style(b, l, true)
 		_gear_slot = sl
 		_message = ""
-		refresh())
+		_refresh_detail())
 	return b
 
 
@@ -2081,19 +2095,22 @@ func _refresh_upgrade_detail() -> void:
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size = Vector2(460, 0)
 	_detail_box.add_child(tip)
-	var ub := U.btn("⚒  AMÉLIORER  (rang %d → %d)" % [rank, int(c["next"])], Color(0.95, 0.65, 0.30), 24, Vector2(0, 60))
-	ub.disabled = not can
-	ub.pressed.connect(func() -> void:
-		var err: String = ProgressionManager.upgrade_item(_save, e)
-		if err == "":
-			Sfx.play("forge")
-		_message_ok = err == ""
-		_message = ("%s amélioré au rang %d !" % [String(it.get("name", "?")), int(c["next"])]) if err == "" else err
-		if err == "":
-			ProgressionManager.write_save(_slot, _save)
-			crafted.emit()
-		refresh())
-	_actions.add_child(ub if fuse_btn == null else fuse_btn)
+	if fuse_btn != null:
+		_actions.add_child(fuse_btn)
+	else:
+		var ub := U.btn("⚒  AMÉLIORER  (rang %d → %d)" % [rank, int(c["next"])], Color(0.95, 0.65, 0.30), 24, Vector2(0, 60))
+		ub.disabled = not can
+		ub.pressed.connect(func() -> void:
+			var err: String = ProgressionManager.upgrade_item(_save, e)
+			if err == "":
+				Sfx.play("forge")
+			_message_ok = err == ""
+			_message = ("%s amélioré au rang %d !" % [String(it.get("name", "?")), int(c["next"])]) if err == "" else err
+			if err == "":
+				ProgressionManager.write_save(_slot, _save)
+				crafted.emit()
+			refresh())
+		_actions.add_child(ub)
 	if _message != "":
 		var ml := U.lbl(_message, 20, U.C_GOOD if _message_ok else U.C_BAD)
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

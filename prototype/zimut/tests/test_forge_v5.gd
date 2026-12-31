@@ -100,6 +100,10 @@ func _run() -> void:
 	await process_frame
 	ck(not pm.hero_equipment(data, "Tank").get("arme", {}).is_empty(), "objet forgé et équipé sur le Tank")
 	ck((data["inventory"] as Array).size() == inv_n, "rien de plus dans le sac")
+	var equipped_model: Node = ui.find_child("HeroBody", true, false)
+	_btn(ui, "Slot_bottes").pressed.emit()
+	await process_frame
+	ck(ui._gear_slot == "bottes" and ui.find_child("HeroBody", true, false) == equipped_model, "choix de la case sans recharger le modèle")
 	var weapon := _btn(ui, "Slot_arme")
 	weapon.button_down.emit()
 	var timer := weapon.get_node("InspectTimer") as Timer
@@ -109,9 +113,14 @@ func _run() -> void:
 	await create_timer(0.55, true, false, true).timeout
 	weapon.button_up.emit()
 	weapon.pressed.emit()
-	ck(ui.find_child("WornInspect", true, false) != null and not weapon.is_queued_for_deletion(), "appui long sans changement de case")
+	ck(ui.find_child("WornInspect", true, false) != null and ui._gear_slot == "bottes", "appui long sans changement de case")
 	_btn(ui, "CloseInspect").pressed.emit()
 	await process_frame
+	weapon.button_down.emit()
+	weapon.button_up.emit()
+	weapon.pressed.emit()
+	await process_frame
+	ck(ui._gear_slot == "arme", "le toucher bref est rétabli après la fiche")
 	_btn(ui, "InspectWorn").pressed.emit()
 	ck(ui.find_child("WornInspect", true, false) != null, "fiche également disponible au toucher simple")
 	_btn(ui, "CloseInspect").pressed.emit()
@@ -194,6 +203,9 @@ func _run() -> void:
 	await process_frame
 	ck((data["inventory"] as Array).size() == 1 and is_same(data["inventory"][0], guarded), "broyage groupé : il ne reste que l'objet fortifié")
 
+	ui.queue_free()
+	await process_frame
+	await process_frame
 	pm.delete_save(4)
 	print("ÉCHECS : %d" % _fails)
 	quit(1 if _fails > 0 else 0)
