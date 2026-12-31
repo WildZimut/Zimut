@@ -23,8 +23,89 @@ const HERO_HEADS := {
 static var _cache: Dictionary = {}
 
 
-static func hero(classe: String, face: bool = false) -> Texture2D:
-	var tex := get_texture({"classe": classe, "team": "player", "entity_type": "Player"})
+## Une capture par apparence. Un seul rendu ponctuel à la fois sur mobile.
+const SNAPSHOT := Vector2i(240, 384)
+const MAX_LOOKS := 12
+static var _dressed: Dictionary = {}
+static var _pending: Array[Dictionary] = []
+
+
+static func appearance_key(classe: String, eq: Dictionary) -> String:
+	var look := EquipmentLook.describe(eq)
+	var weapon: Dictionary = eq.get("arme", {})
+	look.two_handed = ItemRules.is_two_handed(weapon)
+	look.spear = String(weapon.get("name", "")).to_lower().contains("lance")
+	if look.shield:
+		look.shield_material = EquipmentLook.material_kind(eq.bouclier)
+	for jewel in ["bague", "collier", "boucle_oreille"]:
+		look[jewel] = not (eq.get(jewel, {}) as Dictionary).is_empty()
+	return classe + str(look)
+
+
+static func _portrait(classe: String, eq: Dictionary) -> Texture2D:
+	var base: Texture2D = HERO_ART[classe]
+	if eq.is_empty() or DisplayServer.get_name() == "headless":
+		return base
+	var key := appearance_key(classe, eq)
+	if _dressed.has(key):
+		return _dressed[key]
+	var img := base.get_image()
+	if img == null or img.is_empty() or (img.is_compressed() and img.decompress() != OK):
+		return base
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGBA8)
+	img.resize(SNAPSHOT.x, SNAPSHOT.y)
+	# Le visage et le corps référencent la même texture, mise à jour en place.
+	var tex := ImageTexture.create_from_image(img)
+	tex.set_meta("hero_face", Rect2(46, 9, 148, 148))
+	if _dressed.size() >= MAX_LOOKS:
+		_dressed.erase(_dressed.keys()[0])
+	_dressed[key] = tex
+	_pending.append({"classe": classe, "eq": eq.duplicate(true), "texture": tex})
+	if _pending.size() == 1:
+		_render_next.call_deferred()
+	return tex
+
+
+static func _render_next() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		_pending.clear()
+		return
+	var job := _pending[0]
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.size = SNAPSHOT
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var figure := HeroGearRig.build(job.classe, job.eq, false)
+	vp.add_child(figure)
+	figure.rotation.y = HeroEquipmentPreview.VIEW_YAW
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 2.65
+	camera.position = Vector3(0, 1.18, 5)
+	vp.add_child(camera)
+	tree.root.add_child(vp)
+	camera.current = true
+	figure.combat_pose("idle", 0.0)
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(vp):
+		var img := vp.get_texture().get_image()
+		if img != null and img.get_size() == SNAPSHOT and img.get_used_rect().has_area():
+			img.convert(Image.FORMAT_RGBA8)
+			job.texture.update(img)
+		vp.queue_free()
+	_pending.pop_front()
+	if not _pending.is_empty():
+		_render_next.call_deferred()
+
+
+static func hero(classe: String, face: bool = false, save: Variant = null) -> Texture2D:
+	var entity := {"classe": classe, "team": "player", "entity_type": "Player"}
+	if save is Dictionary:
+		entity.equipment = HeroGearRig.equipment(save, classe)
+	var tex := get_texture(entity)
 	if not face or tex == null:
 		return tex
 	var portrait := AtlasTexture.new()
@@ -38,7 +119,8 @@ static func get_texture(entity: Dictionary) -> Texture2D:
 	if entity.get("team", "") == "player":
 		var classe: String = entity.get("classe", "")
 		if entity.get("entity_type", "Player") == "Player" and HERO_ART.has(classe):
-			return HERO_ART[classe]
+			var eq: Dictionary = entity.equipment if entity.has("equipment") else HeroGearRig.equipment(HeroGearRig.active_save(), classe)
+			return _portrait(classe, eq)
 		folders = ["players", "enemies"]
 	if entity.get("entity_type", "") == "Summon":
 		folders = ["summons", "enemies", "players"]
@@ -70,6 +152,8 @@ static func get_texture(entity: Dictionary) -> Texture2D:
 
 ## Zone carrée du haut du sprite (visage) pour les portraits.
 static func head_region(tex: Texture2D) -> Rect2:
+	if tex.has_meta("hero_face"):
+		return tex.get_meta("hero_face")
 	for classe: String in HERO_ART:
 		if tex == HERO_ART[classe]:
 			return HERO_HEADS[classe]

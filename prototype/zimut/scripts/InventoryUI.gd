@@ -351,13 +351,25 @@ func _make_row(e: Dictionary) -> Button:
 	var owner_txt: String = "Libre" if String(e["owner"]) == "" else "Porté : %s" % String(e["owner"])
 	var ow := U.lbl(owner_txt, 17, C_DIM if String(e["owner"]) == "" else C_GOOD)
 	ow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	ow.offset_left = -230
-	ow.offset_right = -14
+	ow.offset_left = -355
+	ow.offset_right = -166
 	ow.offset_top = -14
 	ow.offset_bottom = 14
 	ow.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(ow)
+	var worn := not String(e.owner).is_empty()
+	var detail := U.btn("DÉTAILS" if worn else "COMPARER", Color("#50749b"), 16, Vector2(144, 52))
+	detail.name = "InspectInventory"
+	detail.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	detail.offset_left = -154
+	detail.offset_right = -10
+	detail.offset_top = -26
+	detail.offset_bottom = 26
+	detail.pressed.connect(GearUi.inspect.bind(_root, _save, it, String(e.slot) if worn else GearUi.slot_of(it), String(e.owner), worn))
+	b.add_child(detail)
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.text = GearUi.item_text(it)
 	b.pressed.connect(func() -> void: _toggle(key))
 	_style_row(b, e, _sel.has(key))
@@ -369,7 +381,7 @@ func _style_row(b: Button, e: Dictionary, selected: bool) -> void:
 	var edge: Color = ItemRules.rarity_color(it)
 	var sb: StyleBoxFlat = U.box(C_CARD_SEL if selected else C_CARD, C_GOLD if selected else edge.darkened(0.25), 12, 3 if selected else 2, 10)
 	sb.content_margin_left = 128
-	sb.content_margin_right = 240
+	sb.content_margin_right = 365
 	b.add_theme_stylebox_override("normal", sb)
 	b.add_theme_stylebox_override("hover", sb)
 	b.add_theme_stylebox_override("pressed", sb)

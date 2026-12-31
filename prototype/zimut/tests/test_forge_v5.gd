@@ -86,6 +86,27 @@ func _run() -> void:
 		if ui.find_child("Sug_" + k, true, false) != null:
 			n_sug += 1
 	ck(n_sug >= 1 and n_sug <= 3, "au plus 3 propositions (%d)" % n_sug)
+	# Un espadon fait perdre le bouclier et le palier de Fer, mais complète le Cuir.
+	var gear := {"arme": {"name": "Épée", "set": "fer", "force": 2},
+		"bouclier": {"name": "Rondache", "set": "fer", "defense": 6},
+		"gants": {"name": "Gants", "set": "cuir"}}
+	var original := gear.duplicate(true)
+	var sword := {"name": "Espadon", "type": "Épée (2 mains)", "set": "cuir", "force": 8}
+	var swap: Dictionary = rules.preview_swap(gear, "arme", sword)
+	ck(gear == original and swap.shield and not swap.equipment.has("bouclier"), "aperçu sans modifier les objets portés")
+	ck(swap.before.stats.defense == 10 and swap.after.stats.defense == 0 and swap.after.stats.agility == 4 and swap.after.stats.vita == 10, "cumul des paliers après échange")
+	ck("Perdu" in str(swap.sets) and "Acquis" in str(swap.sets), "paliers perdus et acquis")
+	ck(rules.preview_swap(swap.equipment, "bouclier", gear.bouclier).has("error"), "bouclier bloqué par l’espadon")
+	var snapshot := data.duplicate(true)
+	_btn(ui, "CompareGear").pressed.emit()
+	await process_frame
+	await process_frame
+	var compare_panel := ui.find_child("ComparisonPanel", true, false) as Control
+	var frame: Rect2 = ui._root.get_global_rect()
+	ck(frame.encloses(compare_panel.get_global_rect()) and frame.get_center().distance_to(compare_panel.get_global_rect().get_center()) < 2.0, "comparaison centrée et contenue")
+	_btn(ui, "CloseComparison").pressed.emit()
+	await process_frame
+	ck(data == snapshot and ui.find_child("GearComparison", true, false) == null, "comparaison fermée sans modification de la sauvegarde")
 	# Priorités
 	var before: Array = FA.priorities(data, "Tank")
 	ck(before == ["vita", "defense"], "priorités par défaut du Tank : Vitalité, Défense (%s)" % str(before))

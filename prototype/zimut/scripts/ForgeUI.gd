@@ -864,7 +864,7 @@ func _hero_button(cl: String) -> Control:
 	v.add_theme_constant_override("separation", 0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	b.add_child(v)
-	var pic: Control = U.portrait(cl, 54.0)
+	var pic: Control = U.portrait(cl, 54.0, "player", _save)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(pic)
@@ -996,7 +996,7 @@ func _doll() -> Control:
 	else:
 		var body := TextureRect.new()
 		body.name = "HeroBody"
-		body.texture = Portraits.get_texture({"classe": _hero, "team": "player", "entity_type": "Player"})
+		body.texture = Portraits.hero(_hero, false, _save)
 		body.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		body.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1107,19 +1107,11 @@ func _close_inspection() -> void:
 
 
 func _info_line(parent: Control, text: String, color: Color = U.C_TXT, px: int = 20) -> void:
-	if text.is_empty():
+	if text.is_empty() or text == "-":
 		return
 	var line := U.lbl(text, px, color)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(line)
-
-
-func _bonus_text(stats: Dictionary, fx: Dictionary) -> String:
-	var parts := ItemRules.fx_lines(fx)
-	var stats_text := ItemRules.stat_line(stats)
-	if not stats_text.is_empty():
-		parts.push_front(stats_text)
-	return "  ·  ".join(parts)
 
 
 func _inspect_worn(sl: String) -> void:
@@ -1130,8 +1122,6 @@ func _inspect_worn(sl: String) -> void:
 	if it.is_empty():
 		return
 	var accent := ItemRules.rarity_color(it).lightened(0.25)
-	var green := Color("#91e4aa")
-	var gold := Color("#f6cb80")
 	_inspection = ColorRect.new()
 	_inspection.name = "WornInspect"
 	_inspection.color = Color(0.02, 0.015, 0.02, 0.78)
@@ -1175,27 +1165,14 @@ func _inspect_worn(sl: String) -> void:
 	var effect := String(it.get("effect", ""))
 	var effects := ItemRules.fx_lines(ItemRules.parse_effect(effect))
 	_info_line(lines, "  ·  ".join(effects) if not effects.is_empty() else effect, accent)
-	var progress := ItemRules.set_progress(it, eq)
-	if progress.is_empty():
-		_info_line(lines, "Cet objet ne fait partie d’aucune panoplie.", U.C_DIM)
-		return
-	lines.add_child(HSeparator.new())
-	var count: int = progress.pieces.size()
-	_info_line(lines, "%s  ·  %d %s" % [progress.label, count, "pièce portée" if count == 1 else "pièces portées"], gold, 23)
-	_info_line(lines, "  ·  ".join(progress.pieces), U.C_DIM, 17)
-	var active := _bonus_text(progress.active.stats, progress.active.fx)
-	if active.is_empty():
-		_info_line(lines, "Aucun bonus de panoplie actif", U.C_DIM)
-	else:
-		_info_line(lines, "Cumul actif   " + active, green)
-	var tiers: Array = progress.bonus.keys()
-	tiers.sort()
-	for need: int in tiers:
-		var tier: Dictionary = progress.bonus[need]
-		var missing := need - count
-		var state := "Actif" if missing <= 0 else ("Encore 1 pièce" if missing == 1 else "Encore %d pièces" % missing)
-		_info_line(lines, "%d pièces  ·  %s  —  %s" % [need, state, _bonus_text(tier, tier.get("fx", {}))],
-			green if missing <= 0 else gold, 18)
+	GearUi.set_details(lines, it, eq)
+
+
+func _compare_button(item: Dictionary, slot: String, cls: String) -> Button:
+	var compare := U.btn("COMPARER L’ÉQUIPEMENT", Color("#50749b"), 16, Vector2(0, 48))
+	compare.name = "CompareGear"
+	compare.pressed.connect(GearUi.inspect.bind(_root, _save, item, slot, cls))
+	return compare
 
 
 ## Lignes « Force 24 → 31 ▲ +7 » : les caractéristiques qui bougent, priorités d'abord.
@@ -1330,9 +1307,10 @@ func _suggestion_card(sug: Dictionary, cur: Dictionary, prio: Array) -> Control:
 	var fx: Array[String] = ItemRules.fx_lines(ItemRules.parse_effect(String(item.get("effect", ""))))
 	for l: String in fx:
 		v.add_child(U.lbl("✦ " + l, 15, Color(0.78, 0.68, 1.0)))
-	var vd := U.lbl("Verdict : " + _verdict(sug, cur, prio), 16, U.C_TXT)
+	var vd := U.lbl("Objet seul · " + _verdict(sug, cur, prio), 16, U.C_TXT)
 	vd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(vd)
+	v.add_child(_compare_button(item, _gear_slot, _hero))
 	# Coût
 	var costs := HFlowContainer.new()
 	costs.add_theme_constant_override("h_separation", 6)
@@ -1748,7 +1726,7 @@ func _refresh_detail() -> void:
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		b.add_child(v)
-		var pic := U.portrait(classe, 38.0)
+		var pic := U.portrait(classe, 38.0, "player", _save)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(pic)
@@ -1795,6 +1773,8 @@ func _refresh_detail() -> void:
 	if sk != "":
 		_detail_box.add_child(U.lbl("◈ " + String(ItemRules.SETS[sk]["label"]), 17, Color(0.75, 0.65, 1.0)))
 
+	if not member.is_empty():
+		_detail_box.add_child(_compare_button(item, slot, String(member.classe)))
 	var res_start: int = _detail_box.get_child_count()
 	# Ressources nécessaires
 	_detail_box.add_child(U.lbl("RESSOURCES", 17, U.C_DIM))
@@ -1963,7 +1943,7 @@ func _refresh_upgrade_list() -> void:
 		tile.offset_bottom = 35
 		b.add_child(tile)
 		if owner_cls != "":                      # V126 : le héros qui porte l'objet
-			var face: Control = U.portrait(owner_cls, 60.0)
+			var face: Control = U.portrait(owner_cls, 60.0, "player", _save)
 			face.name = "Porteur"
 			face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			face.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
@@ -2002,7 +1982,7 @@ func _refresh_upgrade_detail() -> void:
 		var orow := HBoxContainer.new()
 		orow.name = "PorteurDetail"
 		orow.add_theme_constant_override("separation", 8)
-		orow.add_child(U.portrait(owner_cls, 44.0))
+		orow.add_child(U.portrait(owner_cls, 44.0, "player", _save))
 		orow.add_child(U.lbl("Porté par %s" % owner_cls, 19, U.C_TXT))
 		hv.add_child(orow)
 	# Liens : même objet, autres onglets
@@ -2830,7 +2810,7 @@ func _refresh_fortify_detail() -> void:
 		var orow := HBoxContainer.new()
 		orow.name = "PorteurDetail"
 		orow.add_theme_constant_override("separation", 8)
-		orow.add_child(U.portrait(owner_cls, 44.0))
+		orow.add_child(U.portrait(owner_cls, 44.0, "player", _save))
 		orow.add_child(U.lbl("Porté par %s" % owner_cls, 19, U.C_TXT))
 		hv.add_child(orow)
 	var base_line := U.lbl(_base_stat_line(it), 19, U.C_TXT)

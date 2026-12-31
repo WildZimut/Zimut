@@ -184,7 +184,7 @@ func _fill_view(v: ConquestCityView) -> void:
 	v.troops = ConquestSystem.troops(conq, _city_id)
 	var hero: String = ConquestSystem.hero_of(conq, _city_id)
 	if hero != "":
-		v.hero_tex = Portraits.hero(hero)
+		v.hero_tex = Portraits.hero(hero, false, _save)
 	var used: int = ConquestSystem.buildings_of(conq, _city_id).size()
 	var slots: int = ConquestSystem.building_slots(conq, _city_id)
 	for key: String in ProgressionManager.CONQUEST_BUILDINGS.keys():
