@@ -128,6 +128,35 @@ func _check_stance(h: Adv3DHeroRig, cls: String) -> void:
 		check(h.hips.transform.is_equal_approx(home), cls + " retour de frappe " + role)
 
 
+func _check_spell(h: Adv3DHeroRig, cls: String) -> void:
+	var spell: String = {"Chasseur": "Tir précis", "Tank": "Charge", "Assassin": "Fente",
+		"Heal": "Prière", "Mage": "Boule de feu", "Sylvain": "Ronce"}[cls]
+	var role := "attack" if cls in ["Chasseur", "Tank", "Assassin"] else "cast"
+	h.combat_pose(role, 0.49)
+	var ordinary := h.chest.global_transform
+	h.combat_pose(role, 0.49, 1.0, spell)
+	check(not ordinary.is_equal_approx(h.chest.global_transform), cls + " geste propre au sort")
+	for frame in range(41):
+		h.combat_pose(role, frame / 40.0, 1.0, spell)
+		check(h.head.global_transform.is_finite(), cls + " squelette fini")
+		if cls == "Chasseur" and frame >= 12 and frame <= 26:
+			check(h.shins[1].global_position.y < 0.16, "genou arrière abaissé")
+			for i in range(2):
+				var sk := h.ankles[i]
+				var pivot := sk.get_bone_rest(1).origin
+				var rot := Basis(sk.get_bone_pose_rotation(1))
+				var low := INF
+				for point in h._soles[i]:
+					low = minf(low, h.shins[i].to_global(pivot + rot * (point - pivot)).y)
+				check(absf(low) < 0.002, "pointe et pied avant au sol")
+	h.combat_pose("idle", 0.3)
+	var back := h.torso.rotation.x
+	h.combat_pose("idle", 0.3, 1.0, "", 0.07)
+	check(h.torso.rotation.x > back + 0.1, cls + " garde fatiguée")
+	h.combat_pose("idle", 0.3)
+	check(is_equal_approx(h.torso.rotation.x, back), cls + " garde restaurée après soin")
+
+
 func check_portrait(h: Adv3DHeroRig, cls: String) -> void:
 	for node: MeshInstance3D in h.find_children("*","MeshInstance3D",true,false):
 		var mat := node.material_override as ShaderMaterial
@@ -138,6 +167,7 @@ func check_portrait(h: Adv3DHeroRig, cls: String) -> void:
 	if cls in ["Tank","Sylvain"]: kit.bouclier = {"name":"fer"}
 	HeroGearRig.apply(h,kit)
 	_check_stance(h,cls)
+	_check_spell(h,cls)
 	check_hand(h,cls)
 	if cls=="Tank": check_hammer(h)
 	var source := HeroGlb.parts(cls)
