@@ -145,6 +145,10 @@ func _maybe_prepare(e: Dictionary) -> void:
 			or e.get("terrain", false) or e.get("beacon", false):
 		return
 	var boss: bool = bool(e.get("boss", false))
+	if boss and e.has("fissure_due"):
+		if not gm.pending_danger_of(e) and not Combat.has_status(e, "stun"):
+			_fissure(e)
+		return
 	var trio: bool = not boss and not gm.fight_is_boss and gm.players.size() == 3 and _smart(e)
 	# En classique, une seule alerte et seulement contre un groupe serré.
 	if not gm.dynamic_rules and (not trio or not gm.dangers.is_empty() or gm.fight_dungeon_room > 0):
@@ -187,6 +191,77 @@ func _maybe_prepare(e: Dictionary) -> void:
 	e["danger_cd"] = 1 if boss else 2
 
 
+## Une sortie différente par héros. Réattribuer une case déjà réservée
+## si le premier héros dispose d'un autre chemin et le second non.
+func _reserve_exit(uid: int, choices: Dictionary, taken: Dictionary, seen: Dictionary) -> bool:
+	for cell: Vector2i in choices[uid]:
+		if seen.has(cell):
+			continue
+		seen[cell] = true
+		if not taken.has(cell) or _reserve_exit(taken[cell], choices, taken, seen):
+			taken[cell] = uid
+			return true
+	return false
+
+
+## Options du tour de réponse, mises en cache pour les zones candidates.
+## Garder une sortie aussi pour les cibles d'une alerte antérieure.
+func _escape_routes(heroes: Array, zone: Rect2i, options: Dictionary) -> bool:
+	var gm: Node = game_manager
+	var choices := {}
+	var taken := {}
+	for hero: Dictionary in heroes:
+		var pos: Vector2i = gm.pos_of(hero)
+		var warned: bool = gm.danger_at(pos, "player")
+		if not warned and not zone.has_point(pos):
+			continue
+		if (warned and zone.has_point(pos)) or Combat.has_status(hero, "root") or Combat.has_status(hero, "stun"):
+			return false
+		if not options.has(hero.uid):
+			var budget := maxi(0, int(hero.max_pm) - int(Combat.status_value(hero, "slow"))
+				+ mini(0, BiomeEffects.pm_bonus(gm.fight_biome, gm.turn_count + 1)))
+			if gm.fight_dungeon_room == 3:
+				budget = mini(budget, Dungeons.ROOM_GLIDE_PM)
+			options[hero.uid] = gm.compute_reach(hero, budget).cost.keys()
+		var exits: Array[Vector2i] = []
+		for c: Vector2i in options[hero.uid]:
+			if not zone.has_point(c) and not gm.danger_at(c, "player") and gm.is_free(c):
+				exits.append(c)
+		choices[hero.uid] = exits
+		if not _reserve_exit(hero.uid, choices, taken, {}):
+			return false
+	return true
+
+
+## Au passage en furie, le Gardien du Brasier vise l'alignement le plus
+## fourni. Les cases annoncées sont figées jusqu'à son prochain tour.
+func _fissure(e: Dictionary) -> void:
+	var gm: Node = game_manager
+	var heroes: Array = []
+	for hero: Dictionary in gm.players:
+		if hero.get("entity_type") == "Player" and SylveEncounter.visible(gm, e, hero):
+			heroes.append(hero)
+	var best := Rect2i()
+	var score := -INF
+	var options := {}
+	for hero: Dictionary in heroes:
+		var center: Vector2i = gm.pos_of(hero)
+		var dist := Combat.manhattan(gm.pos_of(e), center)
+		if dist > DANGER_RANGE:
+			continue
+		for axis: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var zone := Rect2i(center - axis * 3, Vector2i.ONE + axis * 6)
+			var value := -float(dist)
+			for other: Dictionary in heroes:
+				if zone.has_point(gm.pos_of(other)):
+					value += 10.0
+			if value > score and _escape_routes(heroes, zone, options):
+				score = value
+				best = zone
+	if best.has_area():
+		gm.prepare_fissure(e, best)
+
+
 ## Contre trois héros visibles, les monstres ordinaires répartissent leurs
 ## zones plutôt que d’empiler les alertes sur la même case. On vérifie les
 ## sorties à l’annonce avec le tacle, les obstacles et les autres alertes.
@@ -208,33 +283,15 @@ func _trio_warning(e: Dictionary) -> bool:
 		if dist > DANGER_RANGE or gm.danger_at(center, "player"):
 			continue
 		var score := -float(dist)
-		var safe := true
 		var threatened := 0
 		var zone := Rect2i(center - Vector2i.ONE, Vector2i(3, 3))
 		for other: Dictionary in heroes:
 			var pos: Vector2i = gm.pos_of(other)
 			if not zone.has_point(pos):
 				continue
-			if gm.danger_at(pos, "player") or Combat.has_status(other, "root") or Combat.has_status(other, "stun"):
-				safe = false
-				break
-			if not options.has(other.uid):
-				var budget := maxi(0, int(other.max_pm) - int(Combat.status_value(other, "slow"))
-					+ mini(0, BiomeEffects.pm_bonus(gm.fight_biome, gm.turn_count + 1)))
-				if gm.fight_dungeon_room == 3:
-					budget = mini(budget, Dungeons.ROOM_GLIDE_PM)
-				options[other.uid] = gm.compute_reach(other, budget).cost.keys()
-			var exit_found := false
-			for c: Vector2i in options[other.uid]:
-				if not zone.has_point(c) and not gm.danger_at(c, "player"):
-					exit_found = true
-					break
-			if not exit_found:
-				safe = false
-				break
 			threatened += 1
 			score += 10.0
-		if safe and (gm.dynamic_rules or threatened >= 2) and score > best_score:
+		if (gm.dynamic_rules or threatened >= 2) and score > best_score and _escape_routes(heroes, zone, options):
 			best_score = score
 			best = center
 	if best.x >= 0:
@@ -270,7 +327,7 @@ func plan(e: Dictionary, acted: bool = false, previous := Vector2i(-1, -1)) -> D
 		return SylveEncounter.plan(self, e, acted)
 	# règles dynamiques : sortir d'abord d'une zone préparée par l'adversaire
 	if int(e["current_pm"]) > 0 and not Combat.has_status(e, "root") \
-			and (game_manager.dynamic_rules or game_manager.dangers.any(func(zone: Dictionary) -> bool: return zone.get("interruptible", false))) \
+			and (game_manager.dynamic_rules or game_manager.dangers.any(func(zone: Dictionary) -> bool: return zone.get("interruptible", false) or zone.get("sylve_roots", false))) \
 			and game_manager.danger_at(game_manager.pos_of(e), String(e["team"])):
 		var away: Dictionary = _plan_move(e)
 		if not away.is_empty():
@@ -333,7 +390,8 @@ func _sylve_hero(e: Dictionary) -> bool:
 ## Une case de tir dans la charge serait aussitôt abandonnée par l'esquive automatique.
 func _avoid_charge(e: Dictionary, start: Vector2i) -> bool:
 	var gm: Node = game_manager
-	return gm.dynamic_rules and not gm.dangers.is_empty() and _sylve_hero(e) \
+	return not gm.dangers.is_empty() and e.get("entity_type") == "Player" \
+			and (gm.dynamic_rules or gm.dangers.any(func(d: Dictionary) -> bool: return d.get("interruptible", false) or d.get("sylve_roots", false))) \
 			and not gm.danger_at(start, e.team)
 
 
@@ -767,6 +825,31 @@ func _formation_score(e: Dictionary, t: Dictionary, p: Dictionary, d: int) -> fl
 	return 0.0
 
 
+## Dégager un allié blessé au contact. Ne pas déplacer gratuitement
+## l'assaillant au contact d'un autre partenaire en difficulté.
+func _protects_ally(e: Dictionary, t: Dictionary, p: Dictionary) -> bool:
+	if p.push <= 0 and p.pull <= 0:
+		return false
+	var gm: Node = game_manager
+	var freed := false
+	var path: Array = []
+	for ally: Dictionary in gm.enemies:
+		if ally.uid == e.uid or not gm.is_alive(ally) or ally.get("entity_type") != "Enemy":
+			continue
+		if ally.get("terrain", false) or ally.get("beacon", false) or gm.hp_ratio(ally) > RESCUE_RATIO:
+			continue
+		if path.is_empty():
+			path = gm.preview_displacement(e, t, maxi(p.push, p.pull), p.pull > 0).get("path", [])
+			if path.is_empty():
+				return false
+		var cell: Vector2i = gm.pos_of(ally)
+		if Combat.manhattan(cell, path.back()) <= 1:
+			return false
+		if Combat.manhattan(cell, gm.pos_of(t)) == 1:
+			freed = true
+	return freed
+
+
 ## Position de tir réelle ou simulée. La pince est rompue dès qu'un
 ## partenaire est déplacé ou neutralisé. Ces points ne sont pas des dégâts.
 func _response_score(e: Dictionary, t: Dictionary, p: Dictionary) -> float:
@@ -776,7 +859,7 @@ func _response_score(e: Dictionary, t: Dictionary, p: Dictionary) -> float:
 	var here: Vector2i = gm.pos_of(e)
 	var target: Vector2i = gm.pos_of(t)
 	var d := Combat.manhattan(here, target)
-	var score := 0.0
+	var score := 13.0 if _protects_ally(e, t, p) else 0.0
 	if d == 1 and gm.enemies.size() > 1:
 		var partner: Dictionary = gm.entity_at(target + (target - here))
 		if partner.get("entity_type") == "Enemy" and gm.is_alive(partner) and not Combat.has_status(partner, "stun"):
@@ -811,6 +894,8 @@ func _tactic_cue(e: Dictionary, t: Dictionary, spell: Dictionary) -> String:
 	var score := _response_score(e, t, p) if p.kind == "attack" else 0.0
 	if score <= 0.0:
 		return ""
+	if _protects_ally(e, t, p):
+		return "Dégagement"
 	if int(p.pull) > 0 and _pull_to_partner(e, t, p.pull):
 		return "Embuscade"
 	var d := Combat.manhattan(game_manager.pos_of(e), game_manager.pos_of(t))
@@ -1195,9 +1280,10 @@ func _plan_move(e: Dictionary) -> Dictionary:
 	var dmap: Dictionary = _dist_map(tpos, bool(e.get("fly", false)))
 	var reach: Dictionary = gm.compute_reach(e)
 	var best_cell: Vector2i = epos
+	var avoid_zone := _avoid_charge(e, epos)
 	var best_score: float = _cell_score(e, epos, tpos, dmap, desired, reach_rng, 0)
 	for c: Vector2i in reach["cost"].keys():
-		if c == epos:
+		if c == epos or (avoid_zone and gm.danger_at(c, e.team)):
 			continue
 		var sc: float = _cell_score(e, c, tpos, dmap, desired, reach_rng, int(reach["cost"][c]))
 		sc -= _path_risk(reach, epos, c)
