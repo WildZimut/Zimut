@@ -1133,11 +1133,16 @@ func update_entity_display() -> void:
 func _sync_now() -> void:
 	_dirty = false
 	var alive: Dictionary = {}
-	for e: Dictionary in game_manager.all_entities():
+	var units: Array = game_manager.all_entities()
+	for e: Dictionary in units:
 		var uid: int = int(e["uid"])
 		alive[uid] = true
 		var v: Node3D = _ensure_view(e)
 		v.set_meta("entity", e)
+		var actor := _body(v) as AdvIsoActor
+		if actor != null and actor.uses_modular_renderer():
+			actor.watch_yaw = CombatFacing.watch(e, units)
+			actor.combat_vitality = float(e.get("current_pv", 1)) / maxf(1.0, float(e.get("max_pv", 1)))
 		v.position = cell_world(game_manager.pos_of(e))
 		_update_label(v, e)
 	for uid2: int in views.keys():
@@ -2226,12 +2231,12 @@ func _face_point(v: Node3D, p: Vector3) -> void:
 		_orient(b, d)
 
 
-func _role(v: Node3D, role: String, hit_strength: float = 1.0) -> float:
+func _role(v: Node3D, role: String, hit_strength: float = 1.0, spell := "") -> float:
 	var b: Node3D = _body(v)
 	if b is CombatSprite:
 		return (b as CombatSprite).play_role(role)
 	if b is AdvIsoActor:
-		return (b as AdvIsoActor).play_role(role, hit_strength)
+		return (b as AdvIsoActor).play_role(role, hit_strength, spell)
 	if b is AdvIsoProcActor:
 		return (b as AdvIsoProcActor).play_role(role)
 	return 0.0
@@ -2524,8 +2529,13 @@ func _play_cast(d: Dictionary) -> void:
 			gesture = "attack"
 		if sheet != null and sheet.has_volley() and (style == "volley" or (style == "arrow" and d.get("cells", []).size() > 1)):
 			gesture = "volley"
-		var dur: float = _role(v, gesture)
+		var modular := _body(v) as AdvIsoActor
+		if modular != null and modular.uses_modular_renderer() and d.get("kind") == "attack" and d.get("dtype") == "phys":
+			gesture = "ranged" if ranged else "attack"
+		var dur: float = _role(v, gesture, 1.0, String(d.get("spell", "")))
 		var release := minf(0.38, dur * 0.55) if dur > 0.0 else 0.20
+		if modular != null and modular.uses_modular_renderer():
+			release = dur * 0.49
 		if sheet != null:
 			release = sheet.release_delay()
 			from_w = v.position + sheet.weapon_tip(from_w - v.position)

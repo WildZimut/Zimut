@@ -885,6 +885,110 @@ const ATTACK_STANCES := {
 }
 
 
+## Les mouvements sont évalués à partir de la phase, même en cas de saut
+## d'image. Seuls les sorts munis de leur vrai arc adoptent le tir bas.
+var _kneel := 0.0
+var _drive := 0.0
+var _slam := 0.0
+var _rapid := 0.0
+var _kick := 0.0
+
+
+func _spell_gesture(spell: String, p: float, wind: float, release: float) -> void:
+	var cls := String(get_meta("hero_class", ""))
+	var open := smoothstep(0.0, 0.26, p) * (1.0 - smoothstep(0.70, 1.0, p))
+	var strike := smoothstep(0.24, 0.49, p) * (1.0 - smoothstep(0.51, 0.85, p))
+	var follow := smoothstep(0.47, 0.64, p) * (1.0 - smoothstep(0.64, 0.94, p))
+	if weapon_kind == "bow":
+		if spell in ["Tir précis", "Tir ciblé", "Tir de grâce", "Tir perçant ultime"]:
+			_kneel = open
+			torso.rotation.x += 0.11 * open
+			head.rotation.x -= 0.09 * open
+		elif spell in ["Tir en rafale", "Volée de flèches", "Tir de dispersion"]:
+			_rapid = open
+			cape.rotation.z += 0.24 * sin(p * TAU) * open
+		elif spell in ["Tir explosif", "Tir de recul", "Tir légendaire", "Flèche du destin"]:
+			_kick = smoothstep(0.47, 0.57, p) * (1.0 - smoothstep(0.57, 0.84, p))
+			chest.rotation.x -= 0.24 * _kick
+			head.rotation.x += 0.17 * _kick
+			cape.rotation.x += 0.34 * follow
+		return
+	match cls:
+		"Tank":
+			if spell in ["Protection", "Garde haute", "Rempart", "Bouclier légendaire", "Coup de bouclier", "Charge", "Charge du titan", "Revers de bouclier"]:
+				var rush := spell in ["Charge", "Charge du titan", "Coup de bouclier", "Revers de bouclier"]
+				_drive = strike if rush else 0.0
+				chest.rotation.y += 0.42 * open
+				torso.rotation.x += 0.24 * _drive
+				head.rotation.y -= 0.35 * open
+				if not two_handed and weapon_kind != "dual":
+					arms[0].rotation = arms[0].rotation.lerp(Vector3(-0.54 - 0.78 * _drive, -0.21, -0.43), open)
+					fores[0].rotation.x = lerpf(fores[0].rotation.x, -1.32 + 0.9 * _drive, open)
+			elif _is_heavy_grip() or two_handed:
+				_slam = strike
+				torso.rotation.x += 0.27 * strike - 0.19 * wind
+				chest.rotation.y -= 0.32 * wind
+				cape.rotation.x += 0.40 * follow
+		"Assassin":
+			_drive = 0.78 * strike
+			torso.rotation.x += 0.21 * strike
+			if weapon_kind == "dual":
+				# Deux coupes décalées, une seule résolution des dégâts.
+				var first := smoothstep(0.12, 0.36, p) * (1.0 - smoothstep(0.37, 0.64, p))
+				var second := smoothstep(0.35, 0.56, p) * (1.0 - smoothstep(0.56, 0.86, p))
+				chest.rotation.y += 0.52 * first - 0.65 * second
+				for i in range(2):
+					var cut := first if i == 0 else second
+					var side := -1.0 if i == 0 else 1.0
+					arms[i].rotation = arms[i].rotation.lerp(Vector3(-1.22, -side * 0.57, side * 0.38), cut)
+					fores[i].rotation.x = lerpf(fores[i].rotation.x, -0.26, cut)
+			elif not two_handed:
+				arms[1].rotation.x -= 0.32 * strike
+				fores[1].rotation.x += 0.28 * strike
+		"Mage":
+			# Les mains se rapprochent du foyer avant la poussée.
+			torso.rotation.x += 0.25 * strike - 0.14 * wind
+			head.rotation.x -= 0.13 * strike
+			chest.rotation.y += 0.33 * wind - 0.20 * strike
+			if not two_handed:
+				arms[0].rotation.z += 0.61 * wind - 0.47 * strike
+				fores[0].rotation.x -= 0.72 * wind
+				if not has_ferrule:
+					arms[1].rotation.z -= 0.49 * wind - 0.38 * strike
+		"Heal":
+			var rise := smoothstep(0.13, 0.51, p) * (1.0 - smoothstep(0.59, 0.94, p))
+			head.rotation.x -= 0.22 * rise
+			chest.rotation.x -= 0.15 * rise
+			for i in range(2):
+				var side := -1.0 if i == 0 else 1.0
+				arms[i].rotation.z += side * (0.90 * rise - 0.33 * wind)
+				arms[i].rotation.x -= 0.66 * rise
+			cape.rotation.x += 0.27 * follow
+		"Sylvain":
+			var root := spell in ["Ronce", "Racines étrangleuses", "Racines protectrices", "Lierre", "Épine"]
+			_slam = strike if root else 0.0
+			chest.rotation.y += 0.47 * sin(p * TAU) * open
+			arms[0].rotation.z -= 0.78 * open
+			arms[0].rotation.x -= 0.78 * wind - 0.64 * _slam
+			torso.rotation.x += 0.48 * _slam
+			head.rotation.x -= 0.16 * _slam
+
+
+func _watch(p: float, vitality: float) -> void:
+	var tired := 1.0 - smoothstep(0.08, 0.32, vitality)
+	var breath := sin(p * TAU * 2.0)
+	var glance := sin(TAU * p) * (0.5 + 0.5 * cos(TAU * p))
+	head.rotation.y += 0.31 * glance
+	chest.rotation.y += 0.072 * glance
+	torso.rotation.x += tired * (0.19 + 0.048 * breath)
+	chest.rotation.x += tired * (0.10 + 0.051 * breath)
+	head.rotation.x += tired * (0.068 - 0.06 * breath)
+	for i in range(2):
+		arms[i].rotation.x += 0.17 * tired
+		legs[i].rotation.x -= 0.12 * tired
+		shins[i].rotation.x += 0.24 * tired
+
+
 func _brace_strike(p: float, wind: float, release: float) -> void:
 	var cls := String(get_meta("hero_class", ""))
 	var style: Vector4 = ATTACK_STANCES[cls]
@@ -906,14 +1010,28 @@ func _brace_strike(p: float, wind: float, release: float) -> void:
 	hips.position.y = lerpf(hips.position.y, 0.86 - sink, brace)
 	hips.position.z = style.w * drive - (0.032 if bow else 0.012) * recoil
 	hips.position.x = lerpf(hips.position.x, 0.012 - style.w * drive * 0.55, brace)
+	hips.position.y = lerpf(hips.position.y, 0.455, _kneel)
+	hips.position.y -= 0.067 * _drive + 0.077 * _slam
+	hips.position.z += 0.091 * _drive - 0.060 * _kick
 	cape.rotation.x += 0.14 * wind + 0.28 * recoil
 	cape.rotation.z += 0.12 * drive
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		var yaw := (0.78 if bow else 0.40) if i == 1 else -0.10
+		var knee_axis := Basis(Vector3.UP, yaw * (1.0 - _kneel))
 		var sole := Basis(Vector3.UP, yaw)
 		var pivot := ankles[i].get_bone_rest(1).origin
 		var target := Vector3(side * style.x, _ankle_heights[i], -side * style.y)
+		if _kneel > 0.0:
+			# Le talon arrière se soulève. Le pivot reste à la hauteur
+			# nécessaire pour que la pointe de la botte touche le sol.
+			target = target.lerp(Vector3(side * 0.225, target.y, 0.36 if i == 0 else -0.475), _kneel)
+			if i == 1:
+				sole = knee_axis * Basis(Vector3.RIGHT, 1.14 * _kneel)
+				var height := 0.0
+				for point in _soles[i]:
+					height = maxf(height, -(sole * (point - pivot)).y)
+				target.y = height
 		# Ouverture en deux temps, jambe arrière puis pied avant. Le pied
 		# de départ reste en garde tant que l'autre se met en place.
 		var delay := 0.075 if i == 0 else 0.0
@@ -931,18 +1049,23 @@ func _brace_strike(p: float, wind: float, release: float) -> void:
 		var delta := foot - hips.transform * legs[i].position
 		var reach := minf(delta.length(), _thigh_len + pivot.length() - 0.0001)
 		var axis := delta.normalized()
-		var pole := sole.z.slide(axis).normalized()
+		var pole := knee_axis.z.slide(axis).normalized()
 		var along := (reach * reach + _thigh_len * _thigh_len - pivot.length_squared()) / (2.0 * reach)
 		var knee := axis * along + pole * sqrt(maxf(0.0, _thigh_len * _thigh_len - along * along))
-		var thigh_world := Basis(Quaternion(Vector3.DOWN, knee.normalized())) * sole
-		var shin_world := Basis(Quaternion((sole * pivot).normalized(), (axis * reach - knee).normalized())) * sole
+		var thigh_world := Basis(Quaternion(Vector3.DOWN, knee.normalized())) * knee_axis
+		var shin_world := Basis(Quaternion((knee_axis * pivot).normalized(), (axis * reach - knee).normalized())) * knee_axis
 		legs[i].quaternion = legs[i].quaternion.slerp((hips.basis.inverse() * thigh_world).get_rotation_quaternion(), brace)
 		shins[i].quaternion = shins[i].quaternion.slerp((thigh_world.inverse() * shin_world).get_rotation_quaternion(), brace)
 		var sk := ankles[i]
 		sk.set_bone_pose_rotation(1, sk.get_bone_pose_rotation(1).slerp((shin_world.inverse() * sole).get_rotation_quaternion(), brace))
 
 
-func combat_pose(role: String, phase: float, hit_strength: float = 1.0) -> void:
+func combat_pose(role: String, phase: float, hit_strength: float = 1.0, spell := "", vitality := 1.0, watch_yaw := 0.0) -> void:
+	_kneel = 0.0
+	_drive = 0.0
+	_slam = 0.0
+	_rapid = 0.0
+	_kick = 0.0
 	var p := clampf(phase, 0.0, 1.0)
 	var beat := sin(p * PI)
 	var locomotion := role in ["walk","run"]
@@ -1064,17 +1187,30 @@ func combat_pose(role: String, phase: float, hit_strength: float = 1.0) -> void:
 				legs[i].rotation.x -= 0.15*away
 				shins[i].rotation.x += 0.30*away
 		"dead":
-			hips.position.y = HIP_Y*(1.0-p*0.78)
-			hips.rotation.z = p*1.35
+			var buckle := smoothstep(0.0, 0.49, p)
+			var fall := smoothstep(0.27, 1.0, p)
+			hips.position.y = HIP_Y * (1.0 - 0.32 * buckle - 0.46 * fall)
+			hips.rotation.z = 1.35 * fall
+			chest.rotation.x += 0.39 * buckle
+			head.rotation.x += 0.34 * fall
+			for i in range(2):
+				legs[i].rotation.x -= 0.67 * buckle
+				shins[i].rotation.x += 1.34 * buckle
+				arms[i].rotation.z += (-0.39 if i == 0 else 0.39) * fall
 	var strike := role in ["attack","volley","ranged","cast"]
 	if strike:
 		_class_gesture(wind, release, p)
+		if not spell.is_empty():
+			_spell_gesture(spell, p, wind, release)
 	# Appliquer la garde après les clés de tir qui imposent les angles du coude.
 	_guard_weight = 0.0
 	if not locomotion:
 		var edge := p if role == "dead" else minf(p, 1.0 - p)
 		var guard := 1.0 if role in ["idle", "hit"] else 1.0 - smoothstep(0.0, 0.22, edge)
 		_rest_guard(guard, breath, cos(p * TAU))
+	if role == "idle" and has_meta("glb_source"):
+		_watch(p, vitality)
+		head.rotation.y += watch_yaw * (0.72 + 0.24 * cos(TAU * p))
 	if weapon_kind=="bow" and role in ["attack","volley","ranged","cast"]:
 		var turn := lerpf(0.76,1.08,smoothstep(0.25,0.4,arms[1].position.x))
 		# Ouvrir les épaules avant d'encorder pour que les barbes longues
@@ -1098,6 +1234,9 @@ func combat_pose(role: String, phase: float, hit_strength: float = 1.0) -> void:
 		recoil = _absorb_hit(p, hit_strength)
 	var flow := smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.60,1.0,p)) if strike else 0.0
 	var tension := smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.425,0.49,p)) if strike else 0.0
+	if _rapid > 0.0:
+		flow = smoothstep(0.0, 0.19, p) * (1.0 - smoothstep(0.53, 0.89, p))
+		tension = smoothstep(0.08, 0.24, p) * (1.0 - smoothstep(0.41, 0.49, p))
 	if strike and _is_heavy_grip() and not two_handed:
 		# L'inertie de la tête lourde répartit le changement de direction
 		# sur toute la frappe, au lieu du bref instant de décoche de l'arc.

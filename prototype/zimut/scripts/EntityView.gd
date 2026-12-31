@@ -83,6 +83,8 @@ static var shader_outline: bool = not OS.has_feature("mobile")
 var _base_sc: float = 1.0
 var _light: Dictionary = {}
 var _hit_strength := 1.0
+var _spell_key := ""
+var watch_yaw := 0.0
 var _tilt: float = 0.0          # inclinaison (coup reçu), revient à 0
 var _kb: Vector2 = Vector2.ZERO # recul (coup reçu), revient à 0
 var _stretch: float = 0.0       # étirement d'élan (attaque)
@@ -599,7 +601,7 @@ func _seq_tex_3d() -> Texture2D:
 		var ph: float = _sq_act_t / _sq_act_dur
 		if ph < 1.0:
 			# la planche cuite montre l'image i à la phase i/(n-1) pendant [i/n, (i+1)/n[ : on garde l'image clé au même instant
-			_h3d.show_pose(_sq_act, minf(ph * float(n) / float(n - 1), 1.0), back, side, _hit_strength)
+			_h3d.show_pose(_sq_act, minf(ph * float(n) / float(n - 1), 1.0), back, side, _hit_strength, _spell_key)
 			_sq_tip = _h3d.tip_px()
 			return _h3d.texture()
 		_sq_act = ""
@@ -610,7 +612,7 @@ func _seq_tex_3d() -> Texture2D:
 	elif _modular_player():
 		var frames := 16.0 if GfxQuality.low() else 32.0
 		ph2 = floorf(fposmod(_t / 3.2,1.0)*frames)/frames
-	_h3d.show_pose(an, ph2, back, side)
+	_h3d.show_pose(an, ph2, back, side, 1.0, "", shown_pv / maxf(1.0, float(entity.get("max_pv", 1))), watch_yaw)
 	_sq_tip = _h3d.tip_px()
 	return _h3d.texture()
 
@@ -707,6 +709,7 @@ func has_pose(pz: String) -> bool:
 ## avec un fondu très court entre les poses. Sans clé : tirage au hasard.
 func play_pose(pz: String, dur: float = 0.5, key: String = "") -> void:
 	if _sq_ok:
+		_spell_key = key
 		_sq_start(pz, dur)
 		return
 	# V34 : de dos avec des poses d'action de dos, on ne joue que des poses de dos (jamais de mélange

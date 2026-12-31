@@ -617,13 +617,16 @@ func _sync_now() -> void:
 	_dirty = false
 	_sync_props()
 	var alive_uids: Dictionary = {}
-	for e: Dictionary in game_manager.all_entities():
+	var units: Array = game_manager.all_entities()
+	for e: Dictionary in units:
 		var uid: int = int(e["uid"])
 		alive_uids[uid] = true
 		var v: EntityView = _ensure_view(e)
 		v.entity = e
 		v.position = grid_to_screen(int(e["x"]), int(e["y"]))
 		v.set_hp(float(e["current_pv"]))
+		if v.uses_modular_renderer():
+			v.watch_yaw = CombatFacing.watch(e, units)
 	for uid: int in views.keys():
 		if not alive_uids.has(uid) and not views[uid].dying:
 			views[uid].queue_free()
