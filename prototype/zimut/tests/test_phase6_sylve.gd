@@ -404,6 +404,12 @@ func ordinary_fight(iso: bool) -> void:
 	check(ai._response_score(guard, hero, Combat.parse(shove)) > 0, "repousser une série au contact")
 	Combat.remove_status(buddy, "stun")
 	hero.erase("_readable_attack")
+	arrange([Vector2i(3, 4), Vector2i(4, 4), Vector2i(3, 5)])
+	check(ai._protects_ally(guard, hero, Combat.parse(shove)), "la poussée dégage un blessé")
+	check(ai._tactic_cue(guard, hero, shove) == "Dégagement", "annonce du dégagement")
+	gm.obstacles[Vector2i(2, 4)] = "rock"
+	check(not ai._protects_ally(guard, hero, Combat.parse(shove)), "un mur empêche le dégagement")
+	gm.obstacles.clear()
 	guard.current_pm = 3
 	guard.current_pa = 0
 	arrange([Vector2i(1, 4), Vector2i(7, 4), Vector2i(8, 6)])
@@ -489,6 +495,64 @@ func trio_pressure() -> void:
 	check(gm.dangers.is_empty() and gm.players[0].current_pv == hp, "étourdir le lanceur interrompt la frappe")
 
 
+func ember_phase(iso: bool) -> void:
+	setup(0, iso, "Chasseur", 1, {}, ["Tank", "Mage"], 20)
+	gm.terrain.clear()
+	gm.obstacles.clear()
+	gm.dangers.clear()
+	gm.fight_dungeon_room = Dungeons.ROOMS
+	gm.fight_biome = "Brasier"
+	var cells := [Vector2i(3, 3), Vector2i(3, 4), Vector2i(3, 5), Vector2i(6, 4),
+		Vector2i(1, 1), Vector2i(7, 1), Vector2i(1, 7)]
+	arrange(cells)
+	var boss: Dictionary = gm.enemies[0]
+	boss.boss = true
+	boss.nation_boss = "Brasier"
+	boss.current_pv = int(boss.max_pv / 2)
+	gm._check_boss_phase(boss)
+	check(boss.has("fissure_due") and not boss.has("roots_due"), "phase du Brasier distincte des racines")
+	for hero: Dictionary in gm.players:
+		Combat.add_status(hero, "root", 1)
+	ai._maybe_prepare(boss)
+	check(gm.dangers.is_empty() and boss.has("fissure_due"), "aucune faille inévitable")
+	for hero: Dictionary in gm.players:
+		Combat.remove_status(hero, "root")
+		hero.max_pm = 3
+	ai._maybe_prepare(boss)
+	check(gm.dangers.size() == 1 and not boss.has("fissure_due"), "une seule faille annoncée")
+	if gm.dangers.is_empty():
+		return
+	var zone: Array = gm.dangers[0].cells
+	check(zone.size() == 7 and zone.has(Vector2i(3, 3)) and zone.has(Vector2i(3, 5)), "alignement des trois héros visé")
+	check(not zone.has(Vector2i(4, 4)), "sortie latérale")
+	gm._check_boss_phase(boss)
+	check(not boss.has("fissure_due"), "phase unique")
+	for i in range(3):
+		cells[i] += Vector2i.RIGHT
+	arrange(cells)
+	check(ai._avoid_charge(gm.players[0], cells[0]), "ne pas revenir dans la faille en Auto")
+	gm._resolve_dangers(boss)
+	check(gm.dangers.is_empty() and Combat.status_value(boss, "def_down") == 30.0, "esquive collective récompensée")
+	Combat.remove_status(boss, "def_down")
+	gm.prepare_fissure(boss, Rect2i(1, 4, 7, 1))
+	var before: int = gm.players[1].current_pv
+	Combat.add_status(boss, "stun", 1)
+	gm._resolve_dangers(boss)
+	check(gm.dangers.is_empty() and gm.players[1].current_pv == before and not Combat.has_status(boss, "def_down"), "faille interrompue")
+	Combat.remove_status(boss, "stun")
+	boss.force = 80
+	gm.prepare_fissure(boss, Rect2i(1, 4, 7, 1))
+	var safe_hp: int = gm.players[0].current_pv
+	gm._resolve_dangers(boss)
+	check(gm.players[1].current_pv < before and gm.players[0].current_pv == safe_hp, "seule la ligne annoncée est frappée")
+	check(not Combat.has_status(boss, "def_down"), "pas de faiblesse si une cible est touchée")
+	var options := {1: [Vector2i.RIGHT], 2: [Vector2i.RIGHT]}
+	var taken := {}
+	check(ai._reserve_exit(1, options, taken, {}) and not ai._reserve_exit(2, options, taken, {}), "une sortie ne suffit pas pour deux")
+	options[1].append(Vector2i.DOWN)
+	check(ai._reserve_exit(2, options, taken, {}) and taken.size() == 2, "attribuer la sortie unique au héros coincé")
+
+
 func run() -> void:
 	gm = root.get_node("GameManager")
 	pm = root.get_node("ProgressionManager")
@@ -500,6 +564,7 @@ func run() -> void:
 	advanced_spells()
 	trio_pressure()
 	for iso in [false, true]:
+		ember_phase(iso)
 		solo_care(iso)
 		ordinary_fight(iso)
 		nations(iso)

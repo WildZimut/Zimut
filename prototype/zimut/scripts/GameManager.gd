@@ -1957,6 +1957,25 @@ func prepare_danger(owner: Dictionary, center: Vector2i, radius: int = 1, dtype:
 	state_changed.emit()
 
 
+func prepare_fissure(owner: Dictionary, zone: Rect2i) -> void:
+	var cells: Array[Vector2i] = []
+	for y in range(zone.position.y, zone.end.y):
+		for x in range(zone.position.x, zone.end.x):
+			var cell := Vector2i(x, y)
+			if _in_bounds(cell) and not obstacles.has(cell):
+				cells.append(cell)
+	if cells.is_empty():
+		return
+	owner.erase("fissure_due")
+	owner.danger_cd = 1
+	dangers.append({"owner": owner.uid, "team": owner.team, "cells": cells, "dtype": "mag",
+		"base": float(owner.get("force", 10)) * DANGER_MULT, "name": "Faille de braise",
+		"interruptible": true, "ember_line": true})
+	message_requested.emit("Faille de braise ! Quittez la ligne rouge avant le prochain tour du Gardien pour affaiblir sa défense, ou étourdissez-le.")
+	fx.emit("status", {"target": owner, "text": "Faille de braise", "color": Color("#ff914d")})
+	state_changed.emit()
+
+
 ## V484 : sort marqué [annonce] — la zone visée est peinte en rouge (comme les zones préparées) et
 ## frappe au début du prochain tour du lanceur : la cible a un tour pour en sortir.
 func _announce_spell(caster: Dictionary, spell: Dictionary, p: Dictionary, cell: Vector2i) -> String:
@@ -2006,6 +2025,10 @@ func _resolve_dangers(e: Dictionary) -> void:
 			var r: Dictionary = Combat.calc_damage(e, t, float(dz["base"]), dt, 0.0, false, false, 0.0, _rng)
 			_apply_damage(e, t, int(r["dmg"]), dt, bool(r["crit"]), false, true)
 			hit += 1
+		if dz.get("ember_line", false) and hit == 0:
+			Combat.add_status(e, "def_down", 2, 30)
+			fx.emit("status", {"target": e, "text": "Braise épuisée · −30 % défense", "color": Color("#ffb064")})
+			continue
 		if roots and hit == 0:
 			# Les racines s’accrochent au sol. Le Gardien met un tour à se dégager.
 			Combat.add_status(e, "stun", 1)
@@ -4242,8 +4265,12 @@ func _check_boss_phase(e: Dictionary) -> void:
 	if float(e["current_pv"]) > float(e["max_pv"]) * 0.5:
 		return
 	e["fury"] = true
-	if fight_dungeon_room == Dungeons.ROOMS and e.get("nation_boss") == "Forêt" and active_save.get("campaign_mode") == "adventure":
-		e.roots_due = true
+	if fight_dungeon_room == Dungeons.ROOMS and active_save.get("campaign_mode") == "adventure":
+		match e.get("nation_boss", ""):
+			"Forêt":
+				e.roots_due = true
+			"Brasier":
+				e.fissure_due = true
 	e["max_pa"] = int(e["max_pa"]) + 1
 	e["max_pm"] = int(e["max_pm"]) + 1
 	Combat.add_status(e, "dmg_up", 99, BOSS_FURY_PCT)
