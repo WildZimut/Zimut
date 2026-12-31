@@ -100,6 +100,34 @@ func check_hammer(h: Adv3DHeroRig) -> void:
 			check(steel.distance_to(shoulder)>0.42, "marteau et épaule "+role+" "+str(tick))
 			check(steel.distance_to(h.head.to_global(Vector3(0,0.22,0)))>0.54,"marteau et tête "+role+" "+str(tick))
 
+func _check_stance(h: Adv3DHeroRig, cls: String) -> void:
+	for role: String in ["attack", "cast", "volley", "ranged"]:
+		h.combat_pose(role, 0.0)
+		var home := h.hips.transform
+		var anchors: Array[Vector3] = []
+		var back := 0.0
+		for t: float in [0.31, 0.42, 0.49, 0.58, 0.67]:
+			h.combat_pose(role, t)
+			if t == 0.31:
+				back = h.hips.position.z
+			if t == 0.58:
+				check(h.hips.position.z > back, cls + " transfert de poids " + role)
+			for side in range(2):
+				var sk := h.ankles[side]
+				var pos := h.shins[side].to_global(sk.get_bone_rest(1).origin)
+				if anchors.size() < 2:
+					anchors.append(pos)
+				check(pos.distance_to(anchors[side]) < 0.002, cls + " appui stable " + role)
+				var up := h.shins[side].global_basis * Basis(sk.get_bone_pose_rotation(1)).y
+				check(up.dot(Vector3.UP) > 0.999, cls + " semelle à plat " + role)
+		var span := anchors[1] - anchors[0]
+		check(span.x > 0.49 and span.z < -0.21, cls + " jambes décalées " + role)
+		if cls == "Chasseur":
+			check(span.x > 0.62 and span.z < -0.36, "appuis de tir ouverts " + role)
+		h.combat_pose(role, 1.0)
+		check(h.hips.transform.is_equal_approx(home), cls + " retour de frappe " + role)
+
+
 func check_portrait(h: Adv3DHeroRig, cls: String) -> void:
 	for node: MeshInstance3D in h.find_children("*","MeshInstance3D",true,false):
 		var mat := node.material_override as ShaderMaterial
@@ -109,6 +137,7 @@ func check_portrait(h: Adv3DHeroRig, cls: String) -> void:
 	var kit := {"armure":{"name":"cuir" if hunter else "fer"},"arme":{"name":weapon}}
 	if cls in ["Tank","Sylvain"]: kit.bouclier = {"name":"fer"}
 	HeroGearRig.apply(h,kit)
+	_check_stance(h,cls)
 	check_hand(h,cls)
 	if cls=="Tank": check_hammer(h)
 	var source := HeroGlb.parts(cls)
