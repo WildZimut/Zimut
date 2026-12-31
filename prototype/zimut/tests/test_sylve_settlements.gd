@@ -133,6 +133,9 @@ func _run() -> void:
 	check(clear and count > plan.doors.size(), "%d plantations hors rues, seuils et eau" % count)
 	check(world._facade_flip("maison", Vector2i.RIGHT) == 1.0 and world._facade_flip("hab_ronde", Vector2i.RIGHT) == -1.0,
 		"les dessins de sens opposés ouvrent du même côté de la rue")
+	var free_scale: float = world._facade_scale("building", Vector2i.ZERO, {})
+	var row_scale: float = world._facade_scale("building", Vector2i.ZERO, {"claims": {Vector2i.RIGHT: "building:maison"}})
+	check(free_scale > row_scale and row_scale > 1.0, "maisons agrandies, avec une marge en rangée")
 	# Toute géométrie défavorable se replie sur de petites implantations (aucune parcelle forcée).
 	var constrained := {"size": Vector2i(8,8), "biome": "Forêt", "start": Vector2i(1,1), "villages": [Vector2i(4,4)],
 		"pois": [Vector2i(4,4)], "gates": [Vector2i(7,4)], "paths": {Vector2i(3,4): true}, "obstacles": {},

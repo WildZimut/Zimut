@@ -330,12 +330,14 @@ static func make_poi_marker(kind: String, title: String, done: bool, sub: String
 		sp.spread = 12.0
 		n.add_child(sp)
 	# V73 : vrai petit bâtiment derrière le marqueur (tentes, tour de guet, sanctuaire, ruines…)
+	var size_factor := 1.22 if kind in ["combat", "camp", "reveal", "puzzle"] else 1.0
 	var bld: Mesh = _poi_building(kind)
 	if bld != null:
 		var bi: MeshInstance3D = _part(n, bld, Vector3(0.0, -0.05, -1.35))
+		bi.scale = Vector3.ONE * size_factor
 		bi.material_override = Adv3DNationMeshes.glow_material(1.6)
 	var lab_text: String = title if sub == "" else "%s\n%s" % [title, sub]   # V452 : 2e ligne = avancement du donjon
-	var lab: Label3D = _label(lab_text, (2.4 if kind != "reveal" else 3.4) + (0.35 if sub != "" else 0.0), 34, Color(0.78, 0.78, 0.78) if (done or locked) else Color(1, 1, 1))
+	var lab: Label3D = _label(lab_text, (2.4 if kind != "reveal" else 3.4) * size_factor + (0.35 if sub != "" else 0.0), 34, Color(0.78, 0.78, 0.78) if (done or locked) else Color(1, 1, 1))
 	n.add_child(lab)
 	return n
 

@@ -902,7 +902,7 @@ func _spawn_interiors() -> void:
 		sign.render_priority = 10
 		sign.modulate = Color(0.99, 0.95, 0.85)
 		sign.outline_modulate = Color(0.10, 0.06, 0.03, 0.95)
-		sign.position = Adv3DWorld.cell_center(cell) + Vector3(0.0, 3.6, 0.0)
+		sign.position = Adv3DWorld.cell_center(cell) + Vector3.UP * 4.4
 		sign.name = "Panneau"
 		world_root.add_child(sign)
 		var halo: Node3D = AdvIsoInterior.make_halo(AdvIsoInterior.accent(iid))
@@ -1126,6 +1126,19 @@ func _open_interior(i: int) -> void:
 		_modal_root.set_meta("interior_id", iid)
 
 
+const SHOP_ITEM := Color("416da4")
+
+
+func _shop_tab(title: String, selected: bool) -> Button:
+	var b := _btn(title, U.C_BORDER, 19, Vector2(180, 52))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Le mode choisi reste lisible et ne recharge pas la liste au toucher.
+	b.disabled = selected
+	b.add_theme_stylebox_override("disabled", U.box(Color("1d7149"), Color("73da9d"), 12, 3, 10))
+	b.add_theme_color_override("font_disabled_color", Color.WHITE)
+	return b
+
+
 ## Boutique à deux onglets. `i` est l'index exact de la bâtisse (pas son type), ce qui
 ## permet à RETOUR de rouvrir la même pièce même lorsque deux bâtisses se ressemblent.
 func _open_shop_modal(i: int, tab: String = "buy", restore_scroll: int = 0) -> void:
@@ -1149,16 +1162,12 @@ func _open_shop_modal(i: int, tab: String = "buy", restore_scroll: int = 0) -> v
 	tabs.name = "ShopTabs"
 	tabs.add_theme_constant_override("separation", 8)
 	box.add_child(tabs)
-	var buy_tab: Button = _btn("ACHETER", accent, 19, Vector2(180, 52))
+	var buy_tab: Button = _shop_tab("ACHETER", tab == "buy")
 	buy_tab.name = "ShopTabBuy"
-	buy_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buy_tab.disabled = tab == "buy"
 	buy_tab.pressed.connect(_on_shop_tab.bind(i, "buy"))
 	tabs.add_child(buy_tab)
-	var sell_tab: Button = _btn("VENDRE", accent, 19, Vector2(180, 52))
+	var sell_tab: Button = _shop_tab("VENDRE", tab == "sell")
 	sell_tab.name = "ShopTabSell"
-	sell_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sell_tab.disabled = tab == "sell"
 	sell_tab.pressed.connect(_on_shop_tab.bind(i, "sell"))
 	tabs.add_child(sell_tab)
 	var vp: Vector2 = get_viewport().get_visible_rect().size
@@ -1194,7 +1203,7 @@ func _open_shop_modal(i: int, tab: String = "buy", restore_scroll: int = 0) -> v
 			else:
 				var it: Dictionary = article.get("item", {}) as Dictionary
 				text = "%s · niv %d · %s : %d or" % [ItemRules.display_name(it), int(it.get("level", 1)), ItemRules.rarity_label(it), price]
-			var b: Button = _btn(text, accent, 17, Vector2(minf(600.0, maxf(280.0, vp.x - 80.0)), 56))
+			var b: Button = _btn(text, SHOP_ITEM, 17, Vector2(minf(600.0, maxf(280.0, vp.x - 80.0)), 56))
 			b.name = "ShopBuy_%d" % n
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.set_meta("article_id", String(article.get("id", "")))
@@ -1208,7 +1217,7 @@ func _open_shop_modal(i: int, tab: String = "buy", restore_scroll: int = 0) -> v
 		for j: int in range(inv.size()):
 			var it: Dictionary = inv[j]
 			var price: int = ProgressionManager.sell_price(it)
-			var b: Button = _btn("%s · niv %d · %s : %d or" % [ItemRules.display_name(it), int(it.get("level", 1)), ItemRules.rarity_label(it), price], accent, 17, Vector2(minf(600.0, maxf(280.0, vp.x - 80.0)), 56))
+			var b: Button = _btn("%s · niv %d · %s : %d or" % [ItemRules.display_name(it), int(it.get("level", 1)), ItemRules.rarity_label(it), price], SHOP_ITEM, 17, Vector2(minf(600.0, maxf(280.0, vp.x - 80.0)), 56))
 			b.name = "ShopSell_%d" % j
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.set_meta("inventory_index", j)

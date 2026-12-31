@@ -68,6 +68,7 @@ var _quest_sel: String = ""            # "<zone>:<pnj>" choisi
 var _quest_sel_explicit: bool = false  # vrai si le joueur ou un guidage a choisi cette clé
 var _quest_guide_zone: String = ""      # nation visée par « Me guider », même si elle n'est pas courante
 var _quest_list_scroll: ScrollContainer = null
+var _pin_pages: Dictionary = {}  # Partagé par les cartes de la nation et des quêtes.
 var _nation_maps: Dictionary = {}          # zone -> Adv3DMinimap plein écran de l'onglet nation
 var _quest_press_y: int = 0
 ## V563 : bande d'onglets défilante (flèches, glisser au doigt, molette, onglet actif toujours visible).
@@ -90,6 +91,7 @@ var _current: int = 0
 func setup(save: Dictionary, adv: Dictionary, zone: String, player: Dictionary = {},
 		portrait: Texture2D = null) -> void:
 	_save = save
+	_pin_pages.clear()
 	_adv = adv
 	_zone = zone
 	_player = player
@@ -538,10 +540,7 @@ func _ensure_nation(zone: String) -> Control:
 	var zre := U.btn("⟲ Vue d'ensemble", U.C_BORDER, 17, Vector2(0, 40))
 	zre.pressed.connect(func() -> void: mm.reset_view())
 	zrow.add_child(zre)
-	if zone == _zone:
-		_pin_controls(mm, map_col)
-	else:
-		zrow.add_child(U.lbl("molette ou doigt : zoom et déplacement", 14, U.C_DIM))
+	_pin_controls(mm, map_col, zone)
 	var s: Dictionary = nation_summary(_adv, zone)
 	map_col.add_child(_bar(float(s["done"]), float(maxi(1, int(s["total"]))), Color(0.30, 0.90, 0.55)))
 	var line: Label = U.lbl("🧭 %d/%d lieux · 🏰 %d/%d donjons · 🧾 %d/%d quêtes" % [
@@ -568,21 +567,24 @@ func _ensure_nation(zone: String) -> Control:
 	return holder
 
 
-## Les repères se posent dans la nation visitée. Le zoom et le glisser restent disponibles.
-func _pin_controls(mm: Adv3DMinimap, column: VBoxContainer) -> void:
+## Repères propres à la nation affichée, même si le héros est ailleurs. Le zoom et le glisser restent disponibles.
+func _pin_controls(mm: Adv3DMinimap, column: VBoxContainer, zone: String, goal := Vector2i(-9999, -9999)) -> void:
 	var row := HBoxContainer.new()
 	row.name = "WaypointTools"
 	row.add_theme_constant_override("separation", 8)
 	column.add_child(row)
-	var add := U.btn("+ Repère", Color("27746d"), 18, Vector2(0, 52))
+	var add := U.btn("+ Repère", Color("27746d"), 16, Vector2(0, 50))
 	add.toggle_mode = true
-	var next := U.btn("", U.C_BORDER, 18, Vector2(0, 52))
-	var guide := U.btn("", U.C_BORDER, 18, Vector2(0, 52))
-	var remove := U.btn("Retirer", Color("934456"), 18, Vector2(0, 52))
-	for b: Button in [add, next, guide, remove]:
+	var next := U.btn("", U.C_BORDER, 16, Vector2(0, 50))
+	var guide := U.btn("", U.C_BORDER, 16, Vector2(0, 50))
+	var remove := U.btn("Retirer", Color("934456"), 16, Vector2(0, 50))
+	var mark := U.btn("Marquer la cible", Color("27746d"), 16, Vector2(0, 50))
+	for b: Button in [add, mark, next, guide, remove]:
 		row.add_child(b)
-	var book: Dictionary = _adv.get("waypoints", {})
-	var page: Dictionary = book.get(_zone, {"cells": [], "index": -1, "guide": false})
+	if not _pin_pages.has(zone):
+		var saved: Dictionary = _adv.get("waypoints", {})
+		_pin_pages[zone] = saved.get(zone, {"cells": [], "index": -1, "guide": false})
+	var page: Dictionary = _pin_pages[zone]
 	var cells: Array = page["cells"]
 	var refresh := func() -> void:
 		var idx := clampi(int(page["index"]), 0, cells.size() - 1) if not cells.is_empty() else -1
@@ -592,6 +594,8 @@ func _pin_controls(mm: Adv3DMinimap, column: VBoxContainer) -> void:
 		mm.queue_redraw()
 		add.disabled = cells.size() >= MAX_PINS
 		add.text = "Annuler" if add.button_pressed else "+ Repère"
+		mark.visible = goal.x >= 0 and not add.button_pressed
+		mark.disabled = add.disabled and not cells.has("%d,%d" % [goal.x, goal.y])
 		next.visible = idx >= 0 and not add.button_pressed
 		next.text = "N° %d/%d  ›" % [idx + 1, cells.size()]
 		guide.visible = next.visible
@@ -601,23 +605,29 @@ func _pin_controls(mm: Adv3DMinimap, column: VBoxContainer) -> void:
 	row.add_child(hint)
 	hint.visible = false
 	var save := func() -> void:
-		book[_zone] = page
+		var book: Dictionary = _adv.get("waypoints", {})
+		book[zone] = page
 		_adv["waypoints"] = book
-		refresh.call()
 		pins_changed.emit()
 	add.toggled.connect(func(on: bool) -> void:
 		hint.visible = on
 		refresh.call())
-	mm.cell_tapped.connect(func(cell: Vector2i) -> void:
-		if not add.button_pressed:
-			return
+	var place := func(cell: Vector2i) -> void:
 		var key := "%d,%d" % [cell.x, cell.y]
-		if not cells.has(key) and cells.size() < MAX_PINS:
+		if not cells.has(key):
+			if cells.size() >= MAX_PINS:
+				return
 			cells.append(key)
 		page["index"] = cells.find(key)
 		page["guide"] = true
 		add.button_pressed = false
-		save.call())
+		save.call()
+	mm.cell_tapped.connect(func(cell: Vector2i) -> void:
+		if add.button_pressed:
+			place.call(cell))
+	mark.pressed.connect(func() -> void:
+		mm.locate(goal)
+		place.call(goal))
 	next.pressed.connect(func() -> void:
 		if cells.is_empty():
 			return
@@ -632,8 +642,14 @@ func _pin_controls(mm: Adv3DMinimap, column: VBoxContainer) -> void:
 			return
 		cells.remove_at(int(page["index"]))
 		page["guide"] = false
-		mm.highlight = Vector2i(-9999, -9999)
+		mm.highlight = goal
 		save.call())
+	# Les fiches sont remplacées, les cartes de nation restent en cache.
+	pins_changed.connect(refresh)
+	row.tree_exiting.connect(func() -> void: pins_changed.disconnect(refresh))
+	row.visibility_changed.connect(func() -> void:
+		if not row.is_visible_in_tree():
+			add.button_pressed = false)
 	refresh.call()
 
 
@@ -1413,6 +1429,7 @@ func _quest_row(e: Dictionary) -> Button:
 
 func _select_quest(e: Dictionary, explicit: bool = true) -> void:
 	for c: Node in _quest_detail.get_children():
+		_quest_detail.remove_child(c)
 		c.queue_free()
 	if e.is_empty():
 		_quest_detail.add_child(U.lbl("Les habitants des villages vous confieront des quêtes.", 21, U.C_DIM))
@@ -1463,7 +1480,7 @@ func _select_quest(e: Dictionary, explicit: bool = true) -> void:
 	mm.player_portrait = _portrait
 	mm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mm.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mm.custom_minimum_size = Vector2(0, 300)
+	mm.custom_minimum_size = Vector2(0, 242)
 	_quest_detail.add_child(mm)
 	_setup_nation_map(mm, zone)
 	mm.set_npcs(npc_pins(_adv, zone, String(npc["id"]), String(tg.get("id", ""))))
@@ -1474,6 +1491,7 @@ func _select_quest(e: Dictionary, explicit: bool = true) -> void:
 		mm.locate(spots[String(go_to.get("id", ""))] as Vector2i)
 	elif go_to.has("village"):
 		mm.locate(go_to["village"] as Vector2i)
+	_pin_controls(mm, _quest_detail, zone, mm.highlight)
 
 
 const NPC_GOLD := Color(1.0, 0.82, 0.40)
@@ -1510,7 +1528,7 @@ func _select_main_quest(e: Dictionary) -> void:
 	mm.player_portrait = _portrait
 	mm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mm.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mm.custom_minimum_size = Vector2(0, 300)
+	mm.custom_minimum_size = Vector2(0, 242)
 	_quest_detail.add_child(mm)
 	_setup_nation_map(mm, String(e["zone"]))
 	mm.set_npcs(npc_pins(_adv, String(e["zone"]), String(npc.get("id", "")), String(q.get("cible", "")), _save))
@@ -1541,6 +1559,7 @@ func _select_main_quest(e: Dictionary) -> void:
 			goal = npc["village"] as Vector2i
 	if goal.x >= 0:
 		mm.locate(goal)
+	_pin_controls(mm, _quest_detail, String(e["zone"]), goal)
 
 
 # ══════════════════════════════════════════════════════════════════════════
