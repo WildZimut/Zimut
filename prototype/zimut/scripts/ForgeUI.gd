@@ -1138,11 +1138,15 @@ func _inspect_worn(sl: String) -> void:
 	_inspection.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_inspection)
 	_inspection.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Recentrer la fiche après le calcul des tailles minimales et à chaque redimensionnement.
+	var center := CenterContainer.new()
+	_inspection.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
+	panel.name = "WornPanel"
 	panel.add_theme_stylebox_override("panel", U.box(Color("#1e191a"), accent, 18, 2, 22))
-	_inspection.add_child(panel)
 	panel.custom_minimum_size = Vector2(760, 550)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	center.add_child(panel)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 14)
 	panel.add_child(content)

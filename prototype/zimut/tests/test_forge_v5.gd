@@ -114,6 +114,17 @@ func _run() -> void:
 	weapon.button_up.emit()
 	weapon.pressed.emit()
 	ck(ui.find_child("WornInspect", true, false) != null and ui._gear_slot == "bottes", "appui long sans changement de case")
+	await process_frame
+	var overlay := ui.find_child("WornInspect", true, false) as Control
+	var panel := overlay.find_child("WornPanel", true, false) as PanelContainer
+	var area := overlay.get_global_rect()
+	var card := panel.get_global_rect()
+	ck(area.encloses(card) and area.get_center().distance_to(card.get_center()) < 2.0, "fiche entière et centrée dans la Forge")
+	ck(card.encloses(_btn(ui, "CloseInspect").get_global_rect()), "bouton Fermer entièrement dans la fiche")
+	# Une taille minimale recalculée après l'ouverture ne doit pas décaler la fiche.
+	panel.custom_minimum_size += Vector2(120, 60)
+	await process_frame
+	ck(area.get_center().distance_to(panel.get_global_rect().get_center()) < 2.0, "fiche toujours centrée après agrandissement")
 	_btn(ui, "CloseInspect").pressed.emit()
 	await process_frame
 	weapon.button_down.emit()
