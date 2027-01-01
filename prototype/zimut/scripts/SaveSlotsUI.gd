@@ -643,7 +643,7 @@ func _show_detail(data: Dictionary, slot: int) -> void:
 	var con_ok: bool = ProgressionManager.mode_unlocked(data, "conquest")
 	# Vue isométrique façon Wakfu (bêta) : même monde, même sauvegarde, modèles 3D des héros et monstres.
 	modes_row.add_child(_mode_button("Aventure ISO",
-		"Explorez le monde en vue isométrique et combattez sur la carte", "res://assets/ui/modes/mode_iso.png",
+		"Explorez le monde en vue isométrique et combattez sur la carte", "res://assets/ui/modes/aventure_iso_panorama.webp",
 		Color(0.55, 0.62, 0.22), adv_ok, func() -> void:
 			_current["adventure_view"] = "iso"
 			_launch_campaign_mode("adventure", "res://scenes/AdventureIso.tscn", slot), "adventure"))
@@ -982,7 +982,7 @@ func _launch_cards(slot: int) -> void:
 
 
 func _launch_campaign_mode(mode: String, scene_path: String, slot: int) -> void:
-	if _current.is_empty() or slot < 0:
+	if SceneVeil.is_loading_iso() or _current.is_empty() or slot < 0:
 		return
 	if not ProgressionManager.mode_unlocked(_current, mode):
 		return
@@ -997,7 +997,12 @@ func _launch_campaign_mode(mode: String, scene_path: String, slot: int) -> void:
 	GameManager.active_save = ProgressionManager.load_save(slot)
 	GameManager.clear_custom_team()
 	GameManager.clear_combat_goal()
-	get_tree().change_scene_to_file(scene_path)
+	if scene_path == SceneVeil.ISO_SCENE:
+		var err: Error = await SceneVeil.load_adventure_iso()
+		if err != OK and is_inside_tree():
+			_modal("Aventure ISO", "Impossible de charger l’aventure. Réessayez.", [["OK", Color(0.30, 0.55, 0.30), Callable()]])
+	else:
+		get_tree().change_scene_to_file(scene_path)
 
 
 
@@ -1109,6 +1114,15 @@ func _mode_button(title_txt: String, desc: String, art_path: String, accent: Col
 	var art := TextureRect.new()
 	if ResourceLoader.exists(art_path):
 		art.texture = load(art_path) as Texture2D
+		# La carte compacte privilégie le héros et le château ; le chargement
+		# utilise le panorama entier, sans générer une seconde image.
+		if art_path == SceneVeil.ISO_ART_PATH and art.texture != null:
+			var crop := AtlasTexture.new()
+			crop.atlas = art.texture
+			var w := float(art.texture.get_width())
+			crop.region = Rect2(w / 3.0, 0, w * 2.0 / 3.0, art.texture.get_height())
+			crop.filter_clip = true
+			art.texture = crop
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

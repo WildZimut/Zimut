@@ -780,7 +780,7 @@ class TimelineView extends Control:
 			# Zone de sélection légèrement élargie pour faciliter les taps.
 			_entity_rects[int(e2.get("uid", -1))] = rect.grow(3.0)
 			draw_style_box(UiSkin.remap_box(bg), rect)
-			var tex: Texture2D = Portraits.get_texture(e2)
+			var tex: Texture2D = Portraits.get_texture(e2, true)
 			if tex != null:
 				draw_texture_rect_region(tex, rect.grow(-6.0), Portraits.head_region(tex))
 			else:
@@ -991,7 +991,7 @@ class StatsView extends Control:
 		pbg.set_border_width_all(3)
 		pbg.set_corner_radius_all(16)
 		draw_style_box(UiSkin.remap_box(pbg), pr)
-		var tex: Texture2D = Portraits.get_texture(e)
+		var tex: Texture2D = Portraits.get_texture(e, true)
 		if tex != null:
 			draw_texture_rect_region(tex, pr.grow(-5.0), Portraits.head_region(tex))
 		else:
