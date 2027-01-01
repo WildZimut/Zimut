@@ -323,11 +323,11 @@ static func enemy_texture(ent: Dictionary, biome: String) -> Texture2D:
 		return null
 	match ent.get("sylve_role", ""):
 		"boar":
-			return load("res://assets/sprites/cartes/n_sanglier_mousse.png") as Texture2D
+			return load_enemy("sylvestre", "sanglier_moussu")
 		"guard":
-			return load_enemy("sables", "bandit_des_dunes")
+			return load_enemy("sylvestre", "brigand_pins")
 		"archer":
-			return load("res://assets/sprites/summons/archer_sylvestre.png") as Texture2D
+			return load_enemy("sylvestre", "archer_pins")
 	var d: Dictionary = DATA[biome]
 	var file: String = ""
 	if bool(ent.get("boss", false)):

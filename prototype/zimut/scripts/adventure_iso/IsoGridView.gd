@@ -1256,6 +1256,8 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 			sheet.free()
 	# Ennemis ordinaires : leur vrai visuel de combat (le monstre de la Nation), pas un modèle de remplacement.
 	if enemy and not bool(e.get("boss", false)):
+		if SylveFauna.has(key) and settings != null and bool(settings.get("hero_3d_direct")):
+			return AdvIsoActor.monster_model(key, h)
 		var etex: Texture2D = _sprite_texture(e)
 		if etex != null:
 			return AdvIsoActor.from_sprite(etex, h)

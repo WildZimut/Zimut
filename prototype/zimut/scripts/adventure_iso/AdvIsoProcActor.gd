@@ -250,13 +250,18 @@ static func monster(etype: String, h: float) -> AdvIsoProcActor:
 	var glow: Color = inf.get("glow", Color(1, 1, 1))
 	var elem: String = String(inf.get("elem", ""))
 	var a: AdvIsoProcActor
-	match Bestiaire.family(etype):
-		"golem": a = golem(c1, c2, glow, elem)
-		"elementaire": a = elemental(c1, c2, glow, elem)
-		"automate": a = automaton(c1, c2, glow, elem)
-		"limon": a = slime(c1, c2, glow, elem)
-		"spectre": a = specter(c1, c2, glow, elem)
-		_: a = sentinel(c1, c2, glow, elem)
+	if etype in Bestiaire.NATION_MOBS["Forêt"]:
+		a = AdvIsoProcActor.new()
+		a._kind = Bestiaire.family(etype)
+		SylveSculpture.new().grow(a,a._parts,a._kind)
+	else:
+		match Bestiaire.family(etype):
+			"golem": a = golem(c1, c2, glow, elem)
+			"elementaire": a = elemental(c1, c2, glow, elem)
+			"automate": a = automaton(c1, c2, glow, elem)
+			"limon": a = slime(c1, c2, glow, elem)
+			"spectre": a = specter(c1, c2, glow, elem)
+			_: a = sentinel(c1, c2, glow, elem)
 	a.name = "Monstre"
 	a.set_meta("proc", etype)
 	a._fit(h * float(Bestiaire.family_info(etype).get("h", 1.0)))

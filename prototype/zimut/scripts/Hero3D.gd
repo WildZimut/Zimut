@@ -268,9 +268,8 @@ const LUTIN_MODEL := {"path": "res://assets/monstres3d/lutin.glb", "path_mobile"
 	"static": true, "gain": 1.0, "flap_gain": 0.0, "roll": 5.0, "clips": WALKER_CLIPS}
 const CLASS_MODEL := {"Sylvain": "Sylvain", "Mage": "Mage", "Géomancien": "Géomancien", "Assassin": "Assassin", "Artificier": "Ingénieur", "Chasseur": "Chasseur", "Druide": "Druide", "Heal": "Heal", "Invocateur": "Invocateur", "Tank": "Tank", "Champion": "Champion", "Magnétiseur": "Magnétiseur"}
 const BOSS_MODEL := {"Gobelin Roi": "Tharok", "Tharok le Végétal": "Tharok", "Troll Géant": "Vorkann", "Vorkann le Givre": "Vorkann", "Kharaz le Flamboyant": "Kharaz"}
-## Ennemis ordinaires rendus en 3D : biome -> type -> modèle. ESSAI : la harpie remplace les squelettes/dragonnets des Vents
-## et les loups de la Forêt (biome de bas niveau). Vider la table pour revenir aux sprites 2D.
-const ENEMY_MODEL := {"Vents": {"Squelette": "Harpie", "Dragonnet": "Harpie"}, "Forêt": {"Loup": "Harpie", "Gobelin": "Lutin"}, "Montagne": {"Troll": "Yeti"}}
+## Créatures importées. La Sylve utilise les figurines colorées de SylveFauna.
+const ENEMY_MODEL := {"Vents": {"Squelette": "Harpie", "Dragonnet": "Harpie"}, "Montagne": {"Troll": "Yeti"}}
 ## Battement d'ailes d'un modèle sans squelette : déplacement vertical des sommets, nul près de l'axe et sous la taille.
 ## span_info = (demi-envergure, centre x, hauteur à partir de laquelle les ailes commencent).
 const FLAP_UNIFORMS := """
@@ -286,6 +285,7 @@ const CLIP_FRAMES := 24             # nombre d'images fictives d'une action (Ent
 ## Même éclairage en espace caméra pour les figurines tactiques, les héros ISO et le bestiaire.
 ## Deux transitions douces conservent de grands aplats sans faire scintiller les arêtes en mouvement.
 const PAINT_LIGHT := """
+uniform bool sylve_guardian = false;
 vec3 fighter_light(vec3 pigment, vec3 n, vec3 eye, float rim_strength) {
 	vec3 key = normalize(vec3(-0.42, 0.65, 0.66));
 	float diffuse = dot(n, key);
@@ -296,6 +296,15 @@ vec3 fighter_light(vec3 pigment, vec3 n, vec3 eye, float rim_strength) {
 	// Reflet du sol dans les pans tournés vers le bas. Filet doré côté soleil, encre côté ombre.
 	float edge = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
 	float side = smoothstep(-0.20, 0.55, dot(n.xy, vec2(-0.72, 0.69)));
+	// Tharok : la sève tire vers le jade à l'ombre et le miel dans la lumière.
+	if (sylve_guardian) {
+		float leaf = smoothstep(0.0, 0.12, pigment.g - min(pigment.r, pigment.b));
+		float bark = smoothstep(0.0, 0.14, pigment.r - pigment.g);
+		vec3 jade = vec3(pigment.r * 0.70, pigment.g * 1.06, pigment.b + pigment.g * 0.29);
+		pigment = mix(pigment, jade, leaf * (1.0 - bark) * (1.0 - 0.82 * sun));
+		pigment *= mix(vec3(0.88, 0.92, 1.10), vec3(1.13, 1.06, 0.91), sun);
+		rim_strength *= 1.28;
+	}
 	vec3 base = pigment * (tone + vec3(0.09, 0.065, 0.035) * max(-n.y, 0.0));
 	base *= 1.0 - 0.24 * edge * edge * (1.0 - side);
 	return base + vec3(1.0, 0.89, 0.63) * rim_strength * edge * edge * side;
@@ -370,10 +379,14 @@ static func profile(key: String) -> Dictionary:
 		return YETI_MODEL
 	if key == "Lutin":
 		return LUTIN_MODEL
+	if SylveFauna.has(key):
+		return {"static": true, "clips": WALKER_CLIPS, "roll": 3.0}
 	return MODELS.get(key, {})
 
 
 static func supported(classe: String) -> bool:
+	if SylveFauna.has(classe):
+		return true
 	var p: Dictionary = profile(classe)
 	return not p.is_empty() and ResourceLoader.exists(String(p["path"]))
 
@@ -388,7 +401,11 @@ static func model_key(ent: Dictionary, biome: String = "") -> String:
 	elif String(ent.get("team", "")) == "player":
 		key = String(CLASS_MODEL.get(classe, ""))
 	elif String(ent.get("team", "")) == "enemy":
-		key = String((ENEMY_MODEL.get(biome, {}) as Dictionary).get(classe, ""))
+		if biome == "Forêt" and ent.get("proc", "") == "" and ent.get("entity_type") != "Summon":
+			var skin: String = String(ent.get("roaming_skin", classe))
+			key = String(SylveFauna.ROLES.get(ent.get("sylve_role", ""), SylveFauna.SKINS.get(skin, "")))
+		else:
+			key = String((ENEMY_MODEL.get(biome, {}) as Dictionary).get(classe, ""))
 	return key if supported(key) else ""
 
 
@@ -436,13 +453,19 @@ func setup(classe: String, px_scale: float = 0.0, modular: bool = false) -> bool
 	_cam.size = 3.0
 	vp.add_child(_cam)
 	_cam.current = true
-	if modular:
+	if modular or SylveFauna.has(classe):
 		_holder = Node3D.new()
 		vp.add_child(_holder)
-		_model = HeroGearRig.player(classe, false)
+		_model = HeroGearRig.player(classe, false) if modular else Node3D.new()
 		_holder.add_child(_model)
-		_model.scale = Vector3.ONE * HERO_H / 2.15
 		_cam.size = expected_cam_size()
+		if modular:
+			_model.scale = Vector3.ONE * HERO_H / 2.15
+		else:
+			_mi = SylveFauna.add_model(_model, classe, HERO_H)
+			_clips = WALKER_CLIPS
+			var box := _mi.transform * _mi.get_aabb()
+			_cam.size = maxf(_cam.size, maxf(box.size.x, box.size.z) * 1.18)
 		_cam.position = Vector3(0, (FEET_ROW - 0.5) * _cam.size, 10)
 		_finish_modular.call_deferred()
 		return true
@@ -496,6 +519,7 @@ func _load_model(path: String) -> bool:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	mat.set_shader_parameter("albedo_tex", tex)
+	mat.set_shader_parameter("sylve_guardian", _key == "Tharok")
 	mat.set_shader_parameter("gain", float(_prof.get("gain", 1.0)))
 	_mat = mat
 	# V373 : plus de coque inversée — sur ces maillages (faces disjointes) elle semait des éclats noirs sur le visage et
@@ -527,6 +551,8 @@ func _load_model(path: String) -> bool:
 	else:
 		_rig_staff()
 	_mi.set_surface_override_material(0, mat)
+	if _key == "Tharok":
+		SylveSculpture.new().crown(_model)
 	return true
 
 
@@ -588,7 +614,8 @@ func _set_pose_static(anim: String, ph: float, back: bool) -> void:
 		"hit":
 			pitch = -14.0 * s1
 			flap = -0.6 * s1
-	_flap_mat.set_shader_parameter("flap", flap * float(_prof.get("flap_gain", 1.0)))
+	if _flap_mat != null:
+		_flap_mat.set_shader_parameter("flap", flap * float(_prof.get("flap_gain", 1.0)))
 	_holder.position = Vector3(0, dy * HERO_H, 0)
 	var yaw: float = (180.0 if back else 0.0) + _side * SIDE_YAW * (-1.0 if back else 1.0)
 	_holder.rotation_degrees = Vector3(pitch, yaw, roll)
@@ -946,7 +973,7 @@ func _set_pose(anim: String, ph: float, back: bool, hit_strength: float = 1.0, s
 		_holder.rotation.y = (PI if back else 0.0) + _side * 0.55
 		(_model as Adv3DHeroRig).combat_pose(anim, ph, hit_strength, spell, vitality, watch_yaw)
 		return
-	if _flap_mat != null:
+	if _prof.get("static", false):
 		_set_pose_static(anim, ph, back)
 		return
 	if _ap != null:

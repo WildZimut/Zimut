@@ -128,6 +128,15 @@ static func monster_model(key: String, h: float = 1.5) -> AdvIsoActor:
 	var a := AdvIsoActor.new()
 	a.height = h
 	a._phase = randf() * TAU
+	if SylveFauna.has(key):
+		a.is_static = true
+		a.model_key = key
+		a._inst = Node3D.new()
+		a.add_child(a._inst)
+		var mi := SylveFauna.add_model(a._inst, key, h * ISO_ACTOR_SCALE)
+		a._mat = mi.material_override.duplicate() as ShaderMaterial
+		mi.material_override = a._mat
+		return a
 	if not a._load_static_model(key):
 		a._load_zimut()
 	return a
@@ -186,6 +195,11 @@ func _load_hero(key: String) -> bool:
 	var pad: String = String(prof["path"]).get_basename() + "_albedo_pad.webp"
 	_apply_material(load(pad) as Texture2D if ResourceLoader.exists(pad) else null, float(prof.get("gain", 1.0)))
 	_normalize()
+	if key == "Tharok":
+		var jewel := SylveSculpture.new().crown(_inst)
+		if jewel != null:
+			jewel.material_override = jewel.material_override.duplicate()
+			_gear_materials.append(jewel.material_override as ShaderMaterial)
 	var clips: Dictionary = prof.get("clips", {})
 	for role: String in clips.keys():
 		var cd: Dictionary = clips[role]
@@ -259,6 +273,7 @@ func _apply_material(tex: Texture2D, gain: float) -> void:
 	mat.shader = _iso_shader
 	_mat = mat
 	mat.set_shader_parameter("gain", gain)
+	mat.set_shader_parameter("sylve_guardian", model_key == "Tharok")
 	mat.set_shader_parameter("tint", Vector3(1.0, 1.0, 1.0))
 	if tex != null:
 		mat.set_shader_parameter("albedo_tex", tex)

@@ -600,10 +600,15 @@ static func make_mob_group(g: Dictionary, title: String, biome: String = "") -> 
 	var elite: bool = bool(g.get("elite", false)) or bool(g.get("boss", false))
 	var count: int = clampi(int(g.get("count", 3)), 1, 6)
 	var sc: float = 1.4 if elite else 1.0
+	var is_forest := biome == "Forêt"
+	var types: Array = []
+	if is_forest:
+		var pm := (Engine.get_main_loop() as SceneTree).root.get_node("ProgressionManager")
+		types = pm.biome_enemy_types(biome)
 	var key: String = "mob_%s" % elite
 	var skin_b: Color = Color(0.58, 0.16, 0.14) if elite else Color(0.34, 0.50, 0.20)
 	var skin_t: Color = Color(0.82, 0.28, 0.22) if elite else Color(0.56, 0.74, 0.32)
-	var mesh := _cached(key, func() -> Mesh:
+	var mesh: Mesh = null if is_forest else _cached(key, func() -> Mesh:
 		var st := _st()
 		var r := _rng(60)
 		Adv3DMeshes.add_blob(st, Vector3(0, 0.38, 0), Vector3(0.26, 0.3, 0.24), 8, 5, skin_b, skin_t, r, 0.01)               # corps
@@ -627,6 +632,17 @@ static func make_mob_group(g: Dictionary, title: String, biome: String = "") -> 
 		m.rotation.y = -ang + PI * 0.5
 		m.scale = Vector3(sc, sc, sc)
 		m.set_meta("phase", float(i) * 1.3)
+		if is_forest:
+			var boss := bool(g.get("boss", false))
+			if boss and i == 0:
+				m.add_child(AdvIsoActor.hero("Tharok", 1.66))
+			else:
+				var kind := String(types[i % types.size()])
+				if not boss:
+					kind = Nations.roaming_skin(biome, kind, int(g.get("id", -1)), i)
+				SylveFauna.add_model(m, SylveFauna.SKINS[kind], 0.82 if kind == "Gobelin" else 1.0)
+			n.add_child(m)
+			continue
 		var nation_mesh: Mesh = Adv3DMobMeshes.mesh_for(biome, elite)
 		if nation_mesh != null:
 			# créature propre à la Nation (golem de cristal, crabe, harpie, diablotin de lave…)
