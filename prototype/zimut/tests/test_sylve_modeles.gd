@@ -13,7 +13,7 @@ func _init() -> void:
 func _check_motion() -> void:
 	var stage := Node3D.new()
 	root.add_child(stage)
-	for key: String in ["LoupSylve", "SanglierMoussu", "Mouton"]:
+	for key: String in ["LoupSylve", "LoupAlpha", "SanglierMoussu", "Mouton"]:
 		var animal := SylveFauna.add_model(stage, key, 1.0)
 		var sk := animal.bones
 		check(animal.get_node(animal.skeleton) == sk, key + " liaison au squelette")
@@ -42,6 +42,107 @@ func _check_motion() -> void:
 	jay.flap(PI * 1.5, true)
 	check(high - jay.bones.get_bone_global_pose(feather).origin.y > 0.2, "battement du geai")
 	stage.free()
+
+func _check_alpha(grid: Node, settings: Node) -> void:
+	var e := {"team":"enemy", "classe":"Loup Alpha", "entity_type":"Enemy", "boss":true}
+	check(Hero3D.model_key(e,"Forêt") == "LoupAlpha", "forme du Loup Alpha")
+	settings.set("adventure_models_3d", true)
+	settings.set("hero_3d_direct", false)
+	for quality in [1,2]:
+		settings.set("graphics_quality", quality)
+		var actor: Node3D = grid._make_body(e, 1.8)
+		var rig := actor.get("_fauna") as SylveRig
+		check((rig != null) == (quality == 2), "qualité ISO du Loup Alpha")
+		if rig != null:
+			var head := rig.bones.find_bone("Tete")
+			rig.pose("attack", 0.5)
+			var bite := rig.bones.get_bone_pose_rotation(head)
+			rig.pose("cast", 0.5)
+			check(bite.angle_to(rig.bones.get_bone_pose_rotation(head)) > 0.5, "hurlement de l'Alpha")
+		actor.free()
+
+func _check_bindings(mi: MeshInstance3D, sk: Skeleton3D) -> void:
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var links: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var expected := {"hand_R":0, "spine_005":0}
+	var errors_found := 0
+	for i in points.size():
+		var p := points[i]
+		var bone := ""
+		if p.x < -0.60 and p.y < 0.56:
+			bone = "hand_R"
+		elif p.x > 0.42 and p.y > 1.5:
+			bone = "spine_005"
+		else:
+			continue
+		var bind := links[i*4]
+		var name := mi.skin.get_bind_name(bind)
+		if name.is_empty():
+			name = sk.get_bone_name(mi.skin.get_bind_bone(bind))
+		if name != bone or weights[i*4] < 0.999:
+			errors_found += 1
+		expected[bone] += 1
+	check(expected.hand_R > 0 and expected.spine_005 > 0 and errors_found == 0, "pommeau et bois rigides")
+
+func _check_guardians() -> void:
+	var builder: GDScript = load("res://scripts/adventure_iso/AdvIsoProcActor.gd")
+	for entry in [["Golem de mousse","sabot1"], ["Limon sylvestre","pousse"], ["Sentinelle d'écorce","ronce1"]]:
+		var model: Node3D = builder.monster(entry[0], 1.8)
+		var joint: Node3D = model.get("_parts")[entry[1]]
+		model.set_moving(1.0)
+		model._pose(0.0)
+		var start := joint.transform
+		model._pose(0.19)
+		check(not start.is_equal_approx(joint.transform), entry[0] + " articulation")
+		model.free()
+	for key: String in ["Tharok", "LoupAlpha"]:
+		var direct := Hero3D.new()
+		root.add_child(direct)
+		check(direct.setup(key, 1.0), key + " en combat direct")
+		if key == "Tharok":
+			direct._set_pose("idle", 0.25, false)
+			check(direct._ap.assigned_animation == SylveGuardian.WATCH, "veille en combat direct")
+			check(Hero3D.MODELS.Tharok.clips.idle.clip == "Walking", "profil source intact")
+		else:
+			check(direct._mi is SylveRig, "Alpha articulé en combat direct")
+		direct.free()
+	for reverse in [false,true]:
+		HeroMetalwork.cache.clear()
+		var boss: AdvIsoActor
+		var tree: Node3D
+		if reverse:
+			tree = builder.monster("Sentinelle d'écorce",1.5)
+			boss = AdvIsoActor.hero("Tharok",1.8)
+		else:
+			boss = AdvIsoActor.hero("Tharok",1.8)
+			tree = builder.monster("Sentinelle d'écorce",1.5)
+		root.add_child(boss)
+		var crown := boss.find_child("TharokDiademe",true,false) as MeshInstance3D
+		var bud := tree.find_child("Diademe",true,false) as MeshInstance3D
+		check(crown != null and bud != null and crown.mesh != bud.mesh and crown.get_aabb().size.x > bud.get_aabb().size.x, "diadèmes indépendants")
+		check(boss.find_child("ManteauSylve",true,false) is BoneAttachment3D and boss.find_child("SceptreSylve",true,false) is BoneAttachment3D, "cape et sceptre")
+		var sk := boss.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+		var mi := boss.find_child("output_unwrapped",true,false) as MeshInstance3D
+		_check_bindings(mi,sk)
+		boss.freeze_combat_idle()
+		var player := boss._ap
+		check(player.current_animation == SylveGuardian.WATCH and player.is_playing(), "veille de combat")
+		var head := sk.find_bone("spine_005")
+		player.seek(0.0,true)
+		var q := sk.get_bone_pose_rotation(head)
+		player.seek(0.75,true)
+		check(q.angle_to(sk.get_bone_pose_rotation(head)) > 0.12, "regard pendant la veille")
+		var other := AdvIsoActor.hero("Tharok",1.8)
+		var copy := other.find_child("output_unwrapped",true,false) as MeshInstance3D
+		boss.set_front_bias(0.095)
+		check(copy.mesh == mi.mesh and boss._gear_materials.size() == 3, "géométrie de Tharok partagée")
+		for i in boss._gear_materials.size():
+			check(other._gear_materials[i] != boss._gear_materials[i], "matériau de parure indépendant")
+		other.free()
+		boss.free()
+		tree.free()
 
 func _run() -> void:
 	_check_motion()
@@ -113,6 +214,8 @@ func _run() -> void:
 	check(tharok.get("_mat").get_shader_parameter("sylve_guardian") == true, "palette de Tharok")
 	check(tharok.find_child("CouronneSylve", true, false) is BoneAttachment3D, "diadème lié au squelette")
 	boss.free()
+	_check_alpha(grid, settings)
+	_check_guardians()
 	grid.free()
-	print("Sylve — %d apparences vérifiées, %d erreur(s)" % [samples.size(), errors])
+	print("Sylve — %d variantes, Alpha et gardiens vérifiés, %d erreur(s)" % [samples.size(), errors])
 	quit(1 if errors else 0)

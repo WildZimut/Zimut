@@ -267,7 +267,7 @@ const YETI_MODEL := {"path": "res://assets/monstres3d/yeti.glb", "path_mobile": 
 const LUTIN_MODEL := {"path": "res://assets/monstres3d/lutin.glb", "path_mobile": "res://assets/monstres3d/lutin_mobile.glb",
 	"static": true, "gain": 1.0, "flap_gain": 0.0, "roll": 5.0, "clips": WALKER_CLIPS}
 const CLASS_MODEL := {"Sylvain": "Sylvain", "Mage": "Mage", "Géomancien": "Géomancien", "Assassin": "Assassin", "Artificier": "Ingénieur", "Chasseur": "Chasseur", "Druide": "Druide", "Heal": "Heal", "Invocateur": "Invocateur", "Tank": "Tank", "Champion": "Champion", "Magnétiseur": "Magnétiseur"}
-const BOSS_MODEL := {"Gobelin Roi": "Tharok", "Tharok le Végétal": "Tharok", "Troll Géant": "Vorkann", "Vorkann le Givre": "Vorkann", "Kharaz le Flamboyant": "Kharaz"}
+const BOSS_MODEL := {"Loup Alpha": "LoupAlpha", "Gobelin Roi": "Tharok", "Tharok le Végétal": "Tharok", "Troll Géant": "Vorkann", "Vorkann le Givre": "Vorkann", "Kharaz le Flamboyant": "Kharaz"}
 ## Créatures importées. La Sylve utilise les figurines colorées de SylveFauna.
 const ENEMY_MODEL := {"Vents": {"Squelette": "Harpie", "Dragonnet": "Harpie"}, "Montagne": {"Troll": "Yeti"}}
 ## Battement d'ailes d'un modèle sans squelette : déplacement vertical des sommets, nul près de l'axe et sous la taille.
@@ -554,9 +554,13 @@ func _load_model(path: String) -> bool:
 		_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	else:
 		_rig_staff()
-	_mi.set_surface_override_material(0, mat)
 	if _key == "Tharok":
-		SylveSculpture.new().crown(_model)
+		SylveGuardian.fit_body(_model)
+		SylveGuardian.new().equip(_model)
+		if _ap != null and SylveGuardian.install_watch(_ap):
+			_clips = _clips.duplicate()
+			_clips["idle"] = {"clip": SylveGuardian.WATCH, "t0": 0.0, "t1": SylveGuardian.PERIOD}
+	_mi.set_surface_override_material(0, mat)
 	return true
 
 

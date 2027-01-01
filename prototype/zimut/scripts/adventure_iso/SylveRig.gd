@@ -150,18 +150,20 @@ func pose(action: String, ph: float, contact := 0.5) -> void:
 			lift += 0.068 * prep if pair else 0.0
 		_leg(i, reach, lift)
 	match species:
-		"LoupSylve", "SanglierMoussu", "Mouton":
-			var wolf := species == "LoupSylve"
+		"LoupSylve", "LoupAlpha", "SanglierMoussu", "Mouton":
+			var alpha := species == "LoupAlpha"
+			var wolf := alpha or species == "LoupSylve"
+			var howl := hit if alpha and action == "cast" else 0.0
 			var sheep := species == "Mouton"
 			var graze := rest * smoothstep(0.07,0.34,p) * (1.0 - smoothstep(0.58,0.85,p)) if sheep else 0.0
-			_joint("Tete", nod + 0.065 * bob + 0.38 * prep - (0.18 if wolf else 0.41) * hit + 0.99 * graze - 0.21 * recoil, look, 0.05 * breathing)
+			_joint("Tete", nod + 0.065 * bob + 0.38 * prep - (0.18 if wolf else 0.41) * hit + 0.99 * graze - 0.21 * recoil - 0.71 * howl, look, 0.05 * breathing)
 			_joint("Queue", 0.1 * breathing - 0.31 * prep, 0.41 * (breathing + wave) + 0.24 * hit)
 			for side in [-1,1]:
 				var twitch := pow(maxf(0.0, sin(2.0*t+side*0.8)), 8.0) * rest
 				_joint("Oreille%d" % side, 0.24 * twitch - 0.64 * prep, 0.0, side * (0.23 * twitch - 0.29 * recoil))
 			if wolf:
 				_joint("Panache", 0.18 * bob - 0.27 * hit, 0.35 * sin(t-0.78) * (rest if not stride else 1.0))
-				_joint("Machoire", 0.045 + 0.59 * prep + 0.21 * hit + 0.04 * breathing)
+				_joint("Machoire", 0.045 + 0.59 * prep + 0.21 * hit + 0.04 * breathing + 0.41 * howl)
 			if sheep:
 				_joint("Cloche", 0.23 * wave - 0.45 * graze, 0.0, 0.16 * wave)
 		"Treant":
