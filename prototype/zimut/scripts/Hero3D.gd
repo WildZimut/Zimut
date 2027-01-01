@@ -434,7 +434,10 @@ func setup(classe: String, px_scale: float = 0.0, modular: bool = false) -> bool
 	var side: int = roundi(float(CELL) * res_k)
 	res_k = float(side) / float(CELL)
 	vp = SubViewport.new()
-	vp.size = Vector2i(side, side)
+	# Le sceptre de Tharok déborde sur les côtés pendant le double coup.
+	# La caméra conserve la hauteur, donc la taille du boss et ses appuis.
+	var margin := ceili(side * 0.10) if classe == "Tharok" else 0
+	vp.size = Vector2i(side + 2 * margin, side)
 	vp.transparent_bg = true
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_DISABLED if GfxQuality.low() else (Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X)
@@ -454,6 +457,7 @@ func setup(classe: String, px_scale: float = 0.0, modular: bool = false) -> bool
 	vp.add_child(sun)
 	_cam = Camera3D.new()
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_cam.size = 3.0
 	vp.add_child(_cam)
 	_cam.current = true
@@ -559,7 +563,7 @@ func _load_model(path: String) -> bool:
 		SylveGuardian.new().equip(_model)
 		if _ap != null and SylveGuardian.install_watch(_ap):
 			_clips = _clips.duplicate()
-			_clips["idle"] = {"clip": SylveGuardian.WATCH, "t0": 0.0, "t1": SylveGuardian.PERIOD}
+			_clips["idle"] = _clips["idle"].merged({"clip": SylveGuardian.WATCH, "t1": SylveGuardian.PERIOD}, true)
 	_mi.set_surface_override_material(0, mat)
 	return true
 

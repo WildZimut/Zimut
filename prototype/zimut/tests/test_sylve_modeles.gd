@@ -102,11 +102,12 @@ func _check_guardians() -> void:
 		root.add_child(direct)
 		check(direct.setup(key, 1.0), key + " en combat direct")
 		if key == "Tharok":
+			check(direct.vp.size.x >= 1.2 * direct.vp.size.y and direct._cam.keep_aspect == Camera3D.KEEP_HEIGHT, "marge latérale du sceptre")
 			direct._set_pose("idle", 0.25, false)
 			check(direct._ap.assigned_animation == SylveGuardian.WATCH, "veille en combat direct")
 			check(Hero3D.MODELS.Tharok.clips.idle.clip == "Walking", "profil source intact")
 		else:
-			check(direct._mi is SylveRig, "Alpha articulé en combat direct")
+			check(direct._mi is SylveRig and direct.vp.size.x == direct.vp.size.y, "Alpha articulé, cadrage carré")
 		direct.free()
 	for reverse in [false,true]:
 		HeroMetalwork.cache.clear()

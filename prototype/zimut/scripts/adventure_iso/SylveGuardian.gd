@@ -20,6 +20,8 @@ static func fit_body(model: Node3D) -> void:
 	if sk == null or mi.skin == null or mi.mesh == null or mi.mesh.get_surface_count() != 1:
 		return
 	var source := mi.mesh
+	if source.surface_get_array_len(0) != 20324:
+		return # le découpage ci-dessous dépend du GLB livré
 	var hand := -1
 	var head := -1
 	for i in mi.skin.get_bind_count():
@@ -31,12 +33,11 @@ static func fit_body(model: Node3D) -> void:
 			"spine_005": head = i
 	if hand < 0 or head < 0:
 		return
-	var key := [source.get_instance_id(), hand, head]
+	# Le modèle peut être rechargé entre deux combats directs.
+	var key := [source.resource_path, hand, head]
 	if _bodies.has(key):
 		mi.mesh = _bodies[key]
 		return
-	if source.surface_get_array_len(0) != 20324:
-		return # le découpage ci-dessous dépend du GLB livré
 	var arrays := source.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var links: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
