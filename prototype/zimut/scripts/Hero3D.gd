@@ -380,7 +380,11 @@ static func profile(key: String) -> Dictionary:
 	if key == "Lutin":
 		return LUTIN_MODEL
 	if SylveFauna.has(key):
-		return {"static": true, "clips": WALKER_CLIPS, "roll": 3.0}
+		var clips := WALKER_CLIPS.duplicate()
+		clips["dead"] = {"dur": 0.6, "loop": false, "key": 0.65, "motion": "dead"}
+		if key == "ArcherPins":
+			clips["ranged"] = clips["attack"]
+		return {"clips": clips}
 	return MODELS.get(key, {})
 
 
@@ -463,7 +467,7 @@ func setup(classe: String, px_scale: float = 0.0, modular: bool = false) -> bool
 			_model.scale = Vector3.ONE * HERO_H / 2.15
 		else:
 			_mi = SylveFauna.add_model(_model, classe, HERO_H)
-			_clips = WALKER_CLIPS
+			_clips = _prof["clips"]
 			var box := _mi.transform * _mi.get_aabb()
 			_cam.size = maxf(_cam.size, maxf(box.size.x, box.size.z) * 1.18)
 		_cam.position = Vector3(0, (FEET_ROW - 0.5) * _cam.size, 10)
@@ -972,6 +976,11 @@ func _set_pose(anim: String, ph: float, back: bool, hit_strength: float = 1.0, s
 	if _model is Adv3DHeroRig:
 		_holder.rotation.y = (PI if back else 0.0) + _side * 0.55
 		(_model as Adv3DHeroRig).combat_pose(anim, ph, hit_strength, spell, vitality, watch_yaw)
+		return
+	if _mi is SylveRig:
+		_holder.rotation.y = (PI if back else 0.0) + _side * deg_to_rad(SIDE_YAW) * (-1.0 if back else 1.0)
+		var clip: Dictionary = _clips.get(anim, {})
+		(_mi as SylveRig).pose(anim, ph, float(clip.get("key", 0.5)))
 		return
 	if _prof.get("static", false):
 		_set_pose_static(anim, ph, back)

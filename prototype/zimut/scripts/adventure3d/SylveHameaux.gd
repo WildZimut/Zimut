@@ -7,6 +7,7 @@ const M = preload("res://scripts/adventure3d/Adv3DMeshes.gd")
 const OAK := Color("75452c")
 const LINEN := Color("f6d69d")
 const ROOFS := [Color("c34d30"), Color("306466"), Color("8c4a49"), Color("bb7431")]
+var _sheep: Array[SylveRig] = []
 var _workers: Array[Dictionary] = []
 var _clock := 0.0
 var _tick := 0.0
@@ -117,6 +118,13 @@ func populate(plan: Dictionary) -> void:
 	M.add_box(boot, Vector3(0, 0.16, 0.03), Vector3(0.14, 0.32, 0.20), OAK.darkened(0.3), OAK)
 	var shoe := boot.commit()
 	for plot: Dictionary in plan.plots:
+		if plot.kind == "meadow" and not plot.cells.is_empty():
+			var sheep := SylveFauna.add_model(self, "Mouton", 0.98)
+			var pos := Adv3DWorld.cell_center(plot.cells[0])
+			sheep.position += pos
+			sheep.rotation.y = 0.68 + _sheep.size() * 2.4
+			sheep.visible = false
+			_sheep.append(sheep)
 		if plot.kind != "fields":
 			continue
 		var first: Vector2i = plot.cells[0]
@@ -150,6 +158,11 @@ func advance(delta: float, hero: Vector3, low: bool) -> void:
 	if _tick < (0.12 if low else 0.05):
 		return
 	_tick = 0.0
+	for i in _sheep.size():
+		var sheep := _sheep[i]
+		sheep.visible = hero.distance_squared_to(sheep.position) < (289.0 if low else 784.0)
+		if sheep.visible:
+			sheep.pose("idle", fposmod(_clock / 5.2 + i * 0.38, 1.0))
 	for i in _workers.size():
 		var w := _workers[i]
 		var actor: Node3D = w.actor

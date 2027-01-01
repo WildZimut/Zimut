@@ -12,7 +12,7 @@ const TEAL := Color("247c98")
 const DARK := Color("293453")
 const WOOD := Color("82452e")
 var _pipes: Array[Node3D] = []
-var _wings: Array[Node3D] = []
+var _jay: SylveRig
 var _bird := Node3D.new()
 var _trail := Node3D.new()
 var _sound := AudioStreamPlayer3D.new()
@@ -131,17 +131,9 @@ func setup() -> void:
 	add_child(_bird)
 	_trail.visible = false
 	_bird.position = base + Vector3.UP * 2.34
-	var jay := M._begin()
-	M.add_blob(jay, Vector3.ZERO, Vector3(0.18, 0.21, 0.32), 9, 6, GOLD, TEAL, rng)
-	M.add_blob(jay, Vector3(0, 0.19, 0.18), Vector3.ONE * 0.17, 9, 6, DARK, Color("65d9ff"), rng)
-	M.add_box(jay, Vector3(0, 0.16, 0.365), Vector3(0.10, 0.08, 0.16), WOOD, GOLD)
-	M.add_blob(jay, Vector3(0, 0, -0.34), Vector3(0.11, 0.055, 0.25), 6, 3, DARK, TEAL, rng)
-	for side in [-1, 1]:
-		M.add_blob(jay, Vector3(side * 0.117, 0.23, 0.268), Vector3.ONE * 0.038, 6, 3, Color.BLACK, DARK, rng)
-		var wing := M._begin()
-		M.add_blob(wing, Vector3(side * 0.2, 0, -0.05), Vector3(0.24, 0.048, 0.16), 7, 4, DARK, Color("3ec1e6"), rng)
-		_wings.append(_part(_bird, wing, Vector3(side * 0.11, 0.03, 0)))
-	_part(_bird, jay, Vector3.ZERO)
+	_jay = SylveFauna.add_model(_bird, "Geai", 0.94)
+	_jay.position.y = -0.25
+	_jay.flap(0.0, false)
 	var marks := M._begin()
 	for i in range(1, PATH.size()):
 		var prev := Adv3DWorld.cell_center(PATH[i - 1])
@@ -200,6 +192,4 @@ func advance(delta: float, hero: Vector3, low: bool, adv: Dictionary) -> void:
 		var hop := maxf(0.0, sin(_time * 2.9)) * 0.14
 		_bird.position = _sound.position + Vector3(0.43 * sin(_time), 0.84 + hop, 0)
 		_bird.rotation.y = sin(_time * 1.2)
-	for i in _wings.size():
-		var flap := sin(_time * 17.0) * 0.82 if _trail.visible else -1.03 + 0.14 * sin(_time * 3.0)
-		_wings[i].rotation.z = flap if i == 1 else -flap
+	_jay.flap(_time * (15.0 if _trail.visible else 3.0), _trail.visible)

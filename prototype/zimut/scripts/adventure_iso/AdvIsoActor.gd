@@ -128,12 +128,12 @@ static func monster_model(key: String, h: float = 1.5) -> AdvIsoActor:
 	var a := AdvIsoActor.new()
 	a.height = h
 	a._phase = randf() * TAU
-	if SylveFauna.has(key):
-		a.is_static = true
+	if SylveFauna.has(key) or key == "Mouton":
 		a.model_key = key
 		a._inst = Node3D.new()
 		a.add_child(a._inst)
 		var mi := SylveFauna.add_model(a._inst, key, h * ISO_ACTOR_SCALE)
+		a._fauna = mi
 		a._mat = mi.material_override.duplicate() as ShaderMaterial
 		mi.material_override = a._mat
 		return a
@@ -418,6 +418,12 @@ func play_role(role: String, hit_strength: float = 1.0, spell := "") -> float:
 	if _inst == null:
 		return 0.0
 	_end_gesture()
+	if _fauna != null:
+		_fauna_action = role
+		_fauna_time = 0.0
+		_fauna_duration = 0.38 if role == "hit" else (0.65 if role == "cast" else 0.56)
+		_fauna.pose(role, 0.0, 0.55)
+		return _fauna_duration
 	if _inst is Adv3DHeroRig:
 		_modular_role = role
 		_hit_strength = hit_strength
@@ -452,6 +458,12 @@ func play_role(role: String, hit_strength: float = 1.0, spell := "") -> float:
 
 
 ## 0 = repos, 1 = marche à pleine vitesse.
+var _fauna: SylveRig
+var _fauna_action := ""
+var _fauna_time := 0.0
+var _fauna_duration := 0.0
+var _fauna_tick := 0.0
+
 var _combat_idle := false
 
 
@@ -502,7 +514,7 @@ func set_moving(amount: float, turn_rate: float = 0.0) -> void:
 
 
 func _ready() -> void:
-	if not is_static and not _inst is Adv3DHeroRig:
+	if _fauna == null and not is_static and not _inst is Adv3DHeroRig:
 		# l'AABB des maillages à squelette est celle de la pose de liaison : une fois l'animation lancée, on
 		# recale les pieds sur le sol (sinon certains héros ont les jambes sous terre)
 		get_tree().create_timer(0.25).timeout.connect(_ground_feet)
@@ -539,6 +551,24 @@ func _ground_feet() -> void:
 
 func _process(delta: float) -> void:
 	if _inst == null:
+		return
+	if _fauna != null:
+		if _fauna_action != "":
+			if _fauna_action == "dead" and _fauna_time >= _fauna_duration:
+				return
+			_fauna_time += delta
+			_fauna.pose(_fauna_action, _fauna_time / _fauna_duration, 0.55)
+			if _fauna_time >= _fauna_duration and _fauna_action != "dead":
+				_fauna_action = ""
+		elif _moving > 0.08:
+			_t = fposmod(_t + delta * _moving / 0.48, 1.0)
+			_fauna.pose("walk", _t)
+		else:
+			_fauna_tick -= delta
+			_t = fposmod(_t + delta / 3.2, 1.0)
+			if _fauna_tick <= 0.0:
+				_fauna_tick = 0.066 if _combat_idle else 0.10
+				_fauna.pose("idle", fposmod(_t + _phase, 1.0))
 		return
 	if _inst is Adv3DHeroRig:
 		var rig := _inst as Adv3DHeroRig

@@ -640,7 +640,8 @@ static func make_mob_group(g: Dictionary, title: String, biome: String = "") -> 
 				var kind := String(types[i % types.size()])
 				if not boss:
 					kind = Nations.roaming_skin(biome, kind, int(g.get("id", -1)), i)
-				SylveFauna.add_model(m, SylveFauna.SKINS[kind], 0.82 if kind == "Gobelin" else 1.0)
+				var rig := SylveFauna.add_model(m, SylveFauna.SKINS[kind], 0.82 if kind == "Gobelin" else 1.0)
+				m.set_meta("fauna", rig)
 			n.add_child(m)
 			continue
 		var nation_mesh: Mesh = Adv3DMobMeshes.mesh_for(biome, elite)
@@ -671,3 +672,13 @@ static func make_mob_group(g: Dictionary, title: String, biome: String = "") -> 
 		n.add_child(light)
 	n.add_child(_label("%s · niv %d" % [title, int(g.get("level", 1))], 1.9 * sc + 0.2, 32, Color(1.0, 0.82, 0.78) if elite else Color(1, 1, 1)))
 	return n
+
+## Les membres du groupe prennent la direction du déplacement. La durée
+## du pas est réinitialisée si une nouvelle interpolation remplace l'ancienne.
+static func step_group(group: Node3D, goal: Vector3, duration: float) -> void:
+	var direction := goal - group.position
+	for member: Node in group.get_children():
+		if member.has_meta("fauna"):
+			var rig := member.get_meta("fauna") as SylveRig
+			(member as Node3D).rotation.y = atan2(direction.x, direction.z)
+			rig.begin_step(duration)

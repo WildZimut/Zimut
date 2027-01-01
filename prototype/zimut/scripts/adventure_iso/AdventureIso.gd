@@ -596,11 +596,22 @@ func _tween_mob_step(tw: Tween, node: Node3D, to: Vector3) -> void:
 				actor.move_path(3)
 			tw.finished.connect(actor.world_walk.bind(false), CONNECT_ONE_SHOT)
 		elif actor is AdvIsoActor:
+			if actor.model_key != "sprite":
+				actor.rotation.y = atan2(direction.x, direction.z)
 			actor.set_moving(1.0)
 			tw.finished.connect(actor.set_moving.bind(0.0), CONNECT_ONE_SHOT)
 
 
 func _mob_actor(biome: String, kind: String, boss: bool, height: float) -> Node3D:
+	if biome == "Forêt" and Adv3DHeroModel.enabled() and not GfxQuality.low():
+		var model: AdvIsoActor
+		if boss:
+			model = AdvIsoActor.hero("Tharok", height)
+		elif SylveFauna.SKINS.has(kind):
+			model = AdvIsoActor.monster_model(SylveFauna.SKINS[kind], height)
+		if model != null:
+			model.rotation.y = AdvIsoWorld.CAM_YAW
+			return model
 	var entity := {"team": "enemy", "classe": kind, "boss": boss, "nation_boss": biome if boss else ""}
 	var base := EntityView.combat_sheet_base(entity, biome)
 	if base != "":
@@ -1397,7 +1408,12 @@ func _spawn_villagers(taken: Array[Vector2i]) -> void:
 				continue
 			taken.append(spot)
 			var sheep: bool = si == AdvIsoWorld.NPC_SHEEP
-			var node: AdvIsoActor = AdvIsoActor.from_sprite(load(String(sprites[si])) as Texture2D, NPC_SPRITE_H * (0.7 if sheep else 1.0))
+			var node: AdvIsoActor
+			if sheep and zone_id == "foret_sylve" and Adv3DHeroModel.enabled() and not GfxQuality.low():
+				node = AdvIsoActor.monster_model("Mouton", NPC_SPRITE_H * 0.7)
+				node.rotation.y = AdvIsoWorld.CAM_YAW
+			else:
+				node = AdvIsoActor.from_sprite(load(String(sprites[si])) as Texture2D, NPC_SPRITE_H * (0.7 if sheep else 1.0))
 			node.position = Adv3DWorld.cell_center(spot)
 			node.name = "Figurant_%d" % k
 			world_root.add_child(node)
@@ -1562,6 +1578,8 @@ func _update_villagers(delta: float) -> void:
 			var mv: Vector3 = to.normalized() * minf(to.length(), VILLAGER_SPEED * dt)
 			if VillagerRoute.clear_segment(node.position, node.position + mv, _villager_free):
 				node.position += mv
+				if node.model_key == "Mouton":
+					node.rotation.y = lerp_angle(node.rotation.y, atan2(mv.x,mv.z), minf(1.0,dt*9.0))
 				var spr := _villager_sprite(v)
 				# vers la droite de l'écran : x monde - z monde > 0 (caméra en lacet 45°)
 				if spr != null:

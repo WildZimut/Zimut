@@ -32,6 +32,12 @@ func run() -> void:
 	root.add_child(scene)
 	scene.populate(plan)
 	check(scene._workers.size() == 5, "un maraîcher par village")
+	check(not scene._sheep.is_empty(), "moutons dans les prés")
+	for sheep: SylveRig in scene._sheep:
+		scene.advance(0.20, sheep.position, false)
+		check(sheep.visible and sheep.bones.find_bone("Cloche") >= 0, "mouton 3D à proximité")
+		scene.advance(0.20, Vector3(-200, 0, -200), true)
+		check(not sheep.visible, "mouton masqué à distance")
 	for w: Dictionary in scene._workers:
 		scene.advance(0.20, w.start, false)
 		check(w.actor.visible, "animation locale")
