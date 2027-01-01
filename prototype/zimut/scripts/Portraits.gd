@@ -12,12 +12,12 @@ const HERO_ART := {
 	"Tank": preload("res://assets/ui/heroes/Tank.png"),
 }
 const HERO_HEADS := {
-	"Assassin": Rect2(78, 22, 282, 282),
-	"Chasseur": Rect2(116, 65, 278, 278),
-	"Heal": Rect2(88, 43, 278, 278),
-	"Mage": Rect2(85, 24, 290, 290),
-	"Sylvain": Rect2(73, 51, 290, 290),
-	"Tank": Rect2(87, 69, 298, 298),
+	"Assassin": Rect2(98, 63, 272, 272),
+	"Chasseur": Rect2(127, 57, 290, 290),
+	"Heal": Rect2(83, 70, 285, 285),
+	"Mage": Rect2(100, 66, 280, 280),
+	"Sylvain": Rect2(76, 53, 297, 297),
+	"Tank": Rect2(98, 82, 282, 282),
 }
 
 static var _cache: Dictionary = {}

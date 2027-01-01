@@ -429,8 +429,9 @@ func helmet() -> void:
 	rod(Vector3(0,2.127,0.277),Vector3(0,2.237+tall,0.142),0.022,GOLD,0.01)
 	setting(crest,0.077)
 
-func shoulder() -> void:
+func shoulder(side: float) -> void:
 	var r: float = FIT[hero].z
+	_mantling(r,side)
 	var p := Vector3(0,-0.018,0)
 	# Sous-lame cuir et ourlet sombre séparés du bord poli.
 	loft(p,[[-0.108,r*0.88,r*0.94,0],[-0.085,r,r,0],[-0.051,r*0.99,r*1.01,0]],cloth)
@@ -508,7 +509,9 @@ func bracer(sign_x: float, pivot: Vector3, dressed: bool) -> void:
 		setting(p+Vector3(0,0.012,r*1.14),r*0.41)
 
 func boot(sign_x: float, pivot: Vector3, dressed: bool) -> void:
-	if not dressed: return
+	if not dressed:
+		_cuff(sign_x, pivot)
+		return
 	var k: float = SIZES[hero].x
 	var p := Vector3(sign_x*0.066,0.2-pivot.y,0)
 	loft(p,[[-0.027,0.11*k,0.14*k,0.021],[0.012,0.107*k,0.132*k,0.015]],GRIP,14)
@@ -635,3 +638,51 @@ func badge(p: Vector3) -> void:
 				jewel(p+Vector3(s*0.055,0.028,-0.006),Vector3(0.018,0.043,0.018),gem)
 			rod(p,p-Vector3.UP*0.091,0.014,GOLD,0.002)
 	setting(p+Vector3.BACK*0.018,0.038 if hero!="Tank" else 0.051)
+
+## Liserés en toile sur le revers déjà sculpté. La bande suit le V de la
+## bottine et s'efface quand le joueur enfile une paire de bottes.
+func _cuff(side: float, pivot: Vector3) -> void:
+	# Échelle du revers, profondeur et pente de jambe du GLB B.
+	var fit: Vector3 = {
+		"Tank":Vector3(1.457,1.4725,0.09776), "Chasseur":Vector3(0.89,0.93,0.08544),
+		"Assassin":Vector3(0.95,0.95,0.096), "Heal":Vector3(0.92,0.92,0.096),
+		"Mage":Vector3(1.04,1.04,0.096), "Sylvain":Vector3(1.08,1.08,0.096)
+	}[hero]
+	var seam := Color("dfaa64") if hero != "Assassin" else Color("ea6550")
+	var start := v.size()
+	for i in 16:
+		var t := TAU*i/16.0
+		var front := maxf(0,sin(t))
+		var h := 0.375 + 0.062*pow(front,6) - 0.034*absf(cos(t))
+		h += 0.019*cos(t)*side + 0.015*sin(3*t+0.4)*front
+		var normal := Vector3(cos(t),0,sin(t))
+		var cx: float = side*(HeroGlb.WIDTHS[hero].y+(0.92-h)*fit.z)
+		var origin := Vector3(cx,h,0) - pivot
+		var line := origin + normal * Vector3(0.137*fit.x,0,0.143*fit.y)
+		vertex(line,normal,cloth)
+		vertex(line+Vector3.UP*0.022,normal,cloth.lightened(0.13))
+		vertex(line+Vector3.UP*0.031,normal,seam)
+	for i in 16:
+		var cur := start+3*i
+		var next := start+3*((i+1)%16)
+		for j in 2:
+			triangle(cur+j,cur+j+1,next+j)
+			triangle(cur+j+1,next+j+1,next+j)
+
+## Les épaules ont un profil distinct même en vue de dessus. Pièces
+## rapportées sur la même surface pour conserver le coût par articulation.
+func _mantling(r: float, side: float) -> void:
+	var root := Vector3(side*0.59, 0.43, 0.63)*r
+	match hero:
+		"Sylvain", "Heal":
+			var leaf_color := Color("79bc45") if hero=="Sylvain" else Color("fff3ce")
+			for i in [-1,0,1]:
+				var direction := Vector3(side*(0.9+i*0.30), 0.44-i*0.52, -0.27)*r
+				HeroCrests.leaf(self,root,direction,r*0.31,leaf_color)
+		"Assassin":
+			for i in [-1,1]:
+				HeroCrests.leaf(self,root,Vector3(side*(0.98+0.21*i),0.49-0.42*i,-0.83)*r,r*0.33,Color("a8314e"))
+		"Mage":
+			for i in [-1,1]:
+				var p := root + Vector3(side*(0.33+0.22*i),-0.08*i,-0.23)*r
+				jewel(p,Vector3(0.30,0.86,0.29)*r,gem)
