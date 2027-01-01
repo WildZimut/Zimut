@@ -42,29 +42,113 @@ static func appearance_key(classe: String, eq: Dictionary) -> String:
 	return classe + str(look)
 
 
-static func _portrait(classe: String, eq: Dictionary) -> Texture2D:
+## Deux textures mises à jour ensemble : silhouette pour les grandes fiches,
+## carré dédié au visage pour le HUD, la timeline et les miniatures.
+const FACE_SIZE := Vector2i(160, 160)
+
+
+static func _portrait(classe: String, eq: Dictionary, face_only: bool = false) -> Texture2D:
 	var base: Texture2D = HERO_ART[classe]
 	if eq.is_empty() or DisplayServer.get_name() == "headless":
 		return base
 	var key := appearance_key(classe, eq)
 	if _dressed.has(key):
-		return _dressed[key]
+		return _dressed[key].face if face_only else _dressed[key].texture
 	var img := base.get_image()
 	if img == null or img.is_empty() or (img.is_compressed() and img.decompress() != OK):
 		return base
 	img.clear_mipmaps()
 	img.convert(Image.FORMAT_RGBA8)
-	img.resize(SNAPSHOT.x, SNAPSHOT.y)
-	# Le visage et le corps référencent la même texture, mise à jour en place.
+	# Le secours utilise exactement le cadre validé du portrait d'origine,
+	# pas les coordonnées du futur rendu 3D.
+	var face_img := img.get_region(Rect2i(HERO_HEADS[classe]))
+	face_img.resize(FACE_SIZE.x, FACE_SIZE.y, Image.INTERPOLATE_LANCZOS)
+	var face_tex := ImageTexture.create_from_image(face_img)
+	face_tex.set_meta("hero_face", Rect2(Vector2.ZERO, Vector2(FACE_SIZE)))
+	var base_scale := Vector2(SNAPSHOT) / Vector2(img.get_size())
+	img.resize(SNAPSHOT.x, SNAPSHOT.y, Image.INTERPOLATE_LANCZOS)
 	var tex := ImageTexture.create_from_image(img)
-	tex.set_meta("hero_face", Rect2(46, 9, 148, 148))
+	tex.set_meta("hero_face", Rect2(HERO_HEADS[classe].position * base_scale, HERO_HEADS[classe].size * base_scale))
+	var job := {"classe": classe, "eq": eq.duplicate(true), "texture": tex, "face": face_tex}
 	if _dressed.size() >= MAX_LOOKS:
 		_dressed.erase(_dressed.keys()[0])
-	_dressed[key] = tex
-	_pending.append({"classe": classe, "eq": eq.duplicate(true), "texture": tex})
+	_dressed[key] = job
+	_pending.append(job)
 	if _pending.size() == 1:
 		_render_next.call_deferred()
-	return tex
+	return face_tex if face_only else tex
+
+
+## Éclairage isolé identique à la fiche d'équipement : nécessaire dans own_world_3d.
+static func _add_portrait_lighting(vp: SubViewport) -> void:
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-38, -30, 0)
+	light.light_energy = 1.16
+	light.light_color = Color("#fff1d9")
+	vp.add_child(light)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-20, 140, 0)
+	fill.light_energy = 0.55
+	fill.light_color = Color("#c4dcff")
+	vp.add_child(fill)
+	var env := Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#dce6ee")
+	env.ambient_light_energy = 0.6
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+
+
+## Cadrer la silhouette et ses équipements dans le viewport sans la déformer.
+static func _fit_camera(camera: Camera3D, figure: Node3D) -> void:
+	var inv := camera.global_transform.affine_inverse()
+	var bounds := Rect2()
+	var first := true
+	for child in figure.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var to_camera := inv * mesh.global_transform
+		var box := mesh.get_aabb()
+		for i in range(8):
+			var point := to_camera * box.get_endpoint(i)
+			var xy := Vector2(point.x, point.y)
+			bounds = Rect2(xy, Vector2.ZERO) if first else bounds.expand(xy)
+			first = false
+	if first:
+		return
+	var center := bounds.get_center()
+	camera.translate_object_local(Vector3(center.x, center.y, 0))
+	var aspect := float(SNAPSHOT.x) / float(SNAPSHOT.y)
+	camera.size = maxf(2.45, maxf((bounds.size.x + 0.20) / aspect, bounds.size.y + 0.18))
+
+
+## Le carré suit la vraie tête du rig, même si une arme ou une cape a élargi
+## le cadre de la silhouette. Aucun recadrage basé sur une coordonnée fixe.
+static func _snapshot_head(camera: Camera3D, head: Node3D) -> Rect2i:
+	var center := camera.unproject_position(head.to_global(Vector3(0, 0.34, 0)))
+	var top := camera.unproject_position(head.to_global(Vector3(0, 0.84, 0)))
+	var side := clampi(roundi(center.distance_to(top) * 2.0), 1, mini(SNAPSHOT.x, SNAPSHOT.y))
+	var x := clampi(roundi(center.x - side * 0.5), 0, SNAPSHOT.x - side)
+	var y := clampi(roundi(center.y - side * 0.5), 0, SNAPSHOT.y - side)
+	return Rect2i(x, y, side, side)
+
+
+## Une silhouette non vide n'est pas suffisante (une arme seule peut apparaître).
+## Valider aussi que le centre du visage possède suffisamment de pixels éclairés.
+static func _usable_face(img: Image) -> bool:
+	if img == null or img.is_empty():
+		return false
+	var lit := 0
+	var samples := 0
+	for y in range(floori(img.get_height() * 0.25), ceili(img.get_height() * 0.75), 3):
+		for x in range(floori(img.get_width() * 0.25), ceili(img.get_width() * 0.75), 3):
+			var pixel := img.get_pixel(x, y)
+			samples += 1
+			if pixel.a > 0.65 and pixel.get_luminance() > 0.18:
+				lit += 1
+	return samples > 0 and lit >= samples * 0.25
 
 
 static func _render_next() -> void:
@@ -77,24 +161,37 @@ static func _render_next() -> void:
 	vp.own_world_3d = true
 	vp.transparent_bg = true
 	vp.size = SNAPSHOT
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var figure := HeroGearRig.build(job.classe, job.eq, false)
 	vp.add_child(figure)
 	figure.rotation.y = HeroEquipmentPreview.VIEW_YAW
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 2.65
-	camera.position = Vector3(0, 1.18, 5)
+	camera.size = 2.45
+	camera.position = Vector3(-0.7, 1.53, 5.2)
 	vp.add_child(camera)
+	_add_portrait_lighting(vp)
 	tree.root.add_child(vp)
+	camera.look_at(Vector3(0, 1.10, 0))
 	camera.current = true
 	figure.combat_pose("idle", 0.0)
-	await RenderingServer.frame_post_draw
+	_fit_camera(camera, figure)
+	var region := _snapshot_head(camera, figure.head)
+	# Laisser l'arbre et les transforms se stabiliser avant l'unique rendu.
+	await tree.process_frame
+	if is_instance_valid(vp):
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
 	if is_instance_valid(vp):
 		var img := vp.get_texture().get_image()
 		if img != null and img.get_size() == SNAPSHOT and img.get_used_rect().has_area():
 			img.convert(Image.FORMAT_RGBA8)
-			job.texture.update(img)
+			var face_img := img.get_region(region)
+			if _usable_face(face_img):
+				face_img.resize(FACE_SIZE.x, FACE_SIZE.y, Image.INTERPOLATE_LANCZOS)
+				job.texture.update(img)
+				job.texture.set_meta("hero_face", Rect2(region))
+				job.face.update(face_img)
 		vp.queue_free()
 	_pending.pop_front()
 	if not _pending.is_empty():
@@ -105,7 +202,7 @@ static func hero(classe: String, face: bool = false, save: Variant = null) -> Te
 	var entity := {"classe": classe, "team": "player", "entity_type": "Player"}
 	if save is Dictionary:
 		entity.equipment = HeroGearRig.equipment(save, classe)
-	var tex := get_texture(entity)
+	var tex := get_texture(entity, face)
 	if not face or tex == null:
 		return tex
 	var portrait := AtlasTexture.new()
@@ -114,13 +211,13 @@ static func hero(classe: String, face: bool = false, save: Variant = null) -> Te
 	return portrait
 
 
-static func get_texture(entity: Dictionary) -> Texture2D:
+static func get_texture(entity: Dictionary, face_only: bool = false) -> Texture2D:
 	var folders: Array[String] = ["enemies", "players"]
 	if entity.get("team", "") == "player":
 		var classe: String = entity.get("classe", "")
 		if entity.get("entity_type", "Player") == "Player" and HERO_ART.has(classe):
 			var eq: Dictionary = entity.equipment if entity.has("equipment") else HeroGearRig.equipment(HeroGearRig.active_save(), classe)
-			return _portrait(classe, eq)
+			return _portrait(classe, eq, face_only)
 		folders = ["players", "enemies"]
 	if entity.get("entity_type", "") == "Summon":
 		folders = ["summons", "enemies", "players"]
@@ -214,3 +311,4 @@ static func _head_box(tex: Texture2D) -> Vector3:
 		out = Vector3(cx * sx, float(top) * sx, (float(ih) - float(top)) * 0.42 * sx)
 	_head_cache[key] = out
 	return out
+

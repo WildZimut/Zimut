@@ -8,6 +8,8 @@ extends CanvasLayer
 const HOLD_TITLED := 0.75
 const HOLD_PLAIN := 0.08
 const FADE := 0.45
+const ISO_SCENE := "res://scenes/AdventureIso.tscn"
+const ISO_ART_PATH := "res://assets/ui/modes/aventure_iso_panorama.webp"
 
 var _root: Control = null
 var _bg: TextureRect = null
@@ -16,6 +18,10 @@ var _title: Label = null
 var _sub: Label = null
 var _tween: Tween = null
 var _last_scene: Node = null
+var _iso_panel: Control = null
+var _iso_spinner: Control = null
+var _iso_status: Label = null
+var _iso_loading := false
 var force: bool = false        # tests : afficher le voile même sous un script -s
 
 
@@ -58,6 +64,135 @@ func _build() -> void:
 	_sub.offset_top = 112.0
 	_sub.offset_bottom = 160.0
 	_root.add_child(_sub)
+	_build_iso_panel()
+
+
+## Le panorama est affiché intégralement (ratio 3:1), avec deux bandes
+## sombres pour le titre et l'indicateur plutôt qu'un étirement de l'image.
+func _build_iso_panel() -> void:
+	_iso_panel = Control.new()
+	_iso_panel.name = "AdventureIsoLoading"
+	_iso_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_iso_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_iso_panel.hide()
+	_root.add_child(_iso_panel)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color("#071827")
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_iso_panel.add_child(backdrop)
+	var art := TextureRect.new()
+	art.name = "AdventurePanorama"
+	art.texture = load(ISO_ART_PATH) as Texture2D
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.anchor_right = 1.0
+	art.anchor_top = 0.13
+	art.anchor_bottom = 0.77
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_iso_panel.add_child(art)
+	var heading := _label(52, Color("#f6e5bb"))
+	heading.text = "AVENTURE ISO"
+	heading.anchor_top = 0.0
+	heading.anchor_bottom = 0.13
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_iso_panel.add_child(heading)
+	var loading := HBoxContainer.new()
+	loading.anchor_left = 0.0
+	loading.anchor_right = 1.0
+	loading.anchor_top = 0.79
+	loading.anchor_bottom = 0.96
+	loading.alignment = BoxContainer.ALIGNMENT_CENTER
+	loading.add_theme_constant_override("separation", 20)
+	loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_iso_panel.add_child(loading)
+	_iso_spinner = _LoadingRing.new()
+	_iso_spinner.name = "LoadingRing"
+	_iso_spinner.custom_minimum_size = Vector2(64, 64)
+	_iso_spinner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_iso_spinner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loading.add_child(_iso_spinner)
+	_iso_status = Label.new()
+	_iso_status.name = "LoadingStatus"
+	_iso_status.add_theme_font_size_override("font_size", 32)
+	_iso_status.add_theme_color_override("font_color", Color("#f6e5bb"))
+	_iso_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_iso_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loading.add_child(_iso_status)
+
+
+func is_loading_iso() -> bool:
+	return _iso_loading
+
+
+func _input(_event: InputEvent) -> void:
+	# Bloquer aussi double-taps, manette et clavier pendant le chargement.
+	if _iso_loading:
+		get_viewport().set_input_as_handled()
+
+
+## Démarrer le voile AVANT la demande de chargement, conserver le dernier
+## écran peint pendant l'instanciation et attendre scene_changed (après _ready).
+## La roue est indéterminée : le pourcentage du ResourceLoader ne mesure
+## pas la construction procédurale de la carte.
+func load_adventure_iso() -> Error:
+	if _iso_loading:
+		return ERR_BUSY
+	_iso_loading = true
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_bg.hide()
+	_emblem.hide()
+	_title.hide()
+	_sub.hide()
+	_iso_status.text = "Chargement de l’aventure…"
+	_iso_panel.show()
+	_root.modulate.a = 1.0
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.show()
+	var tree := get_tree()
+	# Peindre le panorama avant tout accès coûteux aux ressources.
+	await tree.process_frame
+	await tree.process_frame
+	var err := ResourceLoader.load_threaded_request(ISO_SCENE, "PackedScene")
+	if err != OK:
+		_cancel_iso()
+		return err
+	var status := ResourceLoader.load_threaded_get_status(ISO_SCENE)
+	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await tree.process_frame
+		status = ResourceLoader.load_threaded_get_status(ISO_SCENE)
+	if status != ResourceLoader.THREAD_LOAD_LOADED:
+		_cancel_iso()
+		return ERR_CANT_OPEN
+	var scene := ResourceLoader.load_threaded_get(ISO_SCENE) as PackedScene
+	if scene == null:
+		_cancel_iso()
+		return ERR_CANT_OPEN
+	_iso_status.text = "Préparation du monde…"
+	await tree.process_frame
+	await tree.process_frame
+	err = tree.change_scene_to_packed(scene)
+	if err != OK:
+		_cancel_iso()
+	return err
+
+
+func _cancel_iso() -> void:
+	_iso_loading = false
+	_iso_panel.hide()
+	_root.hide()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg.show()
+
+
+func _finish_iso() -> void:
+	# Le nouveau monde a terminé _ready. Pas de délai artificiel.
+	_iso_loading = false
+	_tween = create_tween()
+	_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_tween.tween_property(_root, "modulate:a", 0.0, FADE).set_trans(Tween.TRANS_SINE)
+	_tween.tween_callback(_cancel_iso)
 
 
 func _label(sz: int, col: Color) -> Label:
@@ -77,13 +212,19 @@ func _label(sz: int, col: Color) -> Label:
 
 func _on_scene_changed() -> void:
 	var tree: SceneTree = get_tree()
-	if tree.get_script() != null and not force:      # lancé par un script de test : pas de voile
-		return
 	var sc: Node = tree.current_scene
 	if sc == null or sc == _last_scene:
 		return
-	_last_scene = sc
 	var path: String = sc.scene_file_path
+	if _iso_loading:
+		_last_scene = sc
+		if path == ISO_SCENE:
+			_finish_iso()
+			return
+		_cancel_iso()
+	if tree.get_script() != null and not force:      # lancé par un script de test : pas de voile générique
+		return
+	_last_scene = sc
 	var biome: String = ""
 	var title: String = ""
 	var sub: String = ""
@@ -128,6 +269,8 @@ func _accent(biome: String) -> Color:
 
 
 func _show(biome: String, title: String, sub: String) -> void:
+	_iso_panel.hide()
+	_bg.show()
 	var titled: bool = title != ""
 	var acc: Color = _accent(biome) if biome != "" else Color(0.30, 0.40, 0.62)
 	var g := Gradient.new()
@@ -182,3 +325,21 @@ class _Emblem extends Control:
 		draw_colored_polygon(pts.slice(0, 4), Color(col.r, col.g, col.b, 0.35))
 		draw_polyline(pts, col.lightened(0.5), 3.0, true)
 		draw_circle(c, r * 0.12, col.lightened(0.6))
+
+
+
+## Roue de chargement légère : aucune texture ni progression fictive.
+class _LoadingRing extends Control:
+	var angle := 0.0
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		angle = fposmod(angle + delta * 4.0, TAU)
+		queue_redraw()
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var radius := minf(size.x, size.y) * 0.36
+		draw_arc(center, radius, 0.0, TAU, 48, Color("#294456"), 5.0, true)
+		draw_arc(center, radius, angle, angle + TAU * 0.72, 48, Color("#f2d189"), 5.0, true)
