@@ -403,6 +403,7 @@ func _on_cell_changed(cell: Vector2i) -> void:
 		if old is Tween and (old as Tween).is_valid():
 			(old as Tween).kill()
 		var tw: Tween = create_tween()
+		Adv3DActors.step_group(node, to, MOB_STEP_TIME)
 		tw.tween_property(node, "position", to, MOB_STEP_TIME)
 		_mob_tweens[int(m["id"])] = tw
 	if not manager.ensure_mobs().is_empty():
@@ -442,6 +443,7 @@ func _animate_world(delta: float) -> void:
 		if pulse != null:
 			var f: float = fmod(_anim_t * 0.7, 1.0)
 			pulse.scale = Vector3.ONE * (0.6 + f * 0.9)
+	var economy := GfxQuality.low()
 	for id: int in _mob_nodes.keys():
 		var mn: Node3D = _mob_nodes[id]
 		if not is_instance_valid(mn):
@@ -449,7 +451,13 @@ func _animate_world(delta: float) -> void:
 		for ch: Node in mn.get_children():
 			if ch.has_meta("phase"):
 				var ph: float = float(ch.get_meta("phase"))
-				if Adv3DMobMeshes.floats(manager.zone_biome()):
+				if ch.has_meta("fauna"):
+					var rig := ch.get_meta("fauna") as SylveRig
+					var near := explorer != null and explorer.position.distance_squared_to(mn.position) < 676.0
+					rig.advance(delta, ph + id * 0.163, near, economy)
+					if rig.walking():
+						continue
+				elif Adv3DMobMeshes.floats(manager.zone_biome()):
 					(ch as Node3D).position.y = 0.06 + sin(_anim_t * 1.8 + ph) * 0.08      # spectres, feux follets : flottent
 				else:
 					(ch as Node3D).position.y = absf(sin(_anim_t * 3.0 + ph)) * 0.08

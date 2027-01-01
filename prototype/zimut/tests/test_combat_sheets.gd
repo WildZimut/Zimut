@@ -22,6 +22,7 @@ func _init() -> void:
 
 func _run() -> void:
 	var settings := root.get_node("GameSettings")
+	settings.set("graphics_quality", 1) # Les planches restent disponibles en Économie.
 	settings.set("hero_3d_direct", false)
 	var gm := root.get_node("GameManager")
 	gm.fight_biome = "Forêt"

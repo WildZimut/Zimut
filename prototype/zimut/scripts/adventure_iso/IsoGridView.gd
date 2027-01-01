@@ -1246,6 +1246,13 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 		return AdvIsoActor.player(String(e["classe"]), h)
 	var key: String = Hero3D.model_key(e, biome)
 	var settings := get_node_or_null("/root/GameSettings")
+	# Même silhouette articulée entre la rencontre et l'entrée sur la grille.
+	# La qualité Économie conserve les planches et le réglage 3D explicite.
+	if enemy and biome == "Forêt" and Adv3DHeroModel.enabled() and not GfxQuality.low():
+		if SylveFauna.has(key):
+			return AdvIsoActor.monster_model(key, h)
+		if key == "Tharok":
+			return AdvIsoActor.hero(key, h)
 	if settings == null or not bool(settings.get("hero_3d_direct")):
 		var base := EntityView.combat_sheet_base(e, biome)
 		if base != "":
@@ -1256,6 +1263,8 @@ func _make_body(e: Dictionary, h: float) -> Node3D:
 			sheet.free()
 	# Ennemis ordinaires : leur vrai visuel de combat (le monstre de la Nation), pas un modèle de remplacement.
 	if enemy and not bool(e.get("boss", false)):
+		if SylveFauna.has(key) and settings != null and bool(settings.get("hero_3d_direct")):
+			return AdvIsoActor.monster_model(key, h)
 		var etex: Texture2D = _sprite_texture(e)
 		if etex != null:
 			return AdvIsoActor.from_sprite(etex, h)

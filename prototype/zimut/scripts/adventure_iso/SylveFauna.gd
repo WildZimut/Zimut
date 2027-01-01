@@ -1,0 +1,327 @@
+class_name SylveFauna
+extends SylveSkin
+## Créatures des groupes en pleine 3D. Une seule surface par figurine. Les
+## rencontres fixes gardent leur apparence, quel que soit leur type de combat.
+const SKINS := {"Gobelin":"Araknea","Loup":"LoupSylve","Squelette":"Dryade","Troll":"Treant","Dragonnet":"Araknea"}
+const ROLES := {"guard":"BrigandPins","archer":"ArcherPins","boar":"SanglierMoussu","wolf":"LoupSylve"}
+const FUR := Color("46547a")
+const COPPER := Color("c4652c")
+const LINEN := Color("ffdfa6")
+
+static func has(key: String) -> bool:
+	return key in SKINS.values() or key in ROLES.values()
+
+static var _models := {}
+
+static func add_model(parent: Node3D, key: String, height: float) -> SylveRig:
+	if not _models.has(key):
+		var art := SylveFauna.new()
+		art._bind("Base", Vector3.ZERO, "")
+		art._bind("Corps", Vector3.UP*0.52, "Base")
+		match key:
+			"Araknea": art._spider()
+			"Treant": art._tree()
+			"Dryade": art._dryad()
+			"LoupSylve": art._wolf()
+			"SanglierMoussu": art._boar()
+			"BrigandPins", "ArcherPins": art._scout(key == "ArcherPins")
+			"Mouton": art._sheep()
+			"Geai": art._jay()
+			_: return null
+		_models[key] = art._bake()
+	var rig := SylveRig.new()
+	rig.configure(key, _models[key], height)
+	parent.add_child(rig)
+	return rig
+
+func _spider() -> void:
+	var plum := Color("493254")
+	var jade := Color("16b4a1")
+	_bind("Abdomen",Vector3(0,0.396,0.04))
+	_bud(Vector3(0,0.44,-0.17),Vector3(0.478,0.397,0.54),INK)
+	_bud(Vector3(0,0.563,-0.17),Vector3(0.52,0.364,0.522),jade)
+	_bind("Tete",Vector3(0,0.36,0.251))
+	_bud(Vector3(0,0.378,0.346),Vector3(0.384,0.278,0.342),plum)
+	_eyes(Vector3(0,0.358,0.646),0.128,0.082,HEART,0.45)
+	for s: float in [-1,1]:
+		_bind("Tete")
+		_leaf(Vector3(s*0.024,0.391,0.655),Vector3(s*0.238,0.163,-0.099),0.065,INK)
+		_leaf(Vector3(s*0.067,0.445,0.636),Vector3(s*0.221,0.173,-0.157),0.047,Color("966399"))
+		var brow := Vector3(s*0.276,0.584,0.394)
+		var bend := Vector3(s*0.413,0.818,0.318)
+		rod(brow,bend,0.117,LINEN,0.079,9)
+		rod(bend,Vector3(s*0.281,1.055,0.244),0.083,CREAM,0.002,9)
+		rod(Vector3(s*0.138,0.24,0.563),Vector3(s*0.072,0.096,0.67),0.064,LINEN,0.004)
+		for j in 4:
+			var z := 0.368-0.234*j
+			var knee := Vector3(s*(0.681+0.147*sin(j)) ,0.529+0.13*sin(j),z*1.6)
+			var foot := Vector3(s*(0.686+0.245*sin(j)),0.004,z*1.98)
+			var index := j + (4 if s>0 else 0)
+			_bind("Patte%d" % index,Vector3(0.27*s,0.323,z),"Base")
+			rod(Vector3(0.27*s,0.323,z),knee,0.084,plum,0.064,6)
+			_bud(knee,Vector3.ONE*0.088,Color("866186"),0,6)
+			_bind("Tibia%d" % index,knee,"Patte%d" % index)
+			rod(knee,knee.lerp(foot,0.17),0.076,Color("c49f71"),0.065,6)
+			var mid := knee.lerp(foot,0.55)+Vector3.RIGHT*s*0.086
+			rod(knee,mid,0.058,plum,0.085,6)
+			rod(mid,foot,0.087,plum,0.003,6)
+	for s: float in [-1,1]:
+		_bind("Abdomen")
+		var p := Vector3(0,0.722,s*0.424-0.17)
+		jewel(p,Vector3(0.136,0.186,0.114),HEART)
+		jewel(p+Vector3.BACK*s*0.062,Vector3(0.088,0.144,0.096),Color("ff465c"))
+
+		for i in 3:
+			var spot := Vector3(s*(0.217+0.065*i),0.846-0.034*i,-0.249+0.139*i)
+			_bud(spot, Vector3(0.045,0.048,0.078),Color("70e8c1"),s*0.28,7)
+
+
+func _wolf() -> void:
+	_bud(Vector3(0,0.553,-0.069),Vector3(0.262,0.302,0.587),FUR)
+	_bud(Vector3(0,0.66,0.254),Vector3(0.335,0.43,0.339),FUR)
+	for s in [-1,1]:
+		for i in 4:
+			var root := Vector3(s*(0.206-0.017*i),0.937-0.049*i,0.212-i*0.117)
+			_leaf(root,Vector3(0.126*s,-0.191,-0.218),0.09,Color("667b99") if i%2 else FUR)
+	for s: float in [-1,1]:
+		for t: float in [-1,1]:
+			var foot := Vector3(0.192*s,0.075,t*0.376+0.056*s)
+			var index := (2 if s>0 else 0)+(1 if t>0 else 0)
+			_paw(index,foot,foot+Vector3(0,0.47,-0.04),0.091,FUR,LINEN,CREAM,t<0)
+		_bind("Tete",Vector3(0,0.801,0.298))
+		_bind("Oreille%d" % int(s),Vector3(s*0.166,1.103,0.462),"Tete")
+		var tip := Vector3(0.275*s,1.438,0.311)
+		rod(Vector3(0.163*s,1.06,0.418),tip,0.143,FUR,0.006,6)
+		_leaf(Vector3(0.161*s,1.107,0.514),tip-Vector3(0.161*s,1.16,0.417),0.075,LINEN)
+		_bind("Tete")
+		for j in 3:
+			_leaf(Vector3(0.168*s,1.02-0.09*j,0.36),Vector3(s*(0.243-0.019*j),-0.16,-0.115),0.119,FUR)
+	_ruff(Vector3(0,0.869,0.288),0.22,0.236,14,PINE)
+	_bud(Vector3(0,0.977,0.439),Vector3(0.319,0.301,0.326),FUR)
+	_bud(Vector3(0,0.84,0.602),Vector3(0.274,0.168,0.276),CREAM)
+	_eyes(Vector3(0,1.022,0.73),0.138,0.073,MOSS,0.37)
+	for s: float in [-1,1]:
+		_leaf(Vector3(0.025*s,1.042,0.769),Vector3(0.227*s,0.133,-0.127),0.06,INK)
+		_leaf(Vector3(0.032*s,1.084,0.743),Vector3(0.216*s,0.11,-0.142),0.035,Color("aab0c2"))
+		_leaf(Vector3(0.085*s,0.713,0.548),Vector3(0.263*s,-0.086,-0.109),0.09,JADE)
+	_bud(Vector3(0,0.866,0.807),Vector3(0.152,0.103,0.209),CREAM)
+	_bud(Vector3(0,0.911,0.982),Vector3(0.112,0.079,0.088),INK)
+	_bind("Machoire",Vector3(0,0.791,0.598),"Tete")
+	_bud(Vector3(0,0.767,0.827), Vector3(0.141,0.053,0.157),INK)
+	_bud(Vector3(0,0.728,0.814), Vector3(0.131,0.044,0.144),CREAM)
+	_bud(Vector3(0,0.799,0.843), Vector3(0.086,0.019,0.117),Color("c14a52"))
+	_bind("Tete")
+	for s in [-1,1]:
+		rod(Vector3(s*0.117,0.829,0.88),Vector3(s*0.104,0.738,0.894),0.035,CREAM,0.001,6)
+	_bind("Corps")
+	_leaf(Vector3(0,0.789,0.538),Vector3(0,-0.436,0.081),0.196,CREAM)
+	jewel(Vector3(0,0.626,0.683),Vector3(0.095,0.108,0.051),HEART)
+	jewel(Vector3(0,0.626,0.716),Vector3(0.063,0.078,0.033),Color("ef4337"))
+	_bind("Queue",Vector3(0,0.66,-0.421))
+	var tail := Vector3(0.166,0.399,-0.93)
+	rod(Vector3(0,0.66,-0.421),tail,0.121,FUR,0.17,9)
+	_bind("Panache",tail,"Queue")
+	_bud(tail,Vector3(0.179,0.171,0.152),FUR)
+	for s in [-1,1]:
+		_leaf(tail+Vector3(s*0.083,0.024,0.053),Vector3(0.164*s,-0.136,-0.207),0.117,FUR)
+		_leaf(tail+Vector3(s*0.073,0.093,0),Vector3(0.125*s,0.108,-0.19),0.08,CREAM)
+	rod(tail,Vector3(0.282,0.57,-1.234),0.166,CREAM,0.002,9)
+
+func _tree() -> void:
+	loft(Vector3.ZERO,[[0.309,0.404,0.24,0],[0.59,0.31,0.33,0],[0.99,0.371,0.291,0],[1.22,0.264,0.236,0]],BARK,9)
+	for s: float in [-1,1]:
+		_paw(0 if s<0 else 1, Vector3(s*0.327,0.092,0.076),Vector3(s*0.251,0.441,0),0.141,BARK,BARK,COPPER)
+		_bind("Tete",Vector3(0,0.895,0))
+		for i in 3:
+			var p := Vector3(0.273*s,1.124,0)
+			var d := Vector3(s*(0.387-i*0.123),0.109+0.156*i,0.072*(i-1))
+			rod(p,p+d,0.074,BARK,0.026,6)
+			_leaf(p+d,Vector3(s*0.122,0.133,-0.043),0.079,MOSS)
+		_bind("Pied%d" % (0 if s<0 else 1))
+		var toe := Vector3(0.35*s,0.106,0.129)
+		for j in [-1,0,1]:
+			rod(toe,Vector3(0.38*s+j*0.147,0.026,0.391-absf(j)*0.103),0.089,COPPER,0.028)
+		_bind("Bras%d" % int(s),Vector3(0.266*s,0.868,0))
+		var fist := Vector3(s*0.638,0.397,0.275)
+		rod(Vector3(0.266*s,0.868,0),fist,0.17,BARK,0.132)
+		_bud(fist,Vector3(0.204,0.205,0.179),COPPER)
+		for j in [-1,0,1]:
+			rod(fist+Vector3(j*0.109,0,0.108),fist+Vector3(j*0.14,-0.24,0.182),0.073,BARK,0.008)
+		_ruff(Vector3(s*0.391,0.941,0.027),0.108,0.229,8,MOSS)
+		for i in 3:
+			_leaf(Vector3(s*(0.26+0.09*i),0.908,0.155),Vector3(s*0.078,-0.28+0.04*i,0.095),0.069,PINE)
+		_bind("Tete")
+		rod(Vector3(0,0.903,0.343),Vector3(s*0.331,1.076,0.201),0.053,COPPER,0.089)
+	_eyes(Vector3(0,0.855,0.301),0.146,0.103,HEART,0.42)
+	for i in range(-2,3):
+		jewel(Vector3(i*0.073,0.638,0.334-absf(i)*0.021),Vector3(0.056,0.079,0.041),INK)
+	_ruff(Vector3.UP*1.218,0.121,0.247,8,JADE)
+	for i in [-1,0,1]:
+		_leaf(Vector3.UP*1.183,Vector3(i*0.188,0.414-absf(i)*0.103,0.064),0.11,Color("ff8031"))
+	jewel(Vector3(0,1.329,0.102),Vector3(0.081,0.14,0.046),HEART)
+
+func _dryad() -> void:
+	_bind("Tete",Vector3(0,0.849,0))
+	_bind("Chevelure",Vector3(0,1.217,-0.116),"Tete")
+	_bud(Vector3(0,0.982,-0.163),Vector3(0.477,0.564,0.36),PINE)
+	_bind("Corps")
+	_bud(Vector3(0,0.584,0),Vector3(0.192,0.309,0.159),JADE)
+	_ruff(Vector3.UP*0.605,0.113,0.31,11,MOSS)
+	for s: float in [-1,1]:
+		_paw(0 if s<0 else 1,Vector3(s*0.136,0.069,0.062),Vector3(s*0.113,0.495,0),0.077,PINE,PINE,JADE)
+		_bind("Bras%d" % int(s),Vector3(s*0.149,0.73,0))
+		rod(Vector3(s*0.149,0.73,0),Vector3(s*0.373,0.478,0.099),0.077,PINE,0.051)
+		_bud(Vector3(s*0.377,0.483,0.109),Vector3(0.084,0.063,0.068),LINEN)
+		_bind("Tete")
+		_leaf(Vector3(s*0.282,1.013,0),Vector3(0.32*s,0.137,-0.135),0.084,LINEN)
+		_bind("Chevelure")
+		for j in 4:
+			_leaf(Vector3(s*0.292,1.339-j*0.153,-0.14),Vector3(0.263*s,-0.324,-0.027),0.132,JADE)
+	_bind("Tete")
+	_bud(Vector3(0,1.082,0.074),Vector3(0.38,0.342,0.348),LINEN,0,16)
+	_eyes(Vector3(0,1.083,0.39),0.144,0.086,JADE,0.13)
+	for s: float in [-1,1]:
+		_leaf(Vector3(0.153*s,1.115,0.404),Vector3(0.146*s,0.071,-0.041),0.028,INK)
+		_leaf(Vector3(s*0.232,1.373,0.228),Vector3(s*0.178,-0.523,0.008),0.112,MOSS)
+		_bud(Vector3(s*0.232,1.001,0.33),Vector3(0.065,0.02,0.044),Color("ff9885"))
+		_bind("Corps")
+		_leaf(Vector3(0,0.868,0.147),Vector3(s*0.223,-0.188,0.012),0.083,MOSS)
+		_bind("Tete")
+	_bind("Corps")
+	jewel(Vector3(0,0.758,0.188),Vector3(0.06,0.086,0.042),HEART)
+	_bind("Tete")
+	_bud(Vector3(0,0.955,0.405),Vector3(0.04,0.014,0.014),BARK)
+	_bud(Vector3(0,1.326,0.008),Vector3(0.408,0.21,0.339),MOSS)
+	for i in range(-2,3):
+		_leaf(Vector3(0.115*i,1.453,0.127),Vector3(-0.19,-0.277-0.04*absf(i),0.245),0.11,JADE if i%2 else MOSS)
+	var flower := Vector3(0.296,1.353,0.294)
+	for i in 6:
+		_leaf(flower,Vector3(sin(i*TAU/6),cos(i*TAU/6),0.02)*0.176,0.069,Color("ff6c91"))
+	_bud(flower+Vector3.BACK*0.03,Vector3.ONE*0.063,HEART)
+
+func _boar() -> void:
+	var hide := Color("754239")
+	_bud(Vector3(0,0.624,-0.014),Vector3(0.471,0.511,0.611),hide)
+	_ruff(Vector3.UP*0.971,0.258,0.379,12,PINE)
+	_cap(Vector3(0.162,1.015,-0.257),0.65)
+	_cap(Vector3(-0.049,0.942,-0.397),0.47)
+	for s in [-1,1]:
+		for i in 4:
+			var leaf := Vector3(s*0.293,0.947-0.034*i,0.179-0.133*i)
+			_leaf(leaf,Vector3(s*0.194,-0.192,-0.091),0.097,MOSS if i%2 else JADE)
+	for s: float in [-1,1]:
+		for t: float in [-1,1]:
+			var foot := Vector3(s*0.284,0.08,t*0.362+0.07*s)
+			var index := (2 if s>0 else 0)+(1 if t>0 else 0)
+			_paw(index,foot,foot+Vector3.UP*0.413,0.116,hide,BARK,INK,t<0)
+		_bind("Tete",Vector3(0,0.639,0.303))
+		_bind("Oreille%d" % int(s),Vector3(s*0.281,0.884,0.287),"Tete")
+		_leaf(Vector3(s*0.281,0.884,0.287),Vector3(0.27*s,0.361,-0.133),0.178,hide)
+		_leaf(Vector3(s*0.298,0.91,0.324),Vector3(0.233*s,0.278,-0.101),0.107,Color("d86c47"))
+		_bind("Corps")
+		for j in 3:
+			_leaf(Vector3(0,1.055,0.314-j*0.257),Vector3(s*(0.21-j*0.04),0.32-j*0.048,-0.21),0.149,MOSS)
+	_bind("Queue",Vector3(0,0.651,-0.47))
+	rod(Vector3(0,0.651,-0.47),Vector3(0.071,0.55,-0.818),0.039,BARK,0.034)
+	_bud(Vector3(0.085,0.543,-0.827),Vector3(0.071,0.09,0.098),INK)
+	_bind("Tete")
+	_bud(Vector3(0,0.696,0.343),Vector3(0.443,0.436,0.429),hide,0,14)
+	for i in range(-1,2):
+		_leaf(Vector3(0.091*i,1.186,0.424),Vector3(0.112*i,-0.255+0.038*absf(i),0.275),0.105,MOSS if i else JADE)
+	_eyes(Vector3(0,0.789,0.707),0.181,0.079,HEART,0.429)
+	_bud(Vector3(0,0.524,0.644),Vector3(0.337,0.216,0.294),Color("56323a"))
+	_bud(Vector3(0,0.559,0.907),Vector3(0.202,0.141,0.084),Color("d96959"))
+	for s: float in [-1,1]:
+		_bud(Vector3(0.079*s,0.559,0.983),Vector3(0.034,0.06,0.02),INK,s*0.09)
+		for i in 3:
+			_leaf(Vector3(0.246*s,0.743-i*0.067,0.589),Vector3(0.23*s,-0.156,-0.093),0.075,Color("a45537"))
+		var elbow := Vector3(s*0.394,0.592,0.851)
+		rod(Vector3(s*0.204,0.429,0.791),elbow,0.093,LINEN,0.073)
+		rod(elbow,Vector3(s*0.418,0.832,0.727),0.074,CREAM,0.003)
+		_leaf(Vector3(s*0.047,0.825,0.729),Vector3(s*0.325,0.123,-0.146),0.067,INK)
+
+func _scout(archer: bool) -> void:
+	var coat := PINE if archer else Color("664036")
+	var scarf := Color("e44437") if not archer else MOSS
+	var skin := HONEY_GOLD if archer else Color("fd912f")
+	var mask := Vector3(0,1.182,0.071)
+	loft(Vector3.ZERO,[[0.324,0.274,0.18,0],[0.547,0.176,0.176,0],
+		[0.804,0.252,0.218,0],[0.899,0.128,0.129,0]],coat)
+	loft(Vector3.ZERO,[[0.493,0.218,0.191,0],[0.57,0.21,0.19,0]],INK)
+	jewel(Vector3(0,0.521,0.195),Vector3(0.078,0.075,0.021),HEART)
+	for s: float in [-1,1]:
+		var foot := Vector3(s*0.227,0.086,s*0.085)
+		_paw(0 if s<0 else 1,foot,Vector3(s*0.135,0.48,0),0.104,INK,BARK,BARK)
+		_bind("Bras%d" % int(s),Vector3(s*0.18,0.766,0))
+		var elbow := Vector3(s*0.371,0.598,0)
+		var hand := Vector3(s*0.397,0.654,0.277)
+		rod(Vector3(s*0.18,0.766,0),elbow,0.105,coat,0.081)
+		_ruff(Vector3(s*0.257,0.822,0),0.06,0.158,7,JADE if archer else COPPER)
+		if archer and s > 0:
+			_bind("AvantBras",elbow,"Bras1")
+		rod(elbow,hand,0.084,BARK,0.069)
+		if archer and s < 0:
+			_bind("Main",hand,"Bras-1")
+		_bud(hand,Vector3.ONE*0.098,skin)
+		_bind("Tete",Vector3(0,0.949,0))
+		if archer:
+			var branch := mask+Vector3(s*0.236,0.123,0)
+			rod(branch,branch+Vector3(s*0.122,0.377,-0.114),0.065,BARK,0.017)
+			_leaf(branch,Vector3(s*0.295,0.14,0),0.113,MOSS)
+		else:
+			var tip := mask+Vector3(s*0.363,0.509,-0.068)
+			rod(mask+Vector3(s*0.191,0.151,0),tip,0.162,skin,0.009,7)
+			_leaf(mask+Vector3(s*0.204,0.169,0.116),Vector3(s*0.13,0.267,-0.132),0.077,INK)
+	_bud(mask,Vector3(0.368,0.309,0.334),skin,0,14)
+	_bud(mask+Vector3(0,-0.111,0.234),Vector3(0.309,0.14,0.184),CREAM)
+	_eyes(mask+Vector3(0,0,0.308),0.164,0.072,JADE if archer else HEART,0.36)
+	for s: float in [-1,1]:
+		_leaf(mask+Vector3(0.063*s,0.032,0.342),Vector3(s*0.237,0.137,-0.112),0.042,INK)
+		_leaf(mask+Vector3(0.137*s,-0.057,0.302),Vector3(s*0.244,0.022,-0.124),0.055,CREAM)
+	_bud(mask+Vector3(0,-0.071,0.41),Vector3(0.081,0.051,0.056),INK)
+	_bind("Corps")
+	_bud(Vector3(0,0.902,0.054),Vector3(0.349,0.138,0.322),scarf)
+	_leaf(Vector3(0,0.871,0.321),Vector3(-0.109,-0.281,-0.064),0.135,scarf)
+	_leaf(Vector3(-0.22,0.91,-0.075),Vector3(-0.489,0.061,-0.119),0.099,scarf)
+	_bind("Queue",Vector3(0,0.47,-0.137))
+	rod(Vector3(0,0.47,-0.137),Vector3(-0.233,0.344,-0.548),0.094,skin,0.145)
+	_bud(Vector3(-0.233,0.344,-0.548),Vector3(0.151,0.149,0.13),skin)
+	rod(Vector3(-0.233,0.344,-0.548),Vector3(-0.385,0.512,-0.778),0.149,CREAM,0.014)
+	if archer:
+		_bind("Corps")
+		var rim := Vector3(-0.309,0.952,-0.256)
+		rod(Vector3(0.057,0.418,-0.194),rim,0.087,BARK,0.116,9)
+		rod(rim-Vector3.UP*0.048,rim,0.12,HONEY_GOLD,0.124,9)
+		for i in range(-1,2):
+			var tip := rim+Vector3(-0.164+i*0.031,0.243+i*0.029,-0.063*i)
+			rod(rim,tip,0.012,LINEN)
+			_leaf(tip,Vector3(-0.091,0.127,0),0.055,JADE if i else MOSS)
+		_bind("Tete")
+		_ruff(mask+Vector3.UP*0.309,0.194,0.243,10,PINE)
+		for s: float in [-1,1]:
+			var grip := Vector3(0.402,0.65,0.298)
+			_bind("Arc",grip,"AvantBras")
+			var bend := grip+Vector3(0.128,s*0.289,0.05)
+			var end := grip+Vector3(-0.074,s*0.561,0)
+			rod(grip,bend,0.043,HONEY_GOLD,0.038)
+			rod(bend,end,0.043,COPPER,0.012)
+			var index := v.size()
+			var center := grip-Vector3.RIGHT*0.074
+			rod(end,center,0.011,CREAM)
+			_bind("Corde",center,"Arc")
+			for j in range(index,v.size()):
+				if v[j].distance_to(center)<0.04:
+					_owner[j] = _ids["Corde"]
+		_bind("Tete")
+		for i in 3:
+			_leaf(mask+Vector3(0,0.202,0.043),Vector3((i-1)*0.154,0.284,0.04),0.112,MOSS)
+	else:
+		var guard := Vector3(-0.418,0.76,0.348)
+		_bind("Lame",Vector3(-0.397,0.654,0.277),"Bras-1")
+		rod(Vector3(-0.397,0.654,0.277),guard,0.03,BARK)
+		rod(guard-Vector3.RIGHT*0.129,guard+Vector3.RIGHT*0.129,0.033,HEART)
+		rod(guard,guard+Vector3(-0.259,0.459,0),0.083,STEEL,0.003,5)
+		_bind("Bras1")
+		_bud(Vector3(0.392,0.637,0.39),Vector3(0.225,0.237,0.074),HONEY_GOLD)
+		_bud(Vector3(0.392,0.637,0.405),Vector3(0.198,0.21,0.082),PINE)
+		jewel(Vector3(0.392,0.637,0.501),Vector3(0.069,0.132,0.022),HEART)

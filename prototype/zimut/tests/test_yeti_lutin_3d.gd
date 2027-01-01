@@ -17,8 +17,8 @@ func _init() -> void:
 
 func _go() -> void:
 	check(Hero3D.model_key({"classe": "Troll", "team": "enemy"}, "Montagne") == "Yeti", "Montagne : un troll ennemi est rendu par le yéti 3D")
-	check(Hero3D.model_key({"classe": "Gobelin", "team": "enemy"}, "Forêt") == "Lutin", "Forêt : un gobelin ennemi est rendu par le lutin des spores 3D")
-	check(Hero3D.model_key({"classe": "Loup", "team": "enemy"}, "Forêt") == "Harpie", "Forêt : le loup garde la harpie (essai V431)")
+	check(Hero3D.model_key({"classe": "Gobelin", "team": "enemy"}, "Forêt") == "Araknea", "Forêt : figurine dédiée Araknea")
+	check(Hero3D.model_key({"classe": "Loup", "team": "enemy"}, "Forêt") == "LoupSylve", "Forêt : figurine dédiée LoupSylve")
 	check(Hero3D.model_key({"classe": "Troll", "team": "enemy"}, "Désert") == "" and Hero3D.model_key({"classe": "Troll", "team": "enemy"}) == "", "autres biomes, ou sans biome : aucun modèle")
 	check(Hero3D.model_key({"classe": "Troll", "team": "player"}, "Montagne") == "", "un allié ne prend pas le modèle d'un ennemi")
 	check(Hero3D.model_key({"classe": "Troll", "team": "enemy", "boss": true, "title": "Vorkann le Givre"}, "Montagne") == "Vorkann", "le boss de la Montagne garde son propre modèle")

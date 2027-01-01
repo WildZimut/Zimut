@@ -13,6 +13,7 @@ const BIRDS_FULL := 9
 const BIRDS_LOW := 4
 const FLAP_SPEED := 7.0
 
+var _jays: Array[SylveRig] = []
 var _nodes: Array[Node3D] = []
 var _wings: Array = []          # [pivot gauche, pivot droit]
 var _centers: Array[Vector3] = []
@@ -53,19 +54,26 @@ func _setup(size: Vector2i, seed_v: int, biome: String) -> void:
 	wing_mesh.size = Vector3(0.55, 0.03, 0.17)
 	for i: int in range(n):
 		var body := Node3D.new()
-		var left := Node3D.new()
-		var right := Node3D.new()
-		for side: Node3D in [left, right]:
-			var mi := MeshInstance3D.new()
-			mi.mesh = wing_mesh
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.position = Vector3(-0.27 if side == left else 0.27, 0.0, 0.0)
-			side.add_child(mi)
-			body.add_child(side)
+		var jay: SylveRig
+		if biome == "Forêt":
+			jay = SylveFauna.add_model(body, "Geai", 1.13)
+			jay.position.y = -0.27
+			_wings.append([])
+		else:
+			var left := Node3D.new()
+			var right := Node3D.new()
+			for side: Node3D in [left, right]:
+				var mi := MeshInstance3D.new()
+				mi.mesh = wing_mesh
+				mi.material_override = mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.position = Vector3(-0.27 if side == left else 0.27, 0.0, 0.0)
+				side.add_child(mi)
+				body.add_child(side)
+			_wings.append([left, right])
 		add_child(body)
 		_nodes.append(body)
-		_wings.append([left, right])
+		_jays.append(jay)
 		var cx: float = rng.randf_range(span * 0.25, span * 0.75)
 		var cz: float = rng.randf_range(span * 0.25, span * 0.75)
 		var cy: float = Adv3DWorld.height_at(cx, cz) + rng.randf_range(9.0, 15.0)
@@ -92,6 +100,12 @@ func _process(delta: float) -> void:
 			c.y + sin(_t * 0.7 + _phases[i]) * 0.8,
 			c.z + sin(a) * _radii[i])
 		body.rotation.y = -a          # le bec suit la trajectoire
+		if _jays[i] != null:
+			var phase := _t * (10.0 if full else 7.0) + _phases[i] * 3.0
+			var glide := smoothstep(-0.2, 0.8, sin(_t * 1.19 + _phases[i]))
+			_jays[i].flap(phase, true, glide)
+			body.rotation.z = 0.18 * glide
+			continue
 		var flap: float = sin(_t * FLAP_SPEED * (1.0 if full else 0.6) + _phases[i] * 3.0) * 0.7
 		var w: Array = _wings[i]
 		if is_instance_valid(w[0]):

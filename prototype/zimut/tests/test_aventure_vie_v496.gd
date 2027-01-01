@@ -44,9 +44,19 @@ func _boot() -> void:
 		check(is_finite(first.position.x) and is_finite(first.position.y) and is_finite(first.position.z),
 			"la position de vol reste finie")
 		check(first.position.y > 1.0, "l'oiseau vole au-dessus du sol (y = %.1f)" % first.position.y)
-		check(first.get_child_count() == 2, "chaque oiseau porte deux ailes")
-		var wing: Node3D = first.get_child(0)
-		check(wing.get_child_count() == 1 and wing.get_child(0) is MeshInstance3D, "l'aile est un mesh")
+		var jay := first.get_child(0) as SylveRig
+		check(jay != null and jay.species == "Geai", "geai de la Sylve")
+		var bone := jay.bones.find_bone("Aile1")
+		var other := jay.bones.find_bone("Aile-1")
+		jay.flap(PI*0.5, true)
+		var rot := jay.bones.get_bone_pose_rotation(bone)
+		check(rot.get_euler().z * jay.bones.get_bone_pose_rotation(other).get_euler().z < 0, "ailes miroir")
+		jay.flap(PI*1.5, true)
+		check(rot.angle_to(jay.bones.get_bone_pose_rotation(bone)) > 1.0, "battement articulé")
+		var sea := Adv3DBirds.build(Vector2i(18,18), 4242, "Marées")
+		var seabird := sea.get_child(0)
+		check(seabird.get_child_count() == 2 and seabird.get_child(0).get_child(0) is MeshInstance3D, "ailes des autres biomes")
+		sea.free()
 		vol.queue_free()
 
 	# 2. Empreintes : le porteur est créé au premier pas, l'empreinte apparaît puis s'efface.
@@ -56,6 +66,7 @@ func _boot() -> void:
 		var ex: Node3D = explorer.new() as Node3D
 		ex.set("terrain", {"biome": "Forêt"})
 		ex.position = Vector3(6.0, 0.0, 6.0)
+		root.add_child(ex)
 		ex.call("_drop_track")
 		check(ex.get_node_or_null("Empreintes") != null, "le porteur d'empreintes est créé au premier pas")
 		var porteuse: Node3D = ex.get_node_or_null("Empreintes")

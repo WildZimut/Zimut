@@ -193,12 +193,19 @@ func _run() -> void:
 	ck(sc._cam_stick == null, "pas de stick de caméra")
 	ck(sc._npc != null and String(sc._npc.model_key) == "Druide", "PNJ druide en 3D dans la Sylve")
 	var any_mob: bool = false
+	var models := Adv3DHeroModel.enabled() and not GfxQuality.low()
 	for id: int in sc._mob_nodes.keys():
 		var nd: Node3D = sc._mob_nodes[id]
-		if nd.get_child_count() > 0 and nd.get_child(0) is Sprite3D and nd.get_child(0).has_method("world_walk"):
+		if nd.get_child_count() == 0:
+			continue
+		var leader := nd.get_child(0)
+		if models and leader is AdvIsoActor and leader.get("_fauna") is SylveRig:
 			any_mob = true
 			break
-	ck(any_mob, "groupes de monstres sur planches animées (%d groupes)" % sc._mob_nodes.size())
+		if not models and leader is Sprite3D and leader.has_method("world_walk"):
+			any_mob = true
+			break
+	ck(any_mob, "groupes de monstres animés selon la qualité (%d groupes)" % sc._mob_nodes.size())
 
 	# Déplacement au toucher : point du sol sous l'écran, puis chemin de cases.
 	var vp_size: Vector2 = root.get_visible_rect().size
