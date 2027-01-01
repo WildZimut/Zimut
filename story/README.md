@@ -1,4 +1,4 @@
-# Story — les tomes du récit
+# Story, les tomes du récit
 
 Ce dossier contient les tomes du récit de **Nadirée**, la matière narrative du jeu **Zimut** : le monde, les Pierres Élémentaires, les Dix Nations, leurs héros, et l'histoire qui sert de cadre à l'aventure, au mode tactique et à la conquête.
 
