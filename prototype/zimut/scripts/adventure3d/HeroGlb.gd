@@ -135,7 +135,9 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 	attach(c,p.Col,chest,"Col")
 	attach(c,p.Ceinture,chest,"Ceinture")
 	attach(head,p.Visage,neck,"HeadMesh")
-	attach(head,p.Chevelure,neck,"Hair")
+	art.piece(head,"Hair","base/hair",func():
+		art.include_mesh(p.Chevelure,Vector3.ZERO,"")
+		HeroCrests.draw(art)).position = -neck
 	attach(head,p.Meches,neck,"Meches")
 	attach(e,p.Regard,eyes,"EyesMesh")
 	if p.has("Queue"):
@@ -181,13 +183,18 @@ static func _paint(source: Mesh, label: String) -> Mesh:
 			"Chevelure","Meches","Queue":
 				shadow = 0.31*(1.0-smoothstep(1.73,2.185,p.y))
 				var sheen := 1.0-smoothstep(0.0,0.08,absf(p.y-2.084+0.067*sin(11*p.x)))
-				c = c.lerp(Color(1.0,0.83,0.58),0.085*sheen)
+				c = c.lerp(Color(1.0,0.83,0.58),0.045*sheen)
 			"Pourpoint","Col","ArmureOption":
-				shadow = 0.44*smoothstep(1.385,1.59,p.y)+0.32*(1.0-smoothstep(0.957,1.228,p.y))
+				shadow = 0.55*smoothstep(1.385,1.59,p.y)+0.40*(1.0-smoothstep(0.957,1.228,p.y))
+				# Deux plis convergent au-dessus de la ceinture. Ombre
+				# intégrée au vêtement, y compris au dos.
+				var fold := smoothstep(0.1,0.18,absf(p.z))*(1.0-smoothstep(1.18,1.36,p.y))
+				shadow += 0.14*fold*(1.0+sin(54.0*p.y-22.0*absf(p.x)))
 			"JambeL","JambeR":
 				shadow = 0.37*smoothstep(0.646,0.89,p.y)+0.28*(1.0-smoothstep(0.43,0.55,p.y))
 			"MancheL","MancheR":
-				shadow = 0.34*(1.0-smoothstep(1.208,1.365,p.y))
+				shadow = 0.37*(1.0-smoothstep(1.208,1.365,p.y))
+				shadow += 0.21*(1.0-smoothstep(0.016,0.068,absf(p.y-1.42+0.19*p.z)))
 			"Spalliere","Cuirasse","Arc","Marteau","Bouclier":
 				if c.r>0.48 or c.b>c.r*1.35:
 					c.a = 0.08 if c.r>0.48 else 0.53
@@ -325,7 +332,8 @@ static func dress(rig: Adv3DHeroRig, slot: String, kind: String, gesture: bool =
 				if tailored:
 					attach(socket,parts(classe).Spalliere,Vector3.ZERO,"Spalliere")
 				else:
-					art.piece(socket,"Spalliere","shoulder/"+kind,art.shoulder)
+					var side := signf(arm.position.x)
+					art.piece(socket,"Spalliere","shoulder/"+kind+str(side),art.shoulder.bind(side))
 		"gants","bottes":
 			var hand := slot=="gants"
 			for i in range(2):

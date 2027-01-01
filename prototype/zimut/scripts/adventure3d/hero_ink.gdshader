@@ -38,42 +38,52 @@ void fragment() {
 	// Use a small derivative-aware transition to avoid shimmering on mobile.
 	float lit = dot(n, normalize(vec3(-0.44, 0.55, 0.71)));
 	float aa = clamp(fwidth(lit) * 0.65, 0.069, 0.135);
-	float middle = smoothstep(-0.06-aa, -0.06+aa, lit);
-	float highlight = smoothstep(0.43-aa, 0.43+aa, lit);
-	vec3 shade = mix(vec3(0.68, 0.62, 0.76), vec3(0.90, 0.83, 0.89), middle);
-	shade = mix(shade, vec3(1.04, 1.015, 0.98), highlight);
-	// Conserver les plans dans les tons clairs et un reflet chaud au sol.
-	vec3 soft = mix(vec3(0.56,0.45,0.61),vec3(1.16,1.10,1.02),lit*0.5+0.5);
-	shade = mix(shade, soft, 0.57);
-	vec3 paint = clamp(base * shade, vec3(0.0), vec3(1.0));
-	// Tone-on-tone drawn edge. Single pass, no expanded mesh or extra draw.
 	float facing = max(dot(n, VIEW), 0.0);
-	// Le métal capte une bande claire et un reflet froid sur les biseaux.
 	float metal = 1.0 - COLOR.a;
 	float glint = dot(n, vec3(-0.253, 0.431, 0.866));
-	float band = smoothstep(0.79-aa,0.84+aa,glint);
 	float sky = smoothstep(0.18,0.84,n.y);
 	float rim = (1.0-smoothstep(0.14,0.50,facing))*sky;
-	paint *= 0.94 + 0.085 * sky + 0.065 * lit;
-	paint += vec3(0.053,0.031,0.024)*max(0.0,-n.y);
-	paint += vec3(0.78,0.88,1.0) * (rim * 0.125 + metal * (0.075 * sky + 0.175 * band));
-	float edge = (1.0 - smoothstep(0.09, 0.24, facing)) * ink_strength;
-	vec3 ink = paint * vec3(0.5, 0.45, 0.55);
-	paint = clamp(mix(paint, ink, edge), vec3(0.0), vec3(1.0));
-	if (atelier) {
-		// Réserver le reflet le plus vif aux biseaux métalliques. Ombre
-		// pourpre côté opposé et lumière renvoyée par le sol sous le menton.
-		float key = dot(n, vec3(-0.548, 0.626, 0.555));
-		float value = 0.78 * smoothstep(-0.61, 0.96, key)
-			+ 0.22 * smoothstep(0.20-aa, 0.20+aa, key);
-		vec3 light_color = mix(vec3(0.51,0.406,0.55),vec3(1.16,1.10,1.053),value);
-		float sheen = smoothstep(0.91,0.99,glint);
-		float reflected = smoothstep(0.42,0.91,dot(n,vec3(0.856,0.41,-0.295)));
-		vec3 enamel = vec3(0.79,0.88,1.0) * (0.32*sheen+0.12*sky+0.044*band);
-		paint = base*light_color + vec3(0.09,0.051,0.044)*max(0.0,-n.y);
-		paint += metal*enamel + vec3(1.0,0.82,0.66)*(0.109*rim+0.18*reflected+0.036*sheen);
-		paint = mix(paint,base,0.58*(1.0-smoothstep(0.0,0.35,ink_strength)));
-		paint = clamp(paint*(1.0-0.42*edge),vec3(0.0),vec3(1.0));
+	vec3 paint;
+	if (!atelier) {
+		float middle = smoothstep(-0.06-aa, -0.06+aa, lit);
+		float highlight = smoothstep(0.43-aa, 0.43+aa, lit);
+		vec3 shade = mix(vec3(0.68, 0.62, 0.76), vec3(0.90, 0.83, 0.89), middle);
+		shade = mix(shade, vec3(1.04, 1.015, 0.98), highlight);
+		// Conserver les plans dans les tons clairs et un reflet chaud au sol.
+		vec3 soft = mix(vec3(0.56,0.45,0.61),vec3(1.16,1.10,1.02),lit*0.5+0.5);
+		shade = mix(shade, soft, 0.57);
+		paint = clamp(base * shade, vec3(0.0), vec3(1.0));
+		// Tone-on-tone drawn edge. Single pass, no expanded mesh or extra draw.
+		// Le métal capte une bande claire et un reflet froid sur les biseaux.
+		float band = smoothstep(0.79-aa,0.84+aa,glint);
+		paint *= 0.94 + 0.085 * sky + 0.065 * lit;
+		paint += vec3(0.053,0.031,0.024)*max(0.0,-n.y);
+		paint += vec3(0.78,0.88,1.0) * (rim * 0.125 + metal * (0.075 * sky + 0.175 * band));
+		float edge = (1.0 - smoothstep(0.09, 0.24, facing)) * ink_strength;
+		vec3 ink = paint * vec3(0.5, 0.45, 0.55);
+		paint = clamp(mix(paint, ink, edge), vec3(0.0), vec3(1.0));
+	} else {
+		// Aplats à seuils amortis. Face chaude, demi-teinte prune et reflet
+		// bleu sur le bord opposé. Conserver les pigments sombres des cils.
+		float key = dot(n, vec3(-0.49, 0.57, 0.66));
+		float lit_plane = smoothstep(0.13-aa, 0.22+aa, key);
+		float key_value = 0.52 * smoothstep(-0.70, 0.98, key) + 0.48 * lit_plane;
+		vec3 shadow = base * vec3(0.56, 0.43, 0.65) + vec3(0.021, 0.014, 0.049);
+		vec3 sun = base * vec3(1.115, 1.074, 1.00);
+		paint = mix(shadow, sun, key_value);
+		float bounce = max(-n.y,0.0) * (1.0-key_value);
+		paint += vec3(0.126, 0.058, 0.044) * bounce;
+		// Deux reflets de largeur distincte, réservés aux pièces métalliques.
+		float cut = smoothstep(0.92-aa*0.36, 0.975+aa*0.24, glint);
+		float stripe = 1.0 - smoothstep(0.025,0.084+aa,abs(glint-0.60));
+		paint += metal * (vec3(0.37,0.407,0.46)*cut + vec3(0.09,0.14,0.21)*stripe + 0.07*sky);
+		float backlight = smoothstep(0.54,0.95,dot(n,vec3(0.877,0.476,-0.063)));
+		paint += vec3(0.29,0.30,0.35)*backlight + vec3(0.19,0.133,0.064)*rim;
+		// Le regard garde ses points blancs quelle que soit l'inclinaison.
+		paint = mix(paint,base,0.76*(1.0-smoothstep(0.0,0.35,ink_strength)));
+		float contour = 1.0-smoothstep(0.06,0.29+aa*0.4,facing);
+		paint = mix(paint, vec3(0.099,0.061,0.145), contour*ink_strength*1.24);
+		paint = clamp(paint,vec3(0.0),vec3(1.0));
 	}
 	// Seules les copies de matériaux du héros en exploration activent ce reflet.
 	if (sylve_light) {
