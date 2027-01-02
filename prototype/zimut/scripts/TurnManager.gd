@@ -606,6 +606,10 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					return 0.0
 			return s
 		"glyph":
+			# Au contact, Araknéa mord la cible prioritaire de la meute.
+			# La toile sert à ralentir l'approche, avant le corps à corps.
+			if e.get("sylve_species") == "Araknéa" and _foe_adjacent(e):
+				return 0.0
 			var gcells: Array[Vector2i] = Combat.zone_cells(c, int(p["zone_r"]), String(p["zone_shape"]), gm.grid_size)
 			for og: Dictionary in gm.glyphs_of(e):
 				if og["name"] == spell["name"] and (og["cells"] as Array).has(c):

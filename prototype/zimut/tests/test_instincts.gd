@@ -5,6 +5,8 @@ func run() -> void:
 	gm = root.get_node("GameManager")
 	pm = root.get_node("ProgressionManager")
 	await process_frame
+	ai = (load("res://scripts/TurnManager.gd") as GDScript).new()
+	ai.game_manager = gm
 	for iso in [false,true]:
 		setup(1,iso)
 		var guard: Dictionary = gm.enemies[0]
@@ -16,6 +18,11 @@ func run() -> void:
 		Instinct.configure(guard,"Gobelin")
 		var web := Combat.parse(guard.spells[2])
 		check(web.kind == "glyph","toile")
+		arrange([Vector2i(1,1),Vector2i(1,4),Vector2i(1,6)])
+		var aim := Vector2i(1,2)
+		check(ai._score_cast(guard,guard.spells[2],web,aim)>0.0,"toile à distance")
+		arrange([Vector2i(1,1),Vector2i(2,1),Vector2i(1,6)])
+		check(ai._score_cast(guard,guard.spells[2],web,aim)==0.0,"morsure au contact")
 		Instinct.configure(guard,"Squelette")
 		check(Combat.parse(guard.spells[2]).kind == "heal","soutien de la Dryade")
 		Instinct.configure(guard,"Troll")
@@ -49,5 +56,6 @@ func run() -> void:
 				child.current_pv = 0
 		gm._check_deaths()
 		check(gm.enemies.size()==1,"fin de division")
+	ai.free()
 	print("Instincts · erreurs ",failures)
 	quit(int(failures > 0))
