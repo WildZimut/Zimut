@@ -61,7 +61,7 @@ static func _meshes(path: String) -> Dictionary:
 		var meshes := {}
 		for child in model.get_children():
 			if child is MeshInstance3D:
-				meshes[String(child.name)] = _paint(child.mesh,String(child.name))
+				meshes[String(child.name)] = _paint(child.mesh, String(child.name), path.get_file().get_basename())
 		model.free()
 		_parts[path] = meshes
 	return _parts[path]
@@ -134,7 +134,9 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 		art.tunic(false))
 	attach(c,p.Col,chest,"Col")
 	attach(c,p.Ceinture,chest,"Ceinture")
-	attach(head,p.Visage,neck,"HeadMesh")
+	art.piece(head,"HeadMesh","base/portrait",func():
+		art.include_mesh(p.Visage,Vector3.ZERO,"")
+		HeroCrests.features(art)).position = -neck
 	art.piece(head,"Hair","base/hair",func():
 		art.include_mesh(p.Chevelure,Vector3.ZERO,"")
 		HeroCrests.draw(art)).position = -neck
@@ -164,26 +166,61 @@ static func populate(rig: Adv3DHeroRig, classe: String) -> void:
 
 ## Une fois par ressource. Conserver les pigments de l'artiste et dessiner des
 ## ombres de contact (racines, menton, sous la ceinture et revers de manche).
-static func _paint(source: Mesh, label: String) -> Mesh:
+static func _paint(source: Mesh, label: String, hero: String) -> Mesh:
 	var a := source.surface_get_arrays(0)
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var colors: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var eye_height := 1.0
+	if label == "Regard":
+		# Ouverture propre à chaque expression. Le pivot du clignement reste inchangé.
+		eye_height = {"Tank":1.17, "Chasseur":1.11, "Assassin":1.14,
+			"Heal":1.065, "Mage":1.18, "Sylvain":1.09}.get(hero, 1.0)
 	for i in range(pos.size()):
 		var p := pos[i]
 		var shadow := 0.0
 		var c := colors[i]
 		match label:
+			"Regard":
+				# Courber ensemble le blanc, les cils et les différentes couches de l’iris.
+				# Garder la commissure près du nez et le bout du trait à la tempe.
+				var u := clampf((absf(p.x)-0.036)/0.17, 0.0, 1.0)
+				var curve := 1.99 if hero == "Chasseur" else (1.75 if hero == "Tank" else 1.79)
+				var dx := 0.007 * sin(PI*u) * (2.0*u-0.8) * signf(p.x)
+				var dy := (p.y-1.813)*(eye_height-1.0)*sin(PI*u)
+				p.z += 0.002 - curve*dx*(2.0*p.x+dx) - 0.06*dy
+				p.x += dx
+				p.y += dy
+				# Bord supérieur ombré, anneau inférieur lumineux, reflets blancs préservés.
+				if c.g < 0.78:
+					var light := 1.0-smoothstep(1.778,1.83,p.y)
+					var tint := c.s*minf(1.0,c.v*4.0)
+					c *= Color(1.0,1.02,1.08).lerp(Color(1.34,1.41,1.32),light*tint)
+					shadow = 0.29*smoothstep(1.809,1.84,p.y)
 			"Visage":
-				var cheek := (1.0-smoothstep(0.0,0.082,absf(p.y-1.752)))*smoothstep(0.125,0.19,p.z)
-				c = c.lerp(Color(0.89,0.21,0.135),0.18*cheek)
-				shadow = 0.32*smoothstep(1.823,1.975,p.y)+0.26*(1.0-smoothstep(1.61,1.75,p.y))
+				var front := smoothstep(0.10,0.18,p.z)
+				var cheek := (1.0-smoothstep(0.0,0.068,absf(p.y-1.746))) * front
+				var skin := smoothstep(0.12,0.41,c.r)*(1.0-smoothstep(0.55,0.87,c.b))
+				cheek *= skin*smoothstep(0.035,0.132,absf(p.x))
+				c = c.lerp(Color(0.89,0.135,0.103),0.29*cheek)
+				var socket := Vector2((absf(p.x)-0.12)*7.5,(p.y-1.832)*14.0)
+				shadow = 0.28*smoothstep(1.841,1.98,p.y)+0.23*(1.0-smoothstep(1.606,1.729,p.y))
+				shadow += 0.23*front*skin*(1.0-smoothstep(0.4,1.0,socket.length()))
+				# La pointe se détache par un petit plan clair, sans rougir tout le nez.
+				var tip := front*(1.0-smoothstep(0.009,0.034,Vector2(p.x+0.006,p.y-1.756).length()))
+				c = c.lerp(Color(1.0,0.705,0.407),tip*skin*0.52)
 				# Adoucir l'arête du nez sans déplacer les yeux ou la barbe.
 				var nose := smoothstep(0.24,0.28,p.z)*(1.0-smoothstep(0.024,0.062,absf(p.x)))
 				p.z -= 0.013*nose*(1.0-smoothstep(0.032,0.073,absf(p.y-1.776)))
 			"Chevelure","Meches","Queue":
-				shadow = 0.31*(1.0-smoothstep(1.73,2.185,p.y))
-				var sheen := 1.0-smoothstep(0.0,0.08,absf(p.y-2.084+0.067*sin(11*p.x)))
-				c = c.lerp(Color(1.0,0.83,0.58),0.045*sheen)
+				# Les mèches basses prennent la couleur froide des ombres. Les arêtes
+				# supérieures attrapent un reflet plus chaud, également visible de dos.
+				var ridge := smoothstep(-0.15,0.81,ns[i].y)
+				shadow = 0.38*(1.0-smoothstep(1.727,2.165,p.y)) + 0.26*(1.0-ridge)
+				var sheen := 1.0-smoothstep(0.012,0.085,absf(p.y-2.058+0.063*sin(12.0*p.x+1.5*p.z)))
+				var pearl := Color(0.69,0.44,0.93) if hero == "Assassin" else Color(1.0,0.77,0.405)
+				c = c.lerp(pearl, (0.03+0.17*ridge)*sheen)
+				c.b += 0.026*(1.0-ridge)
 			"Pourpoint","Col","ArmureOption":
 				shadow = 0.55*smoothstep(1.385,1.59,p.y)+0.40*(1.0-smoothstep(0.957,1.228,p.y))
 				# Deux plis convergent au-dessus de la ceinture. Ombre

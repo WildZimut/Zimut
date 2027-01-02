@@ -158,6 +158,20 @@ func _check_spell(h: Adv3DHeroRig, cls: String) -> void:
 
 
 func check_portrait(h: Adv3DHeroRig, cls: String) -> void:
+	var face := h.head.get_node("HeadMesh") as MeshInstance3D
+	var gaze := h.eyes.get_node("EyesMesh") as MeshInstance3D
+	check(face.mesh.get_surface_count() == 1 and gaze.mesh == HeroGlb.parts(cls).Regard, cls+" surfaces de portrait")
+	var twin := HeroGearRig.build(cls, {}, false)
+	check(twin.head.get_node("HeadMesh").mesh == face.mesh, cls+" portrait partagé")
+	h.combat_pose("attack", 0.31)
+	check(h.eyes.scale.y < 0.96 and twin.eyes.scale == Vector3.ONE, cls+" concentration individuelle")
+	h.combat_pose("idle", 0.12, 1.0, "", 0.08)
+	check(h.eyes.scale.y < 0.9, cls+" fatigue")
+	h.combat_pose("dead", 0.8)
+	check(h.eyes.scale.y < 0.10, cls+" paupières closes")
+	h.combat_pose("idle", 0.0)
+	check(h.eyes.scale == Vector3.ONE, cls+" retour du regard")
+	twin.free()
 	for node: MeshInstance3D in h.find_children("*","MeshInstance3D",true,false):
 		var mat := node.material_override as ShaderMaterial
 		check(bool(mat.get_shader_parameter("atelier")),cls+" rendu "+node.name)
