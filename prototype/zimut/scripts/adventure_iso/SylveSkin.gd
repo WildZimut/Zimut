@@ -91,12 +91,15 @@ func _sheep() -> void:
 	_bud(Vector3(0,0.696,0.541),Vector3(0.289,0.303,0.307),fur,0,14)
 	_bud(Vector3(0,0.596,0.792),Vector3(0.192,0.136,0.121),Color("986265"))
 	_bud(Vector3(0,0.646,0.888),Vector3(0.079,0.042,0.039),INK)
-	_eyes(Vector3(0,0.748,0.814),0.126,0.069,HEART,0.0)
+	_eyes(Vector3(0,0.748,0.806),0.126,0.071,HEART,0.04,0.96,0.078,0.38)
 	for i in range(-2,3):
 		_bud(Vector3(0.093*i,0.956-0.028*absf(i),0.637-0.017*absf(i)),Vector3.ONE*0.123,wool)
 	_bud(Vector3(0,1.024,0.519),Vector3(0.164,0.119,0.153),CREAM)
 	for s: float in [-1,1]:
 		_bind("Tete")
+		_arc(Vector3(0,0.586,0.914),Vector3(0.046*s,0.539,0.913),Vector3(s*0.097,0.594,0.899),0.008,INK)
+		_arc(Vector3(0.056*s,0.834,0.797),Vector3(0.131*s,0.864,0.774),Vector3(0.188*s,0.799,0.751),0.012,Color("b67b61"))
+		_bud(Vector3(0.181*s,0.673,0.787),Vector3(0.039,0.014,0.014),Color("dd8c7d"),0,6)
 		var last := Vector3(s*0.205,0.949,0.474)
 		for j in 11:
 			var a := (j+1)*0.46
@@ -117,11 +120,14 @@ func _jay() -> void:
 	_bind("Tete",Vector3(0,0.345,0.142))
 	_bud(Vector3(0,0.391,0.189),Vector3(0.146,0.149,0.159),navy)
 	_bud(Vector3(0,0.333,0.241),Vector3(0.124,0.071,0.114),CREAM)
-	_eyes(Vector3(0,0.406,0.316),0.076,0.037,HEART,0.23)
+	_eyes(Vector3(0,0.406,0.316),0.076,0.042,HEART,0.28,0.49)
 	rod(Vector3(0,0.372,0.299),Vector3(0,0.35,0.475),0.057,HONEY_GOLD,0.001,6)
+	rod(Vector3(0,0.398,0.321),Vector3(0,0.351,0.469),0.024,HEART,0.001,5)
 	for i in [-1,0,1]:
 		_leaf(Vector3(i*0.042,0.488,0.177),Vector3(i*0.061,0.155-absf(i)*0.039,-0.173),0.056,blue if i else frost)
 	for s: float in [-1,1]:
+		_leaf(Vector3(0.082*s,0.359,0.313),Vector3(s*0.098,-0.011,-0.112),0.016,CREAM)
+		_leaf(Vector3(0.074*s,0.445,0.318),Vector3(s*0.07,0.048,-0.095),0.014,frost)
 		_leaf(Vector3(0.056*s,0.402,0.334),Vector3(s*0.104,0.046,-0.13),0.023,frost)
 	_bind("Queue",Vector3(0,0.267,-0.176))
 	for i in range(-2,3):

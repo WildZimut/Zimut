@@ -192,12 +192,13 @@ func _load_hero(key: String) -> bool:
 	model_key = key
 	_inst = ps.instantiate() as Node3D
 	add_child(_inst)
+	if key == "Tharok":
+		SylveGuardian.fit_body(_inst)
 	var pad: String = String(prof["path"]).get_basename() + "_albedo_pad.webp"
 	_apply_material(load(pad) as Texture2D if ResourceLoader.exists(pad) else null, float(prof.get("gain", 1.0)))
 	_normalize()
 	if key == "Tharok":
-		var jewel := SylveSculpture.new().crown(_inst)
-		if jewel != null:
+		for jewel in SylveGuardian.new().equip(_inst):
 			jewel.material_override = jewel.material_override.duplicate()
 			_gear_materials.append(jewel.material_override as ShaderMaterial)
 	var clips: Dictionary = prof.get("clips", {})
@@ -215,6 +216,11 @@ func _load_hero(key: String) -> bool:
 	var aps: Array = _inst.find_children("*", "AnimationPlayer", true, false)
 	if not aps.is_empty():
 		_ap = aps[0] as AnimationPlayer
+		if key == "Tharok" and SylveGuardian.install_watch(_ap):
+			_idle = SylveGuardian.WATCH
+			_clips["idle"] = _idle
+			_ranges["idle"] = [0.0,SylveGuardian.PERIOD]
+			_idle_pose = -1.0
 		for nm: String in [_idle, _walk]:
 			if _ap.has_animation(nm):
 				_ap.get_animation(nm).loop_mode = Animation.LOOP_LINEAR
@@ -470,7 +476,7 @@ var _combat_idle := false
 ## Les modèles sont aussi utilisés en exploration, où le repos reste animé.
 func freeze_combat_idle() -> void:
 	_combat_idle = true
-	if _idle != "" and _idle_pose < 0.0:
+	if _idle != "" and _idle_pose < 0.0 and _idle != SylveGuardian.WATCH:
 		_idle_pose = float(_ranges.get("idle", [0.0])[0])
 	set_moving(0.0)
 

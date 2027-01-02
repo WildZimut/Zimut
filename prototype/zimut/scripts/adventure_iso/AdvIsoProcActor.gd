@@ -815,6 +815,8 @@ func _pose(t: float) -> void:
 					lift = 1.06
 				arm.rotation = Vector3(swing - reach * strike - lift * cast + 0.17 * hit,
 					-side * 0.22 * cast, side * (0.20 * strike + 0.27 * cast))
+	if has_meta("proc") and get_meta("proc") in Bestiaire.NATION_MOBS["Forêt"]:
+		SylveSculpture.animate(_parts, t, _moving, strike, cast, hit, kick)
 	var core: Node3D = _parts.get("core")
 	if core != null:
 		core.rotation.y = t * 0.8

@@ -267,7 +267,7 @@ const YETI_MODEL := {"path": "res://assets/monstres3d/yeti.glb", "path_mobile": 
 const LUTIN_MODEL := {"path": "res://assets/monstres3d/lutin.glb", "path_mobile": "res://assets/monstres3d/lutin_mobile.glb",
 	"static": true, "gain": 1.0, "flap_gain": 0.0, "roll": 5.0, "clips": WALKER_CLIPS}
 const CLASS_MODEL := {"Sylvain": "Sylvain", "Mage": "Mage", "Géomancien": "Géomancien", "Assassin": "Assassin", "Artificier": "Ingénieur", "Chasseur": "Chasseur", "Druide": "Druide", "Heal": "Heal", "Invocateur": "Invocateur", "Tank": "Tank", "Champion": "Champion", "Magnétiseur": "Magnétiseur"}
-const BOSS_MODEL := {"Gobelin Roi": "Tharok", "Tharok le Végétal": "Tharok", "Troll Géant": "Vorkann", "Vorkann le Givre": "Vorkann", "Kharaz le Flamboyant": "Kharaz"}
+const BOSS_MODEL := {"Loup Alpha": "LoupAlpha", "Gobelin Roi": "Tharok", "Tharok le Végétal": "Tharok", "Troll Géant": "Vorkann", "Vorkann le Givre": "Vorkann", "Kharaz le Flamboyant": "Kharaz"}
 ## Créatures importées. La Sylve utilise les figurines colorées de SylveFauna.
 const ENEMY_MODEL := {"Vents": {"Squelette": "Harpie", "Dragonnet": "Harpie"}, "Montagne": {"Troll": "Yeti"}}
 ## Battement d'ailes d'un modèle sans squelette : déplacement vertical des sommets, nul près de l'axe et sous la taille.
@@ -434,7 +434,10 @@ func setup(classe: String, px_scale: float = 0.0, modular: bool = false) -> bool
 	var side: int = roundi(float(CELL) * res_k)
 	res_k = float(side) / float(CELL)
 	vp = SubViewport.new()
-	vp.size = Vector2i(side, side)
+	# Le sceptre de Tharok déborde sur les côtés pendant le double coup.
+	# La caméra conserve la hauteur, donc la taille du boss et ses appuis.
+	var margin := ceili(side * 0.10) if classe == "Tharok" else 0
+	vp.size = Vector2i(side + 2 * margin, side)
 	vp.transparent_bg = true
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_DISABLED if GfxQuality.low() else (Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X)
@@ -454,6 +457,7 @@ func setup(classe: String, px_scale: float = 0.0, modular: bool = false) -> bool
 	vp.add_child(sun)
 	_cam = Camera3D.new()
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_cam.size = 3.0
 	vp.add_child(_cam)
 	_cam.current = true
@@ -554,9 +558,13 @@ func _load_model(path: String) -> bool:
 		_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	else:
 		_rig_staff()
-	_mi.set_surface_override_material(0, mat)
 	if _key == "Tharok":
-		SylveSculpture.new().crown(_model)
+		SylveGuardian.fit_body(_model)
+		SylveGuardian.new().equip(_model)
+		if _ap != null and SylveGuardian.install_watch(_ap):
+			_clips = _clips.duplicate()
+			_clips["idle"] = _clips["idle"].merged({"clip": SylveGuardian.WATCH, "t1": SylveGuardian.PERIOD}, true)
+	_mi.set_surface_override_material(0, mat)
 	return true
 
 
