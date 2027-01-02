@@ -10,6 +10,29 @@ func check(ok: bool, label: String) -> void:
 func _init() -> void:
 	_run.call_deferred()
 
+func _check_eyes() -> void:
+	for openness: float in [-0.41, 0.0, 1.0]:
+		var art := SylveSculpture.new()
+		art._eyes(Vector3.ZERO,0.13,0.09,art.JADE,0.37,openness)
+		var highlights := [0,0]
+		var shades := {}
+		var bounds := [AABB(art.v[0],Vector3.ZERO), AABB(art.v[art.v.size()/2],Vector3.ZERO)]
+		for i in art.v.size():
+			var side := int(art.v[i].x > 0)
+			bounds[side] = bounds[side].expand(art.v[i])
+			shades[art.colors[i]] = true
+			if art.colors[i] == Color.WHITE:
+				highlights[side] += 1
+		check(bounds[0].end.x < 0 and bounds[1].position.x > 0, "orbites séparées")
+		check(highlights[0] > 0 and highlights[0] == highlights[1] and shades.size() > 8, "reflets et dégradé d'iris")
+		var valid := true
+		for i in range(0,art.indices.size(),3):
+			var a := art.v[art.indices[i]]
+			var b := art.v[art.indices[i+1]]
+			var c := art.v[art.indices[i+2]]
+			valid = valid and a.x*b.x > 0 and a.x*c.x > 0
+		check(valid and not art.indices.is_empty(), "aucune facette entre les yeux")
+
 func _check_motion() -> void:
 	var stage := Node3D.new()
 	root.add_child(stage)
@@ -68,11 +91,15 @@ func _check_bindings(mi: MeshInstance3D, sk: Skeleton3D) -> void:
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 	var expected := {"hand_R":0, "spine_005":0}
 	var errors_found := 0
+	var sockets := 0
 	for i in points.size():
 		var p := points[i]
 		var bone := ""
 		if p.x < -0.60 and p.y < 0.56:
 			bone = "hand_R"
+		elif absf(p.x) < 0.13 and p.y > 1.15 and p.y < 1.25 and p.z > 0.15:
+			bone = "spine_005"
+			sockets += 1
 		elif p.x > 0.42 and p.y > 1.5:
 			bone = "spine_005"
 		else:
@@ -84,7 +111,8 @@ func _check_bindings(mi: MeshInstance3D, sk: Skeleton3D) -> void:
 		if name != bone or weights[i*4] < 0.999:
 			errors_found += 1
 		expected[bone] += 1
-	check(expected.hand_R > 0 and expected.spine_005 > 0 and errors_found == 0, "pommeau et bois rigides")
+	check(sockets > 0 and expected.spine_005 > sockets, "orbites et bois présents")
+	check(expected.hand_R > 0 and expected.spine_005 > 0 and errors_found == 0, "pommeau, bois et orbites rigides")
 
 func _check_guardians() -> void:
 	var builder: GDScript = load("res://scripts/adventure_iso/AdvIsoProcActor.gd")
@@ -146,6 +174,7 @@ func _check_guardians() -> void:
 		tree.free()
 
 func _run() -> void:
+	_check_eyes()
 	_check_motion()
 	var settings := root.get_node("GameSettings")
 	var grid = load("res://scripts/adventure_iso/IsoGridView.gd").new()

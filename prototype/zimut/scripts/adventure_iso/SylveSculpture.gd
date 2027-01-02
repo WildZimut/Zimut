@@ -61,13 +61,88 @@ func _ruff(p: Vector3, r: float, length: float, count: int, color: Color) -> voi
 		var end := axis*length*0.87-Vector3.UP*length*(0.64+0.15*cos(i*2.7))
 		_leaf(p+axis*r,end,length*0.42,color.lightened(0.135*(i%3)))
 
-func _eyes(p: Vector3, spacing: float, radius: float, iris: Color, slant: float) -> void:
-	for side: float in [-1,1]:
-		var origin := p + Vector3.RIGHT*spacing*side
-		_bud(origin,Vector3(1.23,1.0,0.52)*radius,INK,side*slant)
-		_bud(origin+Vector3.BACK*radius*0.35,Vector3(0.86,0.80,0.37)*radius,iris,side*slant)
-		_bud(origin+Vector3(-0.10*side,0.02,0.66)*radius,Vector3(0.33,0.51,0.13)*radius,INK,0,8)
-		_bud(origin+Vector3(-0.30,0.29,0.81)*radius,Vector3.ONE*radius*0.202,CREAM,0,6)
+## Un œil est formé d’anneaux contigus sur la même cornée, du cerne à la
+## pupille. Les sommets héritent de l’articulation de la tête ou des paupières.
+const EYE_STEPS := 20
+
+func _eyes(p: Vector3, spacing: float, radius: float, iris: Color, slant: float,
+		roundness := 0.0, gaze := 0.12, slope := 0.30) -> void:
+	var jelly := iris == INK
+	var pigment := Color("58fbc6") if jelly else iris
+	var dawn := pigment.lerp(Color("ffec94"),0.36) if pigment.r > 0.45 else pigment.lightened(0.39)
+	var opening := 0.87 + 0.21*roundness
+	for s: float in [-1,1]:
+		var origin := p + Vector3.RIGHT*spacing*s
+		var start := v.size()
+		for ring in 10:
+			for i in EYE_STEPS:
+				var t := TAU*i/EYE_STEPS
+				var x := cos(t)
+				var y := sin(t)
+				# Commissure effilée en haut, arrondi plus généreux sur la joue.
+				var arch := y*(1.0-(1.0-roundness)*(0.38*x*x+0.07*maxf(0,y)))
+				var light := smoothstep(-0.74,0.65,-y)
+				var point := Vector3.ZERO
+				var col := INK
+				match ring:
+					0: point = Vector3(x,arch*0.79,-0.23)
+					1: point = Vector3(1.285*x,arch*1.04+0.088,0.14)
+					2: point = Vector3(1.185*x,arch*0.917,0.34)
+					3,4:
+						point = Vector3(1.137*x,arch*0.822-0.042,0.41) if ring == 3 else Vector3(0.79*x-gaze,0.746*y-0.049,0.54)
+						col = Color("372448") if jelly else Color("be9b9d").lerp(CREAM,0.22+light*0.78)
+					5: point = Vector3(0.765*x-gaze,0.707*y-0.049,0.55)
+					6,7:
+						point = Vector3(0.682*x-gaze,0.648*y-0.048,0.59) if ring == 6 else Vector3(0.445*x-gaze,0.495*y+0.016,0.73)
+						col = pigment.darkened(0.64).lerp(pigment,smoothstep(0.0,0.67,light)).lerp(dawn,smoothstep(0.64,1.0,light))
+						if jelly:
+							col = Color("382044").lerp(col,smoothstep(0.57,0.96,light))
+					8: point = Vector3(0.412*x-gaze,0.471*y+0.017,0.735)
+					9: point = Vector3(0.12*x-gaze,0.13*y+0.07,0.795)
+				var rake := slant*lerpf(0.78,0.13,smoothstep(3,8,ring))
+				var depth := point.z*0.69 - slope*point.x - 0.105*point.x*point.x
+				var local := Vector3(s*point.x,point.y*opening+rake*point.x,depth)
+				var normal := Vector3(s*(slope+point.x*0.41),point.y*0.46,1.0).normalized()
+				vertex(origin + local*radius,normal,col)
+			if ring > 0:
+				for i in EYE_STEPS:
+					var here := start + ring*EYE_STEPS + i
+					var prev := start + ring*EYE_STEPS + posmod(i-1,EYE_STEPS)
+					triangle(prev-EYE_STEPS,here-EYE_STEPS,prev)
+					triangle(here-EYE_STEPS,here,prev)
+		var center := v.size()
+		vertex(origin + Vector3(-s*gaze,0.04,0.556+slope*gaze)*radius,Vector3.BACK,INK)
+		for i in EYE_STEPS:
+			triangle(center-EYE_STEPS+i,center-EYE_STEPS+(i+1)%EYE_STEPS,center)
+		# Deux éclats orientés vers la même source, sans les inverser par symétrie.
+		var focus := origin + Vector3(-s*gaze,0.0,slope*gaze)*radius
+		_bud(focus + Vector3(-0.215,0.247*opening,0.515+s*slope*0.215)*radius,Vector3(0.202,0.19,0.09)*radius,Color.WHITE,0,8)
+		_bud(focus + Vector3(0.19,-0.119,0.539-s*slope*0.19)*radius,Vector3(0.085,0.081,0.042)*radius,CREAM,0,6)
+
+## Trait en relief. Les deux pointes et la tangente suivent la peau.
+func _arc(a: Vector3, b: Vector3, c: Vector3, width: float, tint: Color) -> void:
+	const SIDES := 5
+	for i in 7:
+		var u := i/6.0
+		var p := a.lerp(b,u)
+		var q := b.lerp(c,u)
+		var axis := p.direction_to(q)
+		var side := axis.cross(Vector3.BACK).normalized()
+		var up := side.cross(axis)
+		var r := width*sin(PI*u) if i > 0 and i < 6 else 0.0
+		var start := v.size()
+		for j in SIDES:
+			var angle := TAU*j/SIDES
+			var n := side*cos(angle)+up*sin(angle)
+			vertex(p.lerp(q,u)+n*r,n,tint)
+		if i == 0:
+			continue
+		for j in SIDES:
+			var k := start+(j+1)%SIDES
+			if i > 1:
+				triangle(start+j-SIDES,k-SIDES,start+j)
+			if i < 6:
+				triangle(k-SIDES,k,start+j)
 
 func _cap(p: Vector3, k: float) -> void:
 	rod(p,p+Vector3.UP*k*0.24,0.072*k,CREAM,0.05*k)
@@ -127,8 +202,9 @@ func _golem(parts: Dictionary, body: Node3D) -> void:
 	_part(head,"Visiere",func():
 		_bud(Vector3.ZERO,Vector3(0.346,0.28,0.31),STONE,0,8)
 		_bud(Vector3(0,0,0.229),Vector3(0.318,0.135,0.125),INK)
-		_eyes(Vector3(0,0,0.341),0.127,0.088,SAP,0.28)
+		_eyes(Vector3(0,0,0.341),0.127,0.088,SAP,0.36,-0.34)
 		for s in [-1,1]:
+			_leaf(Vector3(s*0.105,-0.094,0.338),Vector3(s*0.143,0.061,-0.035),0.012,SAP)
 			rod(Vector3(0.024*s,0.058,0.377),Vector3(0.292*s,0.166,0.223),0.028,STONE,0.066,6)
 			_leaf(Vector3(0.298*s,0.094,0.127),Vector3(s*0.067,-0.18,0.119),0.069,JADE)
 		jewel(Vector3(0,0.14,0.324),Vector3(0.049,0.09,0.032),HEART))
@@ -166,13 +242,9 @@ func _slime(parts: Dictionary, body: Node3D) -> void:
 			_bud(p,Vector3(0.195,0.12,0.166),JADE))
 	var eyes := _joint(parts,face,"paupiere",Vector3.ZERO)
 	_part(eyes,"Pupilles",func():
-		_eyes(Vector3(0,0,0.01),0.197,0.128,INK,0.1)
-		for s: float in [-1,1]:
-			_bud(Vector3(0.208*s,0.055,0.094),Vector3.ONE*0.04,Color.WHITE)
-			_bud(Vector3(0.16*s,-0.04,0.095),Vector3(0.048,0.02,0.018),JADE))
+		_eyes(Vector3(0,0.018,0.014),0.209,0.108,INK,0.025,1.0,0.04,0.245))
 	_part(face,"Sourire",func():
-		rod(Vector3(-0.081,-0.104,0.071),Vector3(0,-0.146,0.084),0.012,INK,0.023)
-		rod(Vector3(0,-0.146,0.084),Vector3(0.09,-0.092,0.071),0.023,INK,0.011))
+		_arc(Vector3(-0.103,-0.079,0.059),Vector3(0,-0.228,0.088),Vector3(0.113,-0.062,0.059),0.016,INK))
 	_part(belly,"Reflets",func():
 		_bud(Vector3(-0.285,0.245,0.355),Vector3(0.105,0.042,0.05),CREAM,0.59)
 		_bud(Vector3(-0.395,0.168,0.317),Vector3.ONE*0.03,CREAM))
@@ -231,7 +303,10 @@ func _sentinel(parts: Dictionary, body: Node3D) -> void:
 			_leaf(p,Vector3(j*0.099,-0.521+0.084*absf(j),-0.062),0.135,JADE if j%2 else PINE)
 		)
 	_part(head,"Guet",func():
-		_eyes(Vector3(0,0.006,0.392),0.167,0.113,HEART,0.31)
+		_eyes(Vector3(0,0.006,0.392),0.167,0.113,HEART,0.265,0.14)
+		for s in [-1,1]:
+			_leaf(Vector3(0.055*s,0.084,0.42),Vector3(0.291*s,0.13,-0.106),0.035,PINE)
+			_leaf(Vector3(0.156*s,-0.112,0.393),Vector3(0.141*s,0.07,-0.042),0.013,HONEY_GOLD)
 		for i in [-1,0,1]:
 			jewel(Vector3(i*0.079,-0.192,0.404-absf(i)*0.027),Vector3(0.043,0.072,0.032),INK))
 	_part(head,"Bois",func():

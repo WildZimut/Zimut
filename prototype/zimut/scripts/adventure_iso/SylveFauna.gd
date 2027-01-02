@@ -43,9 +43,13 @@ func _spider() -> void:
 	_bud(Vector3(0,0.563,-0.17),Vector3(0.52,0.364,0.522),jade)
 	_bind("Tete",Vector3(0,0.36,0.251))
 	_bud(Vector3(0,0.378,0.346),Vector3(0.384,0.278,0.342),plum)
-	_eyes(Vector3(0,0.358,0.646),0.128,0.082,HEART,0.45)
+	_eyes(Vector3(0,0.358,0.646),0.128,0.084,HEART,0.39,0.33)
 	for s: float in [-1,1]:
 		_bind("Tete")
+		for i in 2:
+			var bead := Vector3((0.273+0.026*i)*s,0.422-0.085*i,0.584-0.024*i)
+			_bud(bead,Vector3(0.041,0.043,0.04),INK,0,7)
+			jewel(bead+Vector3(0.012*s,0.006,0.028),Vector3(0.023,0.024,0.02),HEART,6)
 		_leaf(Vector3(s*0.024,0.391,0.655),Vector3(s*0.238,0.163,-0.099),0.065,INK)
 		_leaf(Vector3(s*0.067,0.445,0.636),Vector3(s*0.221,0.173,-0.157),0.047,Color("966399"))
 		var brow := Vector3(s*0.276,0.584,0.394)
@@ -77,6 +81,13 @@ func _spider() -> void:
 			_bud(spot, Vector3(0.045,0.048,0.078),Color("70e8c1"),s*0.28,7)
 
 
+## Le reflet est décalé à gauche sur les trois truffes, même de profil.
+func _nose(nose: Vector3, size: Vector3) -> void:
+	_bud(nose,size,INK,0,12)
+	_bud(nose+size*Vector3(-0.19,0.55,0.788),size*Vector3(0.39,0.112,0.099),Color("92849a"),0.08,7)
+	for s in [-1,1]:
+		_bud(nose+size*Vector3(s*0.49,-0.116,0.829),size*Vector3(0.21,0.261,0.085),Color("130f22"),0.41*s,7)
+
 func _wolf() -> void:
 	_bud(Vector3(0,0.553,-0.069),Vector3(0.262,0.302,0.587),FUR)
 	_bud(Vector3(0,0.66,0.254),Vector3(0.335,0.43,0.339),FUR)
@@ -100,13 +111,15 @@ func _wolf() -> void:
 	_ruff(Vector3(0,0.869,0.288),0.22,0.236,14,PINE)
 	_bud(Vector3(0,0.977,0.439),Vector3(0.319,0.301,0.326),FUR)
 	_bud(Vector3(0,0.84,0.602),Vector3(0.274,0.168,0.276),CREAM)
-	_eyes(Vector3(0,1.022,0.73),0.138,0.073,MOSS,0.37)
+	_eyes(Vector3(0,1.022,0.73),0.138,0.078,MOSS,0.31,0.12,0.12,0.41)
 	for s: float in [-1,1]:
+		_leaf(Vector3(0.129*s,0.963,0.724),Vector3(0.192*s,-0.094,-0.168),0.053,CREAM)
+		_leaf(Vector3(0.131*s,0.932,0.737),Vector3(0.163*s,-0.117,-0.12),0.04,LINEN)
 		_leaf(Vector3(0.025*s,1.042,0.769),Vector3(0.227*s,0.133,-0.127),0.06,INK)
 		_leaf(Vector3(0.032*s,1.084,0.743),Vector3(0.216*s,0.11,-0.142),0.035,Color("aab0c2"))
 		_leaf(Vector3(0.085*s,0.713,0.548),Vector3(0.263*s,-0.086,-0.109),0.09,JADE)
 	_bud(Vector3(0,0.866,0.807),Vector3(0.152,0.103,0.209),CREAM)
-	_bud(Vector3(0,0.911,0.982),Vector3(0.112,0.079,0.088),INK)
+	_nose(Vector3(0,0.911,0.982),Vector3(0.112,0.079,0.088))
 	_bind("Machoire",Vector3(0,0.791,0.598),"Tete")
 	_bud(Vector3(0,0.767,0.827), Vector3(0.141,0.053,0.157),INK)
 	_bud(Vector3(0,0.728,0.814), Vector3(0.131,0.044,0.144),CREAM)
@@ -181,9 +194,12 @@ func _alpha() -> void:
 	_bind("Tete")
 	_bud(Vector3(0,0.951,0.725),Vector3(0.307,0.161,0.267),silver)
 	_bud(Vector3(0,0.994,0.88),Vector3(0.208,0.129,0.253),frost,0,12)
-	_bud(Vector3(0,1.021,1.093),Vector3(0.132,0.084,0.091),INK)
-	_eyes(Vector3(0,1.149,0.793),0.149,0.085,ember,0.41)
+	_nose(Vector3(0,1.021,1.093),Vector3(0.132,0.084,0.091))
+	_eyes(Vector3(0,1.149,0.793),0.149,0.089,ember,0.47,-0.18,0.155)
 	for s in [-1,1]:
+		_arc(Vector3(0.045*s,0.952,1.112),Vector3(0.164*s,0.88,1.033),Vector3(0.193*s,0.946,0.929),0.009,slate)
+		_leaf(Vector3(0.164*s,1.086,0.8),Vector3(0.222*s,-0.108,-0.189),0.04,silver)
+		_leaf(Vector3(0.221*s,1.074,0.745),Vector3(0.206*s,-0.128,-0.182),0.02,frost)
 		_leaf(Vector3(s*0.017,1.168,0.86),Vector3(s*0.322,0.142,-0.139),0.077,INK)
 		_leaf(Vector3(s*0.046,1.226,0.843),Vector3(s*0.296,0.139,-0.175),0.045,silver)
 		for j in 2:
@@ -235,8 +251,10 @@ func _tree() -> void:
 		for i in 3:
 			_leaf(Vector3(s*(0.26+0.09*i),0.908,0.155),Vector3(s*0.078,-0.28+0.04*i,0.095),0.069,PINE)
 		_bind("Tete")
+		_arc(Vector3(0.12*s,0.741,0.316),Vector3(0.298*s,0.798,0.236),Vector3(0.279*s,0.632,0.202),0.017,COPPER)
+		_leaf(Vector3(0.178*s,0.739,0.29),Vector3(0.068*s,-0.092,-0.052),0.014,HONEY_GOLD)
 		rod(Vector3(0,0.903,0.343),Vector3(s*0.331,1.076,0.201),0.053,COPPER,0.089)
-	_eyes(Vector3(0,0.855,0.301),0.146,0.103,HEART,0.42)
+	_eyes(Vector3(0,0.855,0.301),0.146,0.105,HEART,0.32,-0.18)
 	for i in range(-2,3):
 		jewel(Vector3(i*0.073,0.638,0.334-absf(i)*0.021),Vector3(0.056,0.079,0.041),INK)
 	_ruff(Vector3.UP*1.218,0.121,0.247,8,JADE)
@@ -263,9 +281,13 @@ func _dryad() -> void:
 			_leaf(Vector3(s*0.292,1.339-j*0.153,-0.14),Vector3(0.263*s,-0.324,-0.027),0.132,JADE)
 	_bind("Tete")
 	_bud(Vector3(0,1.082,0.074),Vector3(0.38,0.342,0.348),LINEN,0,16)
-	_eyes(Vector3(0,1.083,0.39),0.144,0.086,JADE,0.13)
+	_eyes(Vector3(0,1.083,0.392),0.144,0.091,JADE,0.17,0.91,0.079,0.4)
 	for s: float in [-1,1]:
-		_leaf(Vector3(0.153*s,1.115,0.404),Vector3(0.146*s,0.071,-0.041),0.028,INK)
+		_arc(Vector3(s*0.078,1.2,0.395),Vector3(s*0.158,1.263,0.365),Vector3(s*0.235,1.203,0.3),0.012,PINE)
+		_leaf(Vector3(0.177*s,1.145,0.397),Vector3(0.119*s,0.058,-0.071),0.021,INK)
+		_leaf(Vector3(0.216*s,1.132,0.373),Vector3(0.083*s,0.022,-0.042),0.013,INK)
+		for j in 2:
+			jewel(Vector3(s*(0.219+0.036*j),1.006-0.013*j,0.377-j*0.009),Vector3(0.009,0.009,0.006),CREAM,6)
 		_leaf(Vector3(s*0.232,1.373,0.228),Vector3(s*0.178,-0.523,0.008),0.112,MOSS)
 		_bud(Vector3(s*0.232,1.001,0.33),Vector3(0.065,0.02,0.044),Color("ff9885"))
 		_bind("Corps")
@@ -274,7 +296,8 @@ func _dryad() -> void:
 	_bind("Corps")
 	jewel(Vector3(0,0.758,0.188),Vector3(0.06,0.086,0.042),HEART)
 	_bind("Tete")
-	_bud(Vector3(0,0.955,0.405),Vector3(0.04,0.014,0.014),BARK)
+	_arc(Vector3(-0.055,0.959,0.397),Vector3(0.006,0.917,0.406),Vector3(0.059,0.967,0.397),0.009,BARK)
+	jewel(Vector3(0,1.007,0.417),Vector3(0.02,0.015,0.019),Color("f4b075"),5)
 	_bud(Vector3(0,1.326,0.008),Vector3(0.408,0.21,0.339),MOSS)
 	for i in range(-2,3):
 		_leaf(Vector3(0.115*i,1.453,0.127),Vector3(-0.19,-0.277-0.04*absf(i),0.245),0.11,JADE if i%2 else MOSS)
@@ -312,17 +335,19 @@ func _boar() -> void:
 	_bud(Vector3(0,0.696,0.343),Vector3(0.443,0.436,0.429),hide,0,14)
 	for i in range(-1,2):
 		_leaf(Vector3(0.091*i,1.186,0.424),Vector3(0.112*i,-0.255+0.038*absf(i),0.275),0.105,MOSS if i else JADE)
-	_eyes(Vector3(0,0.789,0.707),0.181,0.079,HEART,0.429)
+	_eyes(Vector3(0,0.789,0.707),0.181,0.082,HEART,0.39,-0.15)
 	_bud(Vector3(0,0.524,0.644),Vector3(0.337,0.216,0.294),Color("56323a"))
 	_bud(Vector3(0,0.559,0.907),Vector3(0.202,0.141,0.084),Color("d96959"))
 	for s: float in [-1,1]:
+		_arc(Vector3(s*0.012,0.655,0.954),Vector3(s*0.103,0.687,0.96),Vector3(s*0.177,0.589,0.939),0.013,Color("ffad75"))
+		_bud(Vector3(s*0.078,0.548,0.974),Vector3(0.045,0.067,0.025),Color("ae4241"),s*0.09)
 		_bud(Vector3(0.079*s,0.559,0.983),Vector3(0.034,0.06,0.02),INK,s*0.09)
 		for i in 3:
 			_leaf(Vector3(0.246*s,0.743-i*0.067,0.589),Vector3(0.23*s,-0.156,-0.093),0.075,Color("a45537"))
 		var elbow := Vector3(s*0.394,0.592,0.851)
 		rod(Vector3(s*0.204,0.429,0.791),elbow,0.093,LINEN,0.073)
 		rod(elbow,Vector3(s*0.418,0.832,0.727),0.074,CREAM,0.003)
-		_leaf(Vector3(s*0.047,0.825,0.729),Vector3(s*0.325,0.123,-0.146),0.067,INK)
+		_leaf(Vector3(s*0.045,0.824,0.771),Vector3(s*0.317,0.126,-0.191),0.06,INK)
 
 func _scout(archer: bool) -> void:
 	var coat := PINE if archer else Color("664036")
@@ -358,11 +383,17 @@ func _scout(archer: bool) -> void:
 			_leaf(mask+Vector3(s*0.204,0.169,0.116),Vector3(s*0.13,0.267,-0.132),0.077,INK)
 	_bud(mask,Vector3(0.368,0.309,0.334),skin,0,14)
 	_bud(mask+Vector3(0,-0.111,0.234),Vector3(0.309,0.14,0.184),CREAM)
-	_eyes(mask+Vector3(0,0,0.308),0.164,0.072,JADE if archer else HEART,0.36)
+	_eyes(mask+Vector3(0,0.016,0.31),0.164,0.079,JADE if archer else HEART,0.25 if archer else 0.39,0.46 if archer else -0.07,0.114,0.45)
 	for s: float in [-1,1]:
-		_leaf(mask+Vector3(0.063*s,0.032,0.342),Vector3(s*0.237,0.137,-0.112),0.042,INK)
+		_leaf(mask+Vector3(0.063*s,0.043,0.342),Vector3(s*0.237,0.137,-0.112),0.042,INK)
 		_leaf(mask+Vector3(0.137*s,-0.057,0.302),Vector3(s*0.244,0.022,-0.124),0.055,CREAM)
-	_bud(mask+Vector3(0,-0.071,0.41),Vector3(0.081,0.051,0.056),INK)
+		_arc(mask+Vector3(0,-0.147,0.415),mask+Vector3(0.063*s,-0.206,0.402),
+			mask+Vector3(s*0.149,-0.127 if archer or s>0 else -0.073,0.383),0.009,BARK)
+		for j in 3:
+			var spot := mask+Vector3(s*(0.134+0.036*j),-0.093-0.018*(j%2),0.398-0.016*j)
+			_bud(spot,Vector3.ONE*0.009,BARK,0,5)
+	_nose(mask+Vector3(0,-0.071,0.41),Vector3(0.081,0.051,0.056))
+	rod(mask+Vector3(0,-0.102,0.424),mask+Vector3(0,-0.147,0.415),0.009,INK,0.006,5)
 	_bind("Corps")
 	_bud(Vector3(0,0.902,0.054),Vector3(0.349,0.138,0.322),scarf)
 	_leaf(Vector3(0,0.871,0.321),Vector3(-0.109,-0.281,-0.064),0.135,scarf)

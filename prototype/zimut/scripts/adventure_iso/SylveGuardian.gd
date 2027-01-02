@@ -53,6 +53,9 @@ static func fit_body(model: Node3D) -> void:
 			if p.y < 0.83:
 				var u := (0.83-p.y)/0.83
 				points[i] += Vector3(-0.035,0.51,0.042)*u
+		elif absf(p.x) < 0.21 and p.y > 1.075 and p.y < 1.43 and p.z > 0.112:
+			# Les orbites peintes et les reliefs du diadème doivent suivre le même os.
+			bind = head
 		elif absf(p.x) > 0.31 and (p.y > 1.32 or (p.z < -0.13 and p.y > 1.125)):
 			bind = head
 		if bind >= 0:
@@ -90,8 +93,15 @@ func equip(model: Node3D) -> Array[MeshInstance3D]:
 	return result
 
 func _crown() -> void:
+	# La face du GLB est creusée sous l'arcade et fuit vers les tempes.
+	_eyes(Vector3(0,1.202,0.205),0.069,0.034,Color("53f456"),0.45,-0.41,0.12,0.52)
 	var brow := Vector3(0,1.346,0.225)
 	for s: float in [-1,1]:
+		_arc(Vector3(s*0.008,1.198,0.237),Vector3(s*0.054,1.212,0.266),Vector3(s*0.097,1.252,0.202),0.012,INK)
+		_arc(Vector3(s*0.023,1.222,0.242),Vector3(s*0.068,1.252,0.256),Vector3(s*0.104,1.259,0.208),0.005,BRASS)
+		_arc(Vector3(s*0.043,1.173,0.22),Vector3(s*0.081,1.14,0.219),Vector3(s*0.121,1.198,0.171),0.005,GOLDEN)
+		_leaf(Vector3(0.064*s,1.146,0.227),Vector3(0.103*s,-0.069,-0.023),0.03,SHADE)
+		_leaf(Vector3(0.052*s,1.154,0.233),Vector3(0.104*s,-0.055,-0.015),0.015,JADE)
 		var root := Vector3(s*0.244,1.391,-0.064)
 		var elbow := Vector3(s*0.474,1.488,-0.144)
 		var fork := Vector3(s*0.621,1.581,-0.247)
@@ -119,6 +129,9 @@ func _crown() -> void:
 			var start := Vector3(s*(0.048+0.047*i),1.078+0.024*i,0.296-0.024*i)
 			_leaf(start,Vector3(s*(0.022+0.022*i),-0.344+0.045*i,0.09-0.022*i),0.091,SHADE)
 			_leaf(start+Vector3.BACK*0.019,Vector3(s*(0.023+0.024*i),-0.252+0.032*i,0.092-0.018*i),0.063,MOSS if i<2 else JADE)
+			var vein := start+Vector3.BACK*0.021
+			_arc(vein,vein+Vector3(s*0.021,-0.131+i*0.019,0.096-i*0.009),
+				vein+Vector3(s*(0.023+0.024*i),-0.252+0.032*i,0.092-0.018*i),0.006,BUD if i<2 else SAP)
 	_leaf(Vector3(0,1.039,0.303),Vector3(0,-0.328,0.063),0.082,PINE)
 	_leaf(Vector3(0,1.026,0.333),Vector3(0,-0.219,0.039),0.058,BUD)
 	_leaf(brow,Vector3(0,0.243,-0.12),0.071,PINE)
