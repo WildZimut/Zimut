@@ -517,6 +517,8 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 						total += 12.0 * float(p["push"])
 				if _cur_smart and String(t.get("team", "")) != String(e["team"]):
 					total += _focus_bonus(e, t, minf(dmg, hp), dmg >= hp)
+					if e.get("sylve_species") == "Loup forestier" and Combat.has_status(t,"bleed"):
+						total += 9.0
 					if _adaptive and dmg > 0.0 and dmg < hp:
 						total += _response_score(e, t, p)
 						if _family in ["Dragonnet", "Troll"] and p.aoe == "zone" and _formation.has(gm.pos_of(t)):
@@ -562,6 +564,8 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 					amt = maxf(amt, _extra_ticks(t2, "regen", p.regen, p.regen_turns) * 0.75)
 				if missing > 0.0:
 					total2 += minf(missing, amt) * 1.1
+					if e.get("sylve_species") == "Dryade" and t2.uid != e.uid and gm.hp_ratio(t2) < 0.6:
+						total2 += minf(18.0,missing)
 					# Sauver un partenaire en danger, sans favoriser un soin gaspillé.
 					if _adaptive and t2.uid != e.uid and t2.get("entity_type") == "Enemy" and gm.hp_ratio(t2) <= RESCUE_RATIO:
 						total2 += minf(missing, amt) * 0.65
@@ -635,6 +639,8 @@ func _score_cast(e: Dictionary, spell: Dictionary, p: Dictionary, c: Vector2i) -
 							gs += 14.0
 						if malus.id == "slow" and not Combat.has_status(x, "slow") and not Combat.has_status(x, "burn"):
 							gs += _slow_follow_up(e, spell, x, int(malus.value))
+					if e.get("sylve_species") == "Araknéa" and not Combat.has_status(x,"slow"):
+						gs += 8.0
 					gs += SylveEncounter.prevented_charge_score(gm, e, x, foes_fx)
 			return gs if gs >= 20.0 else 0.0
 		"summon":

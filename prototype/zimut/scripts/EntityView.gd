@@ -1006,6 +1006,8 @@ const BOSS_HEIGHT_BASE := 150.0
 
 
 static func height_for(ent: Dictionary) -> float:
+	if ent.get("sylve_fragment",false):
+		return 56.0 * UNIT_SCALE
 	if bool(ent.get("boss", false)):
 		return BOSS_HEIGHT
 	match String(ent.get("classe", "")):

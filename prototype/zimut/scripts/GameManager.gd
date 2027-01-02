@@ -286,6 +286,8 @@ static func shape_void_cells(shape: String, n: int, variant: int = 0) -> Array[V
 	return out
 
 
+const SylveInstinct := preload("res://scripts/SylveInstinct.gd")
+
 func _sylve_roles() -> Array:
 	if active_save.get("campaign_mode") != "adventure":
 		return []
@@ -822,6 +824,8 @@ func init_entities() -> void:
 			Combat.add_status(enemy, "regen", 999, 5.0)
 		if etype == "Dragonnet":
 			enemy["fly"] = true
+		if fight_biome == "Forêt":
+			SylveInstinct.configure(enemy,appearance)
 		# La formation adapte le défi sans gonfler la récompense du lieu.
 		# Un éventuel ennemi rituel reste après la formation et rapporte son XP.
 		if i < base_roles.size() or i >= pilot.size():
@@ -3136,6 +3140,8 @@ func _apply_damage(attacker: Dictionary, tgt: Dictionary, dmg: int, dtype: Strin
 	})
 	if tgt.get("fury", false) and tgt.has("roots_armed") and is_alive(tgt) and attacker.get("team") == "player" and dtype != "dot":
 		_strike_roots(tgt, real_dmg)
+	if real_dmg > 0 and tgt.has("sylve_species"):
+		SylveInstinct.wounded(self,tgt)
 	_check_boss_phase(tgt)
 	if not attacker.is_empty():
 		entity_attacked.emit(attacker, tgt, dmg)
@@ -4616,6 +4622,8 @@ func _check_deaths() -> void:
 		if x["entity_type"] == "Player":
 			graveyard.append(x)
 		fx.emit("death", {"entity": x})
+		if x.has("fragment_hp"):
+			SylveInstinct.divide(self,x)
 		if x["team"] == "enemy":
 			message_requested.emit("%s est vaincu !" % x["name"])
 		else:
