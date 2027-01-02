@@ -1024,8 +1024,8 @@ func _idle_signature(p: float, weight: float) -> void:
 			head.rotation.x += 0.084*echo
 		"Chasseur":
 			# Contrôle de la corde ou du tranchant de l'arme équipée.
-			head.rotation.x += 0.20*lead
-			head.rotation.y -= 0.32*lead
+			head.rotation.x += 0.105*lead
+			head.rotation.y -= 0.24*lead
 			arms[0].rotation.x -= 0.15*lead
 			fores[1].rotation.x -= 0.23*echo
 		"Assassin":
