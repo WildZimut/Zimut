@@ -1166,6 +1166,7 @@ func _ensure_view(e: Dictionary) -> Node3D:
 	v = Node3D.new()
 	v.name = "U%d" % int(e["uid"])
 	var small: bool = String(e.get("entity_type", "")) == "Summon" or String(e.get("mech", "")) != ""
+	small = small or e.get("sylve_fragment",false)
 	var h: float = UNIT_H * (0.7 if small else (1.25 if bool(e.get("boss", false)) else 1.0))
 	if String(e.get("team", "")) == "enemy" and not bool(e.get("boss", false)) and not small:
 		h = UNIT_H * 1.0
@@ -1923,6 +1924,7 @@ func _refresh_overhead(v: Node3D, e: Dictionary) -> void:
 	disc.modulate = EntityView.ord_color(e)
 	# invocations et mécanismes : pas de numéro d'ordre (pas de pastille vide), bandeau réduit
 	var small: bool = String(e.get("entity_type", "")) == "Summon" or String(e.get("mech", "")) != ""
+	small = small or e.get("sylve_fragment",false)
 	disc.visible = int(e.get("ord", 0)) > 0
 	o.scale = Vector3.ONE * (0.65 if small else 1.0)
 	var mx: float = maxf(1.0, float(e.get("max_pv", 1)))
