@@ -252,6 +252,7 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 	rig.weapon_kind = kind
 	if imported:
 		HeroGlb.equip(rig,eq,look)
+		_finish_gear(rig,eq)
 		return
 	match kind:
 		"dual":
@@ -263,3 +264,76 @@ static func apply(rig: Adv3DHeroRig, eq: Dictionary) -> void:
 		"dagger","sword","greatsword": _blade(rig.fores[1],kind)
 	if look.shield and not (imported and rig.get_meta("hero_class")=="Tank"):
 		_shield(rig.fores[0],EquipmentLook.material_kind(eq.get("bouclier",{})))
+
+
+## Les teintes et les ailes de l'insigne restent purement visuelles.
+## Les seuils de la panoplie viennent des mêmes tables que la Forge.
+const HERALDRY := {
+	"cuir":"d28b4d","fer":"79bfe1","chasseur":"51c690","tank":"406abf",
+	"magique":"a576f1","runique":"44dbd7","lumiere":"ffe584","legendaire":"ffa64d",
+	"sacre":"fff1c1","ultime":"fe698e","berserker":"ef5136",
+}
+const SOCKETS := {
+	"Weapon":"arme","Heavy":"arme","Staff":"arme","Bow":"arme","Quiver":"arme",
+	"Shield":"bouclier","Casque":"casque","Armure":"armure","Shoulder":"armure",
+	"Cape":"cape","Gants":"gants","Bottes":"bottes","Ring":"bague",
+	"Pendant":"collier","Earring":"boucle_oreille",
+}
+
+
+static func _finish_gear(rig: Adv3DHeroRig, eq: Dictionary) -> void:
+	if eq.is_empty():
+		return
+	var counts := {}
+	for item: Variant in eq.values():
+		if not item is Dictionary:
+			continue
+		var key := ItemRules.item_set_key(item)
+		if not key.is_empty():
+			counts[key] = int(counts.get(key,0))+1
+	var tiers := {}
+	for key: String in counts:
+		var tier := 0
+		for need: int in ItemRules.SETS[key].bonus:
+			if counts[key] >= need:
+				tier += 1
+		tiers[key] = tier
+	for slot: Node in rig.find_children("Gear_*","Node3D",true,false):
+		var key := String(SOCKETS.get(String(slot.name).trim_prefix("Gear_"),""))
+		var item: Dictionary = eq.get(key,{})
+		if item.is_empty():
+			continue
+		var rank := ItemRules.RARITY_ORDER.find(String(item.get("rarity","commun")))
+		var family := ItemRules.item_set_key(item)
+		var tier := int(tiers.get(family,0))
+		if tier == 0 and rank <= 0:
+			continue
+		var enamel := ItemRules.rarity_color(item)
+		var dye := Color(String(HERALDRY.get(family,"d6ab5a")))
+		for mesh: MeshInstance3D in slot.find_children("*","MeshInstance3D",true,false):
+			if not mesh.material_override is ShaderMaterial or mesh.name in [&"Corde",&"CordeBasse",&"Fleche"]:
+				continue
+			var mat := mesh.material_override.duplicate() as ShaderMaterial
+			mat.set_shader_parameter("inlay",Vector4(enamel.r,enamel.g,enamel.b,maxi(0,rank)*0.27))
+			mat.set_shader_parameter("heraldry",Vector4(dye.r,dye.g,dye.b,tier*0.15))
+			mesh.material_override = mat
+		if key == "armure" and slot.name == &"Gear_Armure":
+			_brooch(rig,family,tier,maxi(rank,0),dye if tier > 0 else enamel)
+
+
+static func _brooch(rig: Adv3DHeroRig, family: String, tier: int, rank: int, color: Color) -> void:
+	var cls := String(rig.get_meta("hero_class"))
+	var art := HeroMetalwork.new(cls)
+	var fit: Vector4 = HeroMetalwork.FIT[cls]
+	var n := _slot(rig.chest,"Insigne")
+	art.piece(n,"Palmes","palmes/%s/%d/%d" % [family,tier,rank],func():
+		var depth := fit.y+0.019
+		for s in [-1,1]:
+			var anchor := Vector3(s*fit.x*0.24,0.08,depth)
+			var tip := Vector3(s*fit.x*0.59,0.148,depth-0.034)
+			art.rod(anchor,tip,0.012,HeroMetalwork.GOLD,0.002,6)
+			for i in maxi(tier,rank):
+				var u := 0.21+0.24*i
+				var p := anchor.lerp(tip,u)
+				art.jewel(p,Vector3(0.021,0.033,0.019),HeroMetalwork.PALE)
+				art.jewel(p+Vector3.BACK*0.009,Vector3(0.015,0.026,0.016),color))
