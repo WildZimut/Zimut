@@ -402,12 +402,30 @@ var _fidget_wait: float = 9.0
 const FIDGET_LEN := 2.2
 
 
+var _face: MeshInstance3D
+var _emotion := Vector3.ZERO
+
+## Les copies ISO conservent leurs propres paramètres de profondeur.
+## Ne jamais modifier le matériau partagé des portraits ou d'un autre héros.
+func _expression(value: Vector3) -> void:
+	if _face == null or _emotion.is_equal_approx(value):
+		return
+	_emotion = value
+	var ink := _face.material_override as ShaderMaterial
+	if ink:
+		ink.set_shader_parameter("expression", value)
+
+
 func setup() -> void:
 	hips = get_node("Hips")
 	torso = hips.get_node("Torso")
 	chest = torso.get_node("Chest")
 	head = chest.get_node("Head")
 	eyes = head.get_node("Eyes")
+	if has_meta("glb_source"):
+		_face = head.get_node_or_null("HeadMesh") as MeshInstance3D
+		if _face and _face.material_override is ShaderMaterial:
+			_face.material_override = _face.material_override.duplicate()
 	cape = hips.get_node("Cape")
 	pack = chest.get_node("Pack")
 	for side: String in ["L", "R"]:
@@ -597,6 +615,9 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	pack.position = Vector3(0.0, Adv3DHeroModel.H_PACK.y - Adv3DHeroModel.H_CHEST.y + _pack_y, Adv3DHeroModel.H_PACK.z)
 	pack.rotation.x = -_pack_y * 2.0
 	_rest_guard(still * (1.0 - fid) * (1.0 - clampf(absf(_acc) * 0.04, 0.0, 0.8)), breath, cos(_t * 1.9))
+	if _face:
+		_idle_signature(fposmod(_t,6.8)/6.8,still*(1.0-fid)*smoothstep(0.9,1.7,_idle_time))
+		_expression(Vector3(0.62,0.24,0.46)*fid)
 	_extremities(_phase+still*_t*1.9,_w,0.0,0.0,0.0,bounce)
 	_sync_fabric()
 
@@ -989,6 +1010,64 @@ func _watch(p: float, vitality: float) -> void:
 		shins[i].rotation.x += 0.24 * tired
 
 
+## Un temps d'observation suivi d'un geste plus court. Les deux reviennent
+## à zéro aux extrémités de la boucle, avant le calcul des mains et des pieds.
+func _idle_signature(p: float, weight: float) -> void:
+	var lead := smoothstep(0.08,0.27,p)*(1.0-smoothstep(0.36,0.67,p))*weight
+	var echo := smoothstep(0.24,0.46,p)*(1.0-smoothstep(0.51,0.83,p))*weight
+	match get_meta("hero_class", ""):
+		"Tank":
+			# Rehausse l'épaule et serre la garde du bouclier.
+			chest.rotation.z -= 0.058*lead
+			arms[0].rotation.x -= 0.24*lead
+			fores[0].rotation.x -= 0.29*echo
+			head.rotation.x += 0.084*echo
+		"Chasseur":
+			# Contrôle de la corde ou du tranchant de l'arme équipée.
+			head.rotation.x += 0.105*lead
+			head.rotation.y -= 0.24*lead
+			arms[0].rotation.x -= 0.15*lead
+			fores[1].rotation.x -= 0.23*echo
+		"Assassin":
+			head.rotation.y -= 0.47*lead
+			head.rotation.z += 0.10*echo
+			torso.rotation.x += 0.078*echo
+			arms[1].rotation.z += 0.16*echo
+		"Heal":
+			head.rotation.z -= 0.132*lead
+			fores[0].rotation.x -= 0.38*echo
+			arms[0].rotation.z -= 0.18*lead
+		"Mage":
+			arms[0].rotation.x -= 0.37*lead
+			fores[0].rotation.x -= 0.41*echo
+			head.rotation.x += 0.155*echo
+		"Sylvain":
+			head.rotation.x -= 0.175*lead
+			head.rotation.z += 0.13*echo
+			chest.rotation.x -= 0.062*echo
+
+
+func _combat_expression(role: String, p: float, vitality: float, recoil: float) -> void:
+	var face := Vector3.ZERO
+	var pulse := smoothstep(0.0,0.28,p)*(1.0-smoothstep(0.57,1.0,p))
+	match role:
+		"idle":
+			var fatigue := 1.0-smoothstep(0.08,0.34,vitality)
+			_idle_signature(p,1.0-fatigue)
+			face = Vector3(-0.75,0.72,-0.36)*fatigue
+		"victory":
+			face = Vector3(1.0,0.48,0.62)*pulse
+		"attack", "cast", "volley", "ranged":
+			face = Vector3(-0.67,-0.82,-0.23)*pulse
+		"dodge":
+			face = Vector3(-0.6,0.24,1.0)*pulse
+		"hit":
+			face = Vector3(-1.0,0.84,-0.79)*clampf(recoil*1.65,0,1)
+		"dead":
+			face = Vector3(-0.8,0.42,-0.4)*smoothstep(0.05,0.51,p)
+	_expression(face)
+
+
 func _brace_strike(p: float, wind: float, release: float) -> void:
 	var cls := String(get_meta("hero_class", ""))
 	var style: Vector4 = ATTACK_STANCES[cls]
@@ -1118,6 +1197,7 @@ func combat_pose(role: String, phase: float, hit_strength: float = 1.0, spell :=
 		if nocked_arrow:
 			nocked_arrow.hide()
 		_follow = 0.0
+		_combat_expression(role,p,vitality,lag)
 		_extremities(p * TAU, 0.0, 0.0, 0.0, lag, 0.0)
 		_sync_fabric()
 		return
@@ -1246,6 +1326,8 @@ func combat_pose(role: String, phase: float, hit_strength: float = 1.0, spell :=
 		# La trajectoire au-delà de l'arc reste gérée par le combat.
 		nocked_arrow.visible = strike and p>=0.205 and p<0.49
 		_follow = smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.425,0.66,p)) if strike else 0.0
+	if _face:
+		_combat_expression(role,p,vitality,recoil)
 	var lift := 0.038*(1.0-absf(step)) if role=="run" else 0.0
 	_extremities(p*TAU,1.0 if locomotion else 0.0,flow,tension,recoil,-1.0 if role=="dead" else lift, p if strike else -1.0)
 	_sync_fabric()
