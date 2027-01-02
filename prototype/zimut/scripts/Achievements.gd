@@ -6,6 +6,7 @@ class_name Achievements
 ## Chaque succès rapporte de l'or ou des ressources de rang supérieur (pour la Forge).
 
 ## id, nom, description, statistique suivie, seuil, récompense {or | "Fer@2": n}
+const SylveAlbum := preload("res://scripts/SylveAlbum.gd")
 const LIST: Array = [
 	["premier_sang", "Premier sang", "Gagner un combat", "wins", 1, {"gold": 80}],
 	["veteran", "Vétéran", "Gagner 10 combats", "wins", 10, {"Fer@2": 2, "Cuir@2": 2}],
@@ -49,6 +50,10 @@ const LIST: Array = [
 	["grand_stratege", "Grand stratège", "Réussir 25 objectifs de combat", "objectives", 25, {"Magie@3": 2}],
 	["artisan", "Artisan", "Fabriquer 10 objets à la Forge", "crafted", 10, {"gold": 400}],
 	["fortune", "Fortune", "Posséder 5 000 pièces d'or", "gold_now", 5000, {"Magie@3": 2}],
+	["sylve_3", "Éclaireur des bois", "Vaincre 3 espèces du carnet de la Sylve", "sylve_species", 3, {"Bois@1":2}],
+	["sylve_6", "Pisteur des pins", "Vaincre 6 espèces du carnet de la Sylve", "sylve_species", 6, {"Cuir@2":2}],
+	["sylve_8", "Gardien des clairières", "Vaincre 8 espèces du carnet de la Sylve", "sylve_species", 8, {"Magie@2":2}],
+	["sylve_11", "Couronne de la Sylve", "Vaincre les 11 adversaires du carnet de la Sylve", "sylve_species", 11, {"Magie@3":2}],
 	["au_sommet", "Au sommet", "Monter un héros au niveau 100", "max_level", 100, {"Magie@4": 3, "Fer@4": 3}],
 ]
 
@@ -66,6 +71,8 @@ static func stat(data: Dictionary, key: String) -> int:
 			for e in data.get("roster", {}).values():
 				best = maxi(best, int(e.get("level", 1)))
 			return best
+		"sylve_species":
+			return SylveAlbum.victories(SylveAlbum.collect(data))
 		"bestiary":
 			return (data.get("bestiary", {}) as Dictionary).size()
 		"stones":
