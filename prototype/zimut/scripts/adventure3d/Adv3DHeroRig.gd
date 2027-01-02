@@ -568,7 +568,9 @@ func animate(delta: float, speed: float, turn_rate: float) -> void:
 	head.rotation = Vector3(0.05 - lean * 0.6 - accel_lean * 0.3 - 0.35 * fid + _look.y - stride.x * 0.76,
 		-twist * 0.83 + _look.x * still + _turn_look, -_bank * 0.24 - stride.z * 0.78 + _look.x * 0.08 * still)
 
-	# ── yeux : clignements
+	# Sortie de la pose de combat, même si les yeux étaient plissés.
+	if _blink < 0.0 and eyes.scale.y != 1.0:
+		eyes.scale = Vector3.ONE
 	_blink_timer -= delta
 	if _blink_timer <= 0.0 and _blink < 0.0:
 		_blink = 0.0
@@ -978,6 +980,7 @@ func _watch(p: float, vitality: float) -> void:
 	var tired := 1.0 - smoothstep(0.08, 0.32, vitality)
 	var breath := sin(p * TAU * 2.0)
 	var glance := sin(TAU * p) * (0.5 + 0.5 * cos(TAU * p))
+	eyes.scale.y = 1.0 - 0.17 * tired
 	head.rotation.y += 0.31 * glance
 	chest.rotation.y += 0.072 * glance
 	torso.rotation.x += tired * (0.19 + 0.048 * breath)
@@ -1242,6 +1245,15 @@ func combat_pose(role: String, phase: float, hit_strength: float = 1.0, spell :=
 		# sur toute la frappe, au lieu du bref instant de décoche de l'arc.
 		flow = smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.51,0.88,p))
 		tension = smoothstep(0.0,0.25,p)*(1.0-smoothstep(0.27,0.57,p))
+	# Le regard suit les mêmes temps que la prise d’élan et le relâchement.
+	if has_meta("glb_source"):
+		if strike:
+			var focus := 0.26 if weapon_kind == "bow" else 0.18
+			eyes.scale.y = 1.0 - focus * tension + 0.065 * release
+		elif role == "hit":
+			eyes.scale.y = 1.0 - 0.67 * clampf(recoil, 0.0, 1.0)
+		elif role == "dead":
+			eyes.scale.y = 1.0 - 0.93 * smoothstep(0.18, 0.51, p)
 	if nocked_arrow:
 		# La trajectoire au-delà de l'arc reste gérée par le combat.
 		nocked_arrow.visible = strike and p>=0.205 and p<0.49
