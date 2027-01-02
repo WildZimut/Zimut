@@ -1418,6 +1418,17 @@ func _play(kind: String, d: Dictionary) -> void:
 			Sfx.play("hit")
 			_shake(6.0)
 			await _wait(0.2)
+		"boss_phase":
+			var phase := int(d.get("phase",0))
+			var guardian: Dictionary = d.get("entity",{})
+			if phase >= 2 and not guardian.is_empty():
+				var hue := Color("63ffca") if phase == 2 else Color("ffd963")
+				var text := "II · Colère de la forêt" if phase == 2 else "III · Dernier souffle"
+				_play_status({"target":guardian,"text":text,"color":hue})
+				var pos: Vector2i = game_manager.pos_of(guardian)
+				_ring(grid_to_screen(pos.x,pos.y),hue,18.0,98.0,0.62,5.0)
+				Sfx.play("tharok",-2)
+				await _wait(0.36)
 		"timer_expired":
 			# V42 : anneau doré sur le personnage dont le timer de tour expire
 			var te: Dictionary = d.get("entity", {})

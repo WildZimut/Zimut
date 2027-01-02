@@ -1767,6 +1767,8 @@ func _roots_hint() -> String:
 				var unit: Dictionary = game_manager.entity_at(c)
 				if game_manager.is_alive(unit) and unit.team != zone.team:
 					exposed += 1
+			if zone.get("finale",false):
+				return "Dernier souffle · Sortez ou frappez (%d PV)" % left if exposed > 0 else "Dernier souffle · Restez hors du rouge"
 			if exposed == 0:
 				return "4/4 · Racines évitées si le rouge reste libre"
 			return "4/4 · Racines · %d en danger · Sortez ou infligez %d dégâts" % [exposed, left]
