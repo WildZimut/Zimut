@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal closed
 
+const Album := preload("res://scripts/SylveAlbum.gd")
 const U = preload("res://scripts/UiKit.gd")
 
 var _save: Dictionary = {}
@@ -71,7 +72,7 @@ func refresh() -> void:
 		c.queue_free()
 	var n_ach: int = (_save.get("achievements", {}) as Dictionary).size()
 	var n_best: int = (_save.get("bestiary", {}) as Dictionary).size()
-	for t: Array in [["succes", "🏆  Succès  %d / %d" % [n_ach, Achievements.LIST.size()]], ["bestiaire", "📖  Bestiaire  (%d)" % n_best]]:
+	for t: Array in [["succes", "🏆  Succès  %d / %d" % [n_ach, Achievements.LIST.size()]], ["bestiaire", "📖  Bestiaire  (%d)" % n_best], ["sylve", "Sylve  %d / %d" % [Achievements.stat(_save,"sylve_species"),Album.ENTRIES.size()]]]:
 		var key: String = String(t[0])
 		var b := U.btn(String(t[1]), Color(0.95, 0.65, 0.30) if _tab == key else U.C_BORDER, 22, Vector2(0, 56))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -81,6 +82,8 @@ func refresh() -> void:
 		_tabs.add_child(b)
 	if _tab == "succes":
 		_build_achievements()
+	elif _tab == "sylve":
+		_build_sylve()
 	else:
 		_build_bestiary()
 
@@ -181,3 +184,81 @@ func _build_bestiary() -> void:
 		spl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(spl)
 		v.add_child(U.lbl("Rencontré %d fois · vaincu %d fois" % [int(f.get("seen", 0)), int(f.get("killed", 0))], 14, U.C_GOOD))
+
+
+func _build_sylve() -> void:
+	var entries := Album.collect(_save)
+	var total := Album.victories(entries)
+	var gold := Color("ffce72")
+	var milestone := ""
+	for a: Array in Achievements.LIST:
+		if a[3] == "sylve_species" and total < int(a[4]):
+			milestone = "Prochain titre à %d espèces · %s · %s" % [a[4],a[1],Achievements.reward_text(a[5])]
+			break
+	_body.add_child(U.lbl("◆  "+Album.title(total),25,gold,true))
+	_body.add_child(U.lbl(milestone if milestone != "" else "Les onze adversaires ont été vaincus.",18,U.C_TXT))
+	var bar := ProgressBar.new()
+	bar.name = "SylveProgress"
+	bar.max_value = Album.ENTRIES.size()
+	bar.value = total
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 12.0
+	U.style_bar(bar,U.C_GOOD)
+	_body.add_child(bar)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",12)
+	grid.add_theme_constant_override("v_separation",10)
+	_body.add_child(grid)
+	for key: String in Album.ENTRIES:
+		var record: Dictionary = entries.get(key,{})
+		var found := int(record.get("seen",0)) > 0
+		var wins := int(record.get("killed",0))
+		var accent: Color = gold if wins >= 3 else (U.C_GOOD if wins > 0 else U.C_DIM)
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel",U.box(Color("152536"),accent,14,2,12))
+		grid.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation",14)
+		card.add_child(row)
+		var path := String(record.get("sprite",""))
+		var portrait := TextureRect.new()
+		portrait.custom_minimum_size = Vector2(90,90)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var preview := found and Bestiaire.is_proc(key) and DisplayServer.get_name() != "headless"
+		if preview:
+			portrait.texture = Bestiaire.portrait(key)
+		elif found and path.begins_with("res://assets/") and ResourceLoader.exists(path):
+			portrait.texture = load(path) as Texture2D
+		if portrait.texture or preview:
+			row.add_child(portrait)
+			if not portrait.texture:
+				_finish_portrait(portrait,key)
+		else:
+			portrait.free()
+			var mark := U.lbl("◆" if found else "?",35,accent,true)
+			mark.custom_minimum_size.x = 90
+			mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			row.add_child(mark)
+		var detail := VBoxContainer.new()
+		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(detail)
+		detail.add_child(U.lbl(key if found else "Trace inconnue",21,U.C_TXT,true))
+		var rank := "Non rencontré" if not found else ("Observé" if wins == 0 else ("Vaincu" if wins < 3 else "Maîtrisé"))
+		detail.add_child(U.lbl(rank+("  ·  %d victoire(s)" % wins if wins > 0 else ""),16,accent))
+		var hint := U.lbl(Album.ENTRIES[key][1 if wins > 0 else 0],17,U.C_TXT)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail.add_child(hint)
+
+
+func _finish_portrait(pic: TextureRect, species: String) -> void:
+	for i in 6:
+		await get_tree().process_frame
+		if not is_instance_valid(pic) or not is_inside_tree():
+			return
+		var ready_pic := Bestiaire.portrait(species)
+		if ready_pic:
+			pic.texture = ready_pic
+			return
