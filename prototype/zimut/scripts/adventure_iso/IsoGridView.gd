@@ -2768,12 +2768,17 @@ func _bloom(v: Node3D, phase: int) -> void:
 		for i in count:
 			var a := TAU*i/count
 			var axis := Vector3(cos(a),0,sin(a))
-			var stem := axis*0.52
-			var reach := axis*0.22+Vector3.UP*(0.16 if i%2 else 0.31)
-			art._leaf(stem,reach,0.078,art.JADE if i%2 else hue)
-			art.jewel(stem+reach,Vector3(0.026,0.055,0.026),hue))
+			var side := Vector3(-axis.z,0,axis.x)
+			var stem := axis*0.55
+			var reach := axis*(0.29 if phase == 2 else 0.39)+Vector3.UP*(0.14 if i%2 else 0.33)
+			var leaf := art.JADE if i%2 else hue
+			art._leaf(stem,reach,0.095,leaf)
+			art.rod(stem,stem+reach,0.019,art.GOLD,0.008,5)
+			if phase == 3:
+				art._leaf(stem+reach*0.40,side*0.134+reach*0.33,0.056,art.HONEY_GOLD)
+			art.jewel(stem+reach,Vector3(0.036,0.072,0.036),hue))
 	halo.name = "SylveHalo"
-	halo.position.y = UNIT_H*0.61
+	halo.position.y = UNIT_H*0.49
 	halo.scale = Vector3.ONE*0.24
 	halo.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(halo,"scale",Vector3.ONE,0.53)
 	halo.create_tween().set_loops().tween_property(halo,"rotation:y",TAU,8.0).from(0.0)
