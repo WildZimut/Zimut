@@ -11,6 +11,9 @@ uniform float ink_strength : hint_range(0.0, 1.0) = 0.55;
 // ISO bridge depth override; zero in every other view.
 uniform float front_bias = 0.0;
 uniform bool sylve_light = false;
+// Les surfaces non équipées gardent une intensité nulle.
+uniform vec4 inlay = vec4(0.0);
+uniform vec4 heraldry = vec4(0.0);
 global uniform float iso_day_phase;
 
 vec3 to_srgb(vec3 rgb) {
@@ -71,6 +74,13 @@ void fragment() {
 		vec3 shadow = base * vec3(0.56, 0.43, 0.65) + vec3(0.021, 0.014, 0.049);
 		vec3 sun = base * vec3(1.115, 1.074, 1.00);
 		paint = mix(shadow, sun, key_value);
+		// Réserver le reflet pour les arêtes. Les creux restent plus froids.
+		float value = dot(base, vec3(0.24,0.64,0.12));
+		float chroma = max(base.r,max(base.g,base.b)) - min(base.r,min(base.g,base.b));
+		float enamel = smoothstep(0.12,0.49,chroma) * smoothstep(0.15,0.56,value);
+		paint *= mix(vec3(0.92,0.98,1.04),vec3(1.0),key_value);
+		paint += vec3(0.050,0.028,0.004) * smoothstep(0.68-aa,0.82+aa,key) * (1.0-value);
+		paint = mix(paint,heraldry.rgb * (0.50+key_value*0.60),heraldry.a*enamel);
 		float bounce = max(-n.y,0.0) * (1.0-key_value);
 		paint += vec3(0.126, 0.058, 0.044) * bounce;
 		// Deux reflets de largeur distincte, réservés aux pièces métalliques.
@@ -79,10 +89,16 @@ void fragment() {
 		paint += metal * (vec3(0.37,0.407,0.46)*cut + vec3(0.09,0.14,0.21)*stripe + 0.07*sky);
 		float backlight = smoothstep(0.54,0.95,dot(n,vec3(0.877,0.476,-0.063)));
 		paint += vec3(0.29,0.30,0.35)*backlight + vec3(0.19,0.133,0.064)*rim;
+		// La rareté accroche les biseaux et les sertissages, sans pulsation.
+		float bevel = (1.0-smoothstep(0.24,0.68,facing))*smoothstep(0.04,0.29,facing);
+		float polish = max(0.48*bevel,metal*(0.39*cut+0.46*stripe));
+		paint += inlay.rgb * inlay.a * (polish+0.15*sky+0.12*enamel);
 		// Le regard garde ses points blancs quelle que soit l'inclinaison.
 		paint = mix(paint,base,0.76*(1.0-smoothstep(0.0,0.35,ink_strength)));
-		float contour = 1.0-smoothstep(0.06,0.29+aa*0.4,facing);
-		paint = mix(paint, vec3(0.099,0.061,0.145), contour*ink_strength*1.24);
+		float stroke = mix(0.43,0.26,key_value);
+		float contour = 1.0-smoothstep(0.07,stroke+aa*0.44,facing);
+		vec3 outline = vec3(0.063,0.035,0.102)+base*vec3(0.108,0.056,0.104);
+		paint = mix(paint,outline,clamp(contour*ink_strength*1.42,0.0,1.0));
 		paint = clamp(paint,vec3(0.0),vec3(1.0));
 	}
 	// Seules les copies de matériaux du héros en exploration activent ce reflet.
