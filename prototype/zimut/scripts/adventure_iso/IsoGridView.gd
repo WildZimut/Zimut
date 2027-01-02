@@ -2410,13 +2410,20 @@ func _play(kind: String, d: Dictionary) -> void:
 			var bv: Node3D = _view(be)
 			if vfx != null:
 				vfx.dim(0.5, 0.6)
-			banner("FURIE ! %s" % String(be.get("name", "")).replace("☠ BOSS ", ""), Color(1.0, 0.25, 0.2), true)
+			var phase := int(d.get("phase",0))
+			var title := "FURIE ! %s" % String(be.get("name","")).replace("☠ BOSS ","")
+			if phase >= 2:
+				title = "II · La colère de la forêt" if phase == 2 else "III · Dernier souffle"
+				if bv:
+					_bloom(bv,phase)
+				Sfx.play("tharok",-2)
+			banner(title, Color(1.0, 0.75, 0.25) if phase >= 2 else Color(1.0,0.25,0.2), true)
 			Sfx.play("rumble", 0.0)
 			_shake(0.3, 0.5)
 			if bv != null:
 				_pulse(bv.position, Color(1.0, 0.2, 0.15), 0.9)
 				_pillar(bv.position, Color(1.0, 0.3, 0.2), 1.0)
-				_float(bv, "FURIE", Color(1.0, 0.3, 0.2), 44, true)
+				_float(bv, "RACINES" if phase >= 2 else "FURIE", Color(1.0, 0.3, 0.2), 44, true)
 				_set_fury_aura(bv)
 			await _wait(0.8)
 		"orb_spawn", "orb_take":
@@ -2747,6 +2754,31 @@ func _fatal_blow(v: Node3D, e: Dictionary, element: String = "physical") -> void
 	_shake(0.25, 0.3)
 
 
+## Un seul maillage par stade, partagé entre combats. La ramure s'ouvre
+## autour des épaules du boss et laisse le centre et la jauge dégagés.
+func _bloom(v: Node3D, phase: int) -> void:
+	var old := v.get_node_or_null("SylveHalo")
+	if old:
+		v.remove_child(old)
+		old.queue_free()
+	var art := SylveSculpture.new()
+	var count := 12 if phase == 2 else 18
+	var hue := art.SAP if phase == 2 else art.HEART
+	var halo := art._part(v,"Bourgeons%d" % phase,func():
+		for i in count:
+			var a := TAU*i/count
+			var axis := Vector3(cos(a),0,sin(a))
+			var stem := axis*0.52
+			var reach := axis*0.22+Vector3.UP*(0.16 if i%2 else 0.31)
+			art._leaf(stem,reach,0.078,art.JADE if i%2 else hue)
+			art.jewel(stem+reach,Vector3(0.026,0.055,0.026),hue))
+	halo.name = "SylveHalo"
+	halo.position.y = UNIT_H*0.61
+	halo.scale = Vector3.ONE*0.24
+	halo.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(halo,"scale",Vector3.ONE,0.53)
+	halo.create_tween().set_loops().tween_property(halo,"rotation:y",TAU,8.0).from(0.0)
+
+
 ## Boss en furie : halo rouge permanent sous ses pieds.
 func _set_fury_aura(v: Node3D) -> void:
 	var ring: MeshInstance3D = v.get_node_or_null("Ring")
@@ -2772,6 +2804,14 @@ func _play_death(d: Dictionary) -> void:
 	if v == null:
 		return
 	v.set_meta("dying", true)
+	if e.has("tharok_phase"):
+		var halo := v.get_node_or_null("SylveHalo") as Node3D
+		if halo:
+			var fall := halo.create_tween().set_parallel()
+			fall.tween_property(halo,"position:y",0.0,0.55)
+			fall.tween_property(halo,"scale",Vector3(1.36,0.02,1.36),0.55)
+		_pulse(v.position,Color("7dffba"),1.1)
+		Sfx.play("chime",-1.0)
 	var dur: float = _role(v, "dead")
 	Sfx.play("death", -3.0)
 	var lbl: Label3D = v.get_node_or_null("HP")

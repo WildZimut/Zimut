@@ -967,6 +967,12 @@ func _spawn_boss(pos: Vector2i, lvl: int) -> void:
 		"Liche Éternelle":
 			boss["fx"] = {"mres": 60, "lifesteal": 10}
 			Combat.add_status(boss, "regen", 999, 12.0)
+	if boss.get("nation_boss") == "Forêt" and fight_dungeon_room == Dungeons.ROOMS and active_save.get("campaign_mode") == "adventure":
+		boss.tharok_phase = 1
+		boss.spells = [
+			Combat._mk("Balayage du sceptre",3,1,"%d dégâts en croix + repousse de 1 case [zone croix 1]" % atk),
+			Combat._mk("Éclat de sève",2,4,"%d dégâts magiques [min 2]" % maxi(1,int(atk*0.68))),
+			Combat._mk("Bois grondant",3,5,"%d dégâts en croix [zone croix 1] [annonce]" % atk)]
 	enemies.append(boss)
 	grid[pos.y][pos.x] = boss
 
@@ -1477,7 +1483,14 @@ func start_battle() -> void:
 	# Passe 02 (08) : consommables équipés — l'effet se lance et se débite une fois par combat.
 	_apply_consumables()
 	board_events = not active_save.is_empty() and String(active_save.get("campaign_mode", "")) == "adventure"
-	fx.emit("banner", {"text": "Combat !"})
+	var greeting := "Combat !"
+	for enemy: Dictionary in enemies:
+		if enemy.has("tharok_phase"):
+			greeting = "Tharok · Gardien de la Sylve"
+			Music.play("combat_forest")
+			message_requested.emit("Évitez les croix du sceptre. À 65 % de vie, les racines s'éveillent.")
+			break
+	fx.emit("banner", {"text": greeting})
 	BiomeEffects.setup(fight_biome, turn_order)
 	var biome_txt: String = BiomeEffects.describe(fight_biome)
 	if biome_txt != "":
@@ -4218,10 +4231,38 @@ func push_combos(caster: Dictionary, tgt: Dictionary, path: Array) -> Array[Stri
 	return out
 
 
-## Seconde phase des boss : sous 50 % de PV, une seule fois, le boss entre en furie
-## (+30 % de dégâts, +1 PA, +1 PM pour le reste du combat).
+## Une pousse liée au Gardien, hors de la liste des gains. Sa disparition
+## ne conditionne jamais la victoire. On laisse les sorties des héros libres.
+func _sprout(e: Dictionary) -> void:
+	if e.get("tharok_phase",0) != 2 or e.has("sprouted"):
+		return
+	e.sprouted = true
+	for dir: Vector2i in Combat.DIRS:
+		var cell := pos_of(e)+dir
+		if not is_free(cell) or players.any(func(h: Dictionary) -> bool: return Combat.manhattan(pos_of(h),cell) <= 1):
+			continue
+		var sprout := _base_entity("Rejeton de Tharok","Enemy","enemy","Troll",e.level,cell)
+		var hp := maxi(1,roundi(e.max_pv*0.065))
+		var power := maxi(1,roundi(e.force*0.31))
+		sprout.merge({"max_pv":hp,"current_pv":hp,"max_pa":2,"current_pa":0,"max_pm":1,"current_pm":0,
+			"force":power,"agility":0,"intelligence":power,"defense":0,"wisdom":0,"color":Color("9adc54"),
+			"sprout_of":e.uid,"init":e.get("init",0.0),
+			"spells":[Combat._mk("Écharde",2,2,"%d dégâts" % power)]},true)
+		grid[cell.y][cell.x] = sprout
+		enemies.append(sprout)
+		turn_order.append(sprout)
+		fx.emit("summon",{"entity":sprout})
+		return
+
+
+func _drop_sprout(e: Dictionary) -> void:
+	for ally: Dictionary in enemies:
+		if ally.get("sprout_of",-1) == e.uid:
+			ally.current_pv = 0
+
+
 ## Les racines apparaissent après la résolution du tour précédent. Toute l'équipe
-## peut répondre avant le prochain tour du Gardien. Pas de nouvelle entité ni de butin.
+## peut répondre avant le prochain tour du Gardien. La pousse liée est exclue du butin.
 func _announce_roots(e: Dictionary) -> void:
 	if not e.has("roots_due") or not is_alive(e) or Combat.has_status(e, "stun"):
 		return
@@ -4231,12 +4272,26 @@ func _announce_roots(e: Dictionary) -> void:
 			cells.append(pos_of(hero))
 	if cells.is_empty():
 		return
+	if pending_danger_of(e):
+		return
 	e.erase("roots_due")
-	var strength := maxi(1, ceili(float(e.max_pv) * 0.08))
+	var finale: bool = e.get("tharok_phase",1) == 3
+	if finale:
+		# Une ligne perpendiculaire au rayon. Les diagonales restent libres.
+		for center: Vector2i in cells.duplicate():
+			var delta := center-pos_of(e)
+			var side := Vector2i.DOWN if absi(delta.x) >= absi(delta.y) else Vector2i.RIGHT
+			for c: Vector2i in [center+side,center-side]:
+				if _in_bounds(c) and not obstacles.has(c) and not cells.has(c):
+					cells.append(c)
+	else:
+		_sprout(e)
+	var strength := maxi(1, ceili(float(e.max_pv) * (0.06 if finale else 0.08)))
+	var title := "Dernier souffle" if finale else "Racines du Gardien"
 	e.roots_armed = strength
 	dangers.append({"owner": e.uid, "team": e.team, "cells": cells, "dtype": "phys",
-		"base": 0.95 * float(e.get("force", 10)), "name": "Racines du Gardien", "sylve_roots": true})
-	message_requested.emit("Racines ! Sortez tous des cases rouges pour étourdir le Gardien ou infligez-lui %d dégâts directs avant son tour." % strength)
+		"base": (1.38 if finale else 0.95) * float(e.get("force", 10)), "name":title, "sylve_roots":true, "finale":finale})
+	message_requested.emit("%s ! Quittez le rouge pour étourdir Tharok ou infligez %d dégâts directs avant son tour." % [title,strength])
 	fx.emit("status", {"target": e, "text": "Racines · %d PV" % strength, "color": Color(0.94, 0.58, 0.19)})
 	state_changed.emit()
 
@@ -4260,11 +4315,24 @@ func _expose_guardian(e: Dictionary) -> void:
 
 
 func _check_boss_phase(e: Dictionary) -> void:
-	if not bool(e.get("boss", false)) or bool(e.get("fury", false)) or not is_alive(e):
+	if not e.get("boss",false) or not is_alive(e):
 		return
-	if float(e["current_pv"]) > float(e["max_pv"]) * 0.5:
+	var guardian: bool = e.has("tharok_phase") and fight_dungeon_room == Dungeons.ROOMS
+	var fraction := hp_ratio(e)
+	if guardian and fraction <= 0.30 and e.tharok_phase < 3:
+		e.tharok_phase = 3
+		# Une seule préparation, même si les deux seuils sont franchis d'un coup.
+		e.roots_due = true
+		if e.get("fury",false):
+			fx.emit("boss_phase",{"entity":e,"phase":3})
+			message_requested.emit("Dernier souffle ! Écartez-vous des autres héros.")
+			return
+	if e.get("fury",false) or fraction > (0.65 if guardian else 0.5):
 		return
 	e["fury"] = true
+	if guardian:
+		e.tharok_phase = maxi(2,e.tharok_phase)
+		Music.play("combat_forest_2")
 	if fight_dungeon_room == Dungeons.ROOMS and active_save.get("campaign_mode") == "adventure":
 		match e.get("nation_boss", ""):
 			"Forêt":
@@ -4274,7 +4342,7 @@ func _check_boss_phase(e: Dictionary) -> void:
 	e["max_pa"] = int(e["max_pa"]) + 1
 	e["max_pm"] = int(e["max_pm"]) + 1
 	Combat.add_status(e, "dmg_up", 99, BOSS_FURY_PCT)
-	fx.emit("boss_phase", {"entity": e})
+	fx.emit("boss_phase", {"entity":e,"phase":e.get("tharok_phase",0)})
 	message_requested.emit("☠ %s entre en furie ! (+%d %% de dégâts, +1 PA, +1 PM)" % [String(e.get("name", "")), int(BOSS_FURY_PCT)])
 
 
@@ -4582,6 +4650,9 @@ func _check_deaths() -> void:
 			if not o.is_empty() and int(o.get("current_pv", 0)) > 0:
 				alive_d.append(dz)
 		dangers = alive_d
+	for boss: Dictionary in enemies:
+		if boss.has("tharok_phase") and not is_alive(boss):
+			_drop_sprout(boss)
 	var dead: Array = []
 	for arr: Array in [players, enemies, summons]:
 		for x: Dictionary in arr:
