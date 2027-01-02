@@ -23,7 +23,25 @@ vec3 to_linear(vec3 rgb) {
 		step(vec3(0.04045), rgb));
 }
 
+// Déformation locale du visage des six héros. Repos neutre sur toutes
+// les autres surfaces, y compris les ornements partageant ce shader.
+uniform vec3 expression = vec3(0.0);
+
 void vertex() {
+	if (dot(expression, expression) > 0.00001 && VERTEX.z > 0.105) {
+		float x = abs(VERTEX.x);
+		float front = smoothstep(0.105, 0.18, VERTEX.z);
+		float lips = (1.0 - smoothstep(0.023, 0.064, abs(VERTEX.y - 1.682)))
+			* (1.0 - smoothstep(0.105, 0.154, x));
+		float arch = (1.0 - smoothstep(0.025, 0.067, abs(VERTEX.y - 1.895)))
+			* (1.0 - smoothstep(0.184, 0.238, x));
+		float corners = smoothstep(0.012, 0.104, x);
+		float inner = 1.0 - smoothstep(0.04, 0.178, x);
+		VERTEX.y += front * (lips * (corners - 0.22) * expression.x * 0.026
+			+ arch * (inner - 0.24) * expression.y * 0.027);
+		VERTEX.x += front * lips * VERTEX.x * expression.x * 0.067;
+		VERTEX.y += front * arch * expression.z * 0.016;
+	}
 	// Always write POSITION (including at rest) for mobile compatibility.
 	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	vp.z += front_bias;
